@@ -1,0 +1,185 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://world/block.gd" id="1"]
+[ext_resource type="PackedScene" path="res://shared/grabbable.tscn" id="2"]
+
+[sub_resource type="Environment" id="env"]
+background_mode = 1
+background_color = Color(0.01, 0.01, 0.03, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.4, 0.55, 0.6, 1)
+ambient_light_energy = 0.35
+
+[node name="Shop" type="Node3D"]
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="PlayerSpawn" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 4.2)
+
+[node name="CreatureSpawn" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.4, 0, -4.3)
+
+[node name="Floor" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+script = ExtResource("1")
+size = Vector3(10, 0.2, 10)
+color = Color(0.55, 0.57, 0.55, 1)
+
+[node name="Ceiling" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.1, 0)
+script = ExtResource("1")
+size = Vector3(10, 0.2, 10)
+color = Color(0.4, 0.42, 0.42, 1)
+
+[node name="WallNorth" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -5.1)
+script = ExtResource("1")
+size = Vector3(10, 3, 0.2)
+color = Color(0.5, 0.56, 0.55, 1)
+
+[node name="WallSouth" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 5.1)
+script = ExtResource("1")
+size = Vector3(10, 3, 0.2)
+color = Color(0.5, 0.56, 0.55, 1)
+
+[node name="WallWest" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.1, 1.5, 0)
+script = ExtResource("1")
+size = Vector3(0.2, 3, 10)
+color = Color(0.5, 0.56, 0.55, 1)
+
+[node name="WallEast" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.1, 1.5, 0)
+script = ExtResource("1")
+size = Vector3(0.2, 3, 10)
+color = Color(0.5, 0.56, 0.55, 1)
+
+[node name="Counter" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.4, 0.5, 3)
+script = ExtResource("1")
+size = Vector3(2.4, 1, 0.7)
+color = Color(0.45, 0.25, 0.2, 1)
+
+[node name="Shelf1Back" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0.9, -1)
+script = ExtResource("1")
+size = Vector3(0.1, 1.8, 5)
+color = Color(0.3, 0.33, 0.38, 1)
+
+[node name="Shelf1Level03" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0.3, -1)
+script = ExtResource("1")
+size = Vector3(0.9, 0.06, 5)
+color = Color(0.3, 0.33, 0.38, 1)
+
+[node name="Shelf1Level09" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0.9, -1)
+script = ExtResource("1")
+size = Vector3(0.9, 0.06, 5)
+color = Color(0.3, 0.33, 0.38, 1)
+
+[node name="Shelf1Level15" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 1.5, -1)
+script = ExtResource("1")
+size = Vector3(0.9, 0.06, 5)
+color = Color(0.3, 0.33, 0.38, 1)
+
+[node name="Shelf2Back" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, -1)
+script = ExtResource("1")
+size = Vector3(0.1, 1.8, 5)
+color = Color(0.3, 0.33, 0.38, 1)
+
+[node name="Shelf2Level03" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, -1)
+script = ExtResource("1")
+size = Vector3(0.9, 0.06, 5)
+color = Color(0.3, 0.33, 0.38, 1)
+
+[node name="Shelf2Level09" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, -1)
+script = ExtResource("1")
+size = Vector3(0.9, 0.06, 5)
+color = Color(0.3, 0.33, 0.38, 1)
+
+[node name="Shelf2Level15" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -1)
+script = ExtResource("1")
+size = Vector3(0.9, 0.06, 5)
+color = Color(0.3, 0.33, 0.38, 1)
+
+[node name="Shelf3Back" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.9, -1)
+script = ExtResource("1")
+size = Vector3(0.1, 1.8, 5)
+color = Color(0.3, 0.33, 0.38, 1)
+
+[node name="Shelf3Level03" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.3, -1)
+script = ExtResource("1")
+size = Vector3(0.9, 0.06, 5)
+color = Color(0.3, 0.33, 0.38, 1)
+
+[node name="Shelf3Level09" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.9, -1)
+script = ExtResource("1")
+size = Vector3(0.9, 0.06, 5)
+color = Color(0.3, 0.33, 0.38, 1)
+
+[node name="Shelf3Level15" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 1.5, -1)
+script = ExtResource("1")
+size = Vector3(0.9, 0.06, 5)
+color = Color(0.3, 0.33, 0.38, 1)
+
+[node name="SodaCan" parent="." instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.28, 1.02, 1.1)
+mass = 0.35
+item_name = "soda can"
+size = Vector3(0.12, 0.18, 0.12)
+color = Color(0.85, 0.1, 0.15, 1)
+
+[node name="Cereal" parent="." instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.28, 1.09, 0.6)
+mass = 0.4
+item_name = "cereal box"
+size = Vector3(0.12, 0.32, 0.24)
+color = Color(0.95, 0.7, 0.1, 1)
+
+[node name="Beans" parent="." instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.72, 1.01, 1.1)
+mass = 0.45
+item_name = "tin of beans"
+size = Vector3(0.13, 0.16, 0.13)
+color = Color(0.2, 0.6, 0.35, 1)
+
+[node name="Bleach" parent="." instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.28, 1.08, 1.1)
+mass = 0.9
+item_name = "bottle of bleach"
+size = Vector3(0.14, 0.3, 0.14)
+color = Color(0.3, 0.5, 0.9, 1)
+
+[node name="Box" parent="." instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.4, 1.21, 3)
+mass = 2.5
+item_name = "delivery box"
+size = Vector3(0.45, 0.4, 0.4)
+color = Color(0.6, 0.42, 0.25, 1)
+
+[node name="FrontLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, 3)
+light_color = Color(0.8, 1, 0.95, 1)
+light_energy = 1.4
+shadow_enabled = true
+omni_range = 8
+
+[node name="BackLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, -3.8)
+light_color = Color(0.7, 0.95, 1, 1)
+light_energy = 0.5
+shadow_enabled = true
+omni_range = 6
