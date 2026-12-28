@@ -1,0 +1,74 @@
+class_name Mugshot
+extends Control
+## A polaroid of your burglar in front of the lines that show how tall somebody is.
+
+const WIDE := Vector2(124, 148)
+const PICTURE := Rect2(9, 9, 106, 104)
+
+var _view := SubViewport.new()
+var _model := Avatar.new()
+var _name := UiLook.label(16, UiLook.INK, false)
+
+
+func _init() -> void:
+	custom_minimum_size = WIDE
+	size = WIDE
+	_view.size = PICTURE.size * 3.0
+	_view.own_world_3d = true
+	_view.transparent_bg = true
+	_view.msaa_3d = Viewport.MSAA_4X
+	add_child(_view)
+	_view.add_child(_model)
+	_model.rotation.y = 0.22
+	var camera := Camera3D.new()
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.position = Vector3(0, 1.4, 3)
+	camera.size = 0.98
+	camera.environment = Environment.new()
+	camera.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	camera.environment.ambient_light_color = Color(0.85, 0.85, 1)
+	camera.environment.ambient_light_energy = 0.7
+	_view.add_child(camera)
+	var flash := DirectionalLight3D.new()
+	flash.rotation = Vector3(-0.35, -0.25, 0)
+	flash.light_color = Color(1, 0.96, 0.88)
+	_view.add_child(flash)
+	var picture := TextureRect.new()
+	picture.texture = _view.get_texture()
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.position = PICTURE.position
+	picture.size = PICTURE.size
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(picture)
+	_name.add_theme_font_override("font", UiLook.handwriting())
+	_name.add_theme_constant_override("outline_size", 0)
+	_name.position = Vector2(2, PICTURE.end.y + 1.0)
+	_name.size = Vector2(WIDE.x - 4.0, WIDE.y - PICTURE.end.y - 4.0)
+	add_child(_name)
+
+
+## Takes a new photo.
+func take(look: Dictionary) -> void:
+	_model.set_look(look)
+	_model.position.y = 1.45 * (1.0 - _model.build.y)
+	_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_name.text = Burglars.ALL[look.get("who", Burglars.ROOKIE)]["name"]
+	_name.add_theme_font_size_override("font_size", 16 if _name.text.length() < 12 else 14)
+
+
+func _draw() -> void:
+	var card := CutPaper.make(Color("fffdf8"))
+	card.corner = 3.0
+	card.wobble = 0.7
+	card.edge = Color("b3a68f")
+	card.edge_width = 1.2
+	card.shadow = 5.0
+	card.tape = ["top"]
+	card.grain = 0.3
+	draw_style_box(card, Rect2(Vector2.ZERO, WIDE))
+	draw_rect(PICTURE, Color("7f93b8"))
+	for i in 6:
+		var y := PICTURE.position.y + 10.0 + i * 17.0
+		draw_rect(Rect2(PICTURE.position.x, y, PICTURE.size.x, 8.5), Color("94a7c9"))
+		draw_line(Vector2(PICTURE.position.x, y), Vector2(PICTURE.position.x + (15 if i % 2 else 9), y), UiLook.INK, 1.4)
+	draw_rect(PICTURE, Color(UiLook.INK, 0.55), false, 1.6)

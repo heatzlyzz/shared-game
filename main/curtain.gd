@@ -29,8 +29,8 @@ var _is_busy := false
 var _open := 1.0
 var _tween: Tween
 var _shade := ColorRect.new()
-var _tip := VBoxContainer.new()
-var _words := UiLook.label(19, UiLook.CREAM, false)
+var _tip := PanelContainer.new()
+var _words := UiLook.ink_label("", 20, UiLook.INK, false)
 
 
 func _init() -> void:
@@ -45,11 +45,30 @@ func _init() -> void:
 	add_child(center)
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	center.add_child(_tip)
-	_tip.add_theme_constant_override("separation", 10)
-	var title := UiLook.label(30, UiLook.SUN)
-	title.text = "Burglar's tip"
-	_tip.add_child(title)
-	_tip.add_child(_words)
+	# A note taped to the inside of the dark.
+	var note := CutPaper.make(UiLook.PAPER, 30, 18)
+	note.content_margin_top = 24
+	note.tape = ["top"]
+	note.fold = 22.0
+	note.lines = 26.0
+	note.lines_from = 34.0
+	_tip.add_theme_stylebox_override("panel", note)
+	_tip.offset_transform_enabled = true
+	_tip.offset_transform_pivot_ratio = Vector2(0.5, 0.0)
+	_tip.offset_transform_rotation = -0.012
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
+	_tip.add_child(row)
+	var lamp := UiIcon.new("tip", 58, UiLook.INK, UiLook.SUN)
+	lamp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(lamp)
+	var lines := VBoxContainer.new()
+	lines.add_theme_constant_override("separation", 4)
+	row.add_child(lines)
+	lines.add_child(UiLook.ink_label("Burglar's tip", 25, UiLook.RUST))
+	_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_words.custom_minimum_size = Vector2(400, 60)
+	lines.add_child(_words)
 	_tip.modulate.a = 0.0
 	hide()
 
