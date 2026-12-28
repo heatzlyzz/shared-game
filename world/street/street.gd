@@ -35,7 +35,7 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Pointer.play_with(Input.MOUSE_MODE_CAPTURED)
 	add_child(sounds)
 	var is_snowy := street.is_snowy()
 	sounds.start_loop("mountain_wind" if is_snowy else "night_ambience", -14.0)
@@ -94,17 +94,17 @@ func _unhandled_input(event: InputEvent) -> void:
 func open_shop() -> void:
 	sounds.play("door")
 	player.can_act = false
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_shop = ShopScreen.new()
 	_shop.bought.connect(func():
 		player.change_clothes()
 		_refresh())
 	_shop.closed.connect(func():
+		Pointer.give_back(_shop)
 		_shop = null
 		player.can_act = true
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		_refresh())
 	add_child(_shop)
+	Pointer.borrow(_shop)
 
 
 ## Takes everybody to the next town, once there are enough stars.

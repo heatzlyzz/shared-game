@@ -69,7 +69,7 @@ var _sounds := SoundBox.new()
 
 
 func _ready() -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Pointer.play_with(Input.MOUSE_MODE_VISIBLE)
 	add_child(_sounds)
 	_sounds.start_loop("menu_music", -12.0)
 	_sounds.start_loop("night_ambience", -20.0)

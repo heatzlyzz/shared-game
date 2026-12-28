@@ -5,15 +5,13 @@ extends Node3D
 
 const QUILT := preload("res://world/furniture/models/sleep_quilt.glb")
 ## Which half of the bed, how high they lie, and where their feet are.
-const PLACE := Vector3(-0.4, 0.74, 0.79)
+const PLACE := Vector3(-0.38, 0.74, 0.79)
 const HIP := HomeownerModel.HIP_HEIGHT
 
 var bed: Node3D
 
 var _model: HomeownerModel
-var _quilt := Node3D.new()
-var _top: Node3D
-var _legs: Node3D
+var _quilt: MeshInstance3D
 var _rise := 0.0
 var _away := 0.0
 var _time := 0.0
@@ -28,11 +26,8 @@ func _init(at: Node3D, info: Dictionary) -> void:
 	_model.lie_down()
 	var quilt := QUILT.instantiate()
 	Textures.dress(quilt)
-	_quilt.position.x = PLACE.x
-	_quilt.add_child(quilt)
-	add_child(_quilt)
-	_top = quilt.find_child("Top", true, false)
-	_legs = quilt.find_child("Legs", true, false)
+	add_child(quilt)
+	_quilt = quilt.find_children("*", "MeshInstance3D", true, false)[0]
 
 
 func _ready() -> void:
@@ -72,9 +67,12 @@ func follow(state: Homeowner.State, noise: float, delta: float) -> void:
 	var breath := sin(_time * 1.75)
 	var up := smoothstep(0.0, 1.0, _rise)
 	_model.rest(delta, up, breath)
-	_top.visible = _away < 1.0
-	_top.rotation.x = up * HomeownerModel.SIT_UP
-	_top.scale = Vector3(1.0, 1.0 + 0.045 * breath * (1.0 - up), 1.0)
-	# Thrown off when they get out.
-	_legs.scale = Vector3(1.0, lerpf(1.0, 0.42, _away), 1.0)
-	_legs.position.x = 0.25 * _away
+	# The blanket sinks onto the empty bed when they get out.
+	var gone := smoothstep(0.0, 1.0, _away)
+	_shape("Up", up * (1.0 - gone))
+	_shape("Empty", gone)
+	_shape("Breath", breath * (1.0 - up) * (1.0 - gone))
+
+
+func _shape(id: StringName, amount: float) -> void:
+	_quilt.set_blend_shape_value(_quilt.find_blend_shape_by_name(id), amount)

@@ -7,7 +7,6 @@ signal resumed
 var is_open := false
 
 var _player: Player
-var _mouse_before := Input.MOUSE_MODE_CAPTURED
 var _panel := PanelContainer.new()
 var _mug := Control.new()
 var _tip := UiLook.ink_label("", 16, UiLook.INK, false)
@@ -70,9 +69,8 @@ func _process(_delta: float) -> void:
 
 func open() -> void:
 	is_open = true
-	_mouse_before = Input.mouse_mode
 	_player.can_act = false
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Pointer.borrow(self)
 	show()
 	_tip.text = Curtain.TIPS.pick_random()
 	UiLook.pop(_panel)
@@ -83,7 +81,7 @@ func close() -> void:
 	is_open = false
 	hide()
 	Career.save()
-	Input.mouse_mode = _mouse_before
+	Pointer.give_back(self)
 	resumed.emit()
 
 
