@@ -18,6 +18,7 @@ var view := Transform3D.IDENTITY
 var way_out := Vector3.ZERO
 
 var _around: Node3D
+var _job: Job
 
 
 ## Picks the side of the furniture with room in front of it. Returns false if there is none.
@@ -44,6 +45,9 @@ func settle(furniture: Node3D, exclude: Array[RID]) -> bool:
 		ray.exclude = exclude
 		var hit := space.intersect_ray(ray)
 		var sight: float = 6.0 if hit.is_empty() else from.distance_to(hit["position"])
+		# Under a bed one looks out from the long side, unless there is no room.
+		if words.contains("bed") and side.x == 0.0:
+			sight *= 0.4
 		if sight <= best:
 			continue
 		for step in 5:
@@ -55,7 +59,19 @@ func settle(furniture: Node3D, exclude: Array[RID]) -> bool:
 				view = Transform3D(Basis.looking_at(out), edge + out * 0.04)
 				global_position = edge
 				break
+	if best > 0.0:
+		_build_inside()
 	return best > 0.0
+
+
+## The inside appears and disappears while it is dark, see Player.slip.
+func _process(_delta: float) -> void:
+	if _job == null:
+		_job = get_tree().get_first_node_in_group("job") as Job
+		return
+	var is_mine := state == Net.my_id() and _job.phase == Job.Phase.WORK
+	if _around.visible != is_mine and (_job.player.slip >= 0.5 or _job.phase != Job.Phase.WORK):
+		_around.visible = is_mine
 
 
 func prompt(player: Player) -> String:
@@ -88,19 +104,17 @@ func set_state(value: int) -> void:
 		if job.extras.homeowner.state != Homeowner.State.ASLEEP:
 			Settings.win_trophy("hide")
 		job.player.hide_in(view, eyes)
-		_show_inside()
 	elif before == Net.my_id():
 		job.player.come_out(way_out)
-		if _around:
-			_around.queue_free()
-			_around = null
 
 
-func _show_inside() -> void:
+## Made at the start of the night, so that nothing stutters when somebody hides.
+func _build_inside() -> void:
 	_around = inside.instantiate()
 	Textures.dress(_around)
 	for part: MeshInstance3D in _around.find_children("*", "MeshInstance3D", true, false):
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_around.hide()
 	add_child(_around)
 	# The model looks the other way.
 	_around.global_transform = view * Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)

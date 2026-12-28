@@ -13,8 +13,11 @@ const GAIN := 2.3
 const TOP_SPEED := 6.5
 const SCOLD_SECONDS := 1.7
 const SORRY_SECONDS := 1.8
+const READ_SECONDS := 4.6
 
 var job: Job
+## What MorningPaper wrote, or nothing.
+var news := {}
 
 var _crew: Array[Avatar] = []
 var _truck: Truck
@@ -42,11 +45,44 @@ func play(caught: bool) -> void:
 		await _caught()
 	else:
 		await _drive_off()
+	if not news.is_empty():
+		await _read_paper()
 	end()
 	_hide_players(false)
 	for burglar in _crew:
 		burglar.queue_free()
 	_crew.clear()
+
+
+## The front page of the next morning. Skipping the movie before does not skip this.
+func _read_paper() -> void:
+	is_skipped = false
+	_time = 0.0
+	_line_left = 0.0
+	var table := ColorRect.new()
+	table.color = Color("1b2147")
+	table.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(table)
+	table.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var holder := CenterContainer.new()
+	add_child(holder)
+	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	put_behind(holder)
+	put_behind(table)
+	var paper := Newspaper.new(Career.look, news)
+	holder.add_child(paper)
+	await _next_frame()
+	paper.arrive()
+	job.sounds.play("whoosh", -3.0)
+	fade(false, 0.15)
+	await wait(READ_SECONDS * 0.55)
+	if not is_skipped:
+		paper.apologize()
+		job.sounds.play("bump_hard", -4.0)
+	await wait(READ_SECONDS * 0.45)
+	_black.modulate.a = 1.0
+	holder.queue_free()
+	table.queue_free()
 
 
 func _drive_off() -> void:
@@ -182,27 +218,32 @@ func _caught() -> void:
 	var burglar := _add_burglar(id, at, at - way)
 	burglar.gesture = "hands_up"
 	burglar.face.mood = "scared"
+	var lamp := SpotLight3D.new()
+	lamp.light_color = Color(1, 0.9, 0.65)
+	lamp.light_energy = 2.2
+	lamp.spot_angle = 38.0
+	camera.add_child(lamp)
 	if grandpa.visible:
-		grandpa.scold(at)
 		var face := grandpa.global_position + Vector3.UP * 1.42
+		var side := _clear_side(face, way, 1.7)
+		grandpa.scold(grandpa.global_position + side)
 		burglar.hide()
 		job.sounds.play("mumble", -2.0)
 		say("%s: Put that... back?!" % grandpa.info["grandpa"], SCOLD_SECONDS, UiLook.SKY)
-		await shoot(SCOLD_SECONDS, face + way * 1.7 + Vector3.UP * 0.05, face + way * 1.25, face, face + Vector3.UP * 0.02, 46, 40)
+		await shoot(SCOLD_SECONDS, face + side + Vector3.UP * 0.03, face + side * 0.82, face, face + Vector3.UP * 0.02, _fov_for(side, 46.0, 1.7), _fov_for(side, 40.0, 1.7))
 		grandpa.hide()
 		burglar.show()
 	if is_skipped:
+		lamp.queue_free()
 		return
-	var lamp := SpotLight3D.new()
-	lamp.light_color = Color(1, 0.9, 0.65)
 	lamp.light_energy = 4.0
 	lamp.spot_angle = 32.0
-	camera.add_child(lamp)
 	job.sounds.play("alert", -3.0)
 	say("We were just... tidying up!", SORRY_SECONDS, UiLook.SUN)
 	var head := at + Vector3.UP * 1.25
-	var reach := _free_way(head, way * -1.0, 2.2)
-	await shoot(SORRY_SECONDS, head - way * reach + Vector3.UP * 0.15, head - way * maxf(0.9, reach - 0.4) + Vector3.UP * 0.12, head, head + Vector3.UP * 0.05, 50, 46)
+	var view := _clear_side(head, -way, 2.2)
+	burglar.rotation.y = atan2(view.x, view.z)
+	await shoot(SORRY_SECONDS, head + view + Vector3.UP * 0.04, head + view * 0.85, head, head + Vector3.UP * 0.05, _fov_for(view, 50.0, 2.2), _fov_for(view, 46.0, 2.2))
 	lamp.queue_free()
 
 
@@ -229,12 +270,35 @@ func _add_burglar(id: int, at: Vector3, looks_at: Vector3) -> Avatar:
 	return burglar
 
 
-## How far the camera can back away before it meets a wall.
-func _free_way(from: Vector3, way: Vector3, most: float) -> float:
-	var query := PhysicsRayQueryParameters3D.create(from, from + way * most)
-	query.exclude = [job.player.get_rid()]
-	var hit := job.get_world_3d().direct_space_state.intersect_ray(query)
-	return most if hit.is_empty() else maxf(0.9, from.distance_to(hit["position"]) - 0.2)
+## Where the camera can stand, seen from "from": as close to "way" and to "most" meters as the walls and the furniture allow.
+func _clear_side(from: Vector3, way: Vector3, most: float) -> Vector3:
+	var query := PhysicsShapeQueryParameters3D.new()
+	var ball := SphereShape3D.new()
+	ball.radius = 0.16
+	query.shape = ball
+	query.transform.origin = from
+	var people: Array[RID] = []
+	for body: Node in [job.player, job.extras.homeowner, job.extras.dog] + job.crew.everyone():
+		if body is CollisionObject3D:
+			people.append(body.get_rid())
+	query.exclude = people
+	var best := way * 0.75
+	var highest := -INF
+	for i in 24:
+		var turn := TAU * i / 24.0
+		var side := way.rotated(Vector3.UP, turn)
+		query.motion = side * most
+		var free := job.get_world_3d().direct_space_state.cast_motion(query)[0] * most
+		var score := free - 0.22 * absf(wrapf(turn, -PI, PI))
+		if score > highest:
+			highest = score
+			best = side * maxf(0.75, free)
+	return best
+
+
+## Closer to somebody, the picture gets wider, so they stay the same size.
+func _fov_for(side: Vector3, fov: float, usual: float) -> float:
+	return minf(78.0, rad_to_deg(2.0 * atan(tan(deg_to_rad(fov) / 2.0) * usual / side.length())))
 
 
 func _hide_players(is_hidden: bool) -> void:

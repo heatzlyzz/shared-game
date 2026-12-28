@@ -18,6 +18,8 @@ const SNEAK_SPEED := 1.4
 ## How far the head turns while hiding.
 const HIDDEN_TURN := 0.75
 const HIDDEN_NOD := 0.38
+## How long slipping in or out of a hiding place takes. It is dark in the middle, and then the inside appears.
+const SLIP_SECONDS := 0.46
 const RUN_SPEED := 5.0
 ## What the skills "tiptoe" and "quick" do.
 const TIPTOE := 1.35
@@ -57,6 +59,10 @@ var is_climbing := false
 ## In a wardrobe, or under a bed.
 var is_hidden := false
 var _hidden_yaw := 0.0
+## 0 to 1 while slipping in or out, and where the camera came from.
+var slip := 1.0
+var _slip_from := Transform3D.IDENTITY
+var _slip_pitch := 0.0
 ## How well the feet hold on the floor. Ice makes it small.
 var grip := 1.0
 ## Steps taken so far, with the part of the next one.
@@ -132,7 +138,10 @@ func _process(delta: float) -> void:
 		_avatar.position = global_basis.inverse() * glide
 		_follow(delta, global_position + glide)
 	else:
-		camera.position = Vector3(0, _eyes, 0) + global_basis.inverse() * glide
+		if slip < 1.0:
+			_slip(delta, glide)
+		else:
+			camera.position = Vector3(0, _eyes, 0) + global_basis.inverse() * glide
 	var target := look_target()
 	crosshair.is_open = target != null
 	_highlight.update(target, delta)
@@ -142,7 +151,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not can_act:
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		if not Pointer.is_settled():
+		if not Pointer.is_settled() or slip < 1.0:
 			return
 		rotate_y(-event.relative.x * MOUSE_SENSITIVITY * Career.mouse_speed)
 		camera.rotation.x = clampf(camera.rotation.x - event.relative.y * MOUSE_SENSITIVITY * Career.mouse_speed, -1.1 if third_person else -1.5, 0.5 if third_person else 1.5)
@@ -229,24 +238,53 @@ func climb(points: PackedVector3Array, seconds: float) -> void:
 
 ## Disappears into a hiding spot, looking along -Z of view.
 func hide_in(view: Transform3D, eyes: float) -> void:
+	_start_slip(0.0)
 	is_hidden = true
 	flashlight.hide()
 	if hands:
 		hands.hide()
-	global_position = view.origin
+	_jump_to(view.origin)
 	rotation.y = view.basis.get_euler().y
 	_hidden_yaw = rotation.y
-	camera.rotation.x = 0.0
 	_eyes = eyes
-	camera.position = Vector3(0, eyes, 0)
 
 
 func come_out(at: Vector3) -> void:
+	_start_slip(camera.rotation.x)
 	is_hidden = false
-	global_position = at
+	_jump_to(at)
 	_crouch = 1.0
+	_eyes = CROUCH_HEIGHT
 	if hands:
 		hands.show()
+
+
+## How dark it is while slipping in or out. Completely dark for a moment in the middle.
+func slip_dark() -> float:
+	return smoothstep(0.0, 0.34, slip) * (1.0 - smoothstep(0.62, 1.0, slip)) if slip < 1.0 else 0.0
+
+
+func _start_slip(pitch: float) -> void:
+	_slip_from = camera.global_transform
+	_slip_pitch = pitch
+	slip = 0.0
+
+
+## The camera moves over by itself, and looks where the player will look.
+func _slip(delta: float, glide: Vector3) -> void:
+	slip = minf(1.0, slip + delta / SLIP_SECONDS)
+	var goal := global_transform * Transform3D(Basis(Vector3.RIGHT, _slip_pitch), Vector3(0, _eyes, 0) + global_basis.inverse() * glide)
+	camera.global_transform = _slip_from.interpolate_with(goal, smoothstep(0.0, 1.0, slip))
+	if slip >= 1.0:
+		camera.transform = Transform3D(Basis.from_euler(Vector3(_slip_pitch, 0, 0)), camera.position)
+
+
+## Moves at once, without gliding there.
+func _jump_to(at: Vector3) -> void:
+	global_position = at
+	velocity = Vector3.ZERO
+	_step_from = at
+	_step_to = at
 
 
 func grab() -> void:

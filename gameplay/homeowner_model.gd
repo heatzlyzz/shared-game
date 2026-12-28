@@ -18,6 +18,7 @@ var _parts := {}
 var _body := Node3D.new()
 var _time := 0.0
 var _amount := 0.0
+var _dreaming := 0.0
 
 
 func _init(pajamas := Color(0.42, 0.6, 0.9), view_angle := 32.0, who := "grandpa") -> void:
@@ -68,6 +69,22 @@ func animate(delta: float, walked: float, is_moving: bool) -> void:
 	arm.rotation.z = lerpf(0.0, 0.25, anger)
 	_parts["ForeL"].rotation.x = lerpf(-0.15 - 0.2 * _amount, -1.35 + 0.3 * sin(_time * 17.0), anger)
 	face.update(delta)
+
+
+## Call after animate(). Arms out in front, eyes shut, and the flashlight stays off.
+func dream(is_dreaming: bool, delta: float) -> void:
+	_dreaming = move_toward(_dreaming, 1.0 if is_dreaming else 0.0, delta * 4.0)
+	light.visible = _dreaming < 0.5
+	if _dreaming <= 0.0:
+		_parts["ArmR"].rotation = Vector3.ZERO
+		return
+	var bob := 0.07 * sin(_time * 2.1)
+	_parts["ArmL"].rotation = _parts["ArmL"].rotation.lerp(Vector3(-1.45 + bob, 0.0, -0.08), _dreaming)
+	_parts["ForeL"].rotation.x = lerpf(_parts["ForeL"].rotation.x, -0.08, _dreaming)
+	_parts["ArmR"].rotation = Vector3(-0.35 - bob, 0.0, 0.08) * _dreaming
+	face.mood = "snore" if sin(_time * 1.75) > 0.25 else "asleep"
+	face.target = Vector3.INF
+	face.head.rotation.x += (0.16 + 0.06 * sin(_time * 1.75)) * _dreaming
 
 
 ## For lying in bed, on the back. Sleeper turns the whole model.

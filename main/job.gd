@@ -332,6 +332,7 @@ func _end(distances: PackedFloat32Array, caught: bool, was_quiet: bool) -> void:
 	var after := await _take_photo(rooms[shown_room])
 	var movie := NightEnd.new()
 	movie.job = self
+	movie.news = MorningPaper.write(Houses.ALL[house_id], results, stars, caught)
 	add_child(movie)
 	await movie.play(caught)
 	movie.queue_free()

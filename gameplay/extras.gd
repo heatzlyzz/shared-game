@@ -20,6 +20,8 @@ const WHISTLE_REST := 4.0
 const SLEPT_ON_NOISE := 45.0
 ## What is left of a noise on the other side of a floor.
 const THROUGH_FLOOR := 0.65
+## Seconds between two things mumbled in a dream.
+const DREAM_REST := Vector2(16.0, 30.0)
 ## How much noise is forgotten after the lullaby.
 const AFTER_LULLABY := 25.0
 
@@ -32,6 +34,7 @@ var hud: ExtrasHud
 
 var _last_noise_at := Vector3.ZERO
 var _snore_timer := 1.0
+var _dream_timer := 11.0
 var _warned := false
 var _sync_timer := 0.0
 var _is_tense := false
@@ -143,17 +146,18 @@ func _process(delta: float) -> void:
 	_zs.is_asleep = homeowner.state == Homeowner.State.ASLEEP and noise < WARNING_LEVEL
 	job.player.grade.danger = 1.0 if homeowner.state in [Homeowner.State.WAKING, Homeowner.State.SEARCHING] else 0.0
 	hud.update(noise, WARNING_LEVEL, homeowner, dog, treats)
-	_change_music(homeowner.state != Homeowner.State.ASLEEP)
+	_change_music(homeowner.is_awake())
 	if _heart:
-		_heart.listen(job.player.global_position, homeowner.global_position if homeowner.visible else homeowner.bedroom, homeowner.state != Homeowner.State.ASLEEP, delta)
+		_heart.listen(job.player.global_position, homeowner.global_position if homeowner.visible else homeowner.bedroom, homeowner.is_awake(), delta)
 
 
 func _run_house(delta: float) -> void:
-	if homeowner.state == Homeowner.State.ASLEEP:
+	if not homeowner.is_awake():
 		noise = maxf(0.0, noise - QUIET_PER_SECOND * (1.5 if Skills.crew_knows("lullaby") else 1.0) * delta)
 		if noise < WARNING_LEVEL * 0.7:
 			_warned = false
 		_snore(delta)
+		_dream(delta)
 	_sync_timer -= delta
 	if Net.is_online and _sync_timer <= 0.0:
 		_sync_timer = 1.0 / SYNCS_PER_SECOND
@@ -210,7 +214,17 @@ func _snore(delta: float) -> void:
 	_snore_timer -= delta
 	if _snore_timer <= 0.0 and noise < WARNING_LEVEL:
 		_snore_timer = 4.5
-		job.play_for_all("snore", homeowner.bedroom, -4.0)
+		job.play_for_all("snore", homeowner.global_position if homeowner.visible else homeowner.bedroom, -4.0)
+
+
+func _dream(delta: float) -> void:
+	_dream_timer -= delta
+	if _dream_timer > 0.0 or noise > WARNING_LEVEL * 0.6 or hud.message() != "":
+		return
+	_dream_timer = randf_range(DREAM_REST.x, DREAM_REST.y)
+	if homeowner.state == Homeowner.State.ASLEEP:
+		job.play_for_all("mumble", homeowner.bedroom, -7.0)
+		_say.rpc("%s, asleep: \"%s\"" % [homeowner.info["grandpa"], Dreams.LINES.pick_random()])
 
 
 func _on_caught() -> void:

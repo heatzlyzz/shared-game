@@ -99,5 +99,5 @@ Controls: WASD move, Shift sneak, F flashlight, left click pick up or put down, 
 Models: our own Blender scripts are in `art/blender/`, and each one rebuilds its `.glb` files.
 
 ## Notes for the other side
-- Both players need the same version: `Net.VERSION` is 5, and older games cannot join.
+- Both players need the same version: `Net.VERSION` is 6, and older games cannot join.
 Write new signals, functions or scenes the other person needs here.

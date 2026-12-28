@@ -7,10 +7,14 @@ const TWISTS := {
 	"storm": {"name": "Thunderstorm", "info": "Nobody hears you while the thunder rolls. Wait for the flash, then run!", "pay": 1.0},
 	"power_cut": {"name": "Power cut", "info": "All the lights are out. Good for hiding, bad for reading labels. Pays 20% more.", "pay": 1.2},
 	"snack": {"name": "Midnight snack", "info": "%s skipped dinner. Somebody will come out for a snack, however quiet you are. Pays 30%% more.", "pay": 1.3},
+	"sleepwalk": {"name": "Sleepwalker", "info": "%s walks around fast asleep and sees nothing. Do not bump into him! Pays 30%% more.", "pay": 1.3},
+	"party": {"name": "Birthday leftovers", "info": "Balloons everywhere. Sneak and they float away. Run, and BANG! Pays 25% more.", "pay": 1.25},
 	"creaky": {"name": "Creaky old floor", "info": "Twice as many loose floorboards. Watch your step. Pays 20% more.", "pay": 1.2},
 }
 const THUNDER_SECONDS := 4.0
 const FLASH_DELAY := 0.7
+## Seconds until he gets up in his sleep, and between two walks.
+const WALK_REST := 14.0
 
 var job: Job
 var id := "calm"
@@ -19,6 +23,8 @@ var thunder := 0.0
 
 var _next_thunder := 9.0
 var _is_snack_due := false
+var _next_walk := 9.0
+var _balloons: Balloons
 var _flash: DirectionalLight3D
 
 
@@ -27,7 +33,7 @@ static func pick(night_seed: int, round_number: int) -> String:
 		return "calm" # the first job is hard enough
 	var random := RandomNumberGenerator.new()
 	random.seed = hash([night_seed, round_number, "twist"])
-	return ["calm", "storm", "power_cut", "snack", "creaky"][random.randi() % 5]
+	return ["calm", "storm", "power_cut", "snack", "creaky", "sleepwalk", "party"][random.randi() % 7]
 
 
 func title() -> String:
@@ -36,7 +42,9 @@ func title() -> String:
 
 func info() -> String:
 	var line: String = TWISTS[id]["info"]
-	return line % Houses.ALL[job.house_id]["grandpa"] if id == "snack" else line
+	if id == "sleepwalk" and Houses.ALL[job.house_id].get("who", "") == "grandma":
+		line = line.replace("into him", "into her")
+	return line % Houses.ALL[job.house_id]["grandpa"] if id in ["snack", "sleepwalk"] else line
 
 
 func pay() -> float:
@@ -56,6 +64,13 @@ func _ready() -> void:
 
 func _on_started(_items: Array) -> void:
 	_is_snack_due = id == "snack"
+	if id == "party":
+		_balloons = Balloons.new()
+		_balloons.name = "Balloons"
+		_balloons.job = job
+		add_child(_balloons)
+		await get_tree().physics_frame
+		_balloons.begin(job.night_seed())
 	if id == "storm":
 		job.sounds.start_loop("mountain_wind" if job.yard.is_snowy else "rain", -17.0)
 
@@ -69,6 +84,12 @@ func _process(delta: float) -> void:
 		if _next_thunder <= 0.0:
 			_next_thunder = randf_range(13.0, 19.0)
 			_strike.rpc()
+	elif id == "sleepwalk":
+		if job.extras.homeowner.state == Homeowner.State.ASLEEP and job.extras.is_active:
+			_next_walk -= delta
+			if _next_walk <= 0.0:
+				_next_walk = WALK_REST
+				job.extras.homeowner.sleepwalk()
 	elif _is_snack_due and job.time_left < job.night_length * 0.55:
 		_is_snack_due = false
 		job.extras.get_snack()
