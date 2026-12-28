@@ -73,7 +73,7 @@ towel = Color(0.9098, 0.9412, 0.9333, 1)
 width = 0.8
 
 [node name="Rug" type="Node3D" parent="Decor"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.002, -0.7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.003, -0.7)
 script = ExtResource("10")
 size = Vector2(0.9, 1.6)
 medallion = false
@@ -202,7 +202,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.28, 0.48, -0.05)
 gizmo_extents = 0.15
 
 [node name="PhotoCamera" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 2.55, 2.1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, 2.25, 2.16)
 
 [node name="PhotoTarget" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.36, 0.5, -0.576)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.254, 0.537, -1.397)

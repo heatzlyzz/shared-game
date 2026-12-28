@@ -63,7 +63,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 0.75, -2.05)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9, 0, -3.485)
 
 [node name="Bookshelf" parent="Furniture" instance=ExtResource("9")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 2.355, 0, 2.5)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 2.34, 0, 2.5)
 
 [node name="Globe" parent="Furniture" instance=ExtResource("10")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 1.5, 0, 3.42)
@@ -116,7 +116,7 @@ script = ExtResource("13")
 drop = 0.45
 
 [node name="Rug" type="Node3D" parent="Decor"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 0.002, 0.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 0.003, 0.3)
 script = ExtResource("14")
 size = Vector2(2.6, 2.8)
 medallion = true
@@ -329,11 +329,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9, 0.95, -3.485)
 gizmo_extents = 0.15
 
 [node name="BookshelfA" type="Marker3D" parent="Spots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.315, 0.5, 2.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.3, 0.5, 2.8)
 gizmo_extents = 0.15
 
 [node name="BookshelfB" type="Marker3D" parent="Spots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.315, 1.05, 2.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.3, 1.05, 2.2)
 gizmo_extents = 0.15
 
 [node name="HalfCabinetA" type="Marker3D" parent="Spots"]
@@ -345,7 +345,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.391, 0.95, 2.3)
 gizmo_extents = 0.15
 
 [node name="PhotoCamera" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.3, 2.55, -3.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.18, 2.5, -3.46)
 
 [node name="PhotoTarget" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.624, 0.5, 0.888)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.693, 0.318, 0.491)

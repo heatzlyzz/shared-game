@@ -5,6 +5,7 @@ room for what stands where (see Room.furnish). write() makes the .tscn files; ch
 overlapping furniture, blocked doors, stairs or windows, and places nobody can walk to.
 Yaw 0 has its back to the north wall (-Z), 90 to the west, 180 to the south, -90 to the east.
 """
+import json
 import glob
 import math
 import os
@@ -36,6 +37,7 @@ SPOTS = {
 }
 LIGHTS = {"floor_lamp": (0, 1.5, 0, 1.7, 5.5), "table_lamp_fixed": (0, .45, 0, 1.6, 4.5), "big_lens": (0, 1.3, 0, 2.6, 7.0), "sauna_stove": (0, .5, .5, 1.6, 4.0), "iron_stove": (0, .6, .55, 1.4, 4.5), "fireplace": (0, .45, .6, 1.8, 5.0)}
 FLAT = {"dog_bed": (.8, .6)}
+CAMERAS = json.load(open("art/rooms/cameras.json")) if os.path.exists("art/rooms/cameras.json") else {}
 FLUSH = ("kitchen_counter", "kitchen_sink", "stove", "fridge")
 STREET = {}
 
@@ -152,7 +154,7 @@ class Room(Scene):
             if head in WALLS and len(head) == 1:
                 scene, along = plain[0], plain[1]
                 yaw, box = YAW[head], span(scene)
-                gap = 0.0 if scene in FLUSH else .02
+                gap = 0.0 if scene in FLUSH else .035 if scene in ("bookshelf", "toy_shelf") else .02
                 x, z = self.wall_at(head, along, options.get("+", 0) + gap - min(box[4], 0) if box[4] < 0 else options.get("+", 0) + gap)
                 turned = Solid(scene, x, z, yaw + options.get("a", 0), box)
                 into = {"N": (0, 1), "S": (0, -1), "W": (1, 0), "E": (-1, 0)}[head]  # a turned piece moves off the wall by itself
@@ -168,7 +170,7 @@ class Room(Scene):
             elif head == "rug":
                 border, field, accent = look["rug"][rugs % len(look["rug"])]
                 rugs += 1
-                self.decor("Rug%s" % (rugs if rugs > 1 else ""), "rug", plain[0], .002 * rugs, plain[1], options.get("a", 0), size=sizes, medallion=sizes[0] * sizes[1] > 3.5, border=color(border), field=color(field), accent=color(accent))
+                self.decor("Rug%s" % (rugs if rugs > 1 else ""), "rug", plain[0], .001 + .002 * rugs, plain[1], options.get("a", 0), size=sizes, medallion=sizes[0] * sizes[1] > 3.5, border=color(border), field=color(field), accent=color(accent))
             elif head in ("pendant", "chandelier", "planets"):
                 drop = options.get("d", {"pendant": .8, "chandelier": .75, "planets": .6}[head])
                 self.decor(head.title() + str(len(self.nodes["Decor"])), head, plain[0], 2.8, plain[1], drop=drop)
@@ -264,6 +266,17 @@ class Room(Scene):
                     near += .5 * (math.hypot(ox - x, oz - z) < 1.15)
                 if best is None or seen - near * 2 > best[5]:
                     best = (seen, x, z, tx, tz, seen - near * 2)
+        # house_check.gd found something better by looking through the finished house
+        found = CAMERAS.get(self.house.id, {}).get(self.name)
+        if found:
+            lost = [s for s in self.spots if s[0] in found["hidden"]]
+            least = 4 if self.name == "LivingRoom" else 3
+            while lost and len(self.spots) > least:
+                self.spots.remove(lost.pop())
+            self.seen = len(self.spots) - len(lost)
+            self.marker("PhotoCamera", *found["camera"])
+            self.marker("PhotoTarget", *found["target"])
+            return
         if best is None:
             raise SystemExit("%s %s: no corner for the camera" % (self.house.id, self.name))
         self.seen = best[0]
@@ -454,7 +467,7 @@ class House:
                 elif os.environ.get("TALK"):
                     print("   ", self.id, r.name, "drops", name, "near %.2f" % near, covered)
             r.spots = kept
-            if len(kept) < (5 if r.name == "LivingRoom" else 4) and r.text:
+            if len(kept) < (5 if r.name == "LivingRoom" else 3) and r.text:
                 say(r, "only %d places for items" % len(kept))
             r.climb = sum(1 for wall, middle, wide in r.windows if any(math.hypot(a - r.wall_at(WALLS[wall], middle, .5)[0], b - r.wall_at(WALLS[wall], middle, .5)[1]) < .3 for a, b in mine))
         for story in range(self.stories):

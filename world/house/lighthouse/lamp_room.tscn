@@ -39,7 +39,7 @@ ceiling_color = Color(0.7961, 0.749, 0.6627, 1)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.2)
 
 [node name="Bookshelf" parent="Furniture" instance=ExtResource("2")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -1.655, 0, -0.6)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -1.64, 0, -0.6)
 
 [node name="HalfCabinet" parent="Furniture" instance=ExtResource("4")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -1.691, 0, -2.3)
@@ -85,7 +85,7 @@ transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -1.4, 1.75, 3.2)
 script = ExtResource("3")
 
 [node name="Rug" type="Node3D" parent="Decor"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.002, 0.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.003, 0.2)
 script = ExtResource("11")
 size = Vector2(2.4, 2.4)
 medallion = true
@@ -236,11 +236,11 @@ omni_attenuation = 1.2
 [node name="Spots" type="Node3D" parent="."]
 
 [node name="BookshelfA" type="Marker3D" parent="Spots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.615, 0.5, -0.9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0.5, -0.9)
 gizmo_extents = 0.15
 
 [node name="BookshelfB" type="Marker3D" parent="Spots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.615, 1.05, -0.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 1.05, -0.3)
 gizmo_extents = 0.15
 
 [node name="HalfCabinetA" type="Marker3D" parent="Spots"]
@@ -249,10 +249,6 @@ gizmo_extents = 0.15
 
 [node name="HalfCabinetB" type="Marker3D" parent="Spots"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.691, 0.95, -2.7)
-gizmo_extents = 0.15
-
-[node name="ChartTableA" type="Marker3D" parent="Spots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.36, 0.872, -2.85)
 gizmo_extents = 0.15
 
 [node name="ChartTableB" type="Marker3D" parent="Spots"]
@@ -276,7 +272,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 0.5, 2.3)
 gizmo_extents = 0.15
 
 [node name="PhotoCamera" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 2.55, -2.9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.291, 2.25, -2.96)
 
 [node name="PhotoTarget" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.456, 0.5, 0.768)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.388, 0.316, -0.29)

@@ -25,6 +25,7 @@ MADE = {
     "planter": [(1.56, .5, .5, 0, 0, 0)],
     "display_case": [(.6, 1.4, .6, 0, 0, 0)],
     "star_telescope": [(1.2, .62, 1.2, 0, 0, 0), (.84, .8, .5, 0, .62, 0), (.6, 1.2, 1.0, 0, 1.2, -.5)],
+    "goose_nest": [(1.5, .36, 1.5, 0, 0, 0), (.95, .5, .8, 0, .3, 0)],
     "stool": [(.34, .5, .34, 0, 0, 0)],
 }
 # models from the street, indoors: size, where the model goes, boxes

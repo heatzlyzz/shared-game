@@ -51,7 +51,7 @@ def townhouse():
 
 @plan
 def manor():
-    """One floor around a great hall, with a library and a conservatory."""
+    """A great hall with a library, a dining room and a glass conservatory. The stairs go up to the eggs."""
     h = start("manor")
     h.room("LivingRoom", -4.5, -2.4, 1.4, 4.0, "living")
     h.room("Hallway", 1.6, -6.0, 6.4, 4.0, "hall")
@@ -59,13 +59,20 @@ def manor():
     h.room("Kitchen", 6.6, -1.2, 11.2, 4.0, "kitchen")
     h.room("Conservatory", 6.6, -6.0, 11.2, -1.4, "garden")
     h.room("Bathroom", 1.6, -10.6, 4.4, -6.2, "bathroom")
-    h.room("Bedroom", 4.6, -10.6, 11.2, -6.2, "bedroom")
-    for link in (("Hallway", "LivingRoom", 1.4, 1.3), ("Hallway", "Study", -4.4), ("Hallway", "Kitchen", 1.4), ("Hallway", "Conservatory", -3.8, 1.3), ("Hallway", "Bathroom", 2.7), ("Hallway", "Bedroom", 5.5),
-                 ("LivingRoom", "Study", -2.6), ("Kitchen", "Conservatory", 8.0), ("Conservatory", "Bedroom", 8.0)):
+    h.room("DiningRoom", 4.6, -10.6, 11.2, -6.2, "dining")
+    h.room("Gallery", 1.6, -6.0, 6.4, 4.0, "hall", 1)
+    h.room("Bedroom", -4.5, -2.4, 1.4, 4.0, "bedroom", 1)
+    h.room("EggRoom", -4.5, -10.6, 1.4, -2.6, "eggs", 1)
+    h.room("MusicRoom", 6.6, -1.2, 11.2, 4.0, "music", 1)
+    h.stair("Hallway", "Gallery", 1.6, -3.55, 2.9, .65, "N", "E")
+    for link in (("Hallway", "LivingRoom", 1.4, 1.3), ("Hallway", "Study", -4.4), ("Hallway", "Kitchen", 1.4), ("Hallway", "Conservatory", -3.8, 1.3), ("Hallway", "Bathroom", 2.7), ("Hallway", "DiningRoom", 5.5),
+                 ("LivingRoom", "Study", -2.6), ("Kitchen", "Conservatory", 8.0), ("Conservatory", "DiningRoom", 8.0),
+                 ("Gallery", "Bedroom", 2.3), ("Gallery", "EggRoom", -4.4), ("Gallery", "MusicRoom", 1.4), ("Bedroom", "EggRoom", -2.6)):
         h.door(*link)
-    for w in (("LivingRoom", "W", .8, 1.6), ("Study", "W", -5.4), ("Study", "N", -1.6, 1.6), ("Kitchen", "E", 1.4), ("Conservatory", "E", -4.7, 1.9), ("Conservatory", "E", -2.6, 1.5), ("Bedroom", "N", 8.6), ("Bathroom", "N", 3.0, 1.0)):
+    for w in (("LivingRoom", "W", .8, 1.6), ("Study", "W", -5.4), ("Study", "N", -1.6, 1.6), ("Kitchen", "E", 1.4), ("Conservatory", "E", -4.8, 1.4), ("Conservatory", "E", -2.6, 1.4), ("DiningRoom", "N", 8.6), ("Bathroom", "N", 3.0, 1.0),
+              ("Bedroom", "W", .8, 1.6), ("Bedroom", "S", -1.6), ("EggRoom", "W", -5.4), ("EggRoom", "N", -1.6, 1.6), ("Gallery", "S", 4.0, 1.6), ("Gallery", "E", -3.8), ("MusicRoom", "E", 1.4), ("MusicRoom", "S", 8.9)):
         h.window(*w)
-    h.markers(HallDoor=("Bedroom", -2.0, 1.0), DogBed=("Hallway", 1.2, 0), PlayerSpawn=("Hallway", 0, 3.3), Exit=("Hallway", -.05, 4.2))
+    h.markers(HallDoor=("Bedroom", 1.7, .2), DogBed=("Hallway", 1.2, .9), PlayerSpawn=("Hallway", 0, 3.3), Exit=("Hallway", -.05, 4.2))
     return h
 
 
