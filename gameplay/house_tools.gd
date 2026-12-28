@@ -308,6 +308,9 @@ func _add_goose(skip: Array[RID]) -> void:
 		query.transform = Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.3)
 		if not get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty() or _blocks_doorway(room, at) or not has_floor(at):
 			continue
+		# Not where somebody climbs in, or petting her gets in the way of climbing out.
+		if things.any(func(thing): return thing is ClimbWindow and thing.inside.distance_to(at) < 1.3):
+			continue
 		var goose := GoldenGoose.new()
 		goose.position = at
 		goose.rotation.y = random.randf() * TAU
