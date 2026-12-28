@@ -16,6 +16,8 @@ const SYNCS_PER_SECOND := 15.0
 const INVESTIGATE_NOISE := 9.0
 const WHISTLE_NOISE := 26.0
 const WHISTLE_REST := 4.0
+## How loud it still seems after the Sandman helped.
+const SLEPT_ON_NOISE := 45.0
 
 var noise := 0.0
 var treats := START_TREATS
@@ -30,6 +32,8 @@ var _warned := false
 var _sync_timer := 0.0
 var _is_tense := false
 var _whistle_rest := 0.0
+## The Sandman helps once a night.
+var _slept_on := false
 var _zs: SleepZs
 
 @onready var job: Job = get_parent()
@@ -62,7 +66,12 @@ func add_noise(amount: float, at: Vector3, is_house := false) -> void:
 	if noise >= WARNING_LEVEL and not _warned:
 		_warned = true
 		_say.rpc("The snoring stopped... stay quiet!")
-	if noise >= MAX_NOISE:
+	if noise >= MAX_NOISE and not _slept_on and homeowner.state == Homeowner.State.ASLEEP and Skills.crew_knows("sandman"):
+		_slept_on = true
+		noise = SLEPT_ON_NOISE
+		job.play_for_all("mumble", homeowner.bedroom, 2.0)
+		_say.rpc("%s: Mmmh... five more minutes...   That was close!" % homeowner.info["grandpa"])
+	elif noise >= MAX_NOISE:
 		homeowner.wake(_last_noise_at)
 
 
@@ -110,7 +119,7 @@ func _process(delta: float) -> void:
 
 func _run_house(delta: float) -> void:
 	if homeowner.state == Homeowner.State.ASLEEP:
-		noise = maxf(0.0, noise - QUIET_PER_SECOND * delta)
+		noise = maxf(0.0, noise - QUIET_PER_SECOND * (1.5 if Skills.crew_knows("lullaby") else 1.0) * delta)
 		if noise < WARNING_LEVEL * 0.7:
 			_warned = false
 		_snore(delta)
@@ -124,7 +133,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if is_active and job.player.can_act and event.is_action_pressed("treat"):
 		_ask_treat.rpc_id(1)
 	elif is_active and job.player.can_act and event.is_action_pressed("whistle") and _whistle_rest <= 0.0:
-		_whistle_rest = WHISTLE_REST
+		_whistle_rest = WHISTLE_REST * (0.5 if Skills.has("songbird") else 1.0)
 		_ask_whistle.rpc_id(1)
 
 
@@ -209,7 +218,7 @@ func _ask_whistle() -> void:
 	if not Net.is_host() or not is_active or somebody == null:
 		return
 	job.play_for_all("whistle", somebody.global_position + Vector3.UP * 1.4)
-	add_noise(WHISTLE_NOISE, somebody.global_position, true)
+	add_noise(WHISTLE_NOISE * (0.5 if Skills.knows(Net.sender(), "songbird") else 1.0), somebody.global_position, true)
 	dog.come(somebody.global_position)
 
 

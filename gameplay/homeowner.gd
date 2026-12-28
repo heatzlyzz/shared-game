@@ -185,6 +185,8 @@ func can_see(somebody: Node3D) -> bool:
 	var target: Vector3 = somebody.eye_position()
 	var to_player := target - eyes
 	var reach := lerpf(VIEW_DISTANCE, LIT_VIEW_DISTANCE, job.tools.visibility(somebody))
+	if Skills.knows(job.crew.id_of(somebody), "ghost"):
+		reach *= 0.75
 	if to_player.length() > reach:
 		return false
 	var flat := Vector3(to_player.x, 0.0, to_player.z)

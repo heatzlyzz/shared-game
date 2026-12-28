@@ -19,6 +19,8 @@ const RUN_SPEED := 5.0
 ## What the skills "tiptoe" and "quick" do.
 const TIPTOE := 1.35
 const QUICK := 1.15
+## What "arms" does to how far the hands reach.
+const LONG_ARMS := 1.35
 const MOUSE_SENSITIVITY := 0.0025
 const THROW_SPEED := 6.0
 const HOLD_STRENGTH := 14.0
@@ -92,6 +94,8 @@ func _ready() -> void:
 		flashlight.hide()
 		crosshair.hide()
 		return
+	if Skills.has("arms"):
+		ray.target_position *= LONG_ARMS
 	hands = HandsView.new()
 	hands.player = self
 	camera.add_child(hands)

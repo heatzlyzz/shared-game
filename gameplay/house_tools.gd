@@ -163,11 +163,13 @@ func _ask(index: int, is_sneaking: bool) -> void:
 		job.extras.tell(id, "You are being watched! No hiding now.")
 		return
 	var is_soft := thing is ClimbWindow and Skills.knows(id, "windows")
-	job.play_for_all(thing.sound(), thing.global_position, -14.0 if is_sneaking or is_soft else -2.0)
-	_make_noise(thing.noise(is_sneaking) * (0.2 if is_soft else 1.0), thing.global_position)
+	var is_secret := thing is LightSwitch and Skills.knows(id, "fuse")
+	if not is_secret:
+		job.play_for_all(thing.sound(), thing.global_position, -14.0 if is_sneaking or is_soft else -2.0)
+		_make_noise(thing.noise(is_sneaking) * (0.2 if is_soft else 1.0), thing.global_position)
 	if wanted >= 0:
 		_change.rpc(index, wanted)
-	if thing is LightSwitch:
+	if thing is LightSwitch and not is_secret:
 		job.extras.lights_changed(thing.global_position)
 
 

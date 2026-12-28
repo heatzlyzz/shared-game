@@ -98,6 +98,8 @@ func _is_bothered() -> bool:
 		if somebody.is_hidden:
 			continue
 		var limit := SNEAK_GROWL_DISTANCE if somebody.is_sneaking else GROWL_DISTANCE
+		if Skills.knows(job.crew.id_of(somebody), "animal"):
+			limit *= 0.6
 		if global_position.distance_to(somebody.global_position) < limit:
 			friend = somebody
 			return true
@@ -107,7 +109,7 @@ func _is_bothered() -> bool:
 func _start_growling() -> void:
 	stop()
 	state = State.GROWLING
-	_timer = GROWL_SECONDS
+	_timer = GROWL_SECONDS * (2.0 if Skills.knows(job.crew.id_of(friend), "belly") else 1.0)
 	_speech.text = "Grrr..."
 	job.play_for_all("dog_growl", global_position)
 
