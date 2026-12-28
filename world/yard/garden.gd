@@ -40,7 +40,7 @@ func _ready() -> void:
 	moon.light_energy = 0.55
 	moon.shadow_enabled = true
 	moon.directional_shadow_max_distance = 45.0
-	moon.light_cull_mask = 1
+	moon.light_cull_mask = 1 | Yard.OUTSIDE_LAYER
 	add_child(moon)
 	moon.look_at_from_position(Vector3(-0.7, 1.0, 0.75) * 10.0, Vector3.ZERO)
 
@@ -68,7 +68,13 @@ func _add_path() -> void:
 	for i in 4:
 		for side: float in [-0.42, 0.42]:
 			_slab(Vector3(Yard.DOOR_X + side + _random.randf_range(-0.04, 0.04), 0, 6.0 + i * 0.62), Vector2(0.78, 0.56))
-	var stops: Array[Vector2] = [Vector2(2.6, 6.2), Vector2(-3.4, 6.2), Vector2(-6.3, 4.6), Vector2(-6.4, -10.8), Vector2(-4.8, -12.5), Vector2(11.6, -12.0), Vector2(13.0, -9.8), Vector2(12.8, 4.2), Vector2(11.0, 6.2), Vector2(5.4, 6.2)]
+	var around := _house().grow(1.7)
+	for corner in yard.outside.turrets():
+		around = around.merge(Rect2(corner, Vector2.ZERO).grow(yard.outside.turret_radius() + 0.6))
+	var left := around.position.x
+	var right := around.end.x
+	var back := around.position.y
+	var stops: Array[Vector2] = [Vector2(2.6, 6.2), Vector2(left + 2.9, 6.2), Vector2(left, 4.6), Vector2(left, back + 1.6), Vector2(left + 1.6, back), Vector2(right - 1.5, back), Vector2(right, back + 2.0), Vector2(right, 4.2), Vector2(right - 1.9, 6.2), Vector2(5.4, 6.2)]
 	for i in stops.size() - 1:
 		var steps := int(stops[i].distance_to(stops[i + 1]) / 0.95)
 		for k in steps:
@@ -112,14 +118,71 @@ func _add_plants() -> void:
 		yard.lamp(Vector3(x, 3.2, 8.6), Color(1, 0.8, 0.5), 1.8, 7.5)
 	for i in 14:
 		yard.piece("pine_snow" if yard.is_snowy else "pine", Vector3(-24.0 + i * 4.2, 0, -20.0 - 3.0 * sin(i * 2.3)), i, 1.3 + 0.4 * sin(i * 1.7), false)
-	for bed in [Rect2(-3.9, 4.55, 3.2, 0.7), Rect2(-0.9, 4.55, 2.6, 0.7), Rect2(6.0, 4.55, 4.3, 0.7)]:
-		if not yard.is_snowy:
+	if not yard.is_snowy:
+		for bed in _along_front():
 			_flower_bed(bed)
+
+
+## The ground floor from above.
+func _house() -> Rect2:
+	return HousePlan.bounds(yard.house_id)
+
+
+## Strips below the front walls, beside the door, the towers and the windows that open.
+func _along_front() -> Array[Rect2]:
+	var strips: Array[Rect2] = []
+	for wall: Dictionary in yard.outside.shapes[0].walls:
+		if wall["out"].y < 0.9:
+			continue
+		var z: float = wall["from"].y + 0.3
+		var gaps := [[HousePlan.DOOR.x - 1.65, HousePlan.DOOR.x + 1.65]]
+		for corner in yard.outside.turrets():
+			if absf(corner.y - wall["from"].y) < 2.0:
+				gaps.append([corner.x - yard.outside.turret_radius() - 0.2, corner.x + yard.outside.turret_radius() + 0.2])
+		for hole in yard.outside.holes:
+			if hole[0].z > wall["from"].y - 0.5 and hole[1].z > 0.9:
+				gaps.append([hole[0].x - 0.9, hole[0].x + 0.9])
+		gaps.sort_custom(func(a, b): return a[0] < b[0])
+		var from: float = minf(wall["from"].x, wall["to"].x) + 0.25
+		var to: float = maxf(wall["from"].x, wall["to"].x) - 0.25
+		for gap in gaps + [[to, to]]:
+			if minf(gap[0], to) - from > 0.9:
+				strips.append(Rect2(from, z, minf(gap[0], to) - from, 0.7))
+			from = maxf(from, gap[1])
+	return strips
+
+
+## A piece of outside wall without windows, wide enough for something, as close as it can get to a place.
+## Returns the place on the wall and the way out of it, or nothing.
+func _free_wall(near: Vector2, wide: float, ways: Array[Vector2]) -> Array:
+	var best := []
+	var least := INF
+	for wall: Dictionary in yard.outside.shapes[0].walls:
+		var from: Vector2 = wall["from"]
+		var to: Vector2 = wall["to"]
+		var out: Vector2 = wall["out"]
+		if not ways.has(out.round()):
+			continue
+		var steps := int(from.distance_to(to) / 0.2)
+		for i in steps:
+			var at := from.lerp(to, (i + 0.5) / steps)
+			if minf(at.distance_to(from), at.distance_to(to)) < wide / 2.0 + 0.1 or at.distance_to(near) >= least:
+				continue
+			if yard.outside.holes.any(func(hole): return Vector2(hole[0].x, hole[0].z).distance_to(at) < wide / 2.0 + 1.15):
+				continue
+			if yard.outside.turrets().any(func(corner): return corner.distance_to(at) < wide / 2.0 + yard.outside.turret_radius() + 0.2):
+				continue
+			best = [at + out * HouseOutside.THICK, out]
+			least = at.distance_to(near)
+	return best
 
 
 ## Drifts along the walls and the fence, a snowman, and more of it falling. Never inside the house or the truck.
 func _add_snow() -> void:
-	for strip: Array in [[Vector3(-8.5, 0, 1.0), Vector3(0.7, 0.34, 31)], [Vector3(15.1, 0, 1.0), Vector3(0.7, 0.34, 31)], [Vector3(3.3, 0, -14.5), Vector3(24, 0.4, 0.7)], [Vector3(-2.2, 0, 4.72), Vector3(5.0, 0.26, 0.7)], [Vector3(8.2, 0, 4.72), Vector3(4.4, 0.26, 0.7)]]:
+	var strips := [[Vector3(-8.5, 0, 1.0), Vector3(0.7, 0.34, 31)], [Vector3(15.1, 0, 1.0), Vector3(0.7, 0.34, 31)], [Vector3(3.3, 0, -14.5), Vector3(24, 0.4, 0.7)]]
+	for bed in _along_front():
+		strips.append([Vector3(bed.get_center().x, 0, bed.get_center().y), Vector3(maxf(1.0, bed.size.x), 0.26, 0.7)])
+	for strip: Array in strips:
 		var size: Vector3 = strip[1]
 		var steps := int(maxf(size.x, size.z) / 0.8)
 		for i in steps:
@@ -129,7 +192,7 @@ func _add_snow() -> void:
 	for thing: Array in [["snowman", Vector3(-1.6, 0, 8.6), 0.5], ["snowman_spy", Vector3(11.2, 0, 9.0), -0.7], ["sled", Vector3(8.9, 0, 6.6), 1.2]]:
 		yard.piece(thing[0], thing[1], thing[2])
 		yard.box(thing[1] + Vector3.UP * 0.8, Vector3(0.8, 1.6, 0.8))
-	add_child(Snowfall.new(AABB(Vector3(LEFT - 4.0, 0, BACK - 4.0), Vector3(RIGHT - LEFT + 8.0, 10, FRONT - BACK + 12.0)), 2600, Rect2(-5.4, -11.6, 17.6, 16.6), 8.0))
+	add_child(Snowfall.new(AABB(Vector3(LEFT - 4.0, 0, BACK - 4.0), Vector3(RIGHT - LEFT + 8.0, 10, FRONT - BACK + 12.0)), 2600, _house().grow(0.9), 8.0))
 
 
 ## Thousands of tufts on the lawn, and wild flowers here and there.
@@ -165,7 +228,7 @@ func _add_grass() -> void:
 
 ## Not under the house, the truck, the paths or the flower beds.
 func _is_lawn(at: Vector3) -> bool:
-	if Rect2(-5.0, -11.2, 17.0, 16.6).has_point(Vector2(at.x, at.z)) or absf(at.x - Yard.DOOR_X) < 1.95 and at.z > 5.0:
+	if yard.outside.shapes[0].has(Vector2(at.x, at.z), 0.4) or absf(at.x - Yard.DOOR_X) < 1.95 and at.z > 5.0:
 		return false
 	return _slabs.all(func(slab: Vector3): return slab.distance_squared_to(at) > 0.12)
 
@@ -202,14 +265,23 @@ func _add_junk() -> void:
 			return Vector3(wash[0] + (u - 0.5) * wash[1] * (1.0 - 0.08 * v), 2.02 - v * wash[2], -13.6 + 0.05 * sin(u * 9.0 + v * 2.0) * (0.3 + v))
 		_kit.sheet("fabric", 14, 8, hang, wash[3])
 	# bins and a water butt beside the house
-	for bin in [[Vector3(-5.35, 0, 2.6), Color("4f8f5a")], [Vector3(-5.35, 0, 1.75), Color("4a6fb0")]]:
-		_kit.box("paint", Vector3(0.6, 0.95, 0.62), bin[0] + Vector3(0, 0.55, 0), bin[1], 0.06, Vector3(0, 90 + _random.randf_range(-6, 6), 0))
-		_kit.box("paint", Vector3(0.68, 0.09, 0.72), bin[0] + Vector3(0, 1.06, 0), bin[1].darkened(0.2), 0.04, Vector3(0, 90, 4))
-		yard.box(bin[0] + Vector3(0, 0.55, 0), Vector3(0.66, 1.1, 0.66))
-	_kit.cylinder("wood", 0.36, 0.4, 1.0, Vector3(11.1, 0, 2.9), Color("a8703f"))
-	for y: float in [0.16, 0.5, 0.84]:
-		_kit.cylinder("metal", 0.405, 0.405, 0.05, Vector3(11.1, y, 2.9), Color("6b6f80"))
-	yard.box(Vector3(11.1, 0.5, 2.9), Vector3(0.75, 1.0, 0.75))
+	var wall := _free_wall(Vector2(_house().position.x, 2.2), 1.7, [Vector2.LEFT, Vector2.UP])
+	if wall:
+		for i in 2:
+			var spot: Vector2 = wall[0] + wall[1] * 0.6 + wall[1].orthogonal() * (i - 0.5) * 0.85
+			var at := Vector3(spot.x, 0, spot.y)
+			var color := [Color("4f8f5a"), Color("4a6fb0")][i] as Color
+			var yaw := rad_to_deg(atan2(wall[1].x, wall[1].y))
+			_kit.box("paint", Vector3(0.6, 0.95, 0.62), at + Vector3(0, 0.55, 0), color, 0.06, Vector3(0, yaw + _random.randf_range(-6, 6), 0))
+			_kit.box("paint", Vector3(0.68, 0.09, 0.72), at + Vector3(0, 1.06, 0), color.darkened(0.2), 0.04, Vector3(0, yaw, 4))
+			yard.box(at + Vector3(0, 0.55, 0), Vector3(0.66, 1.1, 0.66))
+	wall = _free_wall(Vector2(_house().end.x, 2.9), 0.9, [Vector2.RIGHT])
+	if wall:
+		var butt := Vector3(wall[0].x + 0.45, 0, wall[0].y)
+		_kit.cylinder("wood", 0.36, 0.4, 1.0, butt, Color("a8703f"))
+		for y: float in [0.16, 0.5, 0.84]:
+			_kit.cylinder("metal", 0.405, 0.405, 0.05, butt + Vector3(0, y, 0), Color("6b6f80"))
+		yard.box(butt + Vector3(0, 0.5, 0), Vector3(0.75, 1.0, 0.75))
 	# a vegetable patch with a scarecrow in grandpa's old pajamas
 	_kit.box("cloth", Vector3(3.0, 0.14, 1.7), Vector3(-1.4, 0.02, -13.3), Color("5a3d2c"), 0.05)
 	for i in 5:
@@ -234,14 +306,20 @@ func _add_junk() -> void:
 	_kit.cylinder("fabric", 0.36, 0.34, 0.03, pole + Vector3(0, 1.88, 0), Color("d9a848"))
 	_kit.cylinder("fabric", 0.19, 0.15, 0.2, pole + Vector3(0, 1.9, 0), Color("d9a848"))
 	yard.box(pole + Vector3(0, 1, 0), Vector3(0.4, 2, 0.4))
-	# a bench by the back wall
-	for z: float in [0.0, 0.15, 0.3]:
-		_kit.box("wood", Vector3(1.5, 0.045, 0.12), Vector3(8.8, 0.46, -10.5 - z), Color("c98f58"), 0.012)
-	for y: float in [0.62, 0.8]:
-		_kit.box("wood", Vector3(1.5, 0.12, 0.04), Vector3(8.8, y, -10.4), Color("c98f58"), 0.012, Vector3(8, 0, 0))
-	for x: float in [8.15, 9.45]:
-		_kit.box("metal", Vector3(0.06, 0.46, 0.4), Vector3(x, 0.23, -10.65), Color("3a3540"), 0.015)
-	yard.box(Vector3(8.8, 0.4, -10.65), Vector3(1.5, 0.8, 0.5))
-	yard.lamp(Vector3(4.0, 2.4, -10.6), Color(1, 0.78, 0.45), 1.1, 5.5)
-	_kit.box("metal", Vector3(0.1, 0.1, 0.35), Vector3(4.6, 2.45, -10.2), Color("3a3540"), 0.02)
-	_kit.box("glow", Vector3(0.18, 0.2, 0.18), Vector3(4.6, 2.32, -10.36), Color(1, 0.8, 0.5), 0.04)
+	# a bench by the back wall, and a lamp above it
+	wall = _free_wall(Vector2(_house().end.x - 2.6, _house().position.y), 1.7, [Vector2.UP])
+	if wall:
+		var seat := Vector3(wall[0].x, 0, wall[0].y - 0.1)
+		for z: float in [0.0, 0.15, 0.3]:
+			_kit.box("wood", Vector3(1.5, 0.045, 0.12), seat + Vector3(0, 0.46, -0.1 - z), Color("c98f58"), 0.012)
+		for y: float in [0.62, 0.8]:
+			_kit.box("wood", Vector3(1.5, 0.12, 0.04), seat + Vector3(0, y, 0), Color("c98f58"), 0.012, Vector3(8, 0, 0))
+		for x: float in [-0.65, 0.65]:
+			_kit.box("metal", Vector3(0.06, 0.46, 0.4), seat + Vector3(x, 0.23, -0.25), Color("3a3540"), 0.015)
+		yard.box(seat + Vector3(0, 0.4, -0.25), Vector3(1.5, 0.8, 0.5))
+	wall = _free_wall(Vector2(HousePlan.DOOR.x, _house().position.y), 0.3, [Vector2.UP])
+	if wall:
+		var lamp := Vector3(wall[0].x, 2.4, wall[0].y)
+		yard.lamp(lamp + Vector3(0, 0, -0.5), Color(1, 0.78, 0.45), 1.1, 5.5)
+		_kit.box("metal", Vector3(0.1, 0.1, 0.35), lamp + Vector3(0, 0.05, -0.12), Color("3a3540"), 0.02)
+		_kit.box("glow", Vector3(0.18, 0.2, 0.18), lamp + Vector3(0, -0.08, -0.28), Color(1, 0.8, 0.5), 0.04)

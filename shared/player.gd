@@ -88,6 +88,9 @@ func _ready() -> void:
 	_follow_shape.radius = 0.22
 	# Layer 2 is for thin things like lamp posts, which the street camera ignores.
 	collision_mask |= 2
+	# Feet stay on the stairs on the way down.
+	floor_snap_length = 0.3
+	floor_constant_speed = true
 	add_child(grade)
 	var feel := CameraFeel.new()
 	feel.player = self

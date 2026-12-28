@@ -42,6 +42,6 @@ func free_floor(room: Node3D, size: Vector3, skip: Array[RID]) -> Variant:
 	for attempt in 30:
 		var at := room.global_position + Vector3(random.randf_range(-0.44, 0.44) * room_size.x, 0.0, random.randf_range(-0.44, 0.44) * room_size.y)
 		query.transform = Transform3D(Basis.IDENTITY, at + Vector3.UP * (size.y / 2.0 + 0.06))
-		if get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
+		if get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty() and tools.has_floor(at):
 			return at
 	return null

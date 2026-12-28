@@ -41,7 +41,7 @@ func _physics_process(delta: float) -> void:
 			var way: Vector3 = somebody.global_position - gate["middle"]
 			var along: float = absf(way.dot(gate["along"]))
 			var across: float = absf(way.dot(gate["along"].cross(Vector3.UP)))
-			if along < gate["half"] and across < 0.22:
+			if along < gate["half"] and across < 0.22 and absf(way.y) < 1.5:
 				_trip.rpc(gates.find(gate))
 				job.play_for_all("alarm", gate["middle"] + Vector3.UP * 1.3, 2.0)
 				job.extras.add_noise(NOISE, gate["middle"], true)

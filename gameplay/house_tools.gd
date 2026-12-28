@@ -135,7 +135,7 @@ func _find_near() -> void:
 
 
 func _use(delta: float) -> void:
-	if near == null or not Input.is_action_pressed("finish"):
+	if near == null or not near.can_use(job.player) or not Input.is_action_pressed("finish"):
 		_held = 0.0
 		_is_spent = false
 		return
@@ -145,8 +145,15 @@ func _use(delta: float) -> void:
 	if _held >= near.hold_seconds(job.player):
 		_is_spent = true
 		_held = 0.0
-		_ask.rpc_id(1, near.index, job.player.is_sneaking)
-		near.used_by(job.player)
+		var used := near
+		var is_soft := job.player.is_sneaking
+		# Upstairs windows look at how things were before.
+		if used is ClimbWindow and used.is_upstairs():
+			used.used_by(job.player)
+			_ask.rpc_id(1, used.index, is_soft)
+		else:
+			_ask.rpc_id(1, used.index, is_soft)
+			used.used_by(job.player)
 
 
 @rpc("any_peer", "call_local", "reliable")
@@ -156,7 +163,7 @@ func _ask(index: int, is_sneaking: bool) -> void:
 	if not Net.is_host() or job.phase != Job.Phase.WORK or somebody == null or index < 0 or index >= things.size():
 		return
 	var thing := things[index]
-	if somebody.global_position.distance_to(thing.global_position) > Usable.REACH + 2.5:
+	if thing.distance_to(somebody) > Usable.REACH + 2.5:
 		return
 	var wanted := thing.wanted_state(id)
 	if thing is HidingSpot and wanted == id and job.extras.is_watching(somebody):
@@ -168,9 +175,19 @@ func _ask(index: int, is_sneaking: bool) -> void:
 		job.play_for_all(thing.sound(), thing.global_position, -14.0 if is_sneaking or is_soft else -2.0)
 		_make_noise(thing.noise(is_sneaking) * (0.2 if is_soft else 1.0), thing.global_position)
 	if wanted >= 0:
+		if thing is ClimbWindow and wanted & ClimbWindow.LADDER and not thing.has_ladder():
+			_move_ladder(id, thing)
 		_change.rpc(index, wanted)
 	if thing is LightSwitch and not is_secret:
 		job.extras.lights_changed(thing.global_position)
+
+
+## Everybody has only one ladder, so it leaves the window where it was.
+func _move_ladder(id: int, to: ClimbWindow) -> void:
+	for other in things:
+		if other is ClimbWindow and other.has_ladder() and other.ladder_owner == id:
+			_change.rpc(other.index, other.state & ~ClimbWindow.LADDER)
+	to.ladder_owner = id
 
 
 @rpc("authority", "call_local", "reliable")
@@ -196,8 +213,10 @@ func _add_windows(room: Node3D, shell: Node3D, skip: Array[RID]) -> void:
 		if thing.window == null:
 			thing.queue_free()
 			continue
-		thing.find_landings(skip)
-		things.append(thing)
+		if thing.find_landings(skip):
+			things.append(thing)
+		else:
+			thing.queue_free()
 
 
 ## On the wall beside the first doorway, inside the room.
@@ -250,7 +269,7 @@ func _add_boards(skip: Array[RID]) -> void:
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = shape
 	query.exclude = skip
-	var rooms := job.house.get_node("Rooms").get_children().filter(func(room): return room.name in ["Hallway", "LivingRoom", "Study", "Bedroom"])
+	var rooms := job.house.get_node("Rooms").get_children().filter(func(room): return not room.name in ["Kitchen", "Bathroom"])
 	for attempt in 120:
 		if boards.size() >= BOARDS * (2 if job.night.id == "creaky" else 1):
 			break
@@ -259,6 +278,8 @@ func _add_boards(skip: Array[RID]) -> void:
 		var at := room.global_position + Vector3(random.randf_range(-0.42, 0.42) * size.x, 0.0, random.randf_range(-0.42, 0.42) * size.y)
 		query.transform = Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.32)
 		if not get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
+			continue
+		if not has_floor(at):
 			continue
 		if boards.any(func(other): return other.global_position.distance_to(at) < 1.6):
 			continue
@@ -287,7 +308,10 @@ func _add_goose(skip: Array[RID]) -> void:
 			spot = Vector2((size.x - 0.9) / 2.0 * (1.0 if random.randf() < 0.5 else -1.0), random.randf_range(-0.5, 0.5) * (size.y - 0.9))
 		var at := room.global_position + Vector3(spot.x, 0.0, spot.y)
 		query.transform = Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.3)
-		if not get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty() or _blocks_doorway(room, at):
+		if not get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty() or _blocks_doorway(room, at) or not has_floor(at):
+			continue
+		# Not where somebody climbs in, or petting her gets in the way of climbing out.
+		if things.any(func(thing): return thing is ClimbWindow and thing.inside.distance_to(at) < 1.3):
 			continue
 		var goose := GoldenGoose.new()
 		goose.position = at
@@ -295,6 +319,14 @@ func _add_goose(skip: Array[RID]) -> void:
 		add_child(goose)
 		things.append(goose)
 		return
+
+
+## Is there a floor to put something on, away from the stairs and the hole above them?
+func has_floor(at: Vector3, space_around := 0.55) -> bool:
+	for stairs: Dictionary in HousePlan.of(job.house_id)["stairs"]:
+		if stairs["rect"].grow(space_around).has_point(Vector2(at.x, at.z)):
+			return false
+	return not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.1, at + Vector3.DOWN * 0.1)).is_empty()
 
 
 func _blocks_doorway(room: Node3D, at: Vector3) -> bool:

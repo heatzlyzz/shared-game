@@ -2,7 +2,8 @@ class_name Walker
 extends Node3D
 ## Moves a character along the floor around furniture.
 
-const FLOOR_LIMIT := 0.3
+## How far the floor may go up or down below a step.
+const STEP := 0.45
 
 var speed := 1.0
 var is_moving := false
@@ -21,7 +22,7 @@ func _init() -> void:
 
 func walk_to(target: Vector3) -> void:
 	var map := get_world_3d().navigation_map
-	_path = NavigationServer3D.map_get_path(map, global_position, target, true)
+	_path = NavigationServer3D.map_get_path(map, global_position, _on_floor(target), true)
 	if not _path.is_empty():
 		_path.remove_at(0)
 	is_moving = not _path.is_empty()
@@ -44,9 +45,21 @@ func random_floor_point() -> Vector3:
 	var map := get_world_3d().navigation_map
 	for attempt in 20:
 		var point := NavigationServer3D.map_get_random_point(map, 1, true)
-		if point.y < FLOOR_LIMIT and _can_reach(point):
+		if absf(point.y - _on_floor(point).y) < 0.25 and HousePlan.is_indoors(_house_id(), point) and _can_reach(point):
 			return point
 	return global_position
+
+
+## The floor of the story that something is on. On the stairs it stays where it is.
+func _on_floor(at: Vector3) -> Vector3:
+	for stairs: Dictionary in HousePlan.of(_house_id())["stairs"]:
+		if stairs["rect"].has_point(Vector2(at.x, at.z)) and at.y > 0.3 and at.y < HousePlan.UPSTAIRS - 0.3:
+			return at
+	return Vector3(at.x, HousePlan.UPSTAIRS * HousePlan.story_at(at.y), at.z)
+
+
+func _house_id() -> String:
+	return get_tree().get_first_node_in_group("job").house_id
 
 
 func _can_reach(point: Vector3) -> bool:
@@ -59,13 +72,26 @@ func _follow_path(delta: float) -> void:
 		is_moving = false
 		return
 	var target := _path[0]
-	target.y = 0.0
 	turn_toward(target, delta)
 	var before := global_position
-	global_position = global_position.move_toward(target, speed * delta)
-	walked += before.distance_to(global_position)
-	if global_position.distance_to(target) < 0.05:
+	var flat := Vector2(before.x, before.z).move_toward(Vector2(target.x, target.z), speed * delta)
+	global_position = Vector3(flat.x, _floor_height(Vector3(flat.x, before.y, flat.y), target.y, delta), flat.y)
+	walked += Vector2(before.x, before.z).distance_to(flat)
+	if flat.distance_to(Vector2(target.x, target.z)) < 0.05:
 		_path.remove_at(0)
+
+
+## Feels for the floor, also on the stairs. Without one it moves on toward the height of the path.
+func _floor_height(at: Vector3, path_height: float, delta: float) -> float:
+	var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * (STEP + 0.2), at + Vector3.DOWN * STEP)
+	for attempt in 3:
+		var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+		if hit.is_empty():
+			break
+		if hit["collider"] is StaticBody3D and hit["normal"].y > 0.5 and absf(hit["position"].y - at.y) < STEP:
+			return lerpf(at.y, hit["position"].y, minf(1.0, delta * 20.0))
+		ray.exclude = ray.exclude + [hit["rid"]]
+	return move_toward(at.y, path_height, speed * delta)
 
 
 func _speech_label(height: float) -> Label3D:

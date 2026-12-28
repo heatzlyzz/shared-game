@@ -1,0 +1,380 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://world/furniture/piano.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://world/furniture/piano_stool.tscn" id="2"]
+[ext_resource type="Script" path="res://world/furniture/parts/picture_frame.gd" id="3"]
+[ext_resource type="PackedScene" path="res://world/furniture/harp.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://world/furniture/column.tscn" id="5"]
+[ext_resource type="Script" path="res://world/furniture/parts/mirror.gd" id="6"]
+[ext_resource type="PackedScene" path="res://world/furniture/console_table.tscn" id="7"]
+[ext_resource type="Script" path="res://world/furniture/parts/chandelier.gd" id="8"]
+[ext_resource type="Script" path="res://world/furniture/parts/rug.gd" id="9"]
+[ext_resource type="PackedScene" path="res://world/furniture/indoor_bust.tscn" id="10"]
+[ext_resource type="PackedScene" path="res://world/furniture/settle.tscn" id="11"]
+[ext_resource type="PackedScene" path="res://world/furniture/half_cabinet.tscn" id="12"]
+[ext_resource type="Script" path="res://world/furniture/parts/wall_lamp.gd" id="13"]
+[ext_resource type="Script" path="res://world/furniture/parts/window.gd" id="14"]
+[ext_resource type="Script" path="res://world/lib/room.gd" id="15"]
+[ext_resource type="Script" path="res://world/lib/room_shell.gd" id="16"]
+
+[node name="Ballroom" type="Node3D"]
+script = ExtResource("15")
+render_layer = 11
+
+[node name="Shell" type="StaticBody3D" parent="."]
+script = ExtResource("16")
+size = Vector2(9.6, 5.4)
+doorways = Array[Vector3]([Vector3(2, -3.2, 1.5), Vector3(2, 2.6, 1.1), Vector3(3, -0.1, 1.1)])
+windows = Array[Vector3]([Vector3(0, -2, 1.6), Vector3(0, 2, 1.6), Vector3(1, 0.1, 1.4)])
+floor_thick = 0.1
+wall_material = "paper_pearl"
+floor_material = "planks_honey"
+lower_wall = 1
+trim_color = Color(0.9412, 0.8745, 0.6824, 1)
+ceiling_color = Color(0.9098, 0.8627, 0.7686, 1)
+
+[node name="Furniture" type="Node3D" parent="."]
+
+[node name="Piano" parent="Furniture" instance=ExtResource("1")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 4.495, 0, 1.9)
+
+[node name="PianoStool" parent="Furniture" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 1.9)
+
+[node name="Harp" parent="Furniture" instance=ExtResource("4")]
+transform = Transform3D(0.766, 0, -0.6428, 0, 1, 0, 0.6428, 0, 0.766, 3.4, 0, -1.9)
+
+[node name="Column" parent="Furniture" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 0, -2.46)
+
+[node name="Column2" parent="Furniture" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 0, -2.46)
+
+[node name="Column3" parent="Furniture" instance=ExtResource("5")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -1.8, 0, 2.46)
+
+[node name="Column4" parent="Furniture" instance=ExtResource("5")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 1.5, 0, 2.46)
+
+[node name="ConsoleTable" parent="Furniture" instance=ExtResource("7")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -0.2, 0, 2.5)
+
+[node name="IndoorBust" parent="Furniture" instance=ExtResource("10")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -4.41, 0, -1.8)
+
+[node name="Settle" parent="Furniture" instance=ExtResource("11")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.9, 0, -2.455)
+
+[node name="HalfCabinet" parent="Furniture" instance=ExtResource("12")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -4.591, 0, 1.95)
+
+[node name="Decor" type="Node3D" parent="."]
+
+[node name="Picture0" type="Node3D" parent="Decor"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 4.8, 1.7, 1.9)
+script = ExtResource("3")
+painting = 0
+size = Vector2(1.0, 0.6)
+
+[node name="Mirror1" type="Node3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, -2.7)
+script = ExtResource("6")
+
+[node name="Picture2" type="Node3D" parent="Decor"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -0.2, 1.7, 2.7)
+script = ExtResource("3")
+painting = 1
+size = Vector2(1.0, 0.9)
+
+[node name="Chandelier3" type="Node3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, 2.8, 0)
+script = ExtResource("8")
+drop = 0.75
+
+[node name="Chandelier4" type="Node3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9, 2.8, 0)
+script = ExtResource("8")
+drop = 0.75
+
+[node name="Rug" type="Node3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, 0.002, -0.1)
+script = ExtResource("9")
+size = Vector2(5.6, 3.0)
+medallion = true
+border = Color(0.3529, 0.102, 0.1725, 1)
+field = Color(0.6902, 0.2275, 0.3059, 1)
+accent = Color(0.9255, 0.7843, 0.4392, 1)
+
+[node name="Picture6" type="Node3D" parent="Decor"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -4.8, 1.7, 1.95)
+script = ExtResource("3")
+painting = 1
+size = Vector2(0.9, 0.7)
+
+[node name="Lamp7" type="Node3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.4, 1.75, -2.7)
+script = ExtResource("13")
+
+[node name="Lamp8" type="Node3D" parent="Decor"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -0.95, 1.75, 2.7)
+script = ExtResource("13")
+
+[node name="Lamp9" type="Node3D" parent="Decor"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.85, 1.75, 2.7)
+script = ExtResource("13")
+
+[node name="Picture10" type="Node3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 1.7, -2.7)
+script = ExtResource("3")
+painting = 3
+size = Vector2(0.8, 0.6)
+
+[node name="Picture11" type="Node3D" parent="Decor"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 4, 1.7, 2.7)
+script = ExtResource("3")
+painting = 3
+size = Vector2(0.9, 0.6)
+
+[node name="Lamp12" type="Node3D" parent="Decor"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 4.8, 1.75, 1.15)
+script = ExtResource("13")
+
+[node name="Lamp13" type="Node3D" parent="Decor"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -4.8, 1.75, 1)
+script = ExtResource("13")
+
+[node name="Window" type="Node3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.65, -2.7)
+script = ExtResource("14")
+width = 1.6
+curtain_color = Color(0.5412, 0.1373, 0.2196, 1)
+valance = true
+
+[node name="Window2" type="Node3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.65, -2.7)
+script = ExtResource("14")
+width = 1.6
+curtain_color = Color(0.5412, 0.1373, 0.2196, 1)
+valance = true
+
+[node name="Window3" type="Node3D" parent="Decor"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 4.8, 1.65, 0.1)
+script = ExtResource("14")
+width = 1.4
+curtain_color = Color(0.5412, 0.1373, 0.2196, 1)
+valance = true
+
+[node name="Lights" type="Node3D" parent="."]
+
+[node name="Reflections" type="ReflectionProbe" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
+intensity = 0.8
+max_distance = 12.0
+size = Vector3(9.6, 2.8, 5.4)
+origin_offset = Vector3(0, 0.1, 0)
+box_projection = true
+interior = true
+cull_mask = 1024
+
+[node name="Chandelier0Light" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, 1.85, 0)
+light_color = Color(1, 0.7, 0.4, 1)
+light_energy = 2.3
+shadow_enabled = true
+shadow_bias = 0.04
+shadow_blur = 1.6
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_shadow = 12.0
+distance_fade_length = 3.0
+omni_range = 7
+omni_attenuation = 1.2
+
+[node name="Chandelier1Light" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9, 1.85, 0)
+light_color = Color(1, 0.7, 0.4, 1)
+light_energy = 2.3
+shadow_enabled = true
+shadow_bias = 0.04
+shadow_blur = 1.6
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_shadow = 12.0
+distance_fade_length = 3.0
+omni_range = 7
+omni_attenuation = 1.2
+
+[node name="Lamp7Light" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.4, 1.86, -2.4)
+light_color = Color(1, 0.7, 0.4, 1)
+light_energy = 1.15
+light_specular = 0.0
+light_cull_mask = 1025
+shadow_bias = 0.04
+shadow_blur = 1.6
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_shadow = 12.0
+distance_fade_length = 3.0
+omni_range = 4.6
+omni_attenuation = 1.2
+
+[node name="Lamp8Light" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.95, 1.86, 2.4)
+light_color = Color(1, 0.7, 0.4, 1)
+light_energy = 1.15
+light_specular = 0.0
+light_cull_mask = 1025
+shadow_bias = 0.04
+shadow_blur = 1.6
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_shadow = 12.0
+distance_fade_length = 3.0
+omni_range = 4.6
+omni_attenuation = 1.2
+
+[node name="Lamp9Light" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.85, 1.86, 2.4)
+light_color = Color(1, 0.7, 0.4, 1)
+light_energy = 1.15
+light_specular = 0.0
+light_cull_mask = 1025
+shadow_bias = 0.04
+shadow_blur = 1.6
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_shadow = 12.0
+distance_fade_length = 3.0
+omni_range = 4.6
+omni_attenuation = 1.2
+
+[node name="Lamp12Light" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 1.86, 1.15)
+light_color = Color(1, 0.7, 0.4, 1)
+light_energy = 1.15
+light_specular = 0.0
+light_cull_mask = 1025
+shadow_bias = 0.04
+shadow_blur = 1.6
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_shadow = 12.0
+distance_fade_length = 3.0
+omni_range = 4.6
+omni_attenuation = 1.2
+
+[node name="Lamp13Light" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 1.86, 1)
+light_color = Color(1, 0.7, 0.4, 1)
+light_energy = 1.15
+light_specular = 0.0
+light_cull_mask = 1025
+shadow_bias = 0.04
+shadow_blur = 1.6
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_shadow = 12.0
+distance_fade_length = 3.0
+omni_range = 4.6
+omni_attenuation = 1.2
+
+[node name="Moonlight" type="SpotLight3D" parent="Lights"]
+transform = Transform3D(-0.9888, -0.0885, 0.1202, 0, 0.805, 0.5932, -0.1493, 0.5866, -0.796, -1.2, 4.7, -6.8)
+light_color = Color(0.52, 0.68, 1, 1)
+light_energy = 14
+shadow_enabled = true
+shadow_blur = 0.7
+distance_fade_enabled = true
+distance_fade_begin = 14.0
+distance_fade_shadow = 14.0
+distance_fade_length = 3.0
+spot_range = 14.5
+spot_attenuation = 0.6
+spot_angle = 18.0
+spot_angle_attenuation = 0.5
+
+[node name="Moonlight1" type="SpotLight3D" parent="Lights"]
+transform = Transform3D(-0.9888, -0.0885, 0.1202, 0, 0.805, 0.5932, -0.1493, 0.5866, -0.796, 2.8, 4.7, -6.8)
+light_color = Color(0.52, 0.68, 1, 1)
+light_energy = 14
+shadow_enabled = true
+shadow_blur = 0.7
+distance_fade_enabled = true
+distance_fade_begin = 14.0
+distance_fade_shadow = 14.0
+distance_fade_length = 3.0
+spot_range = 14.5
+spot_attenuation = 0.6
+spot_angle = 18.0
+spot_angle_attenuation = 0.5
+
+[node name="Moonlight2" type="SpotLight3D" parent="Lights"]
+transform = Transform3D(-0.1493, -0.5866, 0.796, 0, 0.805, 0.5932, -0.9888, 0.0885, -0.1202, 8.9, 4.7, -0.7)
+light_color = Color(0.52, 0.68, 1, 1)
+light_energy = 14
+shadow_enabled = true
+shadow_blur = 0.7
+distance_fade_enabled = true
+distance_fade_begin = 14.0
+distance_fade_shadow = 14.0
+distance_fade_length = 3.0
+spot_range = 14.5
+spot_attenuation = 0.6
+spot_angle = 18.0
+spot_angle_attenuation = 0.5
+
+[node name="Fill" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0)
+light_color = Color(0.78, 0.76, 0.85, 1)
+light_energy = 1.2512
+light_specular = 0.0
+light_cull_mask = 1025
+shadow_bias = 0.04
+shadow_blur = 1.6
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_shadow = 12.0
+distance_fade_length = 3.0
+omni_range = 9.12
+omni_attenuation = 1.2
+
+[node name="Spots" type="Node3D" parent="."]
+
+[node name="PianoA" type="Marker3D" parent="Spots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.495, 1.22, 1.5)
+gizmo_extents = 0.15
+
+[node name="PianoB" type="Marker3D" parent="Spots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.495, 1.22, 2.3)
+gizmo_extents = 0.15
+
+[node name="ConsoleTableA" type="Marker3D" parent="Spots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.22, 0.82, 2.5)
+gizmo_extents = 0.15
+
+[node name="ConsoleTableB" type="Marker3D" parent="Spots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.62, 0.82, 2.5)
+gizmo_extents = 0.15
+
+[node name="SettleA" type="Marker3D" parent="Spots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.35, 0.46, -2.435)
+gizmo_extents = 0.15
+
+[node name="SettleB" type="Marker3D" parent="Spots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.45, 0.46, -2.435)
+gizmo_extents = 0.15
+
+[node name="HalfCabinetA" type="Marker3D" parent="Spots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.591, 0.95, 2.35)
+gizmo_extents = 0.15
+
+[node name="HalfCabinetB" type="Marker3D" parent="Spots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.591, 0.95, 1.55)
+gizmo_extents = 0.15
+
+[node name="PhotoCamera" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 2.55, -2.4)
+
+[node name="PhotoTarget" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.152, 0.5, 0.648)

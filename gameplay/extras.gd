@@ -18,6 +18,8 @@ const WHISTLE_NOISE := 26.0
 const WHISTLE_REST := 4.0
 ## How loud it still seems after the Sandman helped.
 const SLEPT_ON_NOISE := 45.0
+## What is left of a noise on the other side of a floor.
+const THROUGH_FLOOR := 0.65
 ## How much noise is forgotten after the lullaby.
 const AFTER_LULLABY := 25.0
 
@@ -56,9 +58,11 @@ func _ready() -> void:
 
 ## Nobody hears what happens out in the yard, except for what is done to the house itself.
 func add_noise(amount: float, at: Vector3, is_house := false) -> void:
-	if not is_active or not Net.is_host() or not (is_house or Yard.is_indoors(at)):
+	if not is_active or not Net.is_host() or not (is_house or HousePlan.is_indoors(job.house_id, at)):
 		return
 	amount = job.night.muffle(amount)
+	if not _is_same_floor(at):
+		amount *= THROUGH_FLOOR
 	if job.tools.quirk:
 		amount = job.tools.quirk.change_noise(amount)
 	if amount > 1.5:
@@ -153,6 +157,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		_ask_whistle.rpc_id(1)
 
 
+## Is that on the floor where the homeowner is, asleep or not?
+func _is_same_floor(at: Vector3) -> bool:
+	return HousePlan.story_at(at.y) == HousePlan.story_at(homeowner.global_position.y)
+
+
 ## Grandpa gets up all by himself. That is nobody's fault, so the star for not waking him stays.
 func get_snack() -> void:
 	get_up("Kitchen", "%s wants a midnight snack. Hide!")
@@ -163,7 +172,8 @@ func get_up(room: String, line: String) -> void:
 	if not is_active or homeowner.state != Homeowner.State.ASLEEP:
 		return
 	var woke_before := homeowner.was_woken
-	var target := job.house.get_node("Rooms").get_node(room) as Node3D
+	var rooms := job.house.get_node("Rooms")
+	var target := (rooms.get_node(room) if rooms.has_node(room) else rooms.get_child(0)) as Node3D
 	homeowner.wake(target.global_position)
 	homeowner.was_woken = woke_before
 	_say.rpc(line % homeowner.info["grandpa"])
@@ -181,7 +191,7 @@ func tell(id: int, line: String) -> void:
 
 ## When the lights go on or off while he is up, he comes to look.
 func lights_changed(at: Vector3) -> void:
-	if homeowner.state == Homeowner.State.SEARCHING and homeowner.global_position.distance_to(at) < 7.0:
+	if homeowner.state == Homeowner.State.SEARCHING and homeowner.global_position.distance_to(at) < 7.0 and _is_same_floor(at):
 		homeowner.investigate(at)
 
 
@@ -298,7 +308,7 @@ func _bake_floor() -> void:
 	mesh.cell_height = 0.1
 	mesh.agent_radius = 0.3
 	mesh.agent_height = 1.6
-	mesh.agent_max_climb = 0.1
+	mesh.agent_max_climb = 0.2
 	var source := NavigationMeshSourceGeometryData3D.new()
 	NavigationServer3D.parse_source_geometry_data(mesh, source, job.house)
 	NavigationServer3D.bake_from_source_geometry_data(mesh, source)

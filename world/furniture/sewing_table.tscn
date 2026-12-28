@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/furniture/parts/sewing_table.gd" id="1"]
+
+[sub_resource type="BoxShape3D" id="Box0"]
+size = Vector3(1.3, 0.76, 0.56)
+
+[sub_resource type="BoxShape3D" id="Box1"]
+size = Vector3(0.44, 0.26, 0.18)
+
+[node name="SewingTable" type="StaticBody3D"]
+
+[node name="Model" type="Node3D" parent="."]
+script = ExtResource("1")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.38, 0)
+shape = SubResource("Box0")
+
+[node name="Collision2" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.06, 0.89, -0.05)
+shape = SubResource("Box1")

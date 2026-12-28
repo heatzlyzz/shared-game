@@ -20,6 +20,10 @@ func begin(_skip: Array[RID]) -> void:
 		var size: Vector2 = room.get_node("Shell").size
 		var spots := [Vector2.ZERO] if lamps.size() >= COUNT or size.length() < 7.0 else [Vector2(-0.22, 0.2), Vector2(0.22, -0.2)]
 		for spot: Vector2 in spots:
+			# Nothing hangs in the hole for the stairs.
+			var below := room.global_position + Vector3(spot.x * size.x, 0.0, spot.y * size.y)
+			if not tools.has_floor(below, 0.35):
+				spot.x = 0.25 if spot.x <= 0.0 else -0.25
 			var at := room.global_position + Vector3(spot.x * size.x, 2.32, spot.y * size.y)
 			lights.append(_add_lamp(at))
 	tools.add_lights(lights)
@@ -72,7 +76,7 @@ func _physics_process(delta: float) -> void:
 			continue
 		for i in lamps.size():
 			var way: Vector3 = somebody.global_position - lamps[i]["ball"].global_position
-			if Vector2(way.x, way.z).length() < NOTICES and lamps[i]["left"] < LIT_SECONDS - 1.0 and _is_same_room(somebody, lamps[i]):
+			if way.y > -2.6 and way.y < 0.0 and Vector2(way.x, way.z).length() < NOTICES and lamps[i]["left"] < LIT_SECONDS - 1.0 and _is_same_room(somebody, lamps[i]):
 				var is_new: bool = lamps[i]["left"] <= 0.0
 				_light_up.rpc(i)
 				if is_new:

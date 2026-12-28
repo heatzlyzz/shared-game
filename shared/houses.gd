@@ -3,16 +3,12 @@ extends RefCounted
 ## The houses of every town, cheapest first in each. Snooze Circle belongs to Grandpa Gus and his brothers,
 ## Mitten Peak to their cousins in the mountains. Towns says which house stands where.
 
-const SCENE := preload("res://world/house/house.tscn")
-const MOUNTAIN := preload("res://world/house/mountain/house.tscn")
 const STREET_MODELS := "res://world/street/models/%s.glb"
 const FURNITURE := "res://world/furniture/%s.tscn"
-## What stands in the three empty corners of the mountain houses: a piece of furniture, or a street model with its size.
+## What stands in the empty corners of Greta's chalet: a piece of furniture, or a street model with its size.
+## The other houses have their own things in their scenes, written by art/rooms/houses.py.
 const THINGS := {
 	"chalet": [["rocking_chair"], ["skis", Vector3(1.3, 1.9, 0.5), 1.0], ["iron_stove"]],
-	"toyworks": [["rocking_horse"], ["nutcracker", Vector3(0.6, 1.7, 0.6), 0.8], ["toy_blocks"]],
-	"igloo": [["ice_goose"], ["snowman", Vector3(0.8, 1.6, 0.8), 0.8], ["fish_barrel"]],
-	"observatory": [["telescope"], ["orrery"], ["globe"]],
 }
 ## "hue" turns the colors of the walls and furniture, "pay" multiplies the pay,
 ## "speed" and "spot" say how fast this grandpa walks and notices you.
@@ -48,24 +44,28 @@ const ALL := {
 
 
 static func build(id: String) -> Node3D:
-	var in_mountains := THINGS.has(id)
-	var house: Node3D = (MOUNTAIN if in_mountains else SCENE).instantiate()
+	var house: Node3D = load(HousePlan.of(id)["scene"]).instantiate()
 	house.name = "House"
-	if in_mountains:
+	if THINGS.has(id):
 		_furnish(house, id)
 	var hue: float = ALL[id]["hue"]
 	house.ready.connect(func():
 		Textures.dress(house)
 		for light: Light3D in house.find_children("*", "Light3D", true, false):
 			light.light_color *= ALL[id].get("lamps", Color.WHITE)
-		if hue != 0.0:
-			_repaint(house, hue, {}))
+		if hue == 0.0:
+			return
+		# These houses chose the colors of their rooms themselves. Only the furniture everybody has gets another color.
+		var done := {}
+		for model in house.find_children("Model", "Node3D", true, false):
+			if model.scene_file_path.begins_with("res://world/furniture/"):
+				_repaint(model, hue, done))
 	return house
 
 
 ## Puts this family's own things into the empty corners.
 static func _furnish(house: Node3D, id: String) -> void:
-	for i in 3:
+	for i in THINGS[id].size():
 		var thing: Array = THINGS[id][i]
 		var node: Node3D
 		if thing.size() == 1:
@@ -99,12 +99,6 @@ static func _repaint(node: Node, hue: float, done: Dictionary) -> void:
 
 
 static func _repainted(material: Material, hue: float) -> Material:
-	if material is ShaderMaterial and material.resource_path.contains("wallpaper"):
-		var paper: ShaderMaterial = material.duplicate()
-		for part in ["base_color", "motif_color"]:
-			paper.set_shader_parameter(part, _turn(paper.get_shader_parameter(part), hue))
-		paper.set_shader_parameter("pattern", (int(paper.get_shader_parameter("pattern")) + 1 + int(hue * 10.0)) % 3)
-		return paper
 	if material is StandardMaterial3D and not material.emission_enabled and material.metallic < 0.3:
 		var color: Color = material.albedo_color
 		var is_wood := color.h > 0.03 and color.h < 0.115

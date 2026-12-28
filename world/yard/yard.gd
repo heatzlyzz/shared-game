@@ -2,13 +2,13 @@ class_name Yard
 extends Node3D
 ## The front garden, with the un-burglars' box truck. Lines up with the front door of house.tscn.
 
-const DOOR_X := 3.95
-const WALL_Z := 4.1
+const DOOR_X := HousePlan.DOOR.x
+const WALL_Z := HousePlan.DOOR.y
 const TRUCK_AT := Vector3(DOOR_X, 0, 12.6)
 const CARGO_FLOOR := 0.5
 const SHELF_TOP := 1.052
-## The rooms, seen from above, for telling whether somebody is indoors.
-const ROOMS: Array[Rect2] = [Rect2(-4.6, -10.7, 5.8, 14.8), Rect2(1.2, -9.9, 5.0, 14.0), Rect2(6.2, -9.7, 5.2, 5.6), Rect2(6.2, -4.1, 4.3, 8.2)]
+## Render layer of the outside of the house. The moonlight that falls into the rooms skips it.
+const OUTSIDE_LAYER := 128
 
 var house: Node3D
 
@@ -20,6 +20,7 @@ var screen: MeshInstance3D
 var truck_parts: Array[Node3D] = []
 
 var truck := Truck.new()
+var outside := HouseOutside.new()
 
 var _solid := StaticBody3D.new()
 
@@ -30,10 +31,6 @@ func _ready() -> void:
 	_add_front()
 	_add_truck()
 	_add_garden()
-
-
-static func is_indoors(at: Vector3) -> bool:
-	return ROOMS.any(func(room): return room.has_point(Vector2(at.x, at.z)))
 
 
 ## Where the stolen items wait, on the shelves in the truck.
@@ -57,11 +54,13 @@ func computer_point() -> Vector3:
 
 
 func _add_front() -> void:
-	var outside := HouseOutside.new()
 	outside.house_id = house_id
-	outside.door_x = DOOR_X
 	outside.read_windows(house)
 	add_child(outside)
+	for mesh: VisualInstance3D in outside.find_children("*", "VisualInstance3D", true, false):
+		mesh.layers = OUTSIDE_LAYER
+	for light: Light3D in house.find_children("Moonlight*", "Light3D", true, false):
+		light.light_cull_mask &= ~OUTSIDE_LAYER
 	lamp(Vector3(DOOR_X, 2.1, WALL_Z + 1.0), Color(1, 0.75, 0.42), 1.6, 5.0)
 
 

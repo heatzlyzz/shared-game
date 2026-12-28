@@ -1,0 +1,74 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://world/house/toyworks/living_room.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://world/house/toyworks/hallway.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://world/house/toyworks/kitchen.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://world/house/toyworks/workshop.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://world/house/toyworks/study.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://world/house/toyworks/bathroom.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://world/house/toyworks/bedroom.tscn" id="7"]
+
+[sub_resource type="Environment" id="Environment_6n7sy"]
+background_mode = 1
+background_color = Color(0.02, 0.035, 0.08, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.42, 0.48, 0.72, 1)
+ambient_light_energy = 0.32
+tonemap_mode = 2
+tonemap_exposure = 1.15
+tonemap_white = 4.0
+ssao_enabled = true
+ssao_radius = 0.7
+ssao_intensity = 2.2
+ssao_light_affect = 0.15
+glow_enabled = true
+glow_intensity = 0.5
+glow_bloom = 0.04
+glow_blend_mode = 2
+glow_hdr_threshold = 1.1
+adjustment_enabled = true
+adjustment_contrast = 1.04
+adjustment_saturation = 1.08
+
+[node name="House" type="Node3D"]
+
+[node name="Rooms" type="Node3D" parent="."]
+
+[node name="LivingRoom" parent="Rooms" instance=ExtResource("1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.75, 0, 1.2)
+
+[node name="Hallway" parent="Rooms" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.1, 0, 1.2)
+
+[node name="Kitchen" parent="Rooms" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.2, 0, 1.2)
+
+[node name="Workshop" parent="Rooms" instance=ExtResource("4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.75, 0, -5.6)
+
+[node name="Study" parent="Rooms" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.3, 0, -3.6)
+
+[node name="Bathroom" parent="Rooms" instance=ExtResource("6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.3, 0, -7.5)
+
+[node name="Bedroom" parent="Rooms" instance=ExtResource("7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.4, 0, -5.6)
+
+[node name="LootStart" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.95, 0.5, 2.6)
+
+[node name="Exit" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.95, 0, 3.3)
+
+[node name="PlayerSpawn" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.9, 0.05, 2.6)
+
+[node name="HallDoor" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.5, 0, -5)
+
+[node name="DogBed" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 0, 2.6)
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_6n7sy")

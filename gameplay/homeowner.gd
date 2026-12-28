@@ -18,6 +18,8 @@ const VIEW_ANGLE := 32.0
 ## How far he sees somebody in the dark, and somebody in full light.
 const VIEW_DISTANCE := 2.6
 const LIT_VIEW_DISTANCE := 7.5
+## Halfway up the stairs he can still see somebody, but not on another floor.
+const OTHER_FLOOR := 1.9
 
 var state := State.ASLEEP
 ## Whether he had to get up at all tonight.
@@ -197,7 +199,7 @@ func _believe() -> void:
 
 
 func can_see(somebody: Node3D) -> bool:
-	if somebody.is_hidden:
+	if somebody.is_hidden or absf(somebody.global_position.y - global_position.y) > OTHER_FLOOR:
 		return false
 	var eyes := global_position + Vector3.UP * 1.5
 	var target: Vector3 = somebody.eye_position()
