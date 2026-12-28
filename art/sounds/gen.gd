@@ -196,7 +196,7 @@ func save(nm: String, target_db: float, fin := 0.001, fout := 0.03) -> void:
 
 func _init() -> void:
 	var only := OS.get_cmdline_user_args()
-	for nm in ["camera_shutter", "pick_up", "put_down", "bump_soft", "bump_hard", "whoosh", "footsteps", "tick", "door", "perfect", "close", "wrong", "downgrade", "upgrade", "sunrise", "button", "night_ambience", "sneaky_music", "snore", "mumble", "alert", "caught", "slipper_step", "dog_growl", "dog_bark", "dog_happy", "treat_crunch", "hover", "unlock", "locked", "cash", "computer", "camera_switch", "truck_start", "menu_music", "street_music", "tension_music", "window", "switch", "rustle", "creak", "whistle", "honk", "squeak", "alarm", "rain", "thunder"]:
+	for nm in ["camera_shutter", "pick_up", "put_down", "bump_soft", "bump_hard", "whoosh", "footsteps", "tick", "door", "perfect", "close", "wrong", "downgrade", "upgrade", "sunrise", "button", "night_ambience", "sneaky_music", "snore", "mumble", "alert", "caught", "slipper_step", "dog_growl", "dog_bark", "dog_happy", "treat_crunch", "hover", "unlock", "locked", "cash", "computer", "camera_switch", "truck_start", "menu_music", "street_music", "tension_music", "window", "switch", "rustle", "creak", "whistle", "honk", "squeak", "alarm", "rain", "thunder", "cuckoo", "toy_drum", "slide", "thud", "snow_step", "mountain_wind", "mitten_music", "level_up"]:
 		if only.is_empty() or nm in only:
 			rng.seed = hash(nm); call("mk_" + nm)
 	quit()
@@ -749,3 +749,54 @@ func mk_thunder() -> void:
 	mix(hiss(0.5, 1600, 200, 0.6, 0, 0.004, 7), 0.0, 1.0)
 	for i in 14: mix(hiss(1.0, rng.randf_range(90, 190), 60, 0.8, 0, 0.12, 3.2), 0.1 + i * 0.23 + rng.randf() * 0.12, 1.5 * exp(-i * 0.13))
 	room(0.35, 0.7); save("thunder", -13, 0.002, 0.8)
+
+
+func mk_cuckoo() -> void: # two hollow pipes and a gong
+	begin(0.95)
+	mix(modal(0.9, [[520, 0.35, 4.0], [1390, 0.14, 7.0], [2240, 0.06, 11.0]]), 0.0, 1.0)
+	mix(tone(0.2, hz(79), hz(79) * 0.99, [1.0, 0.12, 0.2], 0.012, 5.0), 0.05, 1.0); mix(hiss(0.2, 1700, 1500, 2.0, 1, 0.01, 12), 0.05, 0.14)
+	mix(tone(0.32, hz(75), hz(75) * 0.985, [1.0, 0.12, 0.2], 0.012, 4.5), 0.36, 1.0); mix(hiss(0.3, 1400, 1200, 2.0, 1, 0.01, 10), 0.36, 0.14)
+	room(0.14, 0.4); save("cuckoo", -16, 0.002, 0.08)
+func mk_toy_drum() -> void: # a tin drum roll and a squeaky toot
+	begin(1.5)
+	for i in 18: mix(modal(0.09, [[310, 0.7, 46], [690, 0.4, 70], [1900, 0.25, 110]]), i * 0.052, 0.45 + 0.55 * i / 18.0); mix(hiss(0.05, 4200, 3000, 0.8, 1, 0.001, 80), i * 0.052, 0.3)
+	mix(modal(0.3, [[290, 1.0, 16], [610, 0.5, 26]]), 0.98, 1.2); mix(tone(0.32, 880, 1175, [0.6, 0.9, 0.7, 0.4, 0.2], 0.01, 4.0, 18.0, 0.02), 0.98, 0.45)
+	room(0.1, 0.3); save("toy_drum", -17, 0.002, 0.08)
+func mk_slide() -> void: # shoes on ice
+	begin(0.9)
+	mix(hiss(0.85, 3200, 1500, 2.2, 1, 0.05, 3.2), 0.0, 0.8); mix(tone(0.5, 1300, 700, [1.0, 0.2], 0.05, 5.0, 14.0, 0.02), 0.05, 0.16)
+	save("slide", -22, 0.01, 0.15)
+func mk_thud() -> void: # somebody against a cupboard
+	begin(0.6)
+	mix(modal(0.4, [[88, 1.0, 14], [172, 0.7, 20], [365, 0.35, 34]]), 0.0, 1.2); mix(hiss(0.08, 900, 300, 0.8, 0, 0.001, 45), 0.0, 0.7)
+	for i in 4: mix(modal(0.12, [[2100 + i * 260, 0.3, 40], [3300 - i * 170, 0.2, 55]]), 0.09 + i * 0.055, 0.22) # the crockery inside
+	save("thud", -17, 0.001, 0.08)
+func mk_snow_step() -> void: # squeaky fresh snow
+	begin(0.34)
+	mix(hiss(0.24, 900, 2100, 0.9, 1, 0.04, 9), 0.0, 1.0)
+	for i in 16: mix(hiss(0.012, rng.randf_range(1800, 4200), 1500, 1.5, 1, 0.001, 200), 0.02 + rng.randf() * 0.2, rng.randf_range(0.2, 0.6))
+	save("snow_step", -23, 0.004, 0.06)
+func mk_mountain_wind() -> void:
+	begin_loop(32000 * 9)
+	for k in 9: mix(hiss(2.4, 260, 620 + 260 * sin(k * 2.4), 1.6, 1, 0.5, 0.6, true), k, 0.7, sin(k * 1.9) * 0.6)
+	for k in 3: mix(hiss(3.4, 700, 1150, 7.0, 1, 0.5, 0.6, true), k * 3 + 0.8, 0.16, cos(k * 2.1) * 0.5)
+	save("mountain_wind", -27)
+func mk_mitten_music() -> void: # a slow music-box waltz with sleigh bells
+	var B := 0.5
+	begin_loop(int(32000 * B * 3 * 16))
+	var chords := [[48, 64, 67], [45, 60, 64], [41, 60, 65], [43, 59, 65], [48, 64, 67], [40, 59, 64], [41, 57, 60], [43, 59, 62], [45, 60, 64], [40, 59, 64], [41, 60, 65], [48, 60, 64], [38, 57, 65], [43, 59, 65], [48, 64, 67], [43, 59, 65]]
+	var tune := [[0, 79], [2, 76], [3, 72], [5, 74], [6, 77], [8, 76], [9, 74], [12, 79], [14, 84], [15, 83], [17, 79], [18, 81], [20, 77], [21, 74], [24, 72], [25, 76], [26, 81], [27, 79], [29, 76], [30, 77], [32, 81], [33, 79], [36, 77], [37, 74], [38, 69], [39, 71], [41, 74], [42, 72]]
+	for bar in 16:
+		var t := bar * 3 * B
+		mix(string_pluck(hz(chords[bar][0]), 1.4, 0.35, 5.0), t, 0.9, -0.15)
+		for k in 2:
+			for note in [1, 2]: mix(string_pluck(hz(chords[bar][note]), 0.8, 0.45, 8.0), t + (k + 1) * B, 0.34, 0.3 if note == 1 else -0.35)
+		for k in 6: mix(hiss(0.07, 7200, 6400, 3.0, 1, 0.002, 55), t + k * B / 2, 0.16 if k % 2 == 0 else 0.08, 0.5)
+	for note: Array in tune:
+		mix(bell(hz(note[1]), 2.2, 3.2), note[0] * B, 0.3, 0.12); mix(bell(hz(note[1] + 12), 1.0, 6.0), note[0] * B + 0.012, 0.07, -0.3)
+	room(0.24, 0.72); save("mitten_music", -20)
+func mk_level_up() -> void: # a rising run and a sparkle
+	begin(1.5)
+	for i in 5: mix(bell(hz([67, 72, 76, 79, 84][i]), 0.9, 5.0), i * 0.085, 0.6)
+	for i in 8: mix(bell(hz(91 + [0, 3, 5, 8, 5, 10, 8, 12][i]), 0.4, 11.0), 0.45 + i * 0.055, 0.14)
+	room(0.18, 0.5); save("level_up", -18, 0.002, 0.15)

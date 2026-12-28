@@ -1,0 +1,147 @@
+extends "res://world/street/street_decor.gd"
+## The same roundabout high up in the snow: a frozen pond, cocoa, cabins, a cable car and real mountains.
+
+const SIGNS := [[-1, 35.5, "WARM SOCKS (BOTH FEET)"], [1, 35.0, "THE SOGGY MITTEN"], [-1, 43.8, "SKIS, SLIGHTLY BENT"], [1, 43.0, "FONDUE & FOND FAREWELLS"], [-1, 52.0, "SNOW (USED)"], [1, 51.4, "GRANDMA'S BARBER"]]
+const NOTICES := [["LOST\nSNOWMAN\nLast seen: melting", Color("cfe4f2")], ["YODEL CLUB\nTuesday 5 a.m.\nSorry again.", Color("f3e2b0")], ["TOTALLY\nNORMAL\nMOVERS", Color("f0b9a4")], ["AVALANCHE\nWATCH\n(gone skiing)", Color("c3d3ee")]]
+## The two ends of the cable car.
+const CABLE := [Vector3(-46.0, 5.0, -30.0), Vector3(1.0, 9.12, -27.5), Vector3(40.0, 17.0, -52.0), Vector3(66.0, 34.0, -92.0)]
+
+
+## Benches round the pond, and the cocoa stand where the sixth house would be.
+func _add_green() -> void:
+	for angle: float in [PI * 0.5, PI * 1.5, PI]:
+		var at := Vector3(sin(angle), 0, cos(angle)) * 4.95
+		_set.piece("bench", at, angle + PI)
+		_set.wall_box(at + Vector3.UP * 0.4, Vector3(1.8, 0.8, 0.7), angle)
+	for i: float in [1.5, 4.5]:
+		var angle := TAU / 6.0 * i - 0.05
+		var at := Vector3(sin(angle), 0, cos(angle)) * 13.25
+		_set.piece("bench", at, angle + PI)
+		_set.wall_box(at + Vector3.UP * 0.4, Vector3(1.8, 0.8, 0.7), angle)
+	var stand := Vector3(0, 0, -16.2)
+	_set.piece("cocoa_stand", stand, 0.0, 1.25)
+	_set.wall_box(stand + Vector3.UP, Vector3(2.9, 2.4, 1.6), 0.0)
+	_lamp(stand + Vector3(0, 2.3, 1.0), 2.4, 6.0)
+	_text_on("HOT COCOA", stand + Vector3(0, 0.98, 0.76), 0.0, 0.0042, Color(1.0, 0.95, 0.8))
+	_text_on("(grandma's recipe)", stand + Vector3(0, 0.66, 0.76), 0.0, 0.0021, Color(1.0, 0.95, 0.85))
+	for thing: Array in [["snowman", Vector3(-3.0, 0, -14.6), 0.5, 1.0], ["snowman_spy", Vector3(3.4, 0, -15.0), -0.6, 1.0], ["sled", Vector3(5.2, 0, -16.6), 0.9, 1.0], ["snow_heap", Vector3(-4.6, 0, -17.0), 0.3, 1.3]]:
+		_set.piece(thing[0], thing[1], thing[2], thing[3])
+		_set.wall_cylinder(thing[1], 0.45, 1.4)
+	for i in 26: # heaps where the plough went
+		var angle := TAU / 26.0 * (i + 0.5)
+		var aside := absf(sin(angle * 3.0)) # keeps the paths to the doors free
+		if aside > 0.55 and cos(angle) < 0.9:
+			_set.piece("snow_heap", Vector3(sin(angle), 0, cos(angle)) * 12.75, _random.randf() * TAU, _random.randf_range(0.45, 0.8))
+
+
+func _add_corner() -> void:
+	_add_board(NOTICES)
+	_set.piece("post_box", Vector3(-4.65, 0, 15.6), PI / 2.0)
+	_set.wall_cylinder(Vector3(-4.65, 0, 15.6), 0.3, 1.3)
+	_set.piece("street_sign", Vector3(4.45, 0, 12.2), 0.12)
+	_set.wall_cylinder(Vector3(4.45, 0, 12.2), 0.1, 2.6)
+	for back: float in [0.0, PI]:
+		_text_on("MITTEN PEAK", Vector3(4.45, 2.28, 12.2) + Vector3(0.6, 0, 0.05 if back == 0.0 else -0.05).rotated(Vector3.UP, 0.12), 0.12 + back, 0.0019, Color(0.1, 0.25, 0.18))
+	for at in [Vector3(3.15, 0, 16.4), Vector3(3.25, 0, 14.9), Vector3(6.4, 0, 14.6)]:
+		_set.piece("cone", at, at.x)
+	for thing: Array in [["nutcracker", Vector3(-5.2, 0, 18.6), 1.2, 1.0], ["logs", Vector3(-5.6, 0, 20.6), 1.5, 1.0]]:
+		_set.piece(thing[0], thing[1], thing[2], thing[3])
+		_set.wall_cylinder(thing[1], 0.6, 1.5)
+
+
+## Cabins with shops in them along the road down to the valley.
+func _add_high_street() -> void:
+	for shop in SIGNS:
+		var side: int = shop[0]
+		_set.piece("cabin", Vector3(side * 8.6, 0, shop[1]), -side * PI / 2.0)
+		_text_on(shop[2], Vector3(side * 6.05, 2.72, shop[1]), -side * PI / 2.0, 0.0052, Color(1.0, 0.92, 0.72))
+	for z: float in [30.2, 38.5, 46.6]:
+		for side: float in [-1.0, 1.0]:
+			_set.piece("lamp_post", Vector3(side * 3.75, 0, z), 0.0)
+		_lamp(Vector3(0, 3.6, z), 3.2, 11.0)
+	_bunting(Vector3(-5.6, 3.6, 32.0), Vector3(5.6, 3.7, 32.6))
+	_bunting(Vector3(5.6, 3.7, 32.6), Vector3(-5.6, 3.8, 40.4))
+	_bunting(Vector3(-5.6, 3.8, 40.4), Vector3(5.6, 3.7, 47.0))
+	_bunting(Vector3(-4.85, 3.35, 11.0), Vector3(-7.4, 5.2, 24.5))
+
+
+func _add_neighbours() -> void:
+	for i in 18:
+		var angle := 0.42 + (TAU - 0.84) / 17.0 * i
+		var at := Vector3(sin(angle), 0, cos(angle)) * _random.randf_range(38.0, 60.0)
+		if absf(at.x) < 14.0 and at.z > 0.0 or Vector2(at.x, at.z + 30.0).length() < 9.0:
+			continue
+		_set.piece("cabin", at, angle + PI + _random.randf_range(-0.7, 0.7), _random.randf_range(1.0, 1.4))
+	_set.piece("church", Vector3(sin(2.2), 0, cos(2.2)) * 54.0, 2.2 + PI, 1.25)
+	for i in range(1, CABLE.size() - 1):
+		var foot: Vector3 = CABLE[i] - Vector3.UP * 9.12
+		var way: Vector3 = CABLE[i + 1] - CABLE[i - 1]
+		_set.piece("pylon", foot, atan2(way.x, way.z))
+	for side: float in [-1.0, 1.0]:
+		for i in CABLE.size() - 1:
+			_wire(cable_point(i, side), cable_point(i + 1, side), 0.0)
+
+
+## Where the cable hangs on a pylon, going up on one side and down on the other.
+static func cable_point(index: int, side: float) -> Vector3:
+	var way: Vector3 = CABLE[mini(index + 1, CABLE.size() - 1)] - CABLE[maxi(index - 1, 0)]
+	return CABLE[index] + Vector3(side * 1.95, 0, 0).rotated(Vector3.UP, atan2(way.x, way.z))
+
+
+## Two rings of jagged peaks, white on top, with a soft foot of forest.
+func _add_hills() -> void:
+	super()
+	var peaks := ShaderMaterial.new()
+	peaks.shader = preload("res://world/street/peaks.gdshader")
+	for layer in 2:
+		var radius: float = [118.0, 165.0][layer]
+		var tall: float = [46.0, 88.0][layer]
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		tool.set_smooth_group(-1)
+		var steps := 150
+		var rows := 7
+		var heights := func(i: int, j: int) -> Vector3:
+			var a := TAU * (i % steps) / steps
+			var up := j / float(rows)
+			var ridge := 0.45 + 0.3 * absf(sin(a * 4.5 + layer * 1.3)) + 0.2 * absf(sin(a * 11.0 + layer * 2.0)) + 0.1 * absf(sin(a * 23.0 + 1.0))
+			var rough := sin(i * 12.9898 + j * 78.233 + layer * 37.0) * 43758.5453
+			rough = (rough - floorf(rough) - 0.5) * (1.0 if j > 0 and j < rows else 0.0)
+			var out := radius + up * tall * 0.75 + rough * 5.0
+			return Vector3(sin(a) * out, pow(up, 1.25) * tall * ridge + rough * 3.0 - 1.0, cos(a) * out)
+		for i in steps:
+			for j in rows:
+				var c := [heights.call(i, j), heights.call(i + 1, j), heights.call(i + 1, j + 1), heights.call(i, j + 1)]
+				for v: int in [0, 1, 2, 0, 2, 3]:
+					tool.set_uv(Vector2(float(layer), (j + (1 if v >= 2 else 0)) / float(rows)))
+					tool.add_vertex(c[v])
+		tool.generate_normals()
+		var range_ := MeshInstance3D.new()
+		range_.mesh = tool.commit()
+		range_.material_override = peaks
+		range_.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(range_)
+
+
+## No grass up here, only a few tips that look out of the snow.
+func _add_grass() -> void:
+	var model: Node = load(StreetSet.MODELS % "tuft").instantiate()
+	var tuft: Mesh = model.find_children("*", "MeshInstance3D", true, false)[0].mesh
+	model.free()
+	var straw := ShaderMaterial.new()
+	straw.shader = preload("res://world/street/foliage.gdshader")
+	straw.set_shader_parameter("color", Color(0.62, 0.55, 0.36))
+	straw.set_shader_parameter("strength", 0.12)
+	var spots: Array[Transform3D] = []
+	for i in 420:
+		var a := _random.randf() * TAU
+		var at := Vector3(sin(a), 0, cos(a)) * sqrt(_random.randf_range(13.2 * 13.2, 27.0 * 27.0))
+		if _is_lawn(at):
+			spots.append(Transform3D(Basis(Vector3.UP, a).scaled(Vector3.ONE * _random.randf_range(0.6, 1.1)), at + Vector3.DOWN * 0.04))
+	_many(tuft, spots, straw)
+
+
+func _is_lawn(at: Vector3) -> bool:
+	if at.z < -12.0 and absf(at.x) < 6.0:
+		return false
+	return super(at)

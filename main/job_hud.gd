@@ -5,11 +5,15 @@ extends CanvasLayer
 signal continue_pressed
 signal menu_pressed
 signal bought
+signal leveled
 
 const GRADE_COLORS := {"PERFECT": UiLook.MINT, "CLOSE": UiLook.SUN, "WRONG": UiLook.CORAL}
 
 ## A tip goes away once it has been on screen for this long.
 const TIP_MS := 9000
+
+## Hot or cold, for who has that skill.
+var heat := HeatMeter.new()
 
 var _photo := TextureRect.new()
 var _status := _label(24)
@@ -50,6 +54,11 @@ func _ready() -> void:
 	add_child(_results)
 	_results.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_magnifier)
+	add_child(heat)
+	heat.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	heat.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	heat.offset_top = 40
+	heat.offset_bottom = 40
 
 
 func set_status(status: String, help: String) -> void:
@@ -123,19 +132,20 @@ func is_photo_visible() -> bool:
 	return _photo.visible
 
 
-func show_results(results: Array, pay: int, lost: String, caught: bool, stars: Array[bool], before: Texture2D, after: Texture2D) -> void:
+func show_results(results: Array, pay: int, lost: String, caught: bool, stars: Array[bool], before: Texture2D, after: Texture2D, xp := 0, is_insured := false) -> void:
 	var any_wrong := not stars[0]
 	set_status("", "")
 	_top.hide()
 	_corner.hide()
 	_tip.hide()
+	heat.stop()
 	_magnifier.pictures.clear()
 	var column := VBoxContainer.new()
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	column.add_theme_constant_override("separation", 10)
+	column.add_theme_constant_override("separation", 6)
 	_results.add_child(column)
 
-	var title := UiLook.label(38, UiLook.CORAL if caught or any_wrong else UiLook.SUN)
+	var title := UiLook.label(32, UiLook.CORAL if caught or any_wrong else UiLook.SUN)
 	title.text = "Caught! Only half pay." if caught else ("They noticed something..." if any_wrong else "Nobody will ever know!")
 	column.add_child(title)
 	column.add_child(StarRow.new(stars, ["Everything back", "All perfect", "Nobody woke up"]))
@@ -150,7 +160,7 @@ func show_results(results: Array, pay: int, lost: String, caught: bool, stars: A
 	card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	middle.add_child(card)
 	var lines := VBoxContainer.new()
-	lines.add_theme_constant_override("separation", 5)
+	lines.add_theme_constant_override("separation", 2)
 	card.add_child(lines)
 	for result in results:
 		var row := _row(10)
@@ -174,22 +184,25 @@ func show_results(results: Array, pay: int, lost: String, caught: bool, stars: A
 		row.add_child(earned)
 		lines.add_child(row)
 	lines.add_child(HSeparator.new())
-	var total := UiLook.label(22, UiLook.SUN)
+	var total := UiLook.label(20, UiLook.SUN)
 	total.text = "You earned $%d" % pay
 	lines.add_child(total)
 	if any_wrong:
 		var bad := UiLook.label(14, UiLook.CORAL)
-		bad.text = "%s drops to level %d!" % [Career.UPGRADES[lost]["name"], Career.levels[lost]] if lost != "" else "No upgrades left to lose!"
+		bad.text = "%s drops to level %d!" % [Career.UPGRADES[lost]["name"], Career.levels[lost]] if lost != "" else ("The un-insurance pays for your mistake!" if is_insured else "No upgrades left to lose!")
 		lines.add_child(bad)
 
+	var gains := _row(16)
+	column.add_child(gains)
 	var money := UiLook.label(18, UiLook.MINT)
-	column.add_child(money)
+	gains.add_child(money)
+	gains.add_child(_level_row(xp))
 	var shop := _row(12)
 	column.add_child(shop)
 	var buttons := {}
 	for id in Career.UPGRADES:
 		var button := Button.new()
-		button.custom_minimum_size = Vector2(290, 58)
+		button.custom_minimum_size = Vector2(290, 50)
 		button.pressed.connect(func():
 			if Career.buy(id):
 				bought.emit()
@@ -209,12 +222,40 @@ func show_results(results: Array, pay: int, lost: String, caught: bool, stars: A
 	for action in choices:
 		var button := Button.new()
 		button.text = action[0]
-		button.custom_minimum_size = Vector2(230, 50)
+		button.custom_minimum_size = Vector2(230, 46)
 		if action[1] == continue_pressed:
 			button.theme_type_variation = "Gold"
 		button.pressed.connect(func(): action[1].emit())
 		actions.add_child(button)
 	_results.show()
+
+
+## The level bar filling up, and the way to the skill tree.
+func _level_row(xp: int) -> Control:
+	var row := _row(12)
+	var gained := UiLook.label(18, UiLook.SUN)
+	gained.text = "+%d XP" % xp
+	row.add_child(gained)
+	var bar := XpBar.new(Career.xp - xp, 270)
+	row.add_child(bar)
+	var button := Button.new()
+	button.name = "Skills"
+	button.custom_minimum_size = Vector2(190, 40)
+	var refresh := func():
+		var points := Skills.points()
+		button.text = "Skill tree (%d)" % points if points > 0 else "Skill tree"
+		button.theme_type_variation = "Gold" if points > 0 else "SmallTab"
+	refresh.call()
+	button.pressed.connect(func():
+		var tree := SkillTree.new()
+		tree.closed.connect(refresh)
+		add_sibling(tree))
+	row.add_child(button)
+	bar.level_reached.connect(func():
+		leveled.emit()
+		UiLook.pop(button, 0.5))
+	create_tween().tween_callback(func(): bar.grow(xp)).set_delay(0.9)
+	return row
 
 
 ## A printed photo with a white edge, lying a little crooked.

@@ -12,7 +12,7 @@ const METRES := {"wood": 1.0, "floor": 1.6, "siding": 1.2, "brick": 1.1, "plaste
 const MEAN := 0.45
 ## Beginning of a material's name (small letters) -> surface. Longer names go first.
 const RULES := [
-	["roof", "shingles"], ["brick", "brick"], ["chimney", "brick"], ["wood", "wood"], ["bark", "bark"], ["door", "wood"],
+	["snow", "plaster"], ["roof", "shingles"], ["brick", "brick"], ["chimney", "brick"], ["wood", "wood"], ["bark", "bark"], ["door", "wood"],
 	["stone", "concrete"], ["clay stone", "concrete"], ["soil", "soil"], ["clay soil", "soil"], ["clay", "plaster"],
 	["iron", "steel"], ["brass", "steel"], ["gold", "steel"], ["steel", "steel"], ["metal", "steel"],
 	["trim", "painted"], ["plush", "fabric"], ["sack", "fabric"], ["pajamas", "knit"], ["stripes", "knit"], ["shirt", "knit"], ["stripe", "knit"],

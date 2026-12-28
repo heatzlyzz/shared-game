@@ -1,0 +1,212 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://world/furniture/hot_tub.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://world/furniture/bath_stool.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://world/furniture/bathroom_sink.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://world/furniture/nightstand.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://world/furniture/half_cabinet.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://world/furniture/toilet.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://world/furniture/washer.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://world/furniture/laundry_basket.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://world/furniture/dresser.tscn" id="9"]
+[ext_resource type="PackedScene" path="res://world/furniture/plant_large.tscn" id="10"]
+[ext_resource type="Script" path="res://world/furniture/parts/window.gd" id="11"]
+[ext_resource type="Script" path="res://world/furniture/parts/mirror.gd" id="12"]
+[ext_resource type="Script" path="res://world/furniture/parts/towel_rail.gd" id="13"]
+[ext_resource type="Script" path="res://world/furniture/parts/rug.gd" id="14"]
+[ext_resource type="Script" path="res://world/furniture/parts/picture_frame.gd" id="15"]
+[ext_resource type="Script" path="res://world/furniture/parts/wall_lamp.gd" id="16"]
+[ext_resource type="Script" path="res://world/lib/room.gd" id="17"]
+[ext_resource type="Script" path="res://world/lib/room_shell.gd" id="18"]
+
+[node name="Bathroom" type="Node3D"]
+script = ExtResource("17")
+render_layer = 6
+
+[node name="Shell" type="StaticBody3D" parent="."]
+script = ExtResource("18")
+size = Vector2(4.8, 5.6)
+doorways = Array[Vector3]([Vector3(2, -1.4, 1.1), Vector3(1, 1.7, 1.1), Vector3(3, 1.7, 1.1)])
+windows = Array[Vector3]([Vector3(0, -1.3, 1.1)])
+wall_material = "wallpaper_bathroom"
+floor_material = "tiles_bath_floor"
+lower_wall = 2
+tile_material = "tiles_bath_wall"
+trim_color = Color(0.9098, 0.8745, 0.7922, 1)
+
+[node name="Furniture" type="Node3D" parent="."]
+
+[node name="HotTub" parent="Furniture" instance=ExtResource("1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.4, 0, -1.8)
+
+[node name="BathStool" parent="Furniture" instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2.45)
+
+[node name="BathroomSink" parent="Furniture" instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, -2.52)
+
+[node name="TowelCabinet" parent="Furniture" instance=ExtResource("4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.95, 0, -2.55)
+
+[node name="HalfCabinet" parent="Furniture" instance=ExtResource("5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.68, 0, -0.55)
+
+[node name="Toilet" parent="Furniture" instance=ExtResource("6")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -2.05, 0, 0.25)
+
+[node name="Washer" parent="Furniture" instance=ExtResource("7")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 2.08, 0, -1.3)
+
+[node name="LaundryBasket" parent="Furniture" instance=ExtResource("8")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.12, 0, -0.6)
+
+[node name="Dresser" parent="Furniture" instance=ExtResource("9")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.55, 0, 2.53)
+
+[node name="PlantLarge" parent="Furniture" instance=ExtResource("10")]
+transform = Transform3D(0.9659, 0, 0.2588, 0, 1, 0, -0.2588, 0, 0.9659, 0.45, 0, -0.1)
+
+[node name="Decor" type="Node3D" parent="."]
+
+[node name="Window" type="Node3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.3, 1.65, -2.8)
+script = ExtResource("11")
+width = 1.1
+curtain_color = Color(0.8745, 0.902, 0.8706, 1)
+valance = false
+
+[node name="Mirror" type="Node3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1.65, -2.8)
+script = ExtResource("12")
+
+[node name="Towels" type="Node3D" parent="Decor"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.55, 1.45, 2.8)
+script = ExtResource("13")
+width = 0.9
+towel = Color(0.851, 0.5412, 0.3608, 1)
+
+[node name="BathMat" type="Node3D" parent="Decor"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -0.25, 0, -1.2)
+script = ExtResource("14")
+size = Vector2(1.4, 0.75)
+medallion = false
+border = Color(0.1843, 0.4157, 0.4392, 1)
+field = Color(0.8627, 0.8235, 0.749, 1)
+accent = Color(0.851, 0.5412, 0.3608, 1)
+
+[node name="PictureSea" type="Node3D" parent="Decor"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 2.4, 1.7, -0.2)
+script = ExtResource("15")
+painting = 3
+size = Vector2(0.6, 0.5)
+
+[node name="LampMirror" type="Node3D" parent="Decor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.55, 1.7, -2.8)
+script = ExtResource("16")
+
+[node name="LampSouth" type="Node3D" parent="Decor"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -0.4, 1.75, 2.8)
+script = ExtResource("16")
+
+[node name="Lights" type="Node3D" parent="."]
+
+[node name="Reflections" type="ReflectionProbe" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
+intensity = 0.8
+max_distance = 12.0
+size = Vector3(4.8, 2.8, 5.6)
+origin_offset = Vector3(0, 0.1, 0)
+box_projection = true
+interior = true
+cull_mask = 32
+
+[node name="Moonlight" type="SpotLight3D" parent="Lights"]
+transform = Transform3D(-0.9888, -0.0885, 0.1202, 0, 0.805, 0.5932, -0.1493, 0.5866, -0.796, -0.5, 4.7, -6.9)
+light_color = Color(0.52, 0.68, 1, 1)
+light_energy = 12
+shadow_enabled = true
+shadow_blur = 0.7
+distance_fade_enabled = true
+distance_fade_begin = 14.0
+distance_fade_shadow = 14.0
+distance_fade_length = 3.0
+spot_range = 14.5
+spot_attenuation = 0.6
+spot_angle = 18.0
+spot_angle_attenuation = 0.5
+
+[node name="LampMirrorLight" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.55, 1.8, -2.5)
+light_color = Color(1, 0.7, 0.4, 1)
+light_energy = 1.3
+shadow_enabled = true
+shadow_bias = 0.04
+shadow_blur = 1.6
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_shadow = 12.0
+distance_fade_length = 3.0
+omni_range = 4.6
+omni_attenuation = 1.2
+
+[node name="LampSouthLight" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, 1.86, 2.5)
+light_color = Color(1, 0.7, 0.4, 1)
+light_energy = 1
+light_specular = 0.0
+light_cull_mask = 33
+shadow_bias = 0.04
+shadow_blur = 1.6
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_shadow = 12.0
+distance_fade_length = 3.0
+omni_range = 4.4
+omni_attenuation = 1.2
+
+[node name="Fill" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, -0.2)
+light_color = Color(0.7, 0.85, 0.9, 1)
+light_energy = 0.5
+light_specular = 0.0
+light_cull_mask = 33
+shadow_bias = 0.04
+shadow_blur = 1.6
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_shadow = 12.0
+distance_fade_length = 3.0
+omni_range = 5.5
+omni_attenuation = 1.2
+
+[node name="Spots" type="Node3D" parent="."]
+
+[node name="Stool" type="Marker3D" parent="Spots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.48, -2.42)
+gizmo_extents = 0.15
+
+[node name="TowelCabinet" type="Marker3D" parent="Spots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.95, 0.55, -2.5)
+gizmo_extents = 0.15
+
+[node name="DividerLeft" type="Marker3D" parent="Spots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.08, 0.95, -0.55)
+gizmo_extents = 0.15
+
+[node name="DividerRight" type="Marker3D" parent="Spots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.28, 0.95, -0.55)
+gizmo_extents = 0.15
+
+[node name="ToiletLid" type="Marker3D" parent="Spots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9, 0.43, 0.25)
+gizmo_extents = 0.15
+
+[node name="Washer" type="Marker3D" parent="Spots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.08, 0.86, -1.3)
+gizmo_extents = 0.15
+
+[node name="PhotoCamera" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.1, 2.6, 2.55)
+
+[node name="PhotoTarget" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 0.45, -1)

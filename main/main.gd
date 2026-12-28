@@ -36,6 +36,7 @@ var _hint := Label.new()
 var _drag_hint := Label.new()
 var _shade := TextureRect.new()
 var _tabs := {}
+var _skills_button: Button
 var _pages := {}
 var _address := LineEdit.new()
 var _status := Label.new()
@@ -138,6 +139,17 @@ func join() -> void:
 	Career.save()
 	var problem := Net.join(_address.text)
 	_show_status("Knocking on the door..." if problem == "" else problem, problem != "")
+
+
+func open_skills() -> void:
+	var tree := SkillTree.new()
+	tree.closed.connect(_name_skills)
+	add_child(tree)
+
+
+func _name_skills() -> void:
+	_skills_button.text = "Skills" if Skills.points() <= 0 else "Skills %d" % Skills.points()
+	_skills_button.theme_type_variation = "SmallTab" if Skills.points() <= 0 else "Gold"
 
 
 func open_wardrobe() -> void:
@@ -286,9 +298,12 @@ func _add_left_side() -> void:
 		_pages[id].hide()
 		panel.add_child(_pages[id])
 
-	var bottom := _row(10)
+	var bottom := _row(6)
 	_side.add_child(bottom)
-	for button: Button in [_tab("trophies", "Trophies" if Trophies.waiting() == 0 else "Trophies !", "SmallTab"), _tab("settings", "Settings", "SmallTab"), _button("Quit", get_tree().quit, "SmallTab")]:
+	_skills_button = _button("Skills", open_skills, "SmallTab")
+	_skills_button.name = "Skills"
+	_name_skills()
+	for button: Button in [_tab("trophies", "Trophies" if Trophies.waiting() == 0 else "Trophies !", "SmallTab"), _skills_button, _tab("settings", "Settings", "SmallTab"), _button("Quit", get_tree().quit, "SmallTab")]:
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bottom.add_child(button)
 
@@ -312,7 +327,7 @@ func _single_page() -> Control:
 	var page := _page()
 	var numbers := _row(8)
 	page.add_child(numbers)
-	for number in [["Job", str(Career.round_number)], ["Money", "$%d" % Career.money], ["Houses", "%d / %d" % [Career.houses.size(), Houses.ALL.size()]], ["Stars", "%d / %d" % [Career.star_count(), Houses.ALL.size() * 3]]]:
+	for number in [["Job", str(Career.round_number)], ["Money", "$%d" % Career.money], ["Houses", "%d / %d" % [Career.house_count(), Houses.ALL.size()]], ["Stars", "%d / %d" % [Career.star_count(), Houses.ALL.size() * 3]]]:
 		var stack := VBoxContainer.new()
 		stack.add_theme_constant_override("separation", -4)
 		stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://world/furniture/models/fish_barrel.glb" id="1_model"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_size"]
+size = Vector3(0.68, 1.35, 0.62)
+
+[node name="FishBarrel" type="StaticBody3D"]
+editor_description = "Size 0.68 x 1.35 x 0.62 m (width x height x depth). Origin bottom centre, front faces +Z. Only the Model child is visual; collision is separate."
+
+[node name="Model" parent="." instance=ExtResource("1_model")]
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.675, 0)
+shape = SubResource("BoxShape3D_size")

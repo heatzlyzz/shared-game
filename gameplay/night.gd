@@ -6,7 +6,7 @@ const TWISTS := {
 	"calm": {"name": "A quiet night", "info": "Nothing special. Just you, a photo and a snoring grandpa.", "pay": 1.0},
 	"storm": {"name": "Thunderstorm", "info": "Nobody hears you while the thunder rolls. Wait for the flash, then run!", "pay": 1.0},
 	"power_cut": {"name": "Power cut", "info": "All the lights are out. Good for hiding, bad for reading labels. Pays 20% more.", "pay": 1.2},
-	"snack": {"name": "Midnight snack", "info": "%s skipped dinner. He will get up for a snack, however quiet you are. Pays 30%% more.", "pay": 1.3},
+	"snack": {"name": "Midnight snack", "info": "%s skipped dinner. Somebody will come out for a snack, however quiet you are. Pays 30%% more.", "pay": 1.3},
 	"creaky": {"name": "Creaky old floor", "info": "Twice as many loose floorboards. Watch your step. Pays 20% more.", "pay": 1.2},
 }
 const THUNDER_SECONDS := 4.0
@@ -57,7 +57,7 @@ func _ready() -> void:
 func _on_started(_items: Array) -> void:
 	_is_snack_due = id == "snack"
 	if id == "storm":
-		job.sounds.start_loop("rain", -17.0)
+		job.sounds.start_loop("mountain_wind" if job.yard.is_snowy else "rain", -17.0)
 
 
 func _process(delta: float) -> void:
@@ -92,6 +92,10 @@ func _add_rain() -> void:
 	_flash.shadow_enabled = true
 	add_child(_flash)
 	_flash.look_at_from_position(Vector3(0.8, 1.0, -0.5) * 10.0, Vector3.ZERO)
+	if job.yard.is_snowy:
+		# up in the mountains a storm brings more snow
+		add_child(Snowfall.new(AABB(Vector3(-13, 0, -19), Vector3(33, 8, 42)), 3400, Rect2(-5.4, -11.6, 17.6, 16.6), 8.0))
+		return
 	var drop := QuadMesh.new()
 	drop.size = Vector2(0.014, 0.55)
 	var look := StandardMaterial3D.new()

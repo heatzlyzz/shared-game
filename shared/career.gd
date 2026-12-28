@@ -26,7 +26,12 @@ static var is_fullscreen := false
 ## Trophy id -> whether its money has been collected.
 static var trophies := {}
 static var geese := 0
+## Learned at work, and never lost.
+static var xp := 0
+static var skills: Array = []
 static var seen_intro := false
+## Where the truck is parked.
+static var town := "snooze"
 ## Where this player last joined a friend.
 static var last_address := ""
 
@@ -39,6 +44,9 @@ static func reset() -> void:
 	houses = ["cottage"]
 	stars = {}
 	trophies = {}
+	xp = 0
+	skills = []
+	town = "snooze"
 	geese = 0
 	owned = Wardrobe.FREE.duplicate()
 	look = Wardrobe.DEFAULT_LOOK.duplicate()
@@ -47,7 +55,7 @@ static func reset() -> void:
 
 static func save() -> void:
 	var file := ConfigFile.new()
-	for key in ["money", "round_number", "levels", "houses", "stars", "owned", "look", "player_name", "volumes", "mouse_speed", "is_fullscreen", "trophies", "geese", "seen_intro", "last_address"]:
+	for key in ["money", "round_number", "levels", "houses", "stars", "owned", "look", "player_name", "volumes", "mouse_speed", "is_fullscreen", "trophies", "geese", "seen_intro", "last_address", "town", "xp", "skills"]:
 		file.set_value(SECTION, key, _values()[key])
 	file.save(_path())
 
@@ -66,6 +74,13 @@ static func load_save() -> void:
 	seen_intro = bool(file.get_value(SECTION, "seen_intro", false))
 	geese = maxi(0, int(file.get_value(SECTION, "geese", 0)))
 	last_address = str(file.get_value(SECTION, "last_address", "")).left(64)
+	town = str(file.get_value(SECTION, "town", town))
+	xp = maxi(0, int(file.get_value(SECTION, "xp", xp)))
+	skills = Skills.clean(file.get_value(SECTION, "skills", []))
+	if Skills.points() < 0:
+		skills = []
+	if not Towns.ALL.has(town):
+		town = "snooze"
 	var won: Dictionary = file.get_value(SECTION, "trophies", {})
 	for id in won:
 		if Trophies.ALL.has(id):
@@ -91,11 +106,11 @@ static func star_count() -> int:
 
 
 static func photo_seconds() -> float:
-	return 7.0 + 3.0 * levels["camera"]
+	return 7.0 + 3.0 * levels["camera"] + (3.0 if Skills.crew_knows("focus") else 0.0)
 
 
 static func peeks() -> int:
-	return levels["memory"]
+	return levels["memory"] + int(Skills.has("memory"))
 
 
 static func round_seconds() -> float:
@@ -119,14 +134,29 @@ static func buy(id: String) -> bool:
 	return true
 
 
+## Some houses cost nothing: their door is simply open.
+static func owns(id: String) -> bool:
+	return houses.has(id) or Houses.ALL[id]["cost"] == 0 and Towns.is_open(Towns.of(id))
+
+
+static func house_count() -> int:
+	return Houses.ALL.keys().filter(owns).size()
+
+
+static func owns_all(town_id: String) -> bool:
+	return Towns.houses(town_id).all(owns)
+
+
 static func buy_house(id: String) -> bool:
-	if houses.has(id) or money < Houses.ALL[id]["cost"]:
+	if owns(id) or money < Houses.ALL[id]["cost"]:
 		return false
 	money -= Houses.ALL[id]["cost"]
 	houses.append(id)
 	save()
-	if houses.size() == Houses.ALL.size():
+	if owns_all("snooze"):
 		Settings.win_trophy("houses")
+	if owns_all("mitten"):
+		Settings.win_trophy("peak_houses")
 	return true
 
 
@@ -165,7 +195,7 @@ static func downgrade() -> String:
 static func _values() -> Dictionary:
 	return {"money": money, "round_number": round_number, "levels": levels, "houses": houses, "stars": stars, "owned": owned,
 		"look": look, "player_name": player_name, "volumes": volumes,
-		"mouse_speed": mouse_speed, "is_fullscreen": is_fullscreen, "trophies": trophies, "geese": geese, "seen_intro": seen_intro, "last_address": last_address}
+		"mouse_speed": mouse_speed, "is_fullscreen": is_fullscreen, "trophies": trophies, "geese": geese, "seen_intro": seen_intro, "last_address": last_address, "town": town, "xp": xp, "skills": skills}
 
 
 static func _merge(into: Dictionary, from: Dictionary) -> void:

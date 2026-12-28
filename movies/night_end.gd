@@ -54,6 +54,7 @@ func _drive_off() -> void:
 	for item in job.items:
 		if item.global_position.distance_to(Yard.TRUCK_AT) < 3.6:
 			item.freeze = true
+			item.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 			parts.append(item)
 	var homes := parts.map(func(part): return part.global_position)
 	var roll := func(part: float):

@@ -1,11 +1,22 @@
 class_name Houses
 extends RefCounted
-## The houses around the roundabout, cheapest first. All of them belong to Grandpa Gus and his brothers.
+## The houses of every town, cheapest first in each. Snooze Circle belongs to Grandpa Gus and his brothers,
+## Mitten Peak to their cousins in the mountains. Towns says which house stands where.
 
 const SCENE := preload("res://world/house/house.tscn")
+const MOUNTAIN := preload("res://world/house/mountain/house.tscn")
+const STREET_MODELS := "res://world/street/models/%s.glb"
+const FURNITURE := "res://world/furniture/%s.tscn"
+## What stands in the three empty corners of the mountain houses: a piece of furniture, or a street model with its size.
+const THINGS := {
+	"chalet": [["rocking_chair"], ["skis", Vector3(1.3, 1.9, 0.5), 1.0], ["iron_stove"]],
+	"toyworks": [["rocking_horse"], ["nutcracker", Vector3(0.6, 1.7, 0.6), 0.8], ["toy_blocks"]],
+	"igloo": [["ice_goose"], ["snowman", Vector3(0.8, 1.6, 0.8), 0.8], ["fish_barrel"]],
+	"observatory": [["telescope"], ["orrery"], ["globe"]],
+}
 ## "hue" turns the colors of the walls and furniture, "pay" multiplies the pay,
 ## "speed" and "spot" say how fast this grandpa walks and notices you.
-## "quirk" is the challenge only this house has (see gameplay/quirks), "lamps" the color of its lights.
+## "who" is "grandma" for the ladies. "quirk" is the challenge only this house has (see gameplay/quirks), "lamps" the color of its lights.
 const ALL := {
 	"cottage": {"name": "Gus's Cottage", "grandpa": "Grandpa Gus", "dog": "Biscuit", "cost": 0, "pay": 1.0,
 		"speed": 1.25, "spot": 0.8, "hue": 0.0, "pajamas": Color("6b99e6"), "fur": Color.WHITE, "info": "A heavy sleeper. A good first job."},
@@ -21,12 +32,27 @@ const ALL := {
 	"mansion": {"name": "Goldie's Mansion", "grandpa": "Grandpa Goldie", "dog": "Sir Woofs", "cost": 1500, "pay": 3.0,
 		"speed": 1.7, "spot": 0.6, "hue": 0.75, "pajamas": Color("8a55c4"), "fur": Color(1.0, 0.95, 0.6), "info": "Pays triple. Laser alarms in the doorways. Sneak under!",
 		"quirk": "Laser alarms in the doorways. Sneak under them!", "lamps": Color(1.0, 0.85, 0.6)},
+	"chalet": {"name": "Greta's Cuckoo Chalet", "grandpa": "Grandma Greta", "who": "grandma", "dog": "Strudel", "cost": 0, "pay": 1.6,
+		"speed": 1.4, "spot": 0.75, "hue": 0.0, "pajamas": Color("d86a5c"), "fur": Color(1.0, 0.9, 0.78), "info": "Pays 60% more. Thin floors, but a very loud clock.",
+		"quirk": "Thin floors: steps are louder. While the clock strikes, nobody hears you!", "lamps": Color(1.0, 0.82, 0.6)},
+	"toyworks": {"name": "Gunther's Toyworks", "grandpa": "Grandpa Gunther", "dog": "Sprocket", "cost": 600, "pay": 1.9,
+		"speed": 1.5, "spot": 0.7, "hue": 0.35, "pajamas": Color("3f9a6a"), "fur": Color(0.85, 0.68, 0.5), "info": "Pays 90% more. Wind-up soldiers on patrol.",
+		"quirk": "Toy soldiers drum when they SEE you. Stay behind them!", "lamps": Color(1.0, 0.94, 0.72)},
+	"igloo": {"name": "Gudrun's Grand Igloo", "grandpa": "Grandma Gudrun", "who": "grandma", "dog": "Haddock", "cost": 1000, "pay": 2.4,
+		"speed": 1.6, "spot": 0.65, "hue": 0.55, "pajamas": Color("5fb4d8"), "fur": Color(0.8, 0.88, 1.0), "info": "Pays 140% more. Ice puddles on every floor.",
+		"quirk": "Ice puddles! Sneak over them, or slide into the furniture.", "lamps": Color(0.78, 0.92, 1.0)},
+	"observatory": {"name": "Galileo's Observatory", "grandpa": "Grandpa Galileo", "dog": "Comet", "cost": 2200, "pay": 3.6,
+		"speed": 1.75, "spot": 0.58, "hue": 0.72, "pajamas": Color("4a55b8"), "fur": Color(0.7, 0.72, 0.9), "info": "Pays 260% more. Lamps that spring on when you walk by.",
+		"quirk": "Moon lamps light up when somebody walks by. Sneak past!", "lamps": Color(0.88, 0.84, 1.0)},
 }
 
 
 static func build(id: String) -> Node3D:
-	var house: Node3D = SCENE.instantiate()
+	var in_mountains := THINGS.has(id)
+	var house: Node3D = (MOUNTAIN if in_mountains else SCENE).instantiate()
 	house.name = "House"
+	if in_mountains:
+		_furnish(house, id)
 	var hue: float = ALL[id]["hue"]
 	house.ready.connect(func():
 		Textures.dress(house)
@@ -35,6 +61,27 @@ static func build(id: String) -> Node3D:
 		if hue != 0.0:
 			_repaint(house, hue, {}))
 	return house
+
+
+## Puts this family's own things into the empty corners.
+static func _furnish(house: Node3D, id: String) -> void:
+	for i in 3:
+		var thing: Array = THINGS[id][i]
+		var node: Node3D
+		if thing.size() == 1:
+			node = load(FURNITURE % thing[0]).instantiate()
+		else:
+			node = StaticBody3D.new()
+			var model: Node3D = load(STREET_MODELS % thing[0]).instantiate()
+			model.scale = Vector3.ONE * thing[2]
+			node.add_child(model)
+			var shape := CollisionShape3D.new()
+			shape.shape = BoxShape3D.new()
+			shape.shape.size = thing[1]
+			shape.position.y = thing[1].y / 2.0
+			node.add_child(shape)
+		node.transform = house.get_node("Corner%d" % i).transform
+		house.add_child(node)
 
 
 ## Gives every painted, colorful surface another hue. Wood, metal and white things stay as they are.

@@ -60,7 +60,7 @@ func _ready() -> void:
 
 
 ## New lights that burglars can be seen in.
-func add_lights(more: Array[SpotLight3D]) -> void:
+func add_lights(more: Array[Light3D]) -> void:
 	_lights.append_array(more)
 
 
@@ -160,10 +160,11 @@ func _ask(index: int, is_sneaking: bool) -> void:
 		return
 	var wanted := thing.wanted_state(id)
 	if thing is HidingSpot and wanted == id and job.extras.is_watching(somebody):
-		job.extras.tell(id, "He's looking right at you!")
+		job.extras.tell(id, "You are being watched! No hiding now.")
 		return
-	job.play_for_all(thing.sound(), thing.global_position, -14.0 if is_sneaking else -2.0)
-	_make_noise(thing.noise(is_sneaking), thing.global_position)
+	var is_soft := thing is ClimbWindow and Skills.knows(id, "windows")
+	job.play_for_all(thing.sound(), thing.global_position, -14.0 if is_sneaking or is_soft else -2.0)
+	_make_noise(thing.noise(is_sneaking) * (0.2 if is_soft else 1.0), thing.global_position)
 	if wanted >= 0:
 		_change.rpc(index, wanted)
 	if thing is LightSwitch:

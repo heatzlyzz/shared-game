@@ -15,6 +15,10 @@ var _target_position := Vector3.ZERO
 var _target_yaw := 0.0
 
 
+func _init() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+
+
 func walk_to(target: Vector3) -> void:
 	var map := get_world_3d().navigation_map
 	_path = NavigationServer3D.map_get_path(map, global_position, target, true)

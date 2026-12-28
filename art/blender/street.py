@@ -9,6 +9,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from street_kit import *
 import street_props
+import snow_town
 
 OUT, PICTURE = sys.argv[sys.argv.index("--") + 1:][:2]
 
@@ -540,13 +541,14 @@ def padlock():
     return [block((0, 0, 0.32), (0.62, 0.22, 0.52), "Gold", 0.09), ring((0, 0, 0.6), 0.2, 0.05, M("Stone"), (90, 0, 0), (1, 1, 1)), ball((0, -0.12, 0.36), (0.07, 0.03, 0.07), M("Iron"), detail=12), block((0, -0.12, 0.25), (0.05, 0.05, 0.16), "Iron", 0.01)]
 
 
+snow_town.use(globals())
 PIECES = dict(cottage=cottage, townhouse=townhouse, manor=manor, lighthouse=lighthouse, mansion=mansion, lamp_post=lamp_post, tree=tree, pine=pine, hedge=hedge,
-              mailbox=mailbox, fountain=fountain, padlock=padlock, **street_props.PIECES)
+              mailbox=mailbox, fountain=fountain, padlock=padlock, **street_props.PIECES, **snow_town.PIECES)
 folder, only = os.path.dirname(OUT), os.path.splitext(os.path.basename(OUT))[0]
 names = list(PIECES) if only == "all" else only.split("+")
 for name in names:
     reset()
     pivot(join(PIECES[name](), name.title().replace("_", "")), (0, 0, 0))
     export(os.path.join(folder, name + ".glb"))
-    if name in ("cottage", "townhouse", "manor", "lighthouse", "mansion"):
+    if name in ("cottage", "townhouse", "manor", "lighthouse", "mansion", *snow_town.HOUSES):
         preview(PICTURE.replace(".png", "_" + name + ".png"), (0, 0, 3.6), {"cottage": 24, "townhouse": 24}.get(name, 32), 24, 2.5)

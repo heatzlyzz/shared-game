@@ -3,9 +3,12 @@ extends CanvasLayer
 ## Grandpa and the dog as round badges beside the clock, and messages. The ring around grandpa is the noise.
 
 const PORTRAITS := {
-	"asleep": preload("res://gameplay/portraits/grandpa_asleep.png"),
-	"awake": preload("res://gameplay/portraits/grandpa_awake.png"),
-	"angry": preload("res://gameplay/portraits/grandpa_angry.png"),
+	"grandpa_asleep": preload("res://gameplay/portraits/grandpa_asleep.png"),
+	"grandpa_awake": preload("res://gameplay/portraits/grandpa_awake.png"),
+	"grandpa_angry": preload("res://gameplay/portraits/grandpa_angry.png"),
+	"grandma_asleep": preload("res://gameplay/portraits/grandma_asleep.png"),
+	"grandma_awake": preload("res://gameplay/portraits/grandma_awake.png"),
+	"grandma_angry": preload("res://gameplay/portraits/grandma_angry.png"),
 	Dog.State.NAPPING: preload("res://gameplay/portraits/biscuit_nap.png"),
 	Dog.State.WANDERING: preload("res://gameplay/portraits/biscuit_calm.png"),
 	Dog.State.GROWLING: preload("res://gameplay/portraits/biscuit_growl.png"),
@@ -67,11 +70,12 @@ func message() -> String:
 
 
 func update(noise: float, warning_level: float, homeowner: Homeowner, dog: Dog, treats: int) -> void:
+	var who: String = homeowner.info.get("who", "grandpa")
 	var mood := "Asleep  zZz"
 	var face := "asleep"
 	var color := CALM.lerp(WORRIED, clampf(noise / warning_level, 0.0, 1.0))
 	if homeowner.suspicion > 0.0:
-		mood = "HE SEES YOU!" if fmod(_time, 0.4) < 0.28 else ""
+		mood = ("SHE SEES YOU!" if who == "grandma" else "HE SEES YOU!") if fmod(_time, 0.4) < 0.28 else ""
 		face = "angry"
 		color = DANGER
 	elif homeowner.state == Homeowner.State.WAKING:
@@ -89,7 +93,7 @@ func update(noise: float, warning_level: float, homeowner: Homeowner, dog: Dog, 
 	elif noise >= warning_level:
 		mood = "Shhh..."
 		color = WORRIED.lerp(DANGER, (noise - warning_level) / (100.0 - warning_level))
-	_grandpa.face = PORTRAITS[face]
+	_grandpa.face = PORTRAITS[who + "_" + face]
 	_grandpa.set_mood(mood, color)
 	_grandpa.amount = noise / 100.0
 	var dog_color: Color = {Dog.State.GROWLING: DANGER, Dog.State.HAPPY: UiLook.PINK}.get(dog.state, CALM)

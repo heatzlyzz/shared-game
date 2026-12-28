@@ -1,5 +1,6 @@
 """The sleepy homeowner: striped pajamas, open dressing gown, nightcap, bunny slippers and a flashlight.
 
+An output name that starts with grandma gives her curlers and lipstick instead of a nightcap and moustache.
 Material Pajamas is recolored for each house. Parts: Body, Head (with Eye, Lid and Brow on both sides), ArmL, ForeL, ArmR, and Leg and Shin on both sides.
 """
 import os
@@ -12,6 +13,7 @@ from mathutils import Matrix
 
 OUT, PICTURE = sys.argv[sys.argv.index("--") + 1:][:2]
 reset()
+GRANNY = globals().get("WHO", os.path.basename(OUT)).startswith("grandma")
 # faces for the portraits: how far the lids turn and how the brows move
 MOOD = globals().get("MOOD", "")
 UPPER, UNDER, INNER, OUTER = {"asleep": (0.72, 0.5, 0.0, -0.006), "awake": (-0.62, 0.62, 0.018, 0.012), "angry": (-0.42, 0.4, -0.022, 0.016)}.get(MOOD, (-0.12, 0.5, 0.0, 0.0))
@@ -19,6 +21,9 @@ blue = cloth(material("Pajamas", (0.42, 0.6, 0.9), 0.9), "weave", 0.25)
 white = cloth(material("Stripes", (0.95, 0.94, 0.96), 0.9), "weave", 0.25)
 robe = cloth(material("Robe", (0.5, 0.17, 0.2), 0.95), "weave", 0.6)
 trim = cloth(material("RobeTrim", (0.86, 0.62, 0.3), 0.9), "weave", 0.6)
+if GRANNY:
+    robe = cloth(material("RobeGran", (0.55, 0.3, 0.62), 0.95), "weave", 0.6)
+    trim = cloth(material("RobeGranTrim", (0.97, 0.8, 0.84), 0.9), "weave", 0.6)
 skin = material("Skin", (0.95, 0.72, 0.58), 0.5)
 fold = material("Fold", (0.78, 0.5, 0.41), 0.6)
 hair = material("Moustache", (0.87, 0.85, 0.82), 0.8)
@@ -37,6 +42,9 @@ steel = material("Rim", (0.8, 0.82, 0.85), 0.25, 0.8)
 glass = material("Glass", (1, 0.92, 0.65), 0.2, emission=4.0)
 mouth = material("Mouth", (0.3, 0.07, 0.08), 0.5)
 cream = material("Hankie", (0.97, 0.95, 0.88), 0.9)
+curler = material("Curler", (0.98, 0.45, 0.6), 0.45)
+lips = material("Lips", (0.85, 0.16, 0.26), 0.35)
+pearl = material("Pearl", (0.97, 0.95, 0.9), 0.15)
 BAND = 0.055
 SIDES = ((1, "L"), (-1, "R"))
 rng = random.Random(8)
@@ -144,7 +152,7 @@ grin = lambda x, z: min(z - (1.262 - 1.5 * x * x), 1.283 - 2.6 * x * x - z)
 head = [face, patch(face, mouth, lambda x, y, z: grin(x, z) if y < 0 else -1, 0.0012, 0.0)]
 # moustache made of thick locks, sideburns and tufts by the ears
 for way in (1, -1):
-    for i in range(6):
+    for i in range(0 if GRANNY else 6):
         t = i / 5
         path = [on.front(way * 0.006, 1.327 - 0.012 * t, 0.012 + 0.012 * (1 - t)), on.front(way * (0.06 + 0.01 * t), 1.32 - 0.03 * t, 0.032 - 0.008 * t),
                 on.front(way * (0.135 - 0.03 * t), 1.288 - 0.038 * t, 0.02), on.front(way * (0.17 - 0.05 * t), 1.285 - 0.066 * t, 0.018 + 0.01 * t)]
@@ -156,6 +164,12 @@ for way in (1, -1):
         head.append(tuft(at + Vector((0, 0, 0.03)), (way * math.sin(a) * out, -math.cos(a) * out, -0.35 - 0.04 * i + 0.15 * (i % 3)), 0.085, 0.029, gray if i % 3 == 0 else hair, (way * 0.008, 0.01, -0.02), 6))
     for i in range(4):
         head.append(tuft(on.out((0, 0, 1.47), (way, -0.38 + 0.09 * i, 0.0), 0.003), (0, -0.15, -1), 0.11 - 0.012 * i, 0.017, hair if i % 2 else gray, (way * 0.006, -0.004, 0), 6))
+if GRANNY:
+    for low, r in ((1.262, 0.011), (1.284, 0.009)):  # lipstick
+        head.append(strand([on.front(x, low + (0.9 if low < 1.27 else -0.8) * x * x + (0.006 * (1 - abs(abs(x) - 0.02) / 0.05) if low > 1.27 else 0), 0.006) for x in (-0.058, -0.035, -0.015, 0, 0.015, 0.035, 0.058)], [0.004, r, r, r, r, 0.004], lips, 8, 3))
+    for way in (1, -1):
+        ear = on.out((0, 0, 1.4), (way, 0.02, 0), 0.0)
+        head += [ball(ear + Vector((way * 0.006, -0.01, -0.02)), 0.021, pearl, detail=14), ball(ear + Vector((way * 0.006, -0.012, -0.056)), 0.015, pearl, detail=12)]
 head = part("Head", head, (0, 0, 1.2), body)
 EYE = 0.056
 for way, side in SIDES:
@@ -180,14 +194,35 @@ rims.append(strand([(-0.029, -0.322, 1.388), (0, -0.33, 1.4), (0.029, -0.322, 1.
 head = part("Glasses", rims, (0, -0.3, 1.39), head)
 
 # --- floppy nightcap with folds and a woolly bobble ---
-c = Sculpt((-0.27, -0.25, 1.5), (0.4, 0.28, 1.85), 0.0075)
-c.add(c.line([(0, 0.02, 1.56), (0.005, 0.03, 1.62), (0.035, 0.04, 1.69), (0.12, 0.05, 1.735), (0.22, 0.055, 1.715), (0.285, 0.055, 1.64), (0.295, 0.055, 1.58)], [0.192, 0.172, 0.12, 0.082, 0.058, 0.04, 0.028]))
-for points in ([(0.16, -0.09, 1.61), (0.07, -0.12, 1.67), (-0.03, -0.09, 1.7)], [(0.17, 0.02, 1.66), (0.12, -0.06, 1.7), (0.03, -0.06, 1.75)], [(-0.17, -0.08, 1.58), (-0.06, -0.16, 1.62), (0.06, -0.155, 1.61)], [(0.16, 0.13, 1.63), (0.05, 0.16, 1.66), (-0.05, 0.12, 1.69)]):
-    c.fold(points, 0.013, 0.013)
-cap = c.mesh(blue, 2600)
-stripes(cap, white, 0.06, slant=(0.9, 0, 0))
-cuff = lathe(band(0.226, 1.545, 1.618, 0.16), white, 120, (0, 0.014, 0), (1, 0.97, 1), ribs=30, depth=0.012, turn=(3, 0, 0))
-part("Cap", [boxwrap(cap), boxwrap(cuff), fluff((0.295, 0.055, 1.545), 0.055, white, 120)], (0, 0, 1.55), bpy.data.objects["Head"])
+if GRANNY:
+    c = Sculpt((-0.31, -0.29, 1.4), (0.31, 0.33, 1.83), 0.0075)
+    c.add(c.ellipse((0, 0.045, 1.55), (0.236, 0.215, 0.17)))
+    for i in range(17):  # soft curls all round
+        a = math.radians(-118 + 236 * i / 16 + 180)
+        c.add(c.ellipse((math.sin(a) * 0.222, 0.035 - math.cos(a) * 0.2, 1.545 - 0.035 * (i % 2)), (0.052, 0.052, 0.056)), 0.018)
+    pieces = [c.mesh(gray, 3200)]
+    for y, z in ((-0.13, 1.655), (-0.02, 1.715), (0.105, 1.69), (0.2, 1.6)):
+        for i in range(3):
+            x = (i - 1) * 0.125
+            at = Vector((x, y + 0.03 * abs(i - 1), z - 0.035 * abs(i - 1)))
+            tilt = (i - 1) * 24
+            roll = Matrix.Translation(at) @ Euler((0, math.radians(90 + tilt), 0)).to_matrix().to_4x4()
+            tube_ = lathe([(0.03, -0.052), (0.042, -0.05), (0.042, 0.05), (0.03, 0.052), (0.028, 0.04), (0.028, -0.04), (0.03, -0.052)], curler, 18, (0, 0, 0))
+            tube_.data.transform(roll)
+            wrap = lathe([(0.043, -0.034), (0.049, -0.02), (0.05, 0.0), (0.049, 0.02), (0.043, 0.034)], hair, 18, (0, 0, 0))
+            wrap.data.transform(roll)
+            pieces += [tube_, wrap]
+    part("Cap", pieces, (0, 0, 1.55), bpy.data.objects["Head"])
+else:
+    c = Sculpt((-0.27, -0.25, 1.5), (0.4, 0.28, 1.85), 0.0075)
+    c.add(c.line([(0, 0.02, 1.56), (0.005, 0.03, 1.62), (0.035, 0.04, 1.69), (0.12, 0.05, 1.735), (0.22, 0.055, 1.715), (0.285, 0.055, 1.64), (0.295, 0.055, 1.58)], [0.192, 0.172, 0.12, 0.082, 0.058, 0.04, 0.028]))
+    for points in ([(0.16, -0.09, 1.61), (0.07, -0.12, 1.67), (-0.03, -0.09, 1.7)], [(0.17, 0.02, 1.66), (0.12, -0.06, 1.7), (0.03, -0.06, 1.75)], [(-0.17, -0.08, 1.58), (-0.06, -0.16, 1.62), (0.06, -0.155, 1.61)], [(0.16, 0.13, 1.63), (0.05, 0.16, 1.66), (-0.05, 0.12, 1.69)]):
+        c.fold(points, 0.013, 0.013)
+    cap = c.mesh(blue, 2600)
+    stripes(cap, white, 0.06, slant=(0.9, 0, 0))
+    cuff = lathe(band(0.226, 1.545, 1.618, 0.16), white, 120, (0, 0.014, 0), (1, 0.97, 1), ribs=30, depth=0.012, turn=(3, 0, 0))
+    part("Cap", [boxwrap(cap), boxwrap(cuff), fluff((0.295, 0.055, 1.545), 0.055, white, 120)], (0, 0, 1.55), bpy.data.objects["Head"])
+
 
 # --- legs in pajama trousers, bunny slippers ---
 for s, side in SIDES:

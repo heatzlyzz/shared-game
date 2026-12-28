@@ -9,6 +9,8 @@ var _toasts := Toasts.new()
 
 
 func _enter_tree() -> void:
+	# Only things that move with the physics are smoothed between its steps. They switch it on themselves.
+	get_tree().root.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	for bus in Career.volumes:
 		AudioServer.add_bus()
 		AudioServer.set_bus_name(AudioServer.bus_count - 1, bus)

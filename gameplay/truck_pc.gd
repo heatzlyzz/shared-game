@@ -28,6 +28,8 @@ var _clock := UiLook.label(19, UiLook.CREAM)
 var _money := UiLook.label(19, UiLook.SUN)
 var _tabs: Array[Button] = []
 var _buy: Button
+var _map := HouseMap.new()
+var _map_tab: Button
 var _magnifier := Magnifier.new()
 
 
@@ -52,7 +54,8 @@ func setup(job: Job) -> void:
 
 
 func look_cost() -> int:
-	return FIRST_LOOK_COST + EXTRA_LOOK_COST * _looks
+	var full := FIRST_LOOK_COST + EXTRA_LOOK_COST * _looks
+	return ceili(full / 2.0) if Skills.has("haggler") else full
 
 
 func open() -> void:
@@ -148,7 +151,19 @@ func _show_room(index: int) -> void:
 	var rooms := _job.house.get_node("Rooms").get_children()
 	_index = posmod(index, rooms.size())
 	var room: Node3D = rooms[_index]
+	_map.hide()
+	_camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+	_camera.near = 0.05
 	_camera.look_at_from_position(room.get_node("PhotoCamera").global_position, room.get_node("PhotoTarget").global_position)
+
+
+## Looks down into the whole house, just below the ceiling.
+func show_map() -> void:
+	_end_look()
+	_job.sounds.play("camera_switch")
+	_map.aim(_camera)
+	_map.show()
+	_update_text()
 
 
 func _update_text() -> void:
@@ -156,10 +171,12 @@ func _update_text() -> void:
 	if looking:
 		_name.text = "Photo: %s  %d" % [Job.room_name(_job.rooms[_photo_index]), ceili(_look_left)]
 	else:
-		_name.text = "Camera %d: %s" % [_index + 1, Job.room_name(_job.house.get_node("Rooms").get_child(_index))]
+		_name.text = "House map" if _map.visible else "Camera %d: %s" % [_index + 1, Job.room_name(_job.house.get_node("Rooms").get_child(_index))]
 	_live.visible = not looking and fmod(Time.get_ticks_msec() / 1000.0, 1.2) < 0.8
 	for i in _tabs.size():
-		_tabs[i].set_pressed_no_signal(i == _index and not looking)
+		_tabs[i].set_pressed_no_signal(i == _index and not looking and not _map.visible)
+	if _map_tab:
+		_map_tab.set_pressed_no_signal(_map.visible and not looking)
 	var left := maxi(0, ceili(_job.time_left))
 	_clock.text = "Sunrise in %d:%02d" % [floori(left / 60.0), left % 60]
 	_money.text = "  $%d" % Career.money
@@ -207,6 +224,12 @@ func _build() -> void:
 	_feed.texture = _view.get_texture()
 	_feed.material = ShaderMaterial.new()
 	_feed.material.shader = preload("res://gameplay/camera_screen.gdshader")
+	frame.add_child(_map)
+	frame.move_child(_map, 1)
+	_map.job = _job
+	_map.view_size = FEED_SIZE
+	_map.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_map.hide()
 	_photo.hide()
 	_magnifier.pictures.append(_photo)
 	_name.position = Vector2(18, 12)
@@ -224,6 +247,10 @@ func _build() -> void:
 		tab.toggle_mode = true
 		tab.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		_tabs.append(tab)
+	if Skills.has("map"):
+		_map_tab = _button(right, "House map", show_map, "SmallTab")
+		_map_tab.toggle_mode = true
+		_map_tab.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	var space := Control.new()
 	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right.add_child(space)

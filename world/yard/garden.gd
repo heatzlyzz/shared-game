@@ -7,7 +7,7 @@ const LEFT := -8.8
 const RIGHT := 15.4
 const BACK := -14.8
 const FRONT := 17.4
-const PINE := Color("3f8f5a")
+const SNOW := Color("dfe9fb")
 
 var yard: Yard
 
@@ -26,6 +26,8 @@ func _ready() -> void:
 	_add_fence()
 	_add_plants()
 	_add_junk()
+	if yard.is_snowy:
+		_add_snow()
 	_kit.commit(self)
 	# Too small or too far away for anybody to miss their shadows, and it keeps the game quick.
 	for mesh: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
@@ -48,7 +50,7 @@ func _add_ground() -> void:
 		plane.size = strip[1]
 		lawn.mesh = plane
 		lawn.position = strip[0]
-		lawn.material_override = Textures.make("grass", Color("5fa04a"), true)
+		lawn.material_override = Textures.make("plaster", SNOW, true) if yard.is_snowy else Textures.make("grass", Color("5fa04a"), true)
 		add_child(lawn)
 	_kit.box("paint", Vector3(90, 0.02, 7.0), Vector3(Yard.DOOR_X, 0.0, 21.6), Color("3d4156"), 0.0)
 	for i in 18:
@@ -95,19 +97,35 @@ func _add_fence() -> void:
 
 func _add_plants() -> void:
 	for tree in [[Vector3(-6.6, 0, 11.8), 0.4, 1.0], [Vector3(12.4, 0, 12.6), 2.0, 1.15], [Vector3(-7.0, 0, -13.2), 1.2, 1.1], [Vector3(13.6, 0, -13.0), 3.0, 1.0]]:
-		yard.piece("tree", tree[0], tree[1], tree[2])
+		yard.piece("pine_snow" if yard.is_snowy else "tree", tree[0], tree[1], tree[2])
 		yard.box(tree[0] + Vector3.UP * 1.5, Vector3(0.5, 3, 0.5))
 	for x: float in [-7.4, -5.2, -3.0, 9.4, 11.6]:
-		yard.piece("hedge", Vector3(x, 0, 16.4), 0.0)
+		yard.piece("snow_heap" if yard.is_snowy else "hedge", Vector3(x, 0, 16.4), 0.0)
 	yard.piece("mailbox", Vector3(1.1, 0, 16.6), PI)
 	for x: float in [0.4, 7.6]:
 		yard.piece("lamp_post", Vector3(x, 0, 8.6), 0.0)
 		yard.box(Vector3(x, 1.5, 8.6), Vector3(0.3, 3, 0.3))
 		yard.lamp(Vector3(x, 3.2, 8.6), Color(1, 0.8, 0.5), 1.8, 7.5)
 	for i in 14:
-		yard.piece("pine", Vector3(-24.0 + i * 4.2, 0, -20.0 - 3.0 * sin(i * 2.3)), i, 1.3 + 0.4 * sin(i * 1.7), false)
+		yard.piece("pine_snow" if yard.is_snowy else "pine", Vector3(-24.0 + i * 4.2, 0, -20.0 - 3.0 * sin(i * 2.3)), i, 1.3 + 0.4 * sin(i * 1.7), false)
 	for bed in [Rect2(-3.9, 4.55, 3.2, 0.7), Rect2(-0.9, 4.55, 2.6, 0.7), Rect2(6.0, 4.55, 4.3, 0.7)]:
-		_flower_bed(bed)
+		if not yard.is_snowy:
+			_flower_bed(bed)
+
+
+## Drifts along the walls and the fence, a snowman, and more of it falling. Never inside the house or the truck.
+func _add_snow() -> void:
+	for strip: Array in [[Vector3(-8.5, 0, 1.0), Vector3(0.7, 0.34, 31)], [Vector3(15.1, 0, 1.0), Vector3(0.7, 0.34, 31)], [Vector3(3.3, 0, -14.5), Vector3(24, 0.4, 0.7)], [Vector3(-2.2, 0, 4.72), Vector3(5.0, 0.26, 0.7)], [Vector3(8.2, 0, 4.72), Vector3(4.4, 0.26, 0.7)]]:
+		var size: Vector3 = strip[1]
+		var steps := int(maxf(size.x, size.z) / 0.8)
+		for i in steps:
+			var part := (i + 0.5) / steps - 0.5
+			var at: Vector3 = strip[0] + (Vector3(part * size.x, 0, 0) if size.x > size.z else Vector3(0, 0, part * size.z))
+			_kit.ball("paint", 0.5, at + Vector3.DOWN * 0.04, SNOW, Vector3(_random.randf_range(1.0, 1.5) if size.x > size.z else 0.8, size.y * _random.randf_range(1.0, 1.9), 0.8 if size.x > size.z else _random.randf_range(1.0, 1.5)), 12)
+	for thing: Array in [["snowman", Vector3(-1.6, 0, 8.6), 0.5], ["snowman_spy", Vector3(11.2, 0, 9.0), -0.7], ["sled", Vector3(8.9, 0, 6.6), 1.2]]:
+		yard.piece(thing[0], thing[1], thing[2])
+		yard.box(thing[1] + Vector3.UP * 0.8, Vector3(0.8, 1.6, 0.8))
+	add_child(Snowfall.new(AABB(Vector3(LEFT - 4.0, 0, BACK - 4.0), Vector3(RIGHT - LEFT + 8.0, 10, FRONT - BACK + 12.0)), 2600, Rect2(-5.4, -11.6, 17.6, 16.6), 8.0))
 
 
 func _flower_bed(bed: Rect2) -> void:

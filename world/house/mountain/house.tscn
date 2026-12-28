@@ -1,0 +1,79 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://world/house/mountain/living_room.tscn" id="1_jmdxp"]
+[ext_resource type="PackedScene" path="res://world/house/mountain/kitchen.tscn" id="2_86xry"]
+[ext_resource type="PackedScene" path="res://world/house/mountain/hallway.tscn" id="3_xq0p7"]
+[ext_resource type="PackedScene" path="res://world/house/mountain/bedroom.tscn" id="4_txk8c"]
+[ext_resource type="PackedScene" path="res://world/house/mountain/bathroom.tscn" id="5_4de0y"]
+[ext_resource type="PackedScene" path="res://world/house/mountain/study.tscn" id="6_atghn"]
+
+[sub_resource type="Environment" id="Environment_6n7sy"]
+background_mode = 1
+background_color = Color(0.02, 0.035, 0.08, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.42, 0.48, 0.72, 1)
+ambient_light_energy = 0.32
+tonemap_mode = 2
+tonemap_exposure = 1.15
+tonemap_white = 4.0
+ssao_enabled = true
+ssao_radius = 0.7
+ssao_intensity = 2.2
+ssao_light_affect = 0.15
+glow_enabled = true
+glow_intensity = 0.5
+glow_bloom = 0.04
+glow_blend_mode = 2
+glow_hdr_threshold = 1.1
+adjustment_enabled = true
+adjustment_contrast = 1.04
+adjustment_saturation = 1.08
+
+[node name="House" type="Node3D"]
+
+[node name="Rooms" type="Node3D" parent="."]
+
+[node name="LivingRoom" parent="Rooms" instance=ExtResource("1_jmdxp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0, 0)
+
+[node name="Kitchen" parent="Rooms" instance=ExtResource("2_86xry")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.35, 0, 0)
+
+[node name="Hallway" parent="Rooms" instance=ExtResource("3_xq0p7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.8, 0, 0)
+
+[node name="Bedroom" parent="Rooms" instance=ExtResource("4_txk8c")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.8, 0, -6.9)
+
+[node name="Bathroom" parent="Rooms" instance=ExtResource("5_4de0y")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.7, 0, -7)
+
+[node name="Study" parent="Rooms" instance=ExtResource("6_atghn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, 0, -7.4)
+
+[node name="LootStart" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.8, 0.5, 2.6)
+
+[node name="Exit" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.95, 0, 3.3)
+
+[node name="PlayerSpawn" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.9, 0.05, 2.2)
+
+[node name="HallDoor" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.3, 0, -4.1)
+
+[node name="DogBed" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.35, 0, -2.65)
+
+[node name="Corner0" type="Marker3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -0.15, 0, 3.4)
+
+[node name="Corner1" type="Marker3D" parent="."]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 5.55, 0, 2.75)
+
+[node name="Corner2" type="Marker3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -3.95, 0, -5.75)
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_6n7sy")

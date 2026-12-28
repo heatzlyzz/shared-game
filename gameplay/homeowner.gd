@@ -11,6 +11,9 @@ enum State { ASLEEP, WAKING, SEARCHING, LEAVING }
 const WAKE_SECONDS := 3.0
 const SEARCH_STOPS := 4
 const LOOK_SECONDS := 2.2
+## Seconds he looks the other way after a good excuse.
+const EXCUSED_SECONDS := 9.0
+const EXCUSES := ["Uh... I'm the plumber?", "You are dreaming...", "Free carpet inspection!", "I'm your new lamp."]
 const VIEW_ANGLE := 32.0
 ## How far he sees somebody in the dark, and somebody in full light.
 const VIEW_DISTANCE := 2.6
@@ -34,6 +37,9 @@ var _stops_left := 0
 var _noise_at := Vector3.ZERO
 var _last_step := 0.0
 var _speech: Label3D
+var _excused := 0.0
+## Peer ids of who has used up their excuse tonight.
+var _talked := {}
 
 
 func _ready() -> void:
@@ -95,6 +101,7 @@ func _physics_process(delta: float) -> void:
 func _enter_room() -> void:
 	state = State.SEARCHING
 	global_position = bedroom
+	reset_physics_interpolation()
 	suspicion = 0.0
 	_stops_left = SEARCH_STOPS
 	_timer = LOOK_SECONDS
@@ -137,6 +144,9 @@ func _search(delta: float) -> void:
 
 
 func _look_for_player(delta: float) -> void:
+	_excused -= delta
+	if _excused > 0.0:
+		return
 	var seen: Node3D = null
 	for somebody in job.crew.everyone():
 		if can_see(somebody):
@@ -145,13 +155,27 @@ func _look_for_player(delta: float) -> void:
 		watched = seen
 		if suspicion == 0.0:
 			job.play_for_all("alert", watched.eye_position(), 2.0)
-		suspicion += delta / info["spot"]
+		var who := job.crew.id_of(seen)
+		suspicion += delta / info["spot"] * (0.5 if Skills.knows(who, "pajamas") else 1.0)
 		_speech.text = "!"
-		if suspicion >= 1.0:
+		if suspicion >= 1.0 and Skills.knows(who, "talker") and not _talked.has(who):
+			_talked[who] = true
+			_believe()
+		elif suspicion >= 1.0:
 			_speech.text = "PUT THAT... back?"
 			caught_somebody.emit()
 	else:
 		suspicion = maxf(0.0, suspicion - delta)
+
+
+## Falls for an excuse, and shuffles off to bed.
+func _believe() -> void:
+	suspicion = 0.0
+	_excused = EXCUSED_SECONDS
+	_speech.text = "Oh. Carry on, then."
+	spoke.emit("You: \"%s\"   %s: \"Oh. Carry on, then.\"" % [EXCUSES.pick_random(), info["grandpa"]])
+	state = State.LEAVING
+	walk_to(bedroom)
 
 
 func can_see(somebody: Node3D) -> bool:
@@ -189,7 +213,7 @@ func _animate(delta: float) -> void:
 
 
 func _build() -> void:
-	model = HomeownerModel.new(info["pajamas"], VIEW_ANGLE)
+	model = HomeownerModel.new(info["pajamas"], VIEW_ANGLE, info.get("who", "grandpa"))
 	add_child(model)
 	_speech = _speech_label(2.05)
 
@@ -209,4 +233,5 @@ func apply_sync(data: Array) -> void:
 	var is_up := state in [State.SEARCHING, State.LEAVING]
 	if is_up and not visible:
 		global_position = _target_position
+		reset_physics_interpolation()
 	visible = is_up

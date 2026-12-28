@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://world/furniture/models/rocking_chair.glb" id="1_model"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_size"]
+size = Vector3(0.56, 1.1, 0.9)
+
+[node name="RockingChair" type="StaticBody3D"]
+editor_description = "Size 0.56 x 1.10 x 0.90 m (width x height x depth). Origin bottom centre, front faces +Z. Only the Model child is visual; collision is separate."
+
+[node name="Model" parent="." instance=ExtResource("1_model")]
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+shape = SubResource("BoxShape3D_size")

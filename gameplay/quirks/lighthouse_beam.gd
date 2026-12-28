@@ -35,7 +35,9 @@ func begin(_skip: Array[RID]) -> void:
 		_directions.append(atan2(way.x, way.z))
 		beam.set_meta("inward", thing.inward)
 	# From now on it counts as light like any lamp.
-	tools.add_lights(beams)
+	var lights: Array[Light3D] = []
+	lights.assign(beams)
+	tools.add_lights(lights)
 
 
 func _physics_process(_delta: float) -> void:

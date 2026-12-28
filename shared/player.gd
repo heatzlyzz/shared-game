@@ -16,6 +16,9 @@ const Highlight := preload("res://shared/effects/highlight.gd")
 const WALK_SPEED := 3.2
 const SNEAK_SPEED := 1.4
 const RUN_SPEED := 5.0
+## What the skills "tiptoe" and "quick" do.
+const TIPTOE := 1.35
+const QUICK := 1.15
 const MOUSE_SENSITIVITY := 0.0025
 const THROW_SPEED := 6.0
 const HOLD_STRENGTH := 14.0
@@ -25,6 +28,9 @@ const STAND_HEIGHT := 1.55
 const CROUCH_HEIGHT := 0.7
 const FOLLOW_OFFSET := Vector3(0.55, 1.75, 0.0)
 const FOLLOW_DISTANCE := 3.4
+## Closer than this, the camera would look through the burglar.
+const NEAREST := 1.0
+const SPEED_UP := 26.0
 
 ## Shows the burglar from behind, for walking around outside.
 @export var third_person := false
@@ -41,6 +47,8 @@ var is_sneaking := false
 var is_climbing := false
 ## In a wardrobe, or under a bed.
 var is_hidden := false
+## How well the feet hold on the floor. Ice makes it small.
+var grip := 1.0
 ## Steps taken so far, with the part of the next one.
 var stride := 0.0
 ## The picture finish. Set grade.danger when somebody is awake.
@@ -48,6 +56,12 @@ var grade := ScreenGrade.new()
 var hands: HandsView
 
 var _walked := 0.0
+## Eye height, and where the last physics step began and ended. The picture glides between those.
+var _eyes := STAND_HEIGHT
+var _step_from := Vector3.ZERO
+var _step_to := Vector3.ZERO
+var _distance := FOLLOW_DISTANCE
+var _follow_shape := SphereShape3D.new()
 var _crouch := 0.0
 var _avatar: Avatar
 var _highlight := Highlight.new()
@@ -63,6 +77,9 @@ var _highlight := Highlight.new()
 
 func _ready() -> void:
 	add_to_group("player")
+	_follow_shape.radius = 0.22
+	# Layer 2 is for thin things like lamp posts, which the street camera ignores.
+	collision_mask |= 2
 	add_child(grade)
 	var feel := CameraFeel.new()
 	feel.player = self
@@ -82,6 +99,12 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	var glide := _glide()
+	if third_person:
+		_avatar.position = global_basis.inverse() * glide
+		_follow(delta, global_position + glide)
+	else:
+		camera.position = Vector3(0, _eyes, 0) + global_basis.inverse() * glide
 	var target := look_target()
 	crosshair.is_open = target != null
 	_highlight.update(target, delta)
@@ -104,7 +127,20 @@ func _unhandled_input(event: InputEvent) -> void:
 		flashlight.visible = not flashlight.visible
 
 
+## From where the body is to where it should be seen between two physics steps.
+func _glide() -> Vector3:
+	if not global_position.is_equal_approx(_step_to) or _step_from.distance_to(_step_to) > 0.6:
+		return Vector3.ZERO
+	return _step_from.lerp(_step_to, Engine.get_physics_interpolation_fraction()) - _step_to
+
+
 func _physics_process(delta: float) -> void:
+	_step_from = global_position
+	_move(delta)
+	_step_to = global_position
+
+
+func _move(delta: float) -> void:
 	if is_climbing or is_hidden:
 		velocity = Vector3.ZERO
 		is_sneaking = true
@@ -118,15 +154,21 @@ func _physics_process(delta: float) -> void:
 		input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := global_basis * Vector3(input.x, 0.0, input.y)
 	is_sneaking = can_act and Input.is_action_pressed("sneak")
-	var speed := SNEAK_SPEED if is_sneaking else (RUN_SPEED if third_person else WALK_SPEED)
-	velocity.x = direction.x * speed
-	velocity.z = direction.z * speed
+	var speed := RUN_SPEED
+	if is_sneaking:
+		speed = SNEAK_SPEED * (TIPTOE if Skills.has("tiptoe") else 1.0)
+	elif not third_person:
+		speed = WALK_SPEED * (QUICK if Skills.has("quick") else 1.0)
+	var flat := Vector2(velocity.x, velocity.z)
+	# On ice it is easy to get going, and hard to stop or turn.
+	var hold := maxf(grip, 0.35) if input != Vector2.ZERO and flat.length() < 1.8 else grip
+	flat = flat.move_toward(Vector2(direction.x, direction.z) * speed, SPEED_UP * hold * delta)
+	velocity.x = flat.x
+	velocity.z = flat.y
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 	move_and_slide()
-	if third_person:
-		_follow(delta, direction)
-	else:
+	if not third_person:
 		_update_height(delta)
 	_count_steps(delta)
 	_carry_held_item()
@@ -156,7 +198,8 @@ func hide_in(view: Transform3D, eyes: float) -> void:
 	global_position = view.origin
 	rotation.y = view.basis.get_euler().y
 	camera.rotation.x = 0.0
-	camera.position.y = eyes
+	_eyes = eyes
+	camera.position = Vector3(0, eyes, 0)
 
 
 func come_out(at: Vector3) -> void:
@@ -281,7 +324,7 @@ func _count_steps(delta: float) -> void:
 
 func _update_height(delta: float) -> void:
 	_crouch = move_toward(_crouch, 1.0 if is_sneaking else 0.0, delta * 4.7)
-	camera.position.y = lerpf(STAND_HEIGHT, CROUCH_HEIGHT, smoothstep(0.0, 1.0, _crouch))
+	_eyes = lerpf(STAND_HEIGHT, CROUCH_HEIGHT, smoothstep(0.0, 1.0, _crouch))
 
 
 ## The item that a click would pick up, or null.
@@ -309,14 +352,27 @@ func hold_position() -> Vector3:
 	return hold_point.global_position
 
 
-## Keeps the camera over the burglar's shoulder, and in front of walls.
-func _follow(delta: float, direction: Vector3) -> void:
-	var pivot := global_position + global_basis * FOLLOW_OFFSET
+## Keeps the camera over the shoulder, out of walls, and lets it drift back slowly after a tight spot.
+func _follow(delta: float, at: Vector3) -> void:
+	var space := get_world_3d().direct_space_state
+	var head := at + Vector3.UP * FOLLOW_OFFSET.y
+	var pivot := head + global_basis * Vector3(FOLLOW_OFFSET.x, 0, FOLLOW_OFFSET.z) * _free_part(space, head, global_basis * Vector3(FOLLOW_OFFSET.x, 0, FOLLOW_OFFSET.z))
 	var back := camera.global_basis.z * FOLLOW_DISTANCE
-	var query := PhysicsRayQueryParameters3D.create(pivot, pivot + back)
-	query.exclude = [get_rid()]
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	camera.global_position = pivot + back if hit.is_empty() else pivot + back * maxf(0.15, pivot.distance_to(hit["position"]) / FOLLOW_DISTANCE - 0.08)
-	if direction.length() > 0.1:
-		_avatar.global_rotation.y = lerp_angle(_avatar.global_rotation.y, atan2(direction.x, direction.z), minf(1.0, delta * 12.0))
+	var free := maxf(0.3, _free_part(space, pivot, back) * FOLLOW_DISTANCE)
+	_distance = free if free < _distance else lerpf(_distance, free, 1.0 - exp(-4.0 * delta))
+	camera.global_position = pivot + camera.global_basis.z * _distance
+	_avatar.visible = _distance > NEAREST
+	if Vector2(velocity.x, velocity.z).length() > 0.3:
+		_avatar.global_rotation.y = lerp_angle(_avatar.global_rotation.y, atan2(velocity.x, velocity.z), 1.0 - exp(-11.0 * delta))
 	_avatar.animate(delta, Vector2(velocity.x, velocity.z).length(), is_sneaking)
+
+
+## How much of the way a small ball can go before it touches something. 1 is all of it.
+func _free_part(space: PhysicsDirectSpaceState3D, from: Vector3, way: Vector3) -> float:
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = _follow_shape
+	query.transform.origin = from
+	query.motion = way
+	query.collision_mask = 1
+	query.exclude = [get_rid()]
+	return space.cast_motion(query)[0]

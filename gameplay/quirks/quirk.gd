@@ -15,11 +15,20 @@ static func make(house_id: String) -> Quirk:
 		"manor": return GuardGeese.new()
 		"lighthouse": return LighthouseBeam.new()
 		"mansion": return DoorLasers.new()
+		"chalet": return CuckooClock.new()
+		"toyworks": return ToySoldiers.new()
+		"igloo": return IcePuddles.new()
+		"observatory": return MoonLamps.new()
 	return null
 
 
 func begin(_skip: Array[RID]) -> void:
 	pass
+
+
+## Host only: how loud a noise really is in this house.
+func change_noise(amount: float) -> float:
+	return amount
 
 
 ## Somewhere on the floor with nothing in the way, or null.

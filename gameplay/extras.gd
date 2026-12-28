@@ -51,6 +51,8 @@ func add_noise(amount: float, at: Vector3, is_house := false) -> void:
 	if not is_active or not Net.is_host() or not (is_house or Yard.is_indoors(at)):
 		return
 	amount = job.night.muffle(amount)
+	if job.tools.quirk:
+		amount = job.tools.quirk.change_noise(amount)
 	if amount > 1.5:
 		_show_noise.rpc(at, amount)
 	_last_noise_at = at
@@ -84,7 +86,7 @@ func _on_started(items: Array) -> void:
 	job.player.stepped.connect(func(sneaking):
 		_step.rpc_id(1, sneaking))
 	for item in items:
-		item.noise_made.connect(func(loudness, at): add_noise(loudness * NOISE_PER_LOUDNESS, at))
+		item.noise_made.connect(func(loudness, at): add_noise(loudness * NOISE_PER_LOUDNESS * (0.5 if Skills.knows(job.last_holder(item), "gentle") else 1.0), at))
 	# Navigation needs a couple of physics steps before paths can be found.
 	_zs = Effects.zs(job, homeowner.bedroom + Vector3(0, 1.5, 0.1), 1.3)
 	for i in 3:
@@ -192,7 +194,7 @@ func _say(line: String) -> void:
 func _step(sneaking: bool) -> void:
 	var somebody := job.crew.find(Net.sender())
 	if somebody:
-		add_noise(SNEAK_STEP_NOISE if sneaking else WALK_STEP_NOISE, somebody.global_position)
+		add_noise((SNEAK_STEP_NOISE if sneaking else WALK_STEP_NOISE) * (0.6 if Skills.knows(Net.sender(), "soles") else 1.0), somebody.global_position)
 
 
 @rpc("authority", "call_local", "unreliable")

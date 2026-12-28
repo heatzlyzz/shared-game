@@ -2,7 +2,8 @@ extends Node3D
 ## Everything that stands around: gardens that tell something about their owner, the green, the high street, hills.
 
 ## Which fence each house has.
-const FENCES := {"cottage": "fence_picket", "townhouse": "fence_iron", "manor": "fence_stone", "lighthouse": "fence_rope", "mansion": "fence_gold"}
+const FENCES := {"cottage": "fence_picket", "townhouse": "fence_iron", "manor": "fence_stone", "lighthouse": "fence_rope", "mansion": "fence_gold",
+	"chalet": "fence_log", "toyworks": "fence_log", "igloo": "fence_log", "observatory": "fence_log"}
 ## [model, metres to the right of the door as seen from the road's middle, metres from the middle, turn in degrees, wall radius]
 const GARDENS := {
 	"cottage": [["gnome", -1.75, 14.7, 15.0, 0.0], ["gnome_spy", 4.75, 13.8, 20.0, 0.0], ["logs", -5.6, 17.6, 25.0, 0.7], ["daisies", 5.4, 14.9, 0.0, 0.0], ["daisies", -4.9, 14.6, 90.0, 0.0]],
@@ -10,8 +11,13 @@ const GARDENS := {
 	"mansion": [["flamingo", -4.75, 13.7, 30.0, 0.0], ["flamingo", -5.35, 14.0, -15.0, 0.0], ["flamingo", -5.0, 14.4, 80.0, 0.0], ["bust", 5.0, 13.9, -12.0, 0.45], ["urn", -1.55, 13.3, 0.0, 0.25], ["urn", 1.35, 13.0, 0.0, 0.25], ["golden_toilet", 6.6, 13.5, -25.0, 0.35]],
 	"manor": [["warning_sign", -1.8, 13.4, 12.0, 0.0], ["topiary_goose", 5.2, 14.4, 35.0, 0.35], ["topiary_goose", -5.4, 15.3, -35.0, 0.35], ["daisies", 6.2, 15.2, 0.0, 0.0]],
 	"townhouse": [["bicycle", 4.2, 16.1, 78.0, 0.5], ["parcels", -1.8, 15.7, 10.0, 0.45], ["laundry", -5.7, 17.4, 20.0, 0.0], ["daisies", 5.0, 14.5, 0.0, 0.0]],
+	"chalet": [["skis", -1.9, 15.6, 8.0, 0.6], ["snowman", 4.8, 14.4, -15.0, 0.5], ["logs", -5.4, 17.3, 25.0, 0.7], ["sled", 5.6, 15.8, 60.0, 0.4]],
+	"toyworks": [["nutcracker", -1.7, 14.6, 0.0, 0.3], ["nutcracker", 1.7, 14.6, 0.0, 0.3], ["parcels", 5.2, 15.0, 15.0, 0.45], ["sled", -5.6, 14.6, 30.0, 0.4]],
+	"igloo": [["snowman_spy", 4.3, 13.9, 25.0, 0.5], ["lobster_pot", -2.0, 14.6, 15.0, 0.4], ["boat", -5.4, 15.4, 75.0, 0.9], ["snowman", 5.6, 15.4, -30.0, 0.5]],
+	"observatory": [["bust", -4.6, 13.9, 14.0, 0.45], ["snowman", 4.8, 14.2, -20.0, 0.5], ["urn", -1.55, 14.2, 0.0, 0.25], ["urn", 1.55, 14.2, 0.0, 0.25]],
 }
-const MATS := {"cottage": "HOME SWEET ZZZ", "townhouse": "NO FLYERS", "manor": "HONK", "lighthouse": "AHOY", "mansion": "WIPE TWICE"}
+const MATS := {"cottage": "HOME SWEET ZZZ", "townhouse": "NO FLYERS", "manor": "HONK", "lighthouse": "AHOY", "mansion": "WIPE TWICE",
+	"chalet": "SKIS OFF", "toyworks": "WIND ME UP", "igloo": "STAY COOL", "observatory": "LOOK UP"}
 const SHOPS := [["shop_a", -1, 34.5, "THE DAILY LOAF"], ["shop_b", 1, 34.5, "LOST & FOUND"], ["shop_c", -1, 42.6, "SLOW CLOCKS"], ["shop_a", 1, 42.4, "PILLOW TALK"], ["shop_b", -1, 50.8, "SOCKS (LEFT ONES)"], ["shop_c", 1, 50.4, "GRANDPA'S BARBER"]]
 const POSTERS := [["LOST\nGARDEN GNOME\nLast seen: moving", Color("f3e2b0")], ["GOOSE CHOIR\nTuesday 5 a.m.\nSorry.", Color("bfdcc4")], ["TOTALLY\nNORMAL\nMOVERS", Color("f0b9a4")], ["NEIGHBOURHOOD\nWATCH\n(gone to bed)", Color("c3d3ee")]]
 const FLAGS := [Color("d8453e"), Color("e9b44c"), Color("3f8f8c"), Color("ece5d2"), Color("6b8fd6")]
@@ -24,8 +30,10 @@ func _ready() -> void:
 	_set = get_parent()
 	_random.seed = 21
 	_set.piece("curbs", Vector3.ZERO, 0.0)
-	for i in StreetSet.ORDER.size():
-		_add_garden(StreetSet.ORDER[i], TAU / 6.0 * (i + 1))
+	var houses := _set.order()
+	for i in houses.size():
+		if houses[i] != "":
+			_add_garden(houses[i], TAU / 6.0 * (i + 1))
 	_add_green()
 	_add_corner()
 	_add_high_street()
@@ -86,21 +94,7 @@ func _add_green() -> void:
 
 ## Beside the entrance: notices, letters, the bus that never comes, and cones round the truck.
 func _add_corner() -> void:
-	var board := Vector3(-5.3, 0, 13.3)
-	var turn := 2.13
-	_set.piece("notice_board", board, turn)
-	_set.wall_box(board + Vector3.UP, Vector3(1.7, 2.0, 0.25), turn)
-	for i in POSTERS.size():
-		var local := Vector3(-0.48 + 0.32 * i, 1.38 + 0.08 * (i % 2), 0.045)
-		var paper := MeshInstance3D.new()
-		paper.mesh = QuadMesh.new()
-		paper.mesh.size = Vector2(0.29, 0.4)
-		paper.material_override = _plain(POSTERS[i][1])
-		var words := _label(POSTERS[i][0], 0.0005, Color(0.2, 0.13, 0.12))
-		for node: Node3D in [paper, words]:
-			node.position = board + (local + (Vector3(0, 0, 0.005) if node == words else Vector3.ZERO)).rotated(Vector3.UP, turn)
-			node.rotation = Vector3(0, turn, deg_to_rad([4.0, -3.0, 2.0, -5.0][i]))
-		add_child(paper)
+	_add_board(POSTERS)
 	_set.piece("post_box", Vector3(-4.65, 0, 15.6), PI / 2.0)
 	_set.wall_cylinder(Vector3(-4.65, 0, 15.6), 0.3, 1.3)
 	var stop := Vector3(-5.0, 0, 19.6)
@@ -122,6 +116,24 @@ func _add_corner() -> void:
 	var bin := Vector3(sin(TAU * 0.758), 0, cos(TAU * 0.758)) * 13.3
 	_set.piece("bin_can", bin, TAU * 0.758 + PI)
 	_set.wall_cylinder(bin, 0.4, 0.9)
+
+
+func _add_board(posters: Array) -> void:
+	var board := Vector3(-5.3, 0, 13.3)
+	var turn := 2.13
+	_set.piece("notice_board", board, turn)
+	_set.wall_box(board + Vector3.UP, Vector3(1.7, 2.0, 0.25), turn)
+	for i in posters.size():
+		var local := Vector3(-0.48 + 0.32 * i, 1.38 + 0.08 * (i % 2), 0.045)
+		var paper := MeshInstance3D.new()
+		paper.mesh = QuadMesh.new()
+		paper.mesh.size = Vector2(0.29, 0.4)
+		paper.material_override = _plain(posters[i][1])
+		var words := _label(posters[i][0], 0.0005, Color(0.2, 0.13, 0.12))
+		for node: Node3D in [paper, words]:
+			node.position = board + (local + (Vector3(0, 0, 0.005) if node == words else Vector3.ZERO)).rotated(Vector3.UP, turn)
+			node.rotation = Vector3(0, turn, deg_to_rad([4.0, -3.0, 2.0, -5.0][i]))
+		add_child(paper)
 
 
 ## Shops, wires and lamps along the road out of town. Nobody can walk there.
@@ -247,7 +259,10 @@ func _is_lawn(at: Vector3) -> bool:
 	turn -= slot * TAU / 6.0
 	var aside := absf(sin(turn)) * r
 	if slot % 6 != 0 and r > 12.0:
-		var size: Vector2 = StreetSet.FOOTPRINTS[StreetSet.ORDER[slot - 1]]
+		var id: String = _set.order()[slot - 1]
+		if id == "":
+			return true
+		var size: Vector2 = StreetSet.FOOTPRINTS[id]
 		if aside < 1.2 and r < 18.0 or aside < size.x / 2.0 and absf(cos(turn) * r - StreetSet.HOUSE_DISTANCE) < size.y / 2.0:
 			return false
 	return true

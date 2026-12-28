@@ -9,6 +9,7 @@ signal finished(results: Array, pay: int)
 enum Phase { PHOTO, WORK, RESULTS }
 
 const PERFECT_DISTANCE := 0.25
+const STEADY_DISTANCE := 0.35
 const CLOSE_DISTANCE := 0.6
 const PERFECT_PAY := 20
 const CLOSE_PAY := 10
@@ -55,6 +56,8 @@ var _photos_ready := false
 var _sync_timer := 0.0
 ## Item number -> peer id of whoever carries it.
 var _holders := {}
+## Item number -> peer id of whoever had it last. Bumps are their fault.
+var _last_holders := {}
 ## Item number -> where the host last had it. Only used by guests.
 var _targets := {}
 
@@ -95,6 +98,7 @@ func _ready() -> void:
 	hud.continue_pressed.connect(func(): Net.go_to_street())
 	hud.menu_pressed.connect(func(): Net.quit_to_menu())
 	hud.bought.connect(func(): sounds.play("upgrade"))
+	hud.leveled.connect(func(): sounds.play("level_up", -3.0))
 	pause = PauseMenu.new(player, true)
 	add_child(pause)
 	pause.resumed.connect(_on_resumed)
@@ -135,6 +139,10 @@ func _process(delta: float) -> void:
 	elif is_near_computer():
 		help = "[E] use the computer"
 	hud.set_work(time_left, Career.money, peeks_left, _held_text(), help)
+	if player.held_item and Skills.has("gut") and Yard.is_indoors(player.global_position):
+		hud.heat.feel(player.held_item.global_position.distance_to(player.held_item.home))
+	else:
+		hud.heat.stop()
 	if time_left <= 0.0 and Net.is_host():
 		finish()
 
@@ -190,6 +198,15 @@ func finish(caught := false) -> void:
 	if Net.is_online:
 		_send_items()
 	_end.rpc(distances, caught, not extras.homeowner.was_woken)
+
+
+## How far off still counts as perfect tonight. One pair of steady hands helps the whole crew.
+func perfect_distance() -> float:
+	return STEADY_DISTANCE if Skills.crew_knows("steady") else PERFECT_DISTANCE
+
+
+func last_holder(item: Grabbable) -> int:
+	return _last_holders.get(items.find(item), 0)
 
 
 func is_near_exit() -> bool:
@@ -265,6 +282,7 @@ func _end(distances: PackedFloat32Array, caught: bool, was_quiet: bool) -> void:
 	hud.hide_photo()
 	sounds.stop_loop("sneaky_music")
 	sounds.stop_loop("rain")
+	sounds.stop_loop("mountain_wind")
 	var results := []
 	var pay := 0
 	var any_wrong := false
@@ -272,7 +290,7 @@ func _end(distances: PackedFloat32Array, caught: bool, was_quiet: bool) -> void:
 	for i in items.size():
 		var grade := "WRONG"
 		var item_pay := 0
-		if distances[i] <= PERFECT_DISTANCE:
+		if distances[i] <= perfect_distance():
 			grade = "PERFECT"
 			item_pay = PERFECT_PAY
 		elif distances[i] <= CLOSE_DISTANCE:
@@ -286,10 +304,15 @@ func _end(distances: PackedFloat32Array, caught: bool, was_quiet: bool) -> void:
 		results.append({"name": items[i].item_name, "grade": grade, "pay": item_pay})
 	if caught:
 		pay = floori(pay / 2.0)
+	if Skills.has("tips"):
+		pay = roundi(pay * 1.2)
 	Career.money += pay
 	var stars: Array[bool] = [not any_wrong, results.all(func(result): return result["grade"] == "PERFECT"), was_quiet and not caught]
 	Career.stars[house_id] = maxi(Career.stars.get(house_id, 0), stars.count(true))
-	var lost := Career.downgrade() if any_wrong else ""
+	var is_insured := any_wrong and Skills.has("insured") and randf() < 0.5
+	var lost := Career.downgrade() if any_wrong and not is_insured else ""
+	var xp := Skills.earned(results, stars, Houses.ALL[house_id]["pay"])
+	Career.xp += xp
 	if Net.is_host():
 		Career.round_number += 1
 	Career.save()
@@ -310,7 +333,7 @@ func _end(distances: PackedFloat32Array, caught: bool, was_quiet: bool) -> void:
 	elif results.any(func(result): return result["grade"] == "CLOSE"):
 		sound = "close"
 	sounds.play(sound)
-	hud.show_results(results, pay, lost, caught, stars, photos[shown_room], after)
+	hud.show_results(results, pay, lost, caught, stars, photos[shown_room], after, xp, is_insured)
 
 
 @rpc("any_peer", "call_local", "reliable")
@@ -351,6 +374,7 @@ func _ask_grab(index: int) -> void:
 	var id := Net.sender()
 	if not _holders.has(index):
 		_holders[index] = id
+		_last_holders[index] = id
 		if id != Net.my_id():
 			items[index].gravity_scale = 0.0
 			items[index].sleeping = false
@@ -478,6 +502,7 @@ func _show_night_sky() -> void:
 	var sky := Sky.new()
 	sky.sky_material = ShaderMaterial.new()
 	sky.sky_material.shader = preload("res://world/street/sky.gdshader")
+	sky.sky_material.set_shader_parameter("aurora", 1.0 if yard.is_snowy else 0.0)
 	sky.radiance_size = Sky.RADIANCE_SIZE_32
 	settings.sky = sky
 	settings.background_mode = Environment.BG_SKY

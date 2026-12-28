@@ -1,6 +1,9 @@
 shader_type sky;
 // Night sky: big moon, stars, a milky band, drifting clouds with silver edges, now and then a shooting star.
 
+// 1 shows northern lights.
+uniform float aurora = 0.0;
+
 // whole-number arithmetic, because clouds would show square seams with sin()
 float hash(vec3 p) {
 	uvec3 v = uvec3(ivec3(floor(p)) + 4096);
@@ -44,6 +47,19 @@ void sky() {
 		float along = dot(at, way);
 		float head = t * 0.75;
 		color += vec3(1.0, 0.95, 0.85) * step(t, 0.9) * smoothstep(0.0035, 0.0, length(at - way * along)) * smoothstep(head - 0.22, head, along) * step(along, head) * 1.6;
+	}
+	if (aurora > 0.0 && d.y > 0.03) {
+		// three curtains of light that fold and drift
+		for (int k = 0; k < 3; k++) {
+			float far = 1.0 + float(k) * 0.55;
+			vec2 p = d.xz / (d.y + 0.16) * far * 0.5;
+			float fold = p.y + 0.55 + 0.4 * float(k) + 0.42 * sin(p.x * 1.5 + TIME * 0.07 + float(k) * 2.0) + 0.3 * (noise(vec2(p.x * 2.2 - TIME * 0.09, float(k) * 9.0)) - 0.5);
+			float curtain = exp(-max(fold, 0.0) * 9.0) * smoothstep(-0.55, 0.0, fold);
+			float rays = 0.45 + 0.55 * noise(vec2(p.x * 17.0 + TIME * 0.35, TIME * 0.12 + float(k)));
+			float shimmer = 0.55 + 0.45 * sin(p.x * 0.9 - TIME * 0.16 + float(k));
+			vec3 hue = mix(vec3(0.12, 0.95, 0.55), vec3(0.55, 0.25, 0.95), clamp(-fold * 2.1, 0.0, 1.0));
+			color += hue * curtain * rays * shimmer * smoothstep(0.03, 0.2, d.y) * aurora * 0.42;
+		}
 	}
 	// moon with seas and craters, on a slightly shaded ball
 	vec3 side = normalize(cross(moon, vec3(0, 1, 0)));

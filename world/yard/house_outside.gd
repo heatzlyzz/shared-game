@@ -13,7 +13,11 @@ const OUTLINE: Array[Vector2] = [Vector2(-4.6, 4.1), Vector2(-4.6, -10.7), Vecto
 const LOOKS := {
 	"cottage": [Color("f3dfa6"), Color("c2473a"), Color("2f9c94")], "townhouse": [Color("ee96a4"), Color("3f5a9a"), Color("f0b63c")],
 	"manor": [Color("93d2ab"), Color("2f6e58"), Color("d9503f")], "lighthouse": [Color("dfeaf2"), Color("31599a"), Color("dc4438")],
-	"mansion": [Color("a995e0"), Color("613a8c"), Color("f2b93b")]}
+	"mansion": [Color("a995e0"), Color("613a8c"), Color("f2b93b")],
+	"chalet": [Color("c08a55"), Color("8a4a34"), Color("3f8f5e")], "toyworks": [Color("d95b4a"), Color("39708f"), Color("f0b63c")],
+	"igloo": [Color("bfe2f2"), Color("4f86b4"), Color("e2674a")], "observatory": [Color("8f94cf"), Color("3c3f74"), Color("d9a742")]}
+## Mitten Peak is always white: snow on the roof, the sills and the porch.
+const SNOW := Color("eef5ff")
 
 var house_id := "cottage"
 var door_x := 3.95
@@ -38,6 +42,8 @@ func _ready() -> void:
 		_add_wall(OUTLINE[i], OUTLINE[(i + 1) % OUTLINE.size()], i == OUTLINE.size() - 1)
 	_add_roof()
 	_add_porch()
+	if Towns.ALL[Towns.of(house_id)]["is_snowy"]:
+		_add_snow()
 	_kit.commit(self)
 
 
@@ -146,7 +152,10 @@ func _closed_window(at: Vector3) -> void:
 	_kit.box("paint", Vector3(1.36, 0.05, 0.04), at + Vector3(0, 0.1, 0.1), _trim, 0.01)
 	_kit.box("paint", Vector3(1.9, 0.13, 0.16), at + Vector3(0, 0.82, 0.07), _trim, 0.03)
 	_kit.box("wood", Vector3(1.6, 0.24, 0.3), at + Vector3(0, -0.9, 0.18), Color("a8703f"), 0.02)
-	_flowers(at + Vector3(0, -0.77, 0.2), 1.45, 9)
+	if Towns.ALL[Towns.of(house_id)]["is_snowy"]:
+		_kit.box("paint", Vector3(1.55, 0.16, 0.28), at + Vector3(0, -0.74, 0.19), SNOW, 0.07)
+	else:
+		_flowers(at + Vector3(0, -0.77, 0.2), 1.45, 9)
 
 
 func _flowers(at: Vector3, wide: float, count: int) -> void:
@@ -257,6 +266,44 @@ func _add_porch() -> void:
 	_kit.box("paint", Vector3(0.62, 0.3, 0.05), Vector3(x, 2.72, z + 1.5), _accent, 0.03, Vector3(0, 0, -4))
 	_kit.box("wood", Vector3(1.04, 0.03, 0.3), Vector3(x, 0.004, z - 0.1), Color("a8703f"), 0.006)
 	_kit.box("stone", Vector3(2.1, 0.02, 1.5), Vector3(x, 0.005, z + 0.8), Color("b7b3bf"), 0.006)
+
+
+## A lumpy blanket on both slopes, icicles along the edges, and caps on whatever sticks out.
+func _add_snow() -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = 12
+	var left := -5.25
+	var right := 12.05
+	var front := 4.9
+	var back := -11.45
+	var ridge_z := (front + back) / 2.0
+	var low := TOP - 0.12
+	for side: float in [1.0, -1.0]:
+		var edge := front if side > 0.0 else back
+		var run := absf(edge - ridge_z)
+		var blanket := func(u: float, v: float) -> Vector3:
+			var x := lerpf(left, right, u)
+			var hem := 0.1 * sin(u * 31.0) + 0.07 * sin(u * 77.0 + 1.0)
+			var along := lerpf(-0.012, 1.0, v) + hem * 0.12 * (1.0 - v)
+			var thick := 0.27 + 0.05 * sin(u * 23.0 + v * 9.0) + 0.04 * sin(u * 51.0 - v * 17.0)
+			thick *= smoothstep(0.0, 0.05, v) * 0.75 + 0.25
+			return Vector3(x, low + 4.6 * along - 0.22 * sin(u * PI) * along - 0.32 * sin(clampf(along, 0.0, 1.0) * PI) + thick, edge - side * run * along)
+		_kit.sheet("paint", 90, 26, blanket, SNOW)
+		for i in 58:
+			var x := lerpf(left + 0.2, right - 0.2, (i + random.randf()) / 58.0)
+			if side > 0.0 and absf(x - door_x) < 1.7:
+				continue
+			var long := random.randf_range(0.12, 0.5)
+			_kit.lathe("paint", PackedVector2Array([Vector2(0, 0), Vector2(0.012, long * 0.4), Vector2(0.032, long), Vector2(0, long + 0.02)]), Vector3(x, low - long - 0.06, edge + side * 0.1), Color("bfe4ff"))
+	for x: float in [-1.7, 8.0]: # on the dormers
+		for side: float in [-1.0, 1.0]:
+			_kit.box("paint", Vector3(1.32, 0.17, 2.72), Vector3(x + side * 0.5, TOP + 2.66, 1.82), SNOW, 0.07, Vector3(0, 0, -side * 38.0))
+	var z := OUTLINE[0].y + THICK
+	for side: float in [-1.0, 1.0]:
+		_kit.box("paint", Vector3(1.55, 0.16, 1.7), Vector3(door_x + side * 0.62, 2.97, z + 0.72), SNOW, 0.07, Vector3(0, 0, -side * 30.0))
+	_kit.box("paint", Vector3(1.0, 0.2, 1.0), Vector3(-0.05, 8.5, -1.2), SNOW, 0.09, Vector3(0, 18, -7))
+	for x: float in [-3.1, -0.3, 6.6, 9.0]:
+		_kit.box("paint", Vector3(1.86, 0.1, 0.2), Vector3(x, 2.57, z + 0.09), SNOW, 0.045)
 
 
 func _add_box(at: Vector3, size: Vector3) -> void:

@@ -52,3 +52,11 @@ func _refresh() -> void:
 			_friends[id] = friend
 			add_child(friend)
 		_friends[id].refresh()
+
+
+## The peer id of the player or friend, or 0.
+func id_of(somebody: Node3D) -> int:
+	if somebody == player:
+		return Net.my_id()
+	var id: Variant = _friends.find_key(somebody)
+	return id if id != null else 0

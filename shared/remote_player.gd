@@ -21,6 +21,7 @@ var _walked := 0.0
 
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	# Players look along -Z, but models face +Z.
 	_avatar.rotation.y = PI
 	add_child(_avatar)
@@ -61,6 +62,8 @@ func _physics_process(delta: float) -> void:
 	_avatar.visible = not is_hidden
 	_seen = true
 	show()
+	if jumped:
+		reset_physics_interpolation()
 	_light.visible = bool(move[4])
 	_light.position = Vector3(0.2, _eyes() - 0.15, -0.25)
 	_light.rotation.x = pitch

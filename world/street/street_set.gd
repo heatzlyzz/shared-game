@@ -8,11 +8,14 @@ const HOUSE_DISTANCE := 19.8
 const EDGE := 28.0
 const Decor := preload("res://world/street/street_decor.gd")
 const Life := preload("res://world/street/street_life.gd")
+const MountainDecor := preload("res://world/street/mountain_decor.gd")
+const MountainLife := preload("res://world/street/mountain_life.gd")
 ## Width and depth of each house.
-const FOOTPRINTS := {"cottage": Vector2(8.6, 6.6), "townhouse": Vector2(6.6, 6.4), "manor": Vector2(11.2, 6.8), "lighthouse": Vector2(6.8, 5.8), "mansion": Vector2(14.8, 8.6)}
-## Clockwise from the entrance, so the cheapest house is the first one on the right.
-const ORDER := ["cottage", "lighthouse", "mansion", "manor", "townhouse"]
+const FOOTPRINTS := {"cottage": Vector2(8.6, 6.6), "townhouse": Vector2(6.6, 6.4), "manor": Vector2(11.2, 6.8), "lighthouse": Vector2(6.8, 5.8), "mansion": Vector2(14.8, 8.6),
+	"chalet": Vector2(8.4, 6.4), "toyworks": Vector2(9.6, 6.4), "igloo": Vector2(6.8, 8.6), "observatory": Vector2(8.6, 6.6)}
 
+## Which town this is (see Towns). Set it before the street enters the scene.
+var town := "snooze"
 ## House id -> spot in front of its door.
 var doors := {}
 var lighthouse_beam := SpotLight3D.new()
@@ -21,16 +24,22 @@ var truck := Truck.new()
 static var _living := {}
 
 var _solid := StaticBody3D.new()
+## Posts and trunks: they stop people, but not the street camera.
+var _thin := StaticBody3D.new()
 
 
 func _ready() -> void:
 	add_child(_solid)
+	_thin.collision_layer = 2
+	add_child(_thin)
 	_add_sky()
 	_add_ground()
-	for i in ORDER.size():
-		_add_house(ORDER[i], TAU / 6.0 * (i + 1))
-	piece("fountain", Vector3.ZERO, 0.0)
-	wall_cylinder(Vector3.ZERO, 2.5, 1.2)
+	var houses := order()
+	for i in houses.size():
+		if houses[i] != "":
+			_add_house(houses[i], TAU / 6.0 * (i + 1))
+	piece("rink" if is_snowy() else "fountain", Vector3.ZERO, 0.0)
+	wall_cylinder(Vector3.ZERO, 4.0 if is_snowy() else 2.5, 1.2)
 	truck.position = Vector3(4.7, 0, 18.5)
 	add_child(truck)
 	wall_box(truck.position + Vector3(0, 1.4, -0.2), Vector3(2.5, 2.8, 7.5), 0.0)
@@ -38,11 +47,20 @@ func _ready() -> void:
 		if i != 0:
 			_add_lamp(TAU / 12.0 * i)
 	_add_greenery()
-	add_child(Decor.new())
-	add_child(Life.new())
+	add_child(MountainDecor.new() if is_snowy() else Decor.new())
+	add_child(MountainLife.new() if is_snowy() else Life.new())
 	for i in 28:
 		var angle := TAU / 28.0 * i
 		wall_box(Vector3(sin(angle), 0, cos(angle)) * EDGE + Vector3.UP * 2.0, Vector3(6.6, 4.0, 0.5), angle)
+
+
+## The houses of this town, clockwise from the entrance. "" is a spot without one.
+func order() -> Array:
+	return Towns.ALL[town]["order"]
+
+
+func is_snowy() -> bool:
+	return Towns.ALL[town]["is_snowy"]
 
 
 func _process(_delta: float) -> void:
@@ -53,6 +71,7 @@ func _add_sky() -> void:
 	var sky := Sky.new()
 	sky.sky_material = ShaderMaterial.new()
 	sky.sky_material.shader = preload("res://world/street/sky.gdshader")
+	sky.sky_material.set_shader_parameter("aurora", 1.0 if is_snowy() else 0.0)
 	sky.radiance_size = Sky.RADIANCE_SIZE_64
 	var settings := Environment.new()
 	settings.background_mode = Environment.BG_SKY
@@ -103,6 +122,7 @@ func _add_ground() -> void:
 	ground.mesh = plane
 	ground.material_override = ShaderMaterial.new()
 	ground.material_override.shader = preload("res://world/street/ground.gdshader")
+	ground.material_override.set_shader_parameter("snow", 1.0 if is_snowy() else 0.0)
 	for picture in ["asphalt", "paving", "grass", "concrete"]:
 		ground.material_override.set_shader_parameter(picture + "_c", load(Textures.DIR % [picture, "c"]))
 		if picture != "concrete":
@@ -138,7 +158,7 @@ func _add_house(id: String, angle: float) -> void:
 	var side := out.cross(Vector3.UP)
 	piece("mailbox", out * 13.3 + side * 1.7, angle + PI)
 	for way: float in [-1.0, 1.0]:
-		piece("hedge", out * 14.1 + side * way * 3.0, angle + PI)
+		piece("snow_heap" if is_snowy() else "hedge", out * 14.1 + side * way * 3.0, angle + PI)
 		wall_box(out * 14.1 + side * way * 3.0 + Vector3.UP * 0.45, Vector3(2.0, 0.9, 0.6), angle)
 
 
@@ -158,12 +178,14 @@ func _add_lamp(angle: float) -> void:
 
 
 func _add_greenery() -> void:
+	var pine := "pine_snow" if is_snowy() else "pine"
+	var tree := "pine_snow" if is_snowy() else "tree"
 	var random := RandomNumberGenerator.new()
 	random.seed = 8
 	for i in 6:
 		var angle := TAU / 6.0 * (i + 0.5)
 		var at := Vector3(sin(angle), 0, cos(angle)) * 17.2
-		piece("tree", at, random.randf() * TAU, random.randf_range(0.95, 1.25))
+		piece(tree, at, random.randf() * TAU, random.randf_range(0.95, 1.25))
 		wall_cylinder(at, 0.3, 3.0)
 	for i in 64:
 		var angle := TAU / 64.0 * i + random.randf_range(-0.04, 0.04)
@@ -171,9 +193,9 @@ func _add_greenery() -> void:
 		if absf(at.x) < 16.0 and at.z > 0.0:
 			continue
 		if random.randf() < 0.3:
-			piece("tree", at, random.randf() * TAU, random.randf_range(1.2, 1.7))
+			piece(tree, at, random.randf() * TAU, random.randf_range(1.2, 1.7))
 		else:
-			piece("pine", at, random.randf() * TAU, random.randf_range(1.0, 1.9))
+			piece(pine, at, random.randf() * TAU, random.randf_range(1.0, 1.9))
 
 
 ## Adds a model with its surfaces, and gives it back.
@@ -198,6 +220,10 @@ static func bring_to_life(node: Node, strength := 0.012, hang := 0.0) -> void:
 			var id := old.resource_name
 			if id == "WindowGlow" and strength < 0.01:
 				mesh.set_surface_override_material(i, living("room", preload("res://world/street/window.gdshader")))
+			elif id.begins_with("Ice") and strength > 0.01:
+				var ice := living(id, preload("res://world/street/ice.gdshader"))
+				ice.set_shader_parameter("color", old.albedo_color if id == "Ice" else old.albedo_color.lightened(0.15))
+				mesh.set_surface_override_material(i, ice)
 			elif id.begins_with("Leaf") or id.begins_with("Pine") or id.begins_with("Cloth") and hang > 0.0:
 				var material := living("%s %s %s" % [id, strength, hang], preload("res://world/street/foliage.gdshader"))
 				material.set_shader_parameter("color", old.albedo_color)
@@ -224,12 +250,12 @@ func wall_cylinder(at: Vector3, radius: float, height: float) -> void:
 	var shape := CylinderShape3D.new()
 	shape.radius = radius
 	shape.height = height
-	_add_shape(shape, at + Vector3.UP * height / 2.0, 0.0)
+	_add_shape(shape, at + Vector3.UP * height / 2.0, 0.0, _thin if radius < 0.4 else _solid)
 
 
-func _add_shape(shape: Shape3D, at: Vector3, yaw: float) -> void:
+func _add_shape(shape: Shape3D, at: Vector3, yaw: float, body := _solid) -> void:
 	var node := CollisionShape3D.new()
 	node.shape = shape
 	node.position = at
 	node.rotation.y = yaw
-	_solid.add_child(node)
+	body.add_child(node)

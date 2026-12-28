@@ -13,8 +13,14 @@ const ALL := {
 	"dark": {"name": "Night vision", "info": "Get everything back during a power cut.", "pay": 30},
 	"ghost": {"name": "Ghost", "info": "Earn three stars in one night.", "pay": 50},
 	"geese": {"name": "Golden gaggle", "info": "Pet five golden geese.", "pay": 75},
-	"houses": {"name": "Key collector", "info": "Unlock every house.", "pay": 200},
-	"stars": {"name": "Star of Snooze Circle", "info": "Earn all 15 stars.", "pay": 300},
+	"houses": {"name": "Key collector", "info": "Unlock every house in Snooze Circle.", "pay": 200},
+	"stars": {"name": "Star of Snooze Circle", "info": "Earn all 15 stars in Snooze Circle.", "pay": 300},
+	"peak": {"name": "Snow tyres", "info": "Drive the truck to Mitten Peak.", "pay": 50},
+	"clock": {"name": "Perfect timing", "info": "Put something back while the cuckoo clock strikes.", "pay": 40},
+	"slide": {"name": "Triple axel", "info": "Slide over three ice puddles in one night without waking anybody.", "pay": 40},
+	"peak_houses": {"name": "Mountain goat", "info": "Unlock every house on Mitten Peak.", "pay": 400},
+	"peak_stars": {"name": "Northern star", "info": "Earn all 12 stars on Mitten Peak.", "pay": 500},
+	"skills": {"name": "Black belt burglar", "info": "Fill a whole branch of the skill tree.", "pay": 150},
 }
 
 
@@ -29,8 +35,9 @@ static func check_night(stars: Array[bool], twist: String) -> void:
 		Settings.win_trophy("dark")
 	if stars.count(true) == 3:
 		Settings.win_trophy("ghost")
-	if Career.star_count() >= Houses.ALL.size() * 3:
-		Settings.win_trophy("stars")
+	for town: Array in [["snooze", "stars"], ["mitten", "peak_stars"]]:
+		if Towns.stars(town[0]) >= Towns.houses(town[0]).size() * 3:
+			Settings.win_trophy(town[1])
 
 
 static func waiting() -> int:

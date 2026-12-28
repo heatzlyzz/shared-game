@@ -1,8 +1,8 @@
 class_name HomeownerModel
 extends Node3D
-## How grandpa looks and moves. Homeowner decides what he does. Faces +Z.
+## How grandpa or grandma looks and moves. Homeowner decides what he does. Faces +Z.
 
-const MODEL := preload("res://gameplay/models/homeowner.glb")
+const MODELS := {"grandpa": preload("res://gameplay/models/homeowner.glb"), "grandma": preload("res://gameplay/models/homeowner_grandma.glb")}
 const HIP_HEIGHT := 0.62
 const THIGH := 0.25
 const SHIN := 0.37
@@ -18,9 +18,9 @@ var _time := 0.0
 var _amount := 0.0
 
 
-func _init(pajamas := Color(0.42, 0.6, 0.9), view_angle := 32.0) -> void:
+func _init(pajamas := Color(0.42, 0.6, 0.9), view_angle := 32.0, who := "grandpa") -> void:
 	add_child(_body)
-	var source := MODEL.instantiate()
+	var source: Node = MODELS[who].instantiate()
 	var all: Array[Node3D] = []
 	for part in source.find_children("*", "MeshInstance3D", true, false):
 		part.owner = null

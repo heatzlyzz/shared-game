@@ -46,7 +46,7 @@ func prompt(player: Player) -> String:
 func hold_seconds(player: Player) -> float:
 	if state == 1:
 		return 0.0
-	return QUIET_SECONDS if player.is_sneaking else FAST_SECONDS
+	return (QUIET_SECONDS if player.is_sneaking else FAST_SECONDS) * (0.5 if Skills.has("windows") else 1.0)
 
 
 func wanted_state(_player_id: int) -> int:

@@ -14,6 +14,8 @@ uniform float island = 5.6;
 uniform float road = 10.4;
 uniform float pavement = 12.6;
 uniform float house_step = 1.0471976;
+// 1 covers everything with snow.
+uniform float snow = 0.0;
 varying vec3 world;
 
 float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
@@ -108,6 +110,27 @@ void fragment() {
 		if (abs(slot) > 0.5 && r > pavement && r < 18.0) { border = min(border, abs(aside - 1.05)); }
 		if (p.y > road) { border = min(border, abs(abs(p.x) - 4.2)); }
 		color = mix(vec3(0.16, 0.12, 0.07), color, smoothstep(0.0, 0.16, border + edge));
+	}
+	if (snow > 0.0) {
+		float drift_ = noise(p * 0.5 + 3.0) * 0.55 + noise(p * 1.9) * 0.3 + noise(p * 7.0) * 0.15;
+		float cover = 1.0;
+		if (on_road) {
+			float lane = r < road ? min(abs(r - 6.95), abs(r - 9.05)) : min(abs(abs(p.x) - 0.75), abs(abs(p.x) - 1.9));
+			float side_ = r < road ? min(road - r, r - island) : 2.6 - abs(p.x);
+			cover = smoothstep(0.28, 0.72, drift_ + smoothstep(0.16, 0.6, lane) * 0.42 - 0.16 + smoothstep(0.7, 0.0, side_) * 0.5);
+		} else if (path || on_pavement) {
+			cover = smoothstep(0.42, 0.66, drift_ + (path ? smoothstep(0.6, 1.0, aside) * 0.4 : 0.02));
+		} else {
+			cover = 1.0;
+		}
+		cover *= snow;
+		vec3 white = mix(vec3(0.5, 0.6, 0.82), vec3(0.86, 0.92, 1.0), 0.25 + 0.75 * drift_);
+		float glint = step(0.9965, hash(floor(p * 34.0))) * smoothstep(26.0, 4.0, length(VERTEX));
+		color = mix(color, white + glint * 0.6, cover);
+		vec3 lumps = vec3(0.5 + 1.1 * (noise(p * 2.2 + vec2(0.12, 0.0)) - noise(p * 2.2)), 0.5 + 1.1 * (noise(p * 2.2 + vec2(0.0, 0.12)) - noise(p * 2.2)), 1.0);
+		bumps = mix(bumps, lumps, cover);
+		rough = mix(rough, 0.72 - 0.5 * glint, cover);
+		depth = mix(depth, 1.0, cover);
 	}
 	ALBEDO = color;
 	ROUGHNESS = rough;

@@ -20,6 +20,7 @@ var _quiet_left := QUIET_TIME
 
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	var info: Dictionary = ItemKinds.ALL[kind]
 	item_name = info["name"]
 	mass = info["mass"]
@@ -42,6 +43,7 @@ func set_down(at: Vector3, yaw := 0.0) -> void:
 	angular_velocity = Vector3.ZERO
 	_last_speed = 0.0
 	_quiet_left = QUIET_TIME
+	reset_physics_interpolation()
 
 
 func _physics_process(delta: float) -> void:

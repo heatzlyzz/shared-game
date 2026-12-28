@@ -180,31 +180,35 @@ func _add_flyers() -> void:
 func _add_smoke() -> void:
 	# right of the door, height, behind the front of the house's middle
 	for pipe: Array in [["cottage", 2.9, 6.9, -0.8], ["manor", -3.6, 10.0, -1.0], ["townhouse", -1.75, 11.0, -1.4]]:
-		var angle: float = TAU / 6.0 * (StreetSet.ORDER.find(pipe[0]) + 1)
-		var smoke := _particles(14, 6.0, _dot_material(Color(0.62, 0.66, 0.85, 0.3)), 0.9)
-		smoke.position = _at_house(angle, pipe[1], pipe[2], pipe[3])
-		var flight: ParticleProcessMaterial = smoke.process_material
-		flight.direction = Vector3(0.25, 1, 0)
-		flight.spread = 6.0
-		flight.initial_velocity_min = 0.5
-		flight.initial_velocity_max = 0.7
-		flight.gravity = Vector3(0.09, 0.02, 0.03)
-		var growth := Curve.new()
-		growth.add_point(Vector2(0, 0.25))
-		growth.add_point(Vector2(1, 1.6))
-		flight.scale_curve = CurveTexture.new()
-		flight.scale_curve.curve = growth
-		var fade := Gradient.new()
-		fade.set_color(0, Color.WHITE)
-		fade.set_color(1, Color(1, 1, 1, 0))
-		flight.color_ramp = GradientTexture1D.new()
-		flight.color_ramp.gradient = fade
+		_smoke(pipe)
+
+
+func _smoke(pipe: Array) -> void:
+	var angle: float = TAU / 6.0 * (_set.order().find(pipe[0]) + 1)
+	var smoke := _particles(14, 6.0, _dot_material(Color(0.62, 0.66, 0.85, 0.3)), 0.9)
+	smoke.position = _at_house(angle, pipe[1], pipe[2], pipe[3])
+	var flight: ParticleProcessMaterial = smoke.process_material
+	flight.direction = Vector3(0.25, 1, 0)
+	flight.spread = 6.0
+	flight.initial_velocity_min = 0.5
+	flight.initial_velocity_max = 0.7
+	flight.gravity = Vector3(0.09, 0.02, 0.03)
+	var growth := Curve.new()
+	growth.add_point(Vector2(0, 0.25))
+	growth.add_point(Vector2(1, 1.6))
+	flight.scale_curve = CurveTexture.new()
+	flight.scale_curve.curve = growth
+	var fade := Gradient.new()
+	fade.set_color(0, Color.WHITE)
+	fade.set_color(1, Color(1, 1, 1, 0))
+	flight.color_ramp = GradientTexture1D.new()
+	flight.color_ramp.gradient = fade
 
 
 func _add_shadows() -> void:
 	for i in SHADOWS.size():
 		var window: Array = SHADOWS[i]
-		var angle: float = TAU / 6.0 * (StreetSet.ORDER.find(window[0]) + 1)
+		var angle: float = TAU / 6.0 * (_set.order().find(window[0]) + 1)
 		var pane := MeshInstance3D.new()
 		pane.mesh = QuadMesh.new()
 		pane.mesh.size = window[3]

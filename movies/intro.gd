@@ -231,7 +231,7 @@ func _the_title() -> void:
 
 ## A point in front of the first house, this far before the middle of it.
 func _porch(before: float) -> Vector3:
-	var angle := TAU / 6.0 * (StreetSet.ORDER.find(HOUSE) + 1)
+	var angle := TAU / 6.0 * (_street.order().find(HOUSE) + 1)
 	return Vector3(sin(angle), 0, cos(angle)) * (StreetSet.HOUSE_DISTANCE - before)
 
 

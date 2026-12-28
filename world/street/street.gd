@@ -2,6 +2,10 @@ extends Node3D
 ## Where every night starts: walk around the roundabout and pick a house to un-burgle.
 
 const DOOR_DISTANCE := 2.6
+## The driver's door of the truck, for going to another town.
+const TRUCK_SPOT := Vector3(2.5, 0, 18.6)
+const TRUCK_DISTANCE := 2.4
+const TRUCK := "truck"
 
 var sounds := SoundBox.new()
 
@@ -22,26 +26,34 @@ var _pause: PauseMenu
 @onready var player: Player = $Player
 
 
+func _enter_tree() -> void:
+	var town: String = Net.job_args.get("town", Career.town)
+	$StreetSet.town = town if Towns.ALL.has(town) else "snooze"
+
+
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	add_child(sounds)
-	sounds.start_loop("night_ambience", -14.0)
-	sounds.start_loop("street_music", -16.0)
+	var is_snowy := street.is_snowy()
+	sounds.start_loop("mountain_wind" if is_snowy else "night_ambience", -14.0)
+	sounds.start_loop("mitten_music" if is_snowy else "street_music", -16.0)
 	# Friends start next to each other.
 	player.global_position += Vector3(-1.2 * Net.players.keys().find(Net.my_id()), 0, 0)
-	player.stepped.connect(func(sneaking): sounds.play("footstep_%d" % randi_range(1, 4), -24.0 if sneaking else -14.0, 0.08))
+	player.stepped.connect(func(sneaking): sounds.play("snow_step" if is_snowy else "footstep_%d" % randi_range(1, 4), -24.0 if sneaking else -14.0, 0.08))
 	_pause = PauseMenu.new(player)
 	add_child(_pause)
 	_pause.resumed.connect(func(): player.can_act = true)
 	_crew.player = player
 	_crew.sounds = sounds
 	add_child(_crew)
-	for id in Houses.ALL:
+	for id in street.doors:
 		_add_sign(id)
 	_build_hud()
 	_refresh()
 	Net.roster_changed.connect(_refresh)
 	Net.say_ready()
+	if street.town == "mitten":
+		Settings.win_trophy("peak")
 
 
 func _process(delta: float) -> void:
@@ -53,6 +65,8 @@ func _process(delta: float) -> void:
 	for id in street.doors:
 		if player.global_position.distance_to(street.doors[id]) < DOOR_DISTANCE:
 			near = id
+	if near == "" and player.global_position.distance_to(TRUCK_SPOT) < TRUCK_DISTANCE:
+		near = TRUCK
 	if near != _near:
 		_near = near
 		_refresh()
@@ -62,14 +76,31 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		_pause.toggle()
 	elif event.is_action_pressed("finish") and not _pause.is_open and _near != "":
-		use_door(_near)
+		if _near == TRUCK:
+			drive()
+		else:
+			use_door(_near)
+
+
+## Takes everybody to the next town, once there are enough stars.
+func drive() -> void:
+	var next := Towns.after(street.town)
+	if not Net.is_host():
+		return
+	if not Towns.is_open(next):
+		sounds.play("locked")
+		return
+	sounds.play("truck_start")
+	Career.town = next
+	Career.save()
+	Net.go_to_street()
 
 
 ## Goes in, or buys the house first if it is still locked.
 func use_door(id: String) -> void:
 	if not Net.is_host():
 		return
-	if Career.houses.has(id):
+	if Career.owns(id):
 		sounds.play("door")
 		Net.go_to_job(id)
 	elif Career.buy_house(id):
@@ -94,7 +125,7 @@ func _add_sign(id: String) -> void:
 	label.pixel_size = 0.006
 	add_child(label)
 	_signs[id] = label
-	if not Career.houses.has(id):
+	if not Career.owns(id):
 		var lock: Node3D = load("res://world/street/models/padlock.glb").instantiate()
 		lock.position = street.doors[id]
 		add_child(lock)
@@ -107,7 +138,8 @@ func _refresh() -> void:
 	var row := _chip_row()
 	row.add_child(UiLook.chip("$%d" % Career.money, UiLook.SUN, 18))
 	row.add_child(UiLook.chip("Job %d" % Career.round_number, UiLook.CREAM, 18))
-	row.add_child(UiLook.chip("%d of %d stars" % [Career.star_count(), Houses.ALL.size() * 3], UiLook.PINK, 18))
+	row.add_child(UiLook.chip(Towns.ALL[street.town]["name"], UiLook.SKY, 18))
+	row.add_child(UiLook.chip("%d of %d stars here" % [Towns.stars(street.town), Towns.houses(street.town).size() * 3], UiLook.PINK, 18))
 	if Net.is_online:
 		var friends := _chip_row()
 		var title := UiLook.label(16, UiLook.CREAM)
@@ -120,25 +152,40 @@ func _refresh() -> void:
 			join.text = "Friends can join at  %s" % "  or  ".join(Net.local_addresses())
 			_facts.add_child(join)
 	for id in _signs:
-		var is_open: bool = Career.houses.has(id)
+		var is_open: bool = Career.owns(id)
 		_signs[id].text = Houses.ALL[id]["name"] if is_open else "%s\n$%d" % [Houses.ALL[id]["name"], Houses.ALL[id]["cost"]]
 		_signs[id].modulate = Color(1, 0.95, 0.8) if is_open else Color(1, 0.8, 0.35)
 	_prompt.visible = _near != ""
 	if _near == "":
 		return
+	if _near == TRUCK:
+		_describe_truck()
+		return
 	var house: Dictionary = Houses.ALL[_near]
 	_title.text = house["name"]
 	_stars.earned = Career.stars.get(_near, 0)
-	_stars.visible = Career.houses.has(_near)
+	_stars.visible = Career.owns(_near)
 	_stars.queue_redraw()
 	var action := "[E] sneak in"
 	if not Net.is_host():
 		action = "The host picks the house. Meet them here!"
-	elif not Career.houses.has(_near):
+	elif not Career.owns(_near):
 		var missing: int = house["cost"] - Career.money
 		action = "[E] unlock for $%d" % house["cost"] if missing <= 0 else "Locked: $%d. You need $%d more." % [house["cost"], missing]
 	_info.text = house["info"]
 	_action.text = action
+
+
+func _describe_truck() -> void:
+	var next := Towns.after(street.town)
+	var town: Dictionary = Towns.ALL[next]
+	_title.text = "Next stop: %s" % town["name"]
+	_info.text = town["info"]
+	_stars.visible = false
+	if not Towns.is_open(next):
+		_action.text = "The road opens with %d stars. You have %d." % [town["stars"], Career.star_count()]
+	else:
+		_action.text = "[E] drive there" if Net.is_host() else "The host drives. Meet them here!"
 
 
 func _chip_row() -> HBoxContainer:
@@ -158,7 +205,7 @@ func _build_hud() -> void:
 	top.add_child(_facts)
 	_facts.add_theme_constant_override("separation", 7)
 	var help := KeyHints.new(16)
-	help.text = "[WASD] walk [Shift] sneak [E] use a door [Esc] pause"
+	help.text = "[WASD] walk [Shift] sneak [E] use a door or the truck [Esc] pause"
 	hud.add_child(help)
 	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 14)
 	_prompt = PanelContainer.new()
