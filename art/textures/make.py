@@ -61,18 +61,18 @@ def png(path, a):
     chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
     open(path, "wb").write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw, 4)) + chunk(b"IEND", b""))
 
-def paint(colour, height):
+def paint(colour, height, relief=1.0):
     """Turns a colour picture into a hand-painted one: soft patches, light upper edges, dark hollows, and an
-    average brightness of 0.7, so that the game can give it any colour."""
+    average brightness of 0.7, so that the game can give it any colour. relief: how strong the edges and hollows are drawn."""
     c = np.stack([0.72 * blur(colour[..., i], 3.0) + 0.28 * colour[..., i] for i in range(3)], -1)
     h = blur(height, 2.5); lit = blur(h - np.roll(h, 5, 0), 1.5); lit = np.clip(lit / (lit.std() * 3 + 1e-6), -1, 1)
     hollow = np.clip((h - blur(h, 12)) / (h.std() * 1.6 + 1e-6), -1, 1)
     c = c / c.mean((0, 1)); c = 1 + (c - 1) * 0.8
-    return shade(c * 0.7, 1 + 0.16 * lit + 0.12 * hollow)
+    return shade(c * 0.7, 1 + relief * (0.16 * lit + 0.12 * hollow))
 
-def save(name, metres, colour, height, depth, rough, metal=0.0, ao=1.0):
+def save(name, metres, colour, height, depth, rough, metal=0.0, ao=1.0, relief=1.0):
     """height 0 to 1 is depth metres high on a picture that covers metres."""
-    colour = paint(colour, height); height = 0.8 * blur(height, 1.8) + 0.2 * height
+    colour = paint(colour, height, relief); height = 0.8 * blur(height, 1.8) + 0.2 * height
     s = depth * N / metres
     dx = (np.roll(height, -1, 1) - np.roll(height, 1, 1)) / 2 * s; dy = (np.roll(height, -1, 0) - np.roll(height, 1, 0)) / 2 * s
     n = np.stack([-dx, dy, np.ones_like(dx)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True)
@@ -96,10 +96,18 @@ def grain(knots=3):
     return np.clip(tone, 0, 1), pores
 
 def wood():
-    t, p = grain()
-    c = ramp([(0, "3a2415"), (0.35, "5d3b22"), (0.65, "7f5633"), (1, "a2764b")], 1 - t)
-    c = shade(c, 1 - 0.35 * p); wear = noise(2, 12, 1.2)
-    save("wood", 1.0, shade(c, 0.88 + 0.24 * wear), 0.6 * (1 - t) - 0.5 * p + 0.5, 0.0012, 0.42 + 0.25 * p + 0.2 * (1 - wear))
+    """Cartoon wood: calm long fibres, thin year lines that swell and fade, and a few knots they flow around."""
+    y = V + (noise(1, 4, 1.8, 4) - 0.5) * 0.12; knot = np.zeros((N, N), np.float32); eye = knot.copy()
+    for kx, ky, r in ((0.23, 0.31, 0.012), (0.71, 0.66, 0.016), (0.52, 0.93, 0.008)):
+        dx, dy = (U - kx + 0.5) % 1 - 0.5, (V - ky + 0.5) % 1 - 0.5
+        y = y + np.sign(dy) * r * 1.5 * np.exp(-(dx / 0.07) ** 2 - np.abs(dy) / 0.045)
+        d = np.hypot(dx / 1.7, dy); knot = np.maximum(knot, step(r, r * 0.55, d)); eye = np.maximum(eye, step(r * 1.5, r, d) - step(r, r * 0.7, d))
+    phase = (17 * y + 1.6 * noise(1, 3, 1.5, 4)) % 1; line = step(0.62, 0.95, phase) * step(1.0, 0.97, phase)
+    line = line * step(0.36, 0.7, noise(2, 16, 0.7, 5)) * (0.4 + 0.6 * step(0.3, 0.7, noise(8, 30, 0.2, 20))); fibre = noise(12, 260, 0.6, 30); patch = noise(1, 5, 1.4, 3)
+    pores = step(0.7, 0.86, noise(60, 420, 0.1, 26))
+    tone = 0.62 + 0.26 * (patch - 0.5) + 0.2 * (fibre - 0.5) - 0.36 * line - 0.08 * pores - 0.3 * eye - 0.42 * knot
+    c = ramp([(0, "4d2f1a"), (0.35, "7a5230"), (0.65, "9c7147"), (1, "b98d5c")], np.clip(tone, 0, 1))
+    save("wood", 1.0, c, np.clip(0.75 - 0.5 * line - 0.25 * pores - 0.4 * eye + 0.12 * fibre, 0, 1), 0.0009, 0.44 + 0.2 * line + 0.14 * (1 - patch), relief=0.35)
 
 def boards(rows, joints_per_row, gap):
     """Board number, its random numbers, and how far a point is inside the edge (in pixels)."""
@@ -181,14 +189,14 @@ def paving():
     soil = ramp([(0, "1d1812"), (0.6, "3a3020"), (1, "46502c")], noise(20, 200, 0.5)); save("paving", 2.0, mix(soil, c, slab), slab * (0.75 + 0.15 * k[idx, 1]) + 0.12 * m, 0.012, 0.85 + 0.1 * fine)
 
 def fabric():
-    T = 72; a, b = U * T, V * T; over = ((np.floor(a) + np.floor(b)) % 2); wa, wb = np.sin(np.pi * (a % 1)), np.sin(np.pi * (b % 1)); h = np.where(over > 0, wa * (0.55 + 0.45 * wb), wb * (0.55 + 0.45 * wa))
+    T = 104; a, b = U * T, V * T; over = ((np.floor(a) + np.floor(b)) % 2); wa, wb = np.sin(np.pi * (a % 1)), np.sin(np.pi * (b % 1)); h = np.where(over > 0, wa * (0.55 + 0.45 * wb), wb * (0.55 + 0.45 * wa))
     thread = np.where(over > 0, rng.random(T)[a.astype(int) % T], rng.random(T)[b.astype(int) % T]).astype(np.float32); fuzz = noise(150, 500, 0.0); wear = noise(1, 9, 1.3)
-    c = shade(rgb("d9d4ca") * np.ones((N, N, 1), np.float32), (0.52 + 0.4 * h) * (0.86 + 0.2 * thread) * (0.88 + 0.2 * wear) + 0.07 * (fuzz - 0.5)); save("fabric", 0.6, c, h * 0.85 + 0.15 * fuzz, 0.0011, 0.93)
+    c = shade(rgb("d9d4ca") * np.ones((N, N, 1), np.float32), (0.7 + 0.2 * h) * (0.84 + 0.24 * thread) * (0.88 + 0.2 * wear) + 0.07 * (fuzz - 0.5)); save("fabric", 0.6, c, h * 0.85 + 0.15 * fuzz, 0.0008, 0.93, relief=0.3)
 
 def knit():
     cols, rows = 32, 40; a, b = (U * cols) % 1, V * rows; side = np.where(a < 0.5, 1.0, -1.0); s = np.abs(a - 0.5) * 2; loop = (b + s * 0.9) % 1
     h = np.clip(np.sin(np.pi * loop), 0, 1) ** 0.7 * np.clip(np.sin(np.pi * np.clip(s, 0.04, 0.98)), 0, 1) ** 0.6; ply = 0.5 + 0.5 * np.sin(2 * np.pi * (loop * 2.5 + s * 2)); fuzz = noise(120, 500, 0.0)
-    c = shade(rgb("dedad2") * np.ones((N, N, 1), np.float32), 0.38 + 0.52 * h + 0.07 * ply * h + 0.14 * (fuzz - 0.5)); save("knit", 0.22, c, 0.8 * h + 0.1 * ply * h + 0.1 * fuzz, 0.0028, 0.95)
+    c = shade(rgb("dedad2") * np.ones((N, N, 1), np.float32), 0.38 + 0.52 * h + 0.07 * ply * h + 0.14 * (fuzz - 0.5)); save("knit", 0.22, c, 0.8 * h + 0.1 * ply * h + 0.1 * fuzz, 0.0024, 0.95, relief=0.6)
 
 def carpet():
     d1, _, k = cells(150, 150); fuzz = noise(100, 500, 0.0); wear = noise(1, 10, 1.3); h = step(0.75, 0.0, d1)
@@ -234,9 +242,9 @@ def soil():
     d1, _, k = cells(40, 40); clod = step(0.6, 0.1, d1) * k; m = noise(6, 200, 0.8); c = ramp([(0, "17110b"), (0.5, "352819"), (1, "5c4932")], np.clip(0.5 * m + 0.4 * clod, 0, 1)); save("soil", 1.0, c, 0.5 * m + 0.5 * clod, 0.02, 0.96)
 
 def painted():
-    """Painted wood: brush strokes and a hint of grain. White, to be tinted."""
-    t, p = grain(2); brush = noise(8, 300, 0.5, 14); soft = noise(1, 8, 1.3)
-    save("painted", 1.0, shade(rgb("e8e6e0") * np.ones((N, N, 1), np.float32), 0.86 + 0.08 * brush + 0.08 * soft + 0.03 * (1 - t)), 0.5 * brush + 0.3 * (1 - t), 0.0006, 0.5 + 0.12 * brush)
+    """Painted wood: long soft brush strokes and a hint of grain. White, to be tinted."""
+    brush = noise(10, 160, 0.7, 34); soft = noise(1, 6, 1.4); run = step(0.72, 0.9, noise(8, 90, 0.4, 40))
+    save("painted", 1.0, shade(rgb("e8e6e0") * np.ones((N, N, 1), np.float32), 0.88 + 0.09 * (brush - 0.5) + 0.12 * (soft - 0.5) - 0.05 * run), 0.5 * brush + 0.3 * (1 - run), 0.0004, 0.5 + 0.14 * brush, relief=0.16)
 
 ALL = [wood, floor, siding, brick, plaster, shingles, asphalt, concrete, paving, fabric, knit, carpet, leather, metal, steel, tiles, bark, grass, soil, painted]
 os.makedirs(OUT, exist_ok=True)

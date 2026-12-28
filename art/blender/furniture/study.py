@@ -9,24 +9,43 @@ from furn import *
 def desk():
     p = planks(-0.75, 0.75, -0.35, 0.35, 0.705, 0.75, 4, r=0.012)
     # Drawer tower on the right, two legs on the left, a thin drawer between them
-    p += [box(0.27, 0.70, -0.295, 0.32, 0.07, 0.71, "wood", 0.01), box(0.285, 0.685, -0.27, 0.30, 0, 0.08, "wood_dark", 0.008)]
+    p += carcass(0.27, 0.70, -0.295, 0.32, 0.07, 0.71, "wood", "wood_light", 0.05) + [box(0.285, 0.685, -0.27, 0.30, 0, 0.08, "wood_dark", 0.008)]
     for z0, z1 in ((0.09, 0.355), (0.365, 0.53), (0.54, 0.695)):
         p += drawer(0.28, 0.69, z0, z1, -0.295, "teal", kind="bar")
+    # paper label in a brass frame on each drawer: IDEAS, BAD IDEAS, SNACKS
+    for z, text in ((0.655, "IDEAS"), (0.488, "BILLS"), (0.29, "SNACKS")):
+        p += [box(0.445, 0.525, -0.3225, -0.317, z - 0.014, z + 0.014, "brass", 0.002), box(0.45, 0.52, -0.3235, -0.32, z - 0.010, z + 0.010, "paper", 0.0008), words(text, 0.485, -0.3238, z, 0.0105)]
     p += [box(-0.70, 0.275, 0.285, 0.31, 0.33, 0.71, "wood_dark", 0.006), box(-0.69, 0.275, -0.28, 0.30, 0.62, 0.71, "wood", 0.008)]
+    p += [box(-0.60 + 0.21 * k, -0.60 + 0.21 * k + 0.19, 0.279, 0.287, 0.36, 0.60, "wood", 0.004) for k in range(4)]
     p += drawer(-0.60, 0.20, 0.628, 0.70, -0.28, "teal", 2)
     for y in (-0.27, 0.27):
-        p.append(box(-0.70, -0.63, y - 0.035, y + 0.035, 0, 0.71, "wood_dark", 0.016, 2, shape=lambda a, b, c: (a * (0.88 + 0.35 * c), b * (0.88 + 0.35 * c), c)))
-    p.append(box(-0.68, -0.65, -0.26, 0.26, 0.13, 0.165, "wood_dark", 0.008))
+        p.append(box(-0.70, -0.63, y - 0.035, y + 0.035, 0.03, 0.71, "wood_dark", 0.012, 2, shape=lambda a, b, c: (a * (0.86 + 0.4 * c), b * (0.86 + 0.4 * c), c)))
+        p.append(box(-0.692, -0.638, y - 0.027, y + 0.027, 0, 0.036, "brass", 0.006))
+    p += [box(-0.68, -0.65, -0.26, 0.26, 0.13, 0.165, "wood_dark", 0.008)] + screw(-0.665, -0.306, 0.148, 0.007)
     # Waste basket full of bad ideas
-    p += [lathe([(0.085, 0), (0.09, 0.004), (0.115, 0.25), (0.12, 0.256), (0.112, 0.256), (0.106, 0.245), (0.09, 0.16), (0, 0.16)], (0.12, 0.10, 0), "red", 20)]
-    for k in range(6):
+    p += [lathe([(0.085, 0), (0.09, 0.004), (0.115, 0.25), (0.12, 0.256), (0.112, 0.256), (0.106, 0.245), (0.09, 0.16), (0, 0.16)], (0.12, 0.10, 0), "enamel_red", 20)]
+    p += [rope([(0.12 + r * math.cos(t), 0.10 + r * math.sin(t), z) for t in [math.tau * k / 20 for k in range(20)]], 0.003, "enamel_cream", 5, True) for z, r in ((0.05, 0.0965), (0.21, 0.1115))]
+    for k in range(7):
         a = k * 1.1
-        ballx = ball((0.12 + 0.045 * math.cos(a) * (k > 0), 0.10 + 0.045 * math.sin(a) * (k > 0), 0.225 + 0.02 * (k % 2) + 0.03 * (k == 0)), 0.036, "white", detail=8)
-        for v in ballx.data.vertices:
-            v.co *= random.uniform(0.85, 1.15)
-        p.append(ballx)
-    # Notes stuck to the side of the drawer tower
-    p += [box(0.695, 0.7035, -0.16, -0.07, 0.52, 0.61, "mustard", 0.001), box(0.695, 0.7035, -0.04, 0.05, 0.50, 0.59, "pink", 0.001)]
+        loose = k == 6  # this one missed
+        paper = ball((-0.05, -0.02, 0.033) if loose else (0.12 + 0.045 * math.cos(a) * (k > 0), 0.10 + 0.045 * math.sin(a) * (k > 0), 0.225 + 0.02 * (k % 2) + 0.03 * (k == 0)), 0.036, "paper", detail=10)
+        for v in paper.data.vertices:
+            v.co *= random.uniform(0.8, 1.15)
+        for f in paper.data.polygons:
+            f.use_smooth = False
+        if loose:
+            low = min(v.co.z for v in paper.data.vertices) + paper.location.z
+            for v in paper.data.vertices:
+                v.co.z -= low
+        p.append(paper)
+    # Notes stuck to the side of the drawer tower, and old gum under the top
+    for y, z, mat, turn in ((-0.115, 0.565, "book_gold", 3), (0.0, 0.545, "pink", -5)):
+        for part in note(-0.045, 0.045, -0.045, 0.045, 0, mat, 3, rot=turn):
+            for v in part.data.vertices:
+                v.co = Vector((0.7005 - v.co.y, y + v.co.x, z + v.co.z))
+            part.data.materials[0] = part.data.materials[0]
+            p.append(part)
+    p.append(ball((-0.3, -0.31, 0.703), (0.013, 0.012, 0.006), "pink", detail=8))
     return p
 
 
