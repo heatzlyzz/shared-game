@@ -15,7 +15,7 @@ const CARD := Vector2(112, 146)
 const PICTURE := Vector2(100, 84)
 const GAP := 8
 ## How each kind of clothing is photographed: height to look at, how much fits, which way to turn.
-const PICTURES := {"hat": [1.56, 0.74, 0.4], "face": [1.38, 0.5, 0.3], "outfit": [0.79, 0.84, 0.35], "back": [0.7, 1.0, PI - 0.5]}
+const PICTURES := {"hat": [1.52, 0.86, 0.4], "face": [1.24, 0.6, 0.3], "outfit": [0.79, 0.84, 0.35], "back": [0.7, 1.0, PI - 0.5]}
 const GOLD := UiLook.SUN
 const GREEN := UiLook.MINT
 const RED := UiLook.CORAL

@@ -5,7 +5,7 @@ const LOOK_AWAY := deg_to_rad(-3.0)
 const SWAY := deg_to_rad(0.8)
 const ZOOM_SECONDS := 0.65
 ## Where the wardrobe camera looks for each kind of clothing: height, how much fits, how far the burglar turns.
-const CLOSE_UPS := {"hat": [1.5, 1.3, 0.25], "face": [1.42, 1.12, 0.12], "outfit": [0.88, 2.4, 0.25], "back": [0.88, 2.4, PI - 0.6]}
+const CLOSE_UPS := {"hat": [1.4, 1.69, 0.25], "face": [1.3, 1.4, 0.12], "outfit": [0.88, 2.4, 0.25], "back": [0.88, 2.4, PI - 0.6]}
 const EDGE := 32
 const GOLD := UiLook.SUN
 const CORAL := UiLook.CORAL
