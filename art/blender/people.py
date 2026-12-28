@@ -487,7 +487,7 @@ def eye(at, size, white, iris, dark, shine, look=(0, 0)):
     at = Vector(at)
     turn = Euler((math.radians(look[1]), 0, math.radians(look[0]))).to_matrix()
     parts = [ball(at, size, white, detail=28)]
-    for radius, mat, lift in ((0.62, iris, 1.03), (0.40, dark, 1.055)):
+    for radius, mat, lift in ((0.6, iris, 1.03), (0.44, dark, 1.055)):
         points, faces = [at + turn @ Vector((0, -lift, 0)) * size], []
         for i in range(1, 5):
             r = radius * i / 4
@@ -503,9 +503,9 @@ def eye(at, size, white, iris, dark, shine, look=(0, 0)):
         if disc.data.polygons[0].normal.y > 0:
             disc.data.flip_normals()
         parts.append(disc)
-    for x, z, r in ((0.2, 0.26, 0.17), (-0.2, -0.22, 0.085)):  # flat, so they stay behind a shut lid
-        points = [at + turn @ Vector((x + math.cos(a) * r, -math.sqrt(max(0.0, 1 - (x + math.cos(a) * r) ** 2 - (z + math.sin(a) * r) ** 2)) * 1.066, z + math.sin(a) * r)) * size for a in [math.tau * j / 12 for j in range(12)]]
-        spot = shape(points, [tuple(range(12))], shine)
+    for x, z, r in ((0.17, 0.2, 0.15), (-0.17, -0.2, 0.07)):  # flat, so they stay behind a shut lid
+        points = [at + turn @ Vector((x, -math.sqrt(1 - x * x - z * z) * 1.068, z)) * size] + [at + turn @ Vector((x + math.cos(a) * r, -math.sqrt(max(0.0, 1 - (x + math.cos(a) * r) ** 2 - (z + math.sin(a) * r) ** 2)) * 1.066, z + math.sin(a) * r)) * size for a in [math.tau * j / 12 for j in range(12)]]
+        spot = shape(points, [(0, 1 + j, 1 + (j + 1) % 12) for j in range(12)], shine)
         if spot.data.polygons[0].normal.y > 0:
             spot.data.flip_normals()
         parts.append(spot)
@@ -612,13 +612,11 @@ def cartoon_head(s, at, look, ears=True):
     p = lambda x, y, z: (at[0] + x, at[1] + y, at[2] + z)
     jaw, chin, drop, cheeks, old = look["jaw"], look["chin"], look["drop"], look["cheeks"], look["old"]
     s.add(s.ellipse(p(0, 0.015, 0.02), (0.212, 0.205, 0.18)))
-    s.add(s.ellipse(p(0, -0.03, -0.085), (0.18 * jaw, 0.168, 0.14)), 0.07)
-    s.add(s.line([p(0.128 * jaw, -0.01, -0.125), p(0.092 * jaw, -0.075, -0.17), p(0.026 * chin, -0.13, -0.196 - drop)], [0.055, 0.05, 0.042], True), 0.06)
-    s.add(s.ellipse(p(0, -0.158, -0.196 - drop), (0.058 * chin, 0.046, 0.038)), 0.05)
-    s.add(s.ellipse(p(0.118, -0.132, -0.08 - 0.016 * old), (0.062 * cheeks, 0.056 * cheeks, 0.05 * cheeks), True), 0.05)
-    s.add(s.line([p(0.03, -0.192, 0.072), p(0.09, -0.186, 0.084), p(0.15, -0.135, 0.062)], [0.017 * look["brow"]] * 3, True), 0.045)
-    s.cut(s.ellipse(p(0.084, -0.25, 0.0), (0.068, 0.05, 0.057), True), 0.045)
-    s.add(s.ellipse(p(0, -0.166, -0.148), (0.098, 0.05, 0.052)), 0.05)
+    s.add(s.ellipse(p(0, -0.012, -0.105 - drop * 0.5), (0.232 * jaw, 0.2, 0.142)), 0.1)
+    s.add(s.ellipse(p(0, -0.15, -0.2 - drop), (0.066 * chin, 0.05, 0.036)), 0.06)
+    s.add(s.ellipse(p(0.128 * jaw, -0.14, -0.092 - 0.016 * old), (0.062 * cheeks, 0.05 * cheeks, 0.052 * cheeks), True), 0.05)
+    s.cut(s.ellipse(p(0.086, -0.25, 0.0), (0.074, 0.045, 0.07), True), 0.05)
+    s.add(s.ellipse(p(0, -0.158, -0.14), (0.11, 0.06, 0.06)), 0.06)
     nose = look["nose"]
     s.add(s.line([p(0, -0.198, 0.032), p(0, -0.226, -0.03)] + [p(*q) for q, _ in nose], [0.017, 0.022] + [r for _, r in nose]), 0.03)
     if look["wings"]:
@@ -627,12 +625,11 @@ def cartoon_head(s, at, look, ears=True):
         s.add(s.ellipse(p(x + r * 0.9, y + 0.034, z - r * 0.12), (w, w * 1.3, w * 0.9), True), 0.014)
         s.cut(s.ellipse(p(x + r * 0.5, y + 0.006, z - r * 0.95), (w * 0.5, w * 0.7, w * 0.45), True), 0.008)
     s.add(s.line([p(0, 0.02, -0.1), p(0, 0.012, -0.29)], [0.095, 0.098]), 0.03)
-    if ears:
+    if ears:  # simple, with one dent
         e = look["ears"]
-        q = lambda x, y, z: p(0.2 + (x - 0.2) * e, 0.02 + y * e, -0.03 + z * e)
+        q = lambda x, y, z: p(0.218 + (x - 0.2) * e, 0.03 + y * e, -0.035 + z * e)
         s.add(s.ellipse(q(0.234, 0.01, 0.002), (0.024 * e, 0.05 * e, 0.068 * e), True, (8, 12, -30)), 0.018)
         s.cut(s.ellipse(q(0.264, -0.012, 0.006), (0.021 * e, 0.027 * e, 0.042 * e), True, (8, 0, -30)), 0.01)
-        s.add(s.line([q(0.232, -0.024, 0.018), q(0.242, 0.0, 0.024), q(0.246, 0.004, -0.006), q(0.236, -0.02, -0.02)], [0.007 * e] * 4, True), 0.008)
     if old:
         for z, y in ((0.102, -0.18), (0.126, -0.168)):
             s.fold([p(0.012, y, z - 0.004), p(0.05, y + 0.004, z + 0.007), p(0.115, y + 0.045, z)], -0.0065 * old, 0.0065, True)

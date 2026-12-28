@@ -9,6 +9,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from clay import *
 from people import *
+from burglar_body import *
+from burglar_faces import skull
 from mathutils import Matrix, Vector
 
 OUT, PICTURE = sys.argv[sys.argv.index("--") + 1:][:2]
@@ -37,6 +39,9 @@ leather = material("BagPlum", (0.42, 0.12, 0.24), 0.5)
 shine = material("Shine", (1, 1, 1), 0.2, emission=0.8)
 
 HEAD, BODY = [], []
+on_top = Surface(jumper(None, 3200))
+bpy.data.objects.remove(bpy.context.object)
+STRAP = [on_top.front(x, z, 0.012, -1) for x, z in ((0.0, 0.66), (0.02, 0.74), (0.05, 0.82))] + strap(on_top) + [(-0.1, 0.26, 0.56)]
 
 
 def wear(name, pieces, on=HEAD):
@@ -81,11 +86,11 @@ wear("Hat_bandana", tough)
 
 # --- hair full of ideas ---
 wild = [fuse([ball((0, 0.03, 1.555), (0.222, 0.215, 0.13))] + [ball(around(a, 0.2, 1.5), (0.075, 0.07, 0.085)) for a in [math.radians(60 + i * 30) for i in range(9)]], white, 0.013, 4, 1100)]
-for i in range(150):
+for i in range(210):
     a = math.radians(rng.uniform(48, 312)) if i % 3 else rng.uniform(0, math.tau)
     low = rng.uniform(1.42, 1.62) if i % 3 else rng.uniform(1.62, 1.68)
     r = 0.225 * math.sqrt(max(0.05, 1 - ((low - 1.47) / 0.23) ** 2))
-    base = around(a, r * 0.9, low)
+    base = around(a, r, low)
     out = Vector((math.sin(a), -math.cos(a), rng.uniform(0.15, 1.1) + (low - 1.5) * 4)).normalized()
     length = rng.uniform(0.08, 0.17)
     side = Vector((rng.uniform(-0.05, 0.05), rng.uniform(-0.05, 0.05), rng.uniform(-0.02, 0.05)))
@@ -132,15 +137,21 @@ for i, x in enumerate((-0.12, 0.0, 0.12)):
     rolls += roll((x, 0.09, 1.675 - abs(x) * 0.38), (1, 0, -x * 2.6), (0, 0.4, 1), curler if i % 2 == 0 else curler_teal)
 for s in (-1, 1):
     rolls += roll((s * 0.238, 0.0, 1.53), (0, 1, 0), (s, 0, 0.2), curler) + roll((s * 0.226, 0.03, 1.44), (0, 1, 0), (s, 0, 0), curler_teal)
+for i in range(13):  # combed over the top
+    x = -0.21 + 0.035 * i
+    side = math.sqrt(max(0.0, 1 - (x / 0.243) ** 2))
+    rolls.append(strand([(x, 0.02 + math.cos(b) * 0.226 * side, 1.545 + math.sin(b) * 0.148 * side) for b in [math.radians(-6 + 21 * k) for k in range(8)]], [0.012, 0.021, 0.021, 0.021, 0.012], lilac_light if i % 3 == 1 else lilac, 7, 3))
 wear("Hat_curlers", rolls)
 
 # --- a beard to be proud of ---
-hairs = [fuse([ball((math.sin(a) * 0.17, -math.cos(a) * 0.185 - 0.0, 1.275 - 0.035 * math.cos(a)), (0.062, 0.05, 0.075)) for a in [math.radians(-84 + i * 14) for i in range(13)]] + [ball((0, -0.17, 1.17), (0.12, 0.075, 0.075))], brown, 0.011, 4, 1500)]
+chin = Surface(skull("muscle", None, 4500, False))
+bpy.data.objects.remove(bpy.context.object)
+out = lambda a, z, lift: chin.out((0, 0, z), (math.sin(a), -math.cos(a), 0), lift)
+hairs = [fuse([ball(out(a, 1.27 - 0.045 * math.cos(a), -0.022), (0.056, 0.05, 0.075)) for a in [math.radians(-88 + i * 11) for i in range(17)]] + [ball((0, -0.15, 1.165), (0.13, 0.075, 0.06))], brown, 0.011, 4, 1500)]
 for i in range(85):
     a = math.radians(rng.uniform(-84, 84))
     z = rng.uniform(1.16, 1.3)
-    r = 0.2 + 0.02 * math.cos(a)
-    base = Vector((math.sin(a) * r, -math.cos(a) * r * 1.04, z))
+    base = out(a, z, 0.014)
     down = Vector((math.sin(a) * 0.35 + rng.uniform(-0.2, 0.2), -0.35 * math.cos(a), -1)).normalized()
     hairs.append(strand([base, base + down * 0.05 + Vector((0, -0.012 * math.cos(a), 0)), base + down * rng.uniform(0.08, 0.125)], [0.019, 0.017, 0.003], brown_light if i % 4 == 0 else brown, 6, 3))
 for s in (-1, 1):
@@ -165,6 +176,8 @@ wear("Face_specs", rims)
 path = curve([(0, 0.16, 0.6), (0.02, 0.29, 0.52), (0.09, 0.42, 0.6), (0.13, 0.44, 0.78), (0.06, 0.41, 0.93), (-0.03, 0.42, 1.02), (0.0, 0.45, 1.1)], 7)
 cut = int(len(path) * 0.84)
 tail = [strand(path[:cut + 1], [0.032, 0.035, 0.035], night, 16, 1), strand(path[cut:], [0.036, 0.035, 0.008], cream, 16, 1)]
+for piece in tail:
+    piece.location += BACK
 wear("Back_tail", tail, BODY)
 
 # --- ladder on a rope ---
@@ -175,7 +188,8 @@ for s in (-1, 1):
     rungs += [strand([lean @ Vector((s * 0.085, 0.024, z)), lean @ Vector((s * 0.085, 0.024, z + 0.055))], [0.034] * 2, paint, 10, 1) for z in (-0.53, 0.475)]
 for i in range(8):
     rungs.append(strand([lean @ Vector((-0.085, 0.024 * (i % 2) * 2, -0.41 + i * 0.117)), lean @ Vector((0.085, 0.024 * (i % 2) * 2, -0.41 + i * 0.117))], [0.0125] * 2, wood, 8, 1))
-STRAP = [(0.06, 0.2, 1.12), (0.118, 0.05, 1.14), (0.12, -0.065, 1.115), (0.1, -0.145, 1.05), (0.05, -0.185, 0.96), (-0.03, -0.212, 0.86), (-0.115, -0.205, 0.76), (-0.215, -0.11, 0.7), (-0.25, 0.0, 0.67), (-0.215, 0.15, 0.66), (-0.1, 0.24, 0.7)]
+for piece in rungs:
+    piece.location += BACK
 rungs.append(rope(STRAP, 0.0125, twine))
 wear("Back_ladder", rungs, BODY)
 
@@ -185,11 +199,35 @@ bag += [strand([(-0.205, 0.3, 0.765), (-0.05, 0.3, 0.797), (0.105, 0.3, 0.765)],
 bag += [strand([(-0.17, 0.3, 0.77), (-0.14, 0.31, 0.88), (-0.05, 0.31, 0.92), (0.04, 0.31, 0.88), (0.07, 0.3, 0.77)], [0.011] * 5, leather, 8, 6)]
 flower = Vector((0.03, 0.385, 0.67))
 bag += [ball(flower + Vector((math.sin(a) * 0.026, 0, math.cos(a) * 0.026)), (0.018, 0.008, 0.018), curler, detail=10) for a in [math.tau * i / 5 for i in range(5)]] + [ball(flower + Vector((0, 0.005, 0)), 0.012, gold, detail=10)]
-bag.append(strand(STRAP[:-1] + [(-0.17, 0.28, 0.72)], [0.013] * 2, leather, 8, 5, 0.4))
+for piece in bag:
+    piece.location += BACK
+bag.append(strand(STRAP[:-1] + [(-0.17, 0.325, 0.6)], [0.013] * 2, leather, 8, 5, 0.4))
 wear("Back_handbag", bag, BODY)
 
+# --- what makes an outfit theirs ---
+neck_at = lambda a, r, z: Vector((math.sin(a) * r, -math.cos(a) * r * 0.95, z))
+bell = neck_at(0, 0.2, 0.875)
+wear("Outfit_cat", [lathe(band(0.19, 0.885, 0.915, 0.12), rose, 56, stretch=(1, 0.95, 1)), ball(bell, 0.034, gold, detail=20), ring(bell, 0.034, 0.0045, gold), ball(bell + Vector((0, -0.028, -0.016)), (0.006, 0.01, 0.014), night, detail=8)], BODY)
+medal = on_top.front(0, 0.74, 0.012)
+wear("Outfit_muscle", [strand([neck_at(math.radians(w * 40), 0.176, 0.9), on_top.front(w * 0.05, 0.82, 0.008), medal], [0.02] * 2, teal, 8, 4, 0.25) for w in (1, -1)]
+     + [ball(medal, (0.05, 0.012, 0.05), gold, detail=24), ring(medal, 0.05, 0.0065, gold, (90, 0, 0)), ball(medal + Vector((-0.012, -0.012, 0)), (0.012, 0.007, 0.012), red), ball(medal + Vector((0.012, -0.012, 0)), (0.012, 0.007, 0.012), red), ball(medal + Vector((0, -0.012, -0.013)), (0.012, 0.007, 0.012), red)], BODY)
+tie = neck_at(0, 0.212, 0.925)
+wear("Outfit_professor", [ball(tie, (0.021, 0.018, 0.024), red, detail=14)] + [ball(tie + Vector((w * 0.052, 0.004, 0)), (0.047, 0.02, 0.04), red, (0, w * 8, w * 10), 20) for w in (1, -1)]
+     + [ball(tie + Vector((w * x, -0.014, z)), (0.007, 0.004, 0.007), cream, detail=8) for w in (1, -1) for x, z in ((0.05, 0.012), (0.075, -0.012))], BODY)
+ruff = []
+for i in range(3):
+    ruff += [[(math.sin(a) * r, -math.cos(a) * r * 0.95, z + math.sin(a * 13) * wave) for a in [math.tau * j / 104 for j in range(104)]] for r, z, wave in (((0.15, 0.9, 0.0), (0.21, 0.905, 0.012), (0.275, 0.895, 0.026))[i],)]
+sheet = shape([p for row in ruff for p in row], [(k * 104 + j, k * 104 + (j + 1) % 104, k * 104 + 104 + (j + 1) % 104, k * 104 + 104 + j) for k in range(2) for j in range(104)], cream)
+sheet.modifiers.new("s", "SOLIDIFY").thickness = 0.007
+select(sheet)
+bpy.ops.object.modifier_apply(modifier="s")
+wear("Outfit_acrobat", [sheet, strand(ruff[2] + ruff[2][:1], [0.0065] * 2, gold, 6, 1)], BODY)
+pearl = material("Pearl", (0.97, 0.95, 0.9), 0.15)
+string = [neck_at(math.radians(a), 0.186, 0.9 - 0.02 * math.cos(math.radians(a))) for a in range(-150, 151, 12)]
+wear("Outfit_granny", [ball(p, 0.0165, pearl, detail=10) for p in string] + [ball(on_top.front(0.02 * math.sin(i), 0.842 - 0.027 * i, 0.012), 0.0165, pearl, detail=10) for i in range(5)] + [ball(on_top.front(-0.09, 0.8, 0.008), (0.03, 0.012, 0.022), gem, detail=16)], BODY)
+
 bpy.context.view_layer.update()
-smaller = Matrix.Translation((0, 0, 1.12)) @ Matrix.Scale(0.85, 4) @ Matrix.Translation((0, 0, -1.12))
+smaller = BIG
 for obj in HEAD + BODY:
     obj.data.transform((smaller if obj in HEAD else Matrix()) @ obj.matrix_world)
     obj.matrix_world = Matrix()

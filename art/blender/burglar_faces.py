@@ -1,6 +1,6 @@
 """The six burglars' heads: skull, mouths, brows, lids and hair. burglar.py uses the rookie's, burglar_people.py the others'.
 
-Everything is modeled large around eyes at EYES, like the hats. HairTop is what a hat would squash: the game hides it under one.
+Everything is modeled large around eyes at EYES, like the hats. Hat_none is the hair a hat would squash.
 """
 import math
 import random
@@ -8,26 +8,27 @@ import random
 from mathutils import Euler, Matrix, Vector
 
 from clay import *
+from burglar_body import BIG
 from people import *
 
 EYES = (0, 0, 1.405)
-EYE = 0.061
-EYE_AT = {s: Vector((s * 0.084, -0.155, 1.403)) for s in (1, -1)}
+EYE = 0.076
+EYE_AT = {s: Vector((s * 0.086, -0.152, 1.405)) for s in (1, -1)}
 SIDES = ((1, "L"), (-1, "R"))
 CROWN = Vector((0, 0.01, 1.42))
 FACES = {
-    "rookie": {"nose": [((0.003, -0.262, -0.066), 0.036), ((0.007, -0.276, -0.074), 0.048)], "wings": 0.0, "ears": 1.12, "cheeks": 1.05},
+    "rookie": {"nose": [((0.003, -0.262, -0.052), 0.042), ((0.008, -0.292, -0.066), 0.062)], "wings": 0.0, "ears": 1.15, "cheeks": 1.05},
     "cat": {"jaw": 0.86, "chin": 0.62, "drop": 0.012, "cheeks": 0.9, "nose": [((0, -0.246, -0.056), 0.022), ((0, -0.268, -0.054), 0.021)], "wings": 0.012, "brow": 0.8},
-    "muscle": {"jaw": 1.13, "chin": 1.7, "drop": 0.012, "cheeks": 0.95, "brow": 1.35, "ears": 0.86, "nose": [((-0.012, -0.244, -0.04), 0.034), ((0.004, -0.258, -0.078), 0.043)], "wings": 0.032},
+    "muscle": {"jaw": 1.08, "chin": 1.7, "drop": 0.016, "cheeks": 0.95, "ears": 0.86, "nose": [((-0.014, -0.25, -0.035), 0.04), ((0.006, -0.272, -0.07), 0.055)], "wings": 0.036},
     "professor": {"jaw": 0.86, "chin": 0.75, "drop": -0.008, "cheeks": 0.86, "ears": 1.25, "nose": [((0, -0.256, -0.062), 0.027), ((0, -0.288, -0.088), 0.031), ((0, -0.288, -0.106), 0.03)], "wings": 0.019, "old": 0.55},
     "acrobat": {"jaw": 0.93, "chin": 0.95, "drop": 0.018, "cheeks": 1.0, "nose": [((0, -0.254, -0.04), 0.025), ((0, -0.268, -0.074), 0.027), ((0, -0.262, -0.088), 0.024)], "wings": 0.018, "ears": 0.9, "brow": 0.8},
     "granny": {"jaw": 1.1, "chin": 0.8, "drop": -0.012, "cheeks": 1.2, "nose": [((0, -0.256, -0.066), 0.03), ((0, -0.27, -0.074), 0.037)], "wings": 0.02, "old": 0.8, "ears": 1.05},
 }
 
 
-def skull(who, mat, triangles, ears=True):
+def skull(who, mat, triangles, ears=True, nose=True):
     s = Sculpt((-0.32, -0.36, 1.1), (0.32, 0.24, 1.63), 0.0052)
-    cartoon_head(s, EYES, FACES[who], ears)
+    cartoon_head(s, EYES, FACES[who] if nose else {**FACES[who], "wings": 0.0, "nose": [((0, -0.23, -0.05), 0.02)]}, ears)
     return s.mesh(mat, triangles)
 
 
@@ -73,7 +74,7 @@ def make_head(who, body=None):
     low, high = [], []
     line = {"rookie": lambda x, y, z: min(z - (1.5 - max(0.0, y + 0.02) * 1.9), z - 1.24),
             "cat": lambda x, y, z: min(z - (1.5 - max(0.0, y + 0.06) * 2.6 - 0.12 * max(0.0, abs(x) - 0.1)), z - 1.24),
-            "muscle": lambda x, y, z: max(min(z - (1.49 - max(0.0, y + 0.04) * 1.7), z - 1.29), min(z - 1.33, 0.024 - abs(y + 0.068), abs(x) - 0.15)),
+            "muscle": lambda x, y, z: max(min(z - (1.49 - max(0.0, y + 0.04) * 1.7), z - 1.29), -1),
             "professor": lambda x, y, z: min(z - 1.33, y - 0.03, 1.47 + 0.1 * y - z),
             "acrobat": lambda x, y, z: min(z - (1.49 - max(0.0, y + 0.05) * 1.9), z - 1.27),
             "granny": lambda x, y, z: min(z - (1.5 - max(0.0, y + 0.05) * 2.0), z - 1.26)}[who]
@@ -130,7 +131,7 @@ def make_head(who, body=None):
             w = 1 if a < 180 else -1
             side = 1 - abs(abs(a - 180) - 78) / 78
             k = rng.uniform(-1, 1)
-            low.append(lock([(a, 8 - 14 * (i % 2), 0.0), (a + 3 * w, 6 - 17 * (i % 2), 0.032 + 0.03 * side), (a + (9 + 5 * k) * w, 9 - 22 * (i % 2) + 8 * k, 0.062 + 0.075 * side)], [0.024, 0.027, 0.003], light if i % 3 else hair, 0.75))
+            low.append(lock([(a, 8 - 14 * (i % 2), 0.0), (a + 3 * w, 6 - 17 * (i % 2), 0.03 + 0.014 * side), (a + (9 + 5 * k) * w, 3 - 26 * (i % 2) + 8 * k, 0.045 + 0.04 * side)], [0.03, 0.036, 0.008], light if i % 3 else hair, 0.75))
         for a, b, k in ((-8, 30, 0.075), (12, 60, 0.09), (4, -40, 0.06)):  # three hairs with ideas of their own
             high.append(lock([(a, 74, 0.0), (a + b * 0.3, 78, 0.04), (a + b, 70, k), (a + b * 2, 62, k * 0.75)], [0.0048, 0.0042, 0.0036, 0.001], hair, 1.0, 6))
     elif who == "acrobat":
@@ -211,7 +212,7 @@ def make_head(who, body=None):
              "professor": dict(z=1.247, x=0.0, wide=0.066, opened=0.036, curve_=0.02, tilt=-0.004, teeth=((-0.32, -0.02), (0.02, 0.32))),
              "acrobat": dict(z=1.25, x=0.004, wide=0.088, opened=0.046, curve_=0.026, tilt=0.003, teeth=((-0.78, 0.78),), lips=lips),
              "granny": dict(z=1.25, x=0.0, wide=0.066, opened=0.0, curve_=0.018, tilt=0.003, lips=lips)}[who]
-    at = on.front(0.012, 1.246, 0.0)
+    at = (0.012, -0.2, 1.246)
     made = mouth_of(on, mats, **smile)
     if who == "cat":  # one fang
         made.append(decal(on, 0.036, 0.05, lambda q: 1.234 + abs(q - 0.043) * 2.0, lambda q: 1.2515, white, 0.0045, 6, 2))
@@ -232,10 +233,10 @@ def make_head(who, body=None):
                 long = (0.012 + 0.0055 * i) * (1 if who != "granny" else 0.8)
                 dome.append(strand([foot, foot + out * long * 0.7 + Vector((s * 0.002, 0, -0.002)), foot + out * long + Vector((s * 0.006, 0, 0.012))], [0.0042, 0.0034, 0.0008], ink, 6, 3))
         dome = join(dome)
-        dome.data.transform(Matrix.Translation(at) @ Euler((-0.42, s * -0.12, 0)).to_matrix().to_4x4() @ Matrix.Translation(-at))
+        dome.data.transform(Matrix.Translation(at) @ Euler(({"muscle": -0.3, "cat": -0.46}.get(who, -0.62), s * -0.14, 0)).to_matrix().to_4x4() @ Matrix.Translation(-at))
         part(name("Lid" + side), [dome], at, head)
         under = lid(at, EYE * 1.065, skin)
-        under.data.transform(Matrix.Translation(at) @ Euler((math.pi + 0.62, 0, 0)).to_matrix().to_4x4() @ Matrix.Translation(-at))
+        under.data.transform(Matrix.Translation(at) @ Euler((math.pi + 0.78, 0, 0)).to_matrix().to_4x4() @ Matrix.Translation(-at))
         part(name("Under" + side), [under], at, head)
         # brows: one a little higher than the other
         lift = 0.013 if s == 1 else 0.0
@@ -246,15 +247,14 @@ def make_head(who, body=None):
             t = (i + 1) / (bushy + 1)
             x = 0.03 + 0.12 * t
             hairs.append(tuft(on.front(s * x, 1.474 + arch * math.sin(t * math.pi) + lift, 0.014), (s * 0.8, -0.25, 0.55 - i * 0.12), 0.026 if who != "professor" else 0.045, 0.0095 * thick, light if i % 2 else hair, (0, 0, -0.004), 5))
-        part(name("Brow" + side), hairs, brow[1], head)
-    part(name("HairTop"), high, (0, 0, 1.13), head)
+        part(name("Brow" + side), hairs, (s * 0.085, -0.2, 1.48), head)
+    part(name("Hat_none"), high, (0, 0, 1.13), head)
     bpy.data.objects.remove(bald)
     return head, on
 
 
 def shrink(objects):
-    """Heads, hats and faces are modeled large: this gives the body its proportions."""
+    """Heads, hats and faces are modeled around their own neck: this puts them on the body, big."""
     bpy.context.view_layer.update()
-    smaller = Matrix.Translation((0, 0, 1.12)) @ Matrix.Scale(0.85, 4) @ Matrix.Translation((0, 0, -1.12))
     for obj in objects:
-        obj.data.transform(obj.matrix_world.inverted() @ smaller @ obj.matrix_world)
+        obj.data.transform(obj.matrix_world.inverted() @ BIG @ obj.matrix_world)

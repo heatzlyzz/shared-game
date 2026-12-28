@@ -6,10 +6,13 @@ extends Node3D
 const MODEL := preload("res://shared/models/burglar.glb")
 ## Hats, faces and backs of the burglars from the shop.
 const MORE := preload("res://shared/models/burglar_more.glb")
-const HIP_HEIGHT := 0.55
-const THIGH := 0.225
-const SHIN := 0.22
-const ANKLE := Vector3(0.105, 0.105, -0.004)
+## The heads of those burglars: Head_cat, BrowL_cat and so on.
+const PEOPLE := preload("res://shared/models/burglar_people.glb")
+const HEAD_PARTS := ["Head", "BrowL", "BrowR", "LidL", "LidR", "MouthSmile", "MouthOh", "MouthWorry", "Hat_none"]
+const HIP_HEIGHT := 0.46
+const THIGH := 0.181
+const SHIN := 0.181
+const ANKLE := Vector3(0.115, 0.1, -0.004)
 ## What hangs loose, and on what.
 const LOOSE := {"Bobble": "Hat_beanie", "Streamers": "Hat_party", "Propeller": "Hat_propeller", "HenHead": "Hat_chicken", "MaskTails": "Face_mask", "SackBag": "Back_sack", "CapeCloth": "Back_cape", "Teddy": "Back_teddy"}
 ## How each one walks: length of a step, how high the feet and body go, sway, lean, arms, how far apart the feet are,
@@ -56,6 +59,8 @@ var steps_to_turn := false
 
 var _upper := Node3D.new()
 var _parts := {}
+## Head parts of everybody, by name.
+var _heads := {}
 var _time := randf() * 10.0
 var _crouch := 0.0
 var _gait := Gait.new(PackedVector3Array([Vector3(ANKLE.x, 0, ANKLE.z), Vector3(-ANKLE.x, 0, ANKLE.z)]), PackedFloat32Array([0.0, 0.5]))
@@ -88,6 +93,12 @@ func _init() -> void:
 		_parts[String(part.name)] = part
 		_upper.add_child(part)
 	more.free()
+	var people := PEOPLE.instantiate()
+	for part: MeshInstance3D in people.find_children("*", "MeshInstance3D", true, false):
+		_heads[String(part.name)] = part.mesh
+	people.free()
+	for part_name: String in HEAD_PARTS:
+		_heads[part_name + "_" + Burglars.ROOKIE] = _parts[part_name].mesh
 	for part_name: String in LOOSE:
 		Face.hang(_parts[part_name], _parts[LOOSE[part_name]])
 	face = Face.new(_parts, 1.04)
@@ -106,9 +117,13 @@ func set_look(look: Dictionary) -> void:
 		var split := part_name.split("_")
 		if split.size() == 2:
 			_parts[part_name].visible = look.get(split[0].to_lower(), "") == split[1]
+	# These hats sit on top of the hair, the others squash it.
+	_parts["Hat_none"].visible = look["hat"] in ["none", "party", "plume"]
 	var who: Dictionary = Burglars.ALL[look.get("who", Burglars.ROOKIE)]
 	_who = look.get("who", Burglars.ROOKIE)
 	_walk = WALKS[_who]
+	for part_name: String in HEAD_PARTS:
+		_parts[part_name].mesh = _heads[part_name + "_" + _who]
 	_gait.homes = PackedVector3Array([Vector3(ANKLE.x * _walk["wide"], 0, ANKLE.z), Vector3(-ANKLE.x * _walk["wide"], 0, ANKLE.z)])
 	var body: Vector2 = who["size"]
 	build = Vector3(body.x, body.y, body.x)
@@ -120,6 +135,7 @@ func set_look(look: Dictionary) -> void:
 	var painted := {}
 	for part: MeshInstance3D in _parts.values():
 		for i in part.mesh.get_surface_count():
+			part.set_surface_override_material(i, null)
 			var material := part.mesh.surface_get_material(i)
 			if colors.has(material.resource_name):
 				if not painted.has(material.resource_name):
@@ -130,7 +146,7 @@ func set_look(look: Dictionary) -> void:
 
 ## Where something carried in both hands belongs, in global space.
 func hands_position() -> Vector3:
-	return to_global(_upper.transform * Vector3(0, 0.88, 0.42))
+	return to_global(_upper.transform * Vector3(0, 0.74, 0.44))
 
 
 ## Call every frame with how fast the burglar is moving.
@@ -175,14 +191,14 @@ func _plan_steps(speed: float) -> void:
 	_gait.stride = lerpf(clampf(0.55 + 0.34 * speed, 0.6, 2.2) * float(_walk["step"]), clampf(0.4 + 0.36 * speed, 0.5, 1.2), _crouch)
 	_gait.duty = lerpf(lerpf(0.62, 0.36, run), 0.66, _crouch)
 	# Never further than the legs can reach.
-	_gait.stride = minf(_gait.stride, lerpf(0.61, 0.5, _crouch) / _gait.duty)
+	_gait.stride = minf(_gait.stride, lerpf(0.5, 0.42, _crouch) / _gait.duty)
 	_gait.behind = 0.1 * run
 	_gait.lift = lerpf(float(_walk["lift"]) * (1.0 + 0.5 * run), 0.17, _crouch)
 	_gait.strike = lerpf(0.42, 0.0, _crouch)
 	_gait.push = lerpf(0.75, 1.0, run)
 	_gait.tiptoe = lerpf(float(_walk["toes"]) * _gait.amount, 0.4, _crouch)
-	_gait.ball = 0.12
-	_gait.heel = 0.085
+	_gait.ball = 0.16
+	_gait.heel = 0.09
 	_gait.ankle = ANKLE.y
 
 
@@ -193,7 +209,7 @@ func _place_body(angle: float, amount: float) -> void:
 	var idle := 1.0 - amount
 	var sway := cos(angle - PI * _gait.duty) * float(_walk["sway"]) * amount * (1.0 - 0.4 * run) + clampf(sin(_time * 0.55) * 1.6, -1.0, 1.0) * 0.016 * idle
 	var twist := cos(angle) * (0.14 + 0.08 * run) * amount
-	var height := lerpf(lerpf(HIP_HEIGHT - 0.004, 0.515, amount), 0.41, _crouch)
+	var height := lerpf(lerpf(HIP_HEIGHT - 0.004, 0.432, amount), 0.355, _crouch)
 	height -= cos(TAU * (beat - lerpf(0.12, 0.38, run))) * float(_walk["bob"]) * amount * (1.0 - 0.4 * _crouch)
 	height -= float(_walk["stomp"]) * 1.7 * minf(1.0, beat * 7.0) * exp(-beat * 6.0) * amount * (1.0 - _crouch)
 	var hips := {}
@@ -269,9 +285,9 @@ func _move_loose(delta: float, amount: float) -> void:
 	_parts["Streamers"].rotation = Vector3(-_late.x * 0.5, 0, _late.y)
 	_parts["HenHead"].rotation = Vector3(-_late.x * 0.5, 0.25 * sin(_time * 0.8), 0)
 	_parts["Propeller"].rotation.y += (0.8 + _speed * 5.0) * delta
-	_swing(_parts["Back_tail"], Vector3(0, 0.6, -0.16), Vector3(_late.x * 0.25, 0.28 * sin(_time * 1.5) - _late.y, _late.y * 0.6))
-	_swing(_parts["Back_ladder"], Vector3(0, 1.1, -0.2), Vector3(0, 0, _late.y * 0.25))
-	_swing(_parts["Back_handbag"], Vector3(-0.05, 0.9, -0.3), Vector3(maxf(0.0, _late.x * 0.5), 0, _late.y * 0.8))
+	_swing(_parts["Back_tail"], Vector3(0, 0.46, -0.205), Vector3(_late.x * 0.25, 0.28 * sin(_time * 1.5) - _late.y, _late.y * 0.6))
+	_swing(_parts["Back_ladder"], Vector3(0, 0.96, -0.245), Vector3(0, 0, _late.y * 0.25))
+	_swing(_parts["Back_handbag"], Vector3(-0.05, 0.76, -0.345), Vector3(maxf(0.0, _late.x * 0.5), 0, _late.y * 0.8))
 
 
 ## Turns a part around a point.
