@@ -471,10 +471,6 @@ func _follow_host(delta: float) -> void:
 func _place_items_at_home() -> void:
 	var kinds := _shuffled(ItemKinds.ALL.keys())
 	var count := mini(3 + _round, MAX_ITEMS)
-	for room in house.get_node("Rooms").get_children(): # TEMP
-		if room.get_node("Spots").get_child_count() == 0: # TEMP
-			for k in 5: # TEMP
-				var m := Marker3D.new(); m.position = Vector3(k * 0.3 - 0.6, 0.02, 1.2); room.get_node("Spots").add_child(m) # TEMP
 	var choices := house.get_node("Rooms").get_children().filter(func(room): return room.get_node("Spots").get_child_count() >= 3)
 	# The first job is always in the first room; later jobs spread through the house.
 	rooms.assign([choices[0]] + _shuffled(choices.slice(1)).slice(0, mini(floori(_round / 2.0), 3)))
