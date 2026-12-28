@@ -64,20 +64,6 @@ func _follow_path(delta: float) -> void:
 		_path.remove_at(0)
 
 
-## Loads a model made by art/blender and moves its named parts under a parent.
-func _take_parts(model: PackedScene, names: Array, parent: Node3D) -> Array[Node3D]:
-	var source := model.instantiate()
-	var parts: Array[Node3D] = []
-	for part_name in names:
-		var part := source.find_child(part_name, true, false) as Node3D
-		part.owner = null
-		part.get_parent().remove_child(part)
-		parent.add_child(part)
-		parts.append(part)
-	source.free()
-	return parts
-
-
 func _speech_label(height: float) -> Label3D:
 	var label := Label3D.new()
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED

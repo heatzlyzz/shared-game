@@ -12,6 +12,7 @@ const CORAL := UiLook.CORAL
 const SOFT := Color("c3cdf2")
 const LIGHT := 5.0
 const SPLASH_SECONDS := 2.0
+const INTRO := "res://movies/intro.tscn"
 
 static var _splash_shown := false
 
@@ -75,10 +76,19 @@ func _process(delta: float) -> void:
 	_place_camera()
 	var is_waving := not _is_dressing and (_touch.is_hovered() or fmod(_time, 11.0) > 9.4)
 	_wave = move_toward(_wave, float(is_waving), delta * 4.0)
+	_avatar.one_arm = true
+	_avatar.gesture = "wave" if _wave > 0.0 else ""
+	_avatar.face.mood = "happy" if _wave > 0.0 else "calm"
+	_avatar.face.target = _burglar_looks_at()
 	_avatar.animate(delta, 0.0)
-	var arm: Node3D = _avatar.find_child("ArmL", true, false)
-	arm.rotation.z = lerpf(arm.rotation.z, 2.45 + 0.28 * sin(_time * 9.0), smoothstep(0.0, 1.0, _wave))
 	_key_light.light_energy = move_toward(_key_light.light_energy, LIGHT * (1.7 if _touch.is_hovered() else 1.0), delta * 20.0)
+
+
+## Follows the mouse with their eyes.
+func _burglar_looks_at() -> Vector3:
+	if _is_dressing:
+		return _camera.global_position if absf(_turn) < 1.2 else Vector3.INF
+	return _camera.project_position(get_viewport().get_mouse_position(), 1.6)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -104,7 +114,15 @@ func show_tab(id: String) -> void:
 
 func play_alone() -> void:
 	Net.play_alone()
-	Net.go_to_street()
+	if Career.seen_intro:
+		Net.go_to_street()
+	else:
+		Settings.curtain.change_scene(INTRO)
+
+
+func watch_intro() -> void:
+	load("res://movies/intro.gd").is_rerun = true
+	Settings.curtain.change_scene(INTRO)
 
 
 func host() -> void:
@@ -311,7 +329,14 @@ func _single_page() -> Control:
 	play.name = "Play"
 	play.custom_minimum_size.y = 58
 	play.add_theme_font_size_override("font_size", 25)
-	page.add_child(play)
+	play.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var buttons := _row(8)
+	buttons.add_child(play)
+	if Career.seen_intro:
+		var movie := _button("Intro movie", watch_intro, "SmallTab")
+		movie.name = "Intro"
+		buttons.add_child(movie)
+	page.add_child(buttons)
 	return page
 
 

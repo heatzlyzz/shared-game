@@ -11,22 +11,18 @@ const SNEAK_GROWL_DISTANCE := 0.8
 const GROWL_SECONDS := 1.8
 const HAPPY_SECONDS := 40.0
 const BARK_REST := 5.0
-const MODEL := preload("res://gameplay/models/dog.glb")
 
 var state := State.NAPPING
 var job: Job
 ## Who the dog is bothered by, or in love with.
 var friend: Node3D
 var fur := Color.WHITE
+var model: DogModel
 
 var _timer := 5.0
 var _rest := 0.0
 var _time := 0.0
 var _speech: Label3D
-var _body: Node3D
-var _head: Node3D
-var _tail: Node3D
-var _legs: Array[Node3D] = []
 
 
 func _ready() -> void:
@@ -142,26 +138,17 @@ func _follow_friend(delta: float) -> void:
 
 
 func _animate(delta: float) -> void:
-	var lying := state == State.NAPPING
-	_body.position.y = lerpf(_body.position.y, -0.13 if lying else absf(sin(walked * 16.0)) * 0.02, delta * 6.0)
-	_head.rotation.x = lerpf(_head.rotation.x, 0.5 if lying else (0.2 if state == State.GROWLING else 0.0), delta * 6.0)
-	var wag := {State.HAPPY: 16.0, State.WANDERING: 6.0}.get(state, 0.0) as float
-	_tail.rotation.z = sin(_time * wag) * 0.6 if wag > 0.0 else 0.0
-	for i in _legs.size():
-		var swing := sin(walked * 16.0 + (PI if i in [1, 2] else 0.0)) * 0.6 if is_moving else 0.0
-		_legs[i].rotation.x = swing
-		_legs[i].scale.y = lerpf(_legs[i].scale.y, 0.35 if lying else 1.0, delta * 6.0)
+	var face := model.face
+	var is_near := is_instance_valid(friend) and state in [State.GROWLING, State.HAPPY]
+	face.target = friend.eye_position() if is_near else Vector3.INF
+	face.mood = {State.NAPPING: "asleep", State.GROWLING: "angry", State.HAPPY: "happy"}.get(state, "calm")
+	var wag: float = {State.HAPPY: 16.0, State.WANDERING: 6.0}.get(state, 0.0)
+	model.animate(delta, walked, is_moving, state == State.NAPPING, wag, state == State.GROWLING)
 
 
 func _build() -> void:
-	_body = Node3D.new()
-	add_child(_body)
-	var parts := _take_parts(MODEL, ["Body", "Head", "Tail"], _body)
-	_head = parts[1]
-	_tail = parts[2]
-	_legs = _take_parts(MODEL, ["LegFrontL", "LegBackL", "LegFrontR", "LegBackR"], self)
-	_paint(parts, "Fur", fur, true)
-	_paint(_legs, "Fur", fur, true)
+	model = DogModel.new(fur)
+	add_child(model)
 	_speech = _speech_label(0.8)
 
 

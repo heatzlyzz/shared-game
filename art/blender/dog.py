@@ -1,6 +1,6 @@
 """The dog: long body, short legs, floppy ears and shaggy tufts. Material Fur is recolored for each house.
 
-Parts: Body, Head, Tail and LegFrontL, LegFrontR, LegBackL, LegBackR.
+Parts: Body, Head (with Eye, Lid and Ear on both sides), Tail and LegFrontL, LegFrontR, LegBackL, LegBackR.
 """
 import os
 import sys
@@ -122,7 +122,8 @@ for w, side in SIDES:
     dome, under = lid(at, EYE * 1.08, fur, brown), lid(at, EYE * 1.07, fur, brown)
     dome.data.transform(Matrix.Translation(at) @ Euler((UPPER, w * -0.18, 0)).to_matrix().to_4x4() @ Matrix.Translation(-at))
     under.data.transform(Matrix.Translation(at) @ Euler((math.pi + UNDER, 0, 0)).to_matrix().to_4x4() @ Matrix.Translation(-at))
-    part("Lid" + side, [dome, under], at, head)
+    part("Lid" + side, [dome], at, head)
+    part("Under" + side, [under], at, head)
     brow = [on.front(w * x, z, 0.006) for x, z in ((0.026, 0.558 + BROWS), (0.05, 0.568 + BROWS * 0.4), (0.078, 0.553 - BROWS * 0.5))]
     part("Brow" + side, [strand(brow, [0.007, 0.0105, 0.004], cream, 7, 4, 0.8)], brow[1], head)
     # ear: a folded flap with long wavy locks
@@ -179,7 +180,7 @@ for i, at in enumerate(path[2:]):
         tail.append(tuft(at + out * 0.014, along * 0.9 + out * 0.55, 0.052 * (1 - 0.2 * t), 0.0155, cream if t > 0.6 else (fur if (i + k) % 3 else shade), (0, 0.004, 0), 6))
 part("Tail", tail, (0, 0.25, 0.32))
 
-settle({"Body": 8500, "Head": 14500, "Tail": 2600, "LegFrontL": 2100, "LegFrontR": 2100, "LegBackL": 2100, "LegBackR": 2100})
+settle({"Body": 8500, "Head": 8500, "EyeL": 800, "EyeR": 800, "LidL": 400, "LidR": 400, "EarL": 2400, "EarR": 2400, "Tail": 2600, "LegFrontL": 2100, "LegFrontR": 2100, "LegBackL": 2100, "LegBackR": 2100})
 shade_corners(0.5, 0.05)
 count()
 export(OUT)

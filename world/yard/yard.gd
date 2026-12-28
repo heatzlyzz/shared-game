@@ -15,6 +15,8 @@ var house: Node3D
 var house_id := "cottage"
 ## Front of the computer screen, for showing the camera picture on.
 var screen: MeshInstance3D
+## Everything that leaves when the truck drives off.
+var truck_parts: Array[Node3D] = []
 
 var _solid := StaticBody3D.new()
 
@@ -63,6 +65,7 @@ func _add_truck() -> void:
 	var truck := Truck.new()
 	truck.position = TRUCK_AT
 	add_child(truck)
+	truck_parts.append(truck)
 	box(TRUCK_AT + Vector3(0, 0.25, -0.5), Vector3(2.5, 0.5, 5.1))
 	box(TRUCK_AT + Vector3(0, 2.86, -0.55), Vector3(2.5, 0.12, 5.0))
 	box(TRUCK_AT + Vector3(0, 1.65, 1.95), Vector3(2.5, 2.4, 0.12))
@@ -75,7 +78,7 @@ func _add_truck() -> void:
 	var ramp := BoxShape3D.new()
 	ramp.size = Vector3(1.4, 0.1, 2.0)
 	_shape(ramp, TRUCK_AT + Vector3(0, 0.205, -3.93), Vector3(deg_to_rad(-15.0), 0, 0))
-	lamp(TRUCK_AT + Vector3(0, 2.55, -0.6), Color(1, 0.88, 0.68), 1.5, 4.5)
+	truck_parts.append(lamp(TRUCK_AT + Vector3(0, 2.55, -0.6), Color(1, 0.88, 0.68), 1.5, 4.5))
 	screen = MeshInstance3D.new()
 	var glass := QuadMesh.new()
 	glass.size = Vector2(0.72, 0.42)
@@ -83,6 +86,7 @@ func _add_truck() -> void:
 	screen.position = TRUCK_AT + Vector3(0, 1.57, 1.698)
 	screen.rotation.y = PI
 	add_child(screen)
+	truck_parts.append(screen)
 
 
 func _add_garden() -> void:
@@ -97,13 +101,14 @@ func _add_garden() -> void:
 		piece(others[i], Vector3(-13.0 + i * 16.0, 0, 30.5), PI, 1.0, false)
 
 
-func lamp(at: Vector3, color: Color, energy: float, reach: float) -> void:
+func lamp(at: Vector3, color: Color, energy: float, reach: float) -> OmniLight3D:
 	var light := OmniLight3D.new()
 	light.position = at
 	light.light_color = color
 	light.light_energy = energy
 	light.omni_range = reach
 	add_child(light)
+	return light
 
 
 func piece(model: String, at: Vector3, yaw: float, size := 1.0, has_shadow := true) -> void:

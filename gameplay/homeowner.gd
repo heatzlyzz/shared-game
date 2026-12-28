@@ -15,7 +15,6 @@ const VIEW_ANGLE := 32.0
 ## How far he sees somebody in the dark, and somebody in full light.
 const VIEW_DISTANCE := 2.6
 const LIT_VIEW_DISTANCE := 7.5
-const MODEL := preload("res://gameplay/models/homeowner.glb")
 
 var state := State.ASLEEP
 ## Whether he had to get up at all tonight.
@@ -28,17 +27,13 @@ var bedroom := Vector3.ZERO
 var suspicion := 0.0
 ## Set for each house: his name, pajamas and how fast he notices people.
 var info: Dictionary = Houses.ALL["cottage"]
+var model: HomeownerModel
 
 var _timer := 0.0
 var _stops_left := 0
 var _noise_at := Vector3.ZERO
 var _last_step := 0.0
 var _speech: Label3D
-var _body: Node3D
-var _left_leg: Node3D
-var _right_leg: Node3D
-var _left_arm: Node3D
-var _light: SpotLight3D
 
 
 func _ready() -> void:
@@ -61,6 +56,15 @@ func wake(noise_at: Vector3) -> void:
 
 func fall_silent() -> void:
 	set_physics_process(false)
+
+
+## Turns to somebody and shakes a fist, for the movie at the end of the night.
+func scold(at: Vector3) -> void:
+	rotation.y = atan2(at.x - global_position.x, at.z - global_position.z)
+	model.anger = 1.0
+	model.face.mood = "angry"
+	model.face.target = at + Vector3.UP * 1.4
+	_speech.text = ""
 
 
 func _physics_process(delta: float) -> void:
@@ -169,36 +173,24 @@ func can_see(somebody: Node3D) -> bool:
 
 
 func _animate(delta: float) -> void:
-	var swing := sin(walked * 7.0) * 0.45 if is_moving else 0.0
-	_left_leg.rotation.x = lerpf(_left_leg.rotation.x, swing, delta * 12.0)
-	_right_leg.rotation.x = lerpf(_right_leg.rotation.x, -swing, delta * 12.0)
-	_left_arm.rotation.x = lerpf(_left_arm.rotation.x, -swing * 0.8, delta * 12.0)
-	_body.position.y = absf(sin(walked * 7.0)) * 0.035
-	_body.rotation.z = sin(walked * 7.0) * 0.05
+	var face := model.face
+	if suspicion > 0.0:
+		var who := watched if is_instance_valid(watched) else job.player as Node3D
+		face.target = who.eye_position()
+		face.mood = "angry"
+	else:
+		face.target = Vector3.INF
+		face.mood = "sleepy" if state == State.LEAVING else "calm"
+	model.anger = move_toward(model.anger, 1.0 if suspicion > 0.35 else 0.0, delta * 4.0)
+	model.animate(delta, walked, is_moving)
 	if walked - _last_step > 0.45:
 		_last_step = walked
 		job.sounds.play_at("slipper_step", global_position, -4.0)
 
 
 func _build() -> void:
-	_body = Node3D.new()
-	add_child(_body)
-	var upper := _take_parts(MODEL, ["Body", "ArmL", "ArmR"], _body)
-	var legs := _take_parts(MODEL, ["LegL", "LegR"], self)
-	_paint(upper, "Pajamas", info["pajamas"])
-	_paint(legs, "Pajamas", info["pajamas"])
-	_left_arm = upper[1]
-	_left_leg = legs[0]
-	_right_leg = legs[1]
-	_light = SpotLight3D.new()
-	_light.position = Vector3(-0.05, -0.075, 0.54)
-	_light.rotation_degrees = Vector3(-8, 180, 0)
-	_light.light_color = Color(1, 0.9, 0.65)
-	_light.light_energy = 6.0
-	_light.spot_range = 8.0
-	_light.spot_angle = VIEW_ANGLE
-	_light.shadow_enabled = true
-	upper[2].add_child(_light)
+	model = HomeownerModel.new(info["pajamas"], VIEW_ANGLE)
+	add_child(model)
 	_speech = _speech_label(2.05)
 
 

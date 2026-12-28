@@ -1,6 +1,6 @@
 """The sleepy homeowner: striped pajamas, open dressing gown, nightcap, bunny slippers and a flashlight.
 
-Material Pajamas is recolored for each house. Parts: Body, ArmL, ArmR, LegL, LegR.
+Material Pajamas is recolored for each house. Parts: Body, Head (with Eye, Lid and Brow on both sides), ArmL, ForeL, ArmR, and Leg and Shin on both sides.
 """
 import os
 import sys
@@ -164,7 +164,8 @@ for way, side in SIDES:
     dome, under = lid(at, EYE * 1.08, skin, fold), lid(at, EYE * 1.07, skin, fold)
     dome.data.transform(Matrix.Translation(at) @ Euler((UPPER, way * 0.16, 0)).to_matrix().to_4x4() @ Matrix.Translation(-at))  # sleepy
     under.data.transform(Matrix.Translation(at) @ Euler((math.pi + UNDER, 0, 0)).to_matrix().to_4x4() @ Matrix.Translation(-at))
-    part("Lid" + side, [dome, under], at, head)
+    part("Lid" + side, [dome], at, head)
+    part("Under" + side, [under], at, head)
     brow = [on.front(way * x, z, 0.018) for x, z in ((0.028, 1.505 + INNER), (0.09, 1.526 + (INNER + OUTER) / 2), (0.158, 1.5 + OUTER))]
     bushy = [strand(brow, [0.016, 0.022, 0.01], hair, 8, 5, 0.85)]
     bushy += [tuft(on.front(way * (0.035 + 0.02 * i), 1.503 + INNER + (OUTER - INNER) * i / 6 + 0.02 * math.sin(i * 0.55), 0.024), (way * (0.35 + 0.12 * i), -0.55, 0.55 - 0.12 * i), 0.052, 0.0135, gray if i % 3 == 1 else hair, (way * 0.008, 0, -0.012), 6) for i in range(7)]
@@ -186,7 +187,7 @@ for points in ([(0.16, -0.09, 1.61), (0.07, -0.12, 1.67), (-0.03, -0.09, 1.7)], 
 cap = c.mesh(blue, 2600)
 stripes(cap, white, 0.06, slant=(0.9, 0, 0))
 cuff = lathe(band(0.226, 1.545, 1.618, 0.16), white, 120, (0, 0.014, 0), (1, 0.97, 1), ribs=30, depth=0.012, turn=(3, 0, 0))
-part("Cap", [boxwrap(cap), boxwrap(cuff), fluff((0.295, 0.055, 1.545), 0.055, white, 120)], (0, 0, 1.55), body)
+part("Cap", [boxwrap(cap), boxwrap(cuff), fluff((0.295, 0.055, 1.545), 0.055, white, 120)], (0, 0, 1.55), bpy.data.objects["Head"])
 
 # --- legs in pajama trousers, bunny slippers ---
 for s, side in SIDES:
@@ -266,7 +267,10 @@ for i in range(10):
     torch.append(strand([(-0.25 + math.sin(a) * 0.0315, y, 1.045 + math.cos(a) * 0.0315) for y in (-0.29, -0.415)], [0.003] * 2, red, 5, 1))
 part("ArmR", [sleeve, inner, turned, hand] + torch, (-0.2, 0, 1.12))
 
-settle({"Body": 24000, "ArmL": 3400, "ArmR": 4200, "LegL": 4200, "LegR": 4200})
+settle({"Body": 13500, "Head": 12000, "EyeL": 900, "EyeR": 900, "LidL": 420, "LidR": 420, "BrowL": 1500, "BrowR": 1500, "ArmL": 3400, "ArmR": 4200, "LegL": 4200, "LegR": 4200})
+for s, side in SIDES:
+    split("Leg" + side, "Shin" + side, (s * 0.12, 0, 0.37), (0, 0, -1), 0.099, blue)
+split("ArmL", "ForeL", (0.29, -0.005, 0.93), (0.06, -0.02, -0.2), 0.079, robe)
 shade_corners()
 count()
 export(OUT)

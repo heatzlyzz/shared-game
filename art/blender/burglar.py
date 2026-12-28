@@ -114,12 +114,13 @@ def complexion(x, y, z):
 
 tint(face, complexion)
 bald = skull(None, 4500, False)
-head = [face, patch(face, mouth, lambda x, y, z: smile(x, z) if y < 0 else -1, 0.0012, 0.0, 1),
-        patch(face, white, lambda x, y, z: min(smile(x, z) - 0.002, z - (1.2485 + 1.6 * (x - 0.022) ** 2 + 0.12 * x), 0.062 - abs(x - 0.022)) if y < 0 else -1, 0.003, 0.0, 1)]
+head = [face]
+smiling = [patch(face, mouth, lambda x, y, z: smile(x, z) if y < 0 else -1, 0.0012, 0.0, 1),
+           patch(face, white, lambda x, y, z: min(smile(x, z) - 0.002, z - (1.2485 + 1.6 * (x - 0.022) ** 2 + 0.12 * x), 0.062 - abs(x - 0.022)) if y < 0 else -1, 0.003, 0.0, 1)]
 head.append(strand([on.front(x, 1.211 + 1.5 * (x - 0.02) ** 2, 0.0) for x in (-0.03, 0.02, 0.07)], [0.003, 0.0065, 0.003], fold))
 for s in (-1, 1):
     corner = [on.front(0.022 + s * x, z + 0.003 * s, 0.001) for x, z in ((0.092, 1.272), (0.106, 1.268), (0.112, 1.252))]
-    head.append(strand(corner, [0.002, 0.0045, 0.0015], fold))
+    smiling.append(strand(corner, [0.002, 0.0045, 0.0015], fold))
 # chunky combed hair: low enough to fit under every hat
 hairline = lambda x, y, z: max(min(z - (1.5 - max(0.0, y + 0.02) * 1.9), z - 1.24), min(z - 1.375, 0.03 - abs(y + 0.075), abs(x) - 0.15))
 head.append(patch(bald, hair, hairline, 0.003, 0.013))
@@ -139,6 +140,11 @@ for i in range(13):  # neck
     head.append(tuft(at + Vector((0, 0, 0.03)), (x * 0.7, 0.25, -1), 0.08 + rng.uniform(0, 0.02), 0.021, hair if i % 3 else hair_light, (rng.uniform(-0.01, 0.01), 0.014, 0), 6))
 bpy.data.objects.remove(bald)
 head = part("Head", head, (0, 0, 1.13), body)
+at = on.front(0.012, 1.246, 0.0)
+part("MouthSmile", smiling, at, head)
+# a round mouth for a fright
+part("MouthOh", [ball(at, (0.03, 0.012, 0.035), mouth), ring(at + Vector((0, -0.006, 0)), 0.0305, 0.0055, fold, (90, 0, 0), (1, 1.16, 1)),
+                 ball(at + Vector((0, -0.007, -0.019)), (0.018, 0.0075, 0.011), red)], at, head)
 for s, side in SIDES:
     at = eye_at[s]
     part("Eye" + side, [eye(at, EYE, eyes, iris, ink, shine, (0, 0))], at, head)
@@ -146,7 +152,8 @@ for s, side in SIDES:
     dome.data.transform(Matrix.Translation(at) @ Euler((-0.42, s * -0.12, 0)).to_matrix().to_4x4() @ Matrix.Translation(-at))
     under = lid(at, EYE * 1.06, skin)
     under.data.transform(Matrix.Translation(at) @ Euler((math.pi + 0.62, 0, 0)).to_matrix().to_4x4() @ Matrix.Translation(-at))
-    part("Lid" + side, [dome, under], at, head)
+    part("Lid" + side, [dome], at, head)
+    part("Under" + side, [under], at, head)
     lift = 0.012 if s == 1 else 0.0  # one raised brow
     brow = [on.front(s * x, z + lift, 0.013) for x, z in ((0.026, 1.468), (0.085, 1.489), (0.152, 1.468))]
     hairs = [strand(brow, [0.012, 0.0165, 0.005], hair, 8, 5, 0.8)]
@@ -507,8 +514,12 @@ smaller = Matrix.Translation((0, 0, 1.12)) @ Matrix.Scale(0.85, 4) @ Matrix.Tran
 for obj in [head] + list(head.children_recursive):
     obj.data.transform(obj.matrix_world.inverted() @ smaller @ obj.matrix_world)
 
-settle({"Body": 14000, "ArmL": 2900, "ArmR": 2900, "LegL": 3200, "LegR": 3200, "Hat_beanie": 4500, "Hat_party": 5000, "Hat_propeller": 5000, "Hat_top": 6000, "Hat_crown": 7000,
+settle({"Body": 6500, "Head": 8200, "MouthSmile": 500, "MouthOh": 700, "EyeL": 900, "EyeR": 900, "LidL": 420, "LidR": 420, "BrowL": 420, "BrowR": 420,
+         "ArmL": 2900, "ArmR": 2900, "LegL": 3200, "LegR": 3200, "Hat_beanie": 4500, "Hat_party": 5000, "Hat_propeller": 5000, "Hat_top": 6000, "Hat_crown": 7000,
         "Hat_chicken": 8000, "Face_mask": 3500, "Face_shades": 2800, "Face_stars": 3000, "Face_mustache": 3500, "Back_sack": 6000, "Back_cape": 6000, "Back_teddy": 7000})
+for s, side in SIDES:
+    split("Leg" + side, "Shin" + side, (s * 0.105, -0.004, 0.325), (0, 0, -1), 0.086, pants)
+    split("Arm" + side, "Fore" + side, (s * 0.268, 0.004, 0.865), (s * 0.116, -0.04, -0.295), 0.058, shirt)
 shade_corners()
 count()
 export(OUT)

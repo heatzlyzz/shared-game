@@ -26,6 +26,7 @@ static var is_fullscreen := false
 ## Trophy id -> whether its money has been collected.
 static var trophies := {}
 static var geese := 0
+static var seen_intro := false
 ## Where this player last joined a friend.
 static var last_address := ""
 
@@ -46,7 +47,7 @@ static func reset() -> void:
 
 static func save() -> void:
 	var file := ConfigFile.new()
-	for key in ["money", "round_number", "levels", "houses", "stars", "owned", "look", "player_name", "volumes", "mouse_speed", "is_fullscreen", "trophies", "geese", "last_address"]:
+	for key in ["money", "round_number", "levels", "houses", "stars", "owned", "look", "player_name", "volumes", "mouse_speed", "is_fullscreen", "trophies", "geese", "seen_intro", "last_address"]:
 		file.set_value(SECTION, key, _values()[key])
 	file.save(_path())
 
@@ -62,6 +63,7 @@ static func load_save() -> void:
 	_merge(volumes, file.get_value(SECTION, "volumes", {}))
 	mouse_speed = clampf(float(file.get_value(SECTION, "mouse_speed", 1.0)), 0.2, 3.0)
 	is_fullscreen = bool(file.get_value(SECTION, "is_fullscreen", false))
+	seen_intro = bool(file.get_value(SECTION, "seen_intro", false))
 	geese = maxi(0, int(file.get_value(SECTION, "geese", 0)))
 	last_address = str(file.get_value(SECTION, "last_address", "")).left(64)
 	var won: Dictionary = file.get_value(SECTION, "trophies", {})
@@ -163,7 +165,7 @@ static func downgrade() -> String:
 static func _values() -> Dictionary:
 	return {"money": money, "round_number": round_number, "levels": levels, "houses": houses, "stars": stars, "owned": owned,
 		"look": look, "player_name": player_name, "volumes": volumes,
-		"mouse_speed": mouse_speed, "is_fullscreen": is_fullscreen, "trophies": trophies, "geese": geese, "last_address": last_address}
+		"mouse_speed": mouse_speed, "is_fullscreen": is_fullscreen, "trophies": trophies, "geese": geese, "seen_intro": seen_intro, "last_address": last_address}
 
 
 static func _merge(into: Dictionary, from: Dictionary) -> void:

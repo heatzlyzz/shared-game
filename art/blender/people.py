@@ -639,6 +639,23 @@ def settle(names):
         slim(obj, triangles)
 
 
+def split(name, new_name, joint, along, radius, mat):
+    """Cuts a limb in two at a joint, so it can bend. "along" points from the upper to the lower half; a ball fills the joint."""
+    upper, joint, along = bpy.data.objects[name], Vector(joint), Vector(along).normalized()
+    lower = upper.copy()
+    lower.data = upper.data.copy()
+    bpy.context.collection.objects.link(lower)
+    for obj, side in ((upper, "clear_outer"), (lower, "clear_inner")):
+        bm = bmesh.new()
+        bm.from_mesh(obj.data)
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=joint - obj.location, plane_no=along, **{side: True})
+        bm.to_mesh(obj.data)
+        bm.free()
+    lower.name = new_name + "Half"
+    lower = join([lower, ball(joint, (radius,) * 3, mat, detail=16)], new_name)
+    pivot(lower, joint)
+
+
 def shots(path, views, size=640, lens=70):
     """More pictures next to the first: (name, target, distance, angle, height)."""
     scene = bpy.context.scene

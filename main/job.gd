@@ -296,6 +296,11 @@ func _end(distances: PackedFloat32Array, caught: bool, was_quiet: bool) -> void:
 	Trophies.check_night(stars, night.id)
 	finished.emit(results, pay)
 	var after := await _take_photo(rooms[shown_room])
+	var movie := NightEnd.new()
+	movie.job = self
+	add_child(movie)
+	await movie.play(caught)
+	movie.queue_free()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var sound := "perfect"
 	if lost != "":

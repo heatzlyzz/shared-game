@@ -16,6 +16,7 @@ const ORDER := ["cottage", "lighthouse", "mansion", "manor", "townhouse"]
 ## House id -> spot in front of its door.
 var doors := {}
 var lighthouse_beam := SpotLight3D.new()
+var truck := Truck.new()
 
 static var _living := {}
 
@@ -30,7 +31,6 @@ func _ready() -> void:
 		_add_house(ORDER[i], TAU / 6.0 * (i + 1))
 	piece("fountain", Vector3.ZERO, 0.0)
 	wall_cylinder(Vector3.ZERO, 2.5, 1.2)
-	var truck := Truck.new()
 	truck.position = Vector3(4.7, 0, 18.5)
 	add_child(truck)
 	wall_box(truck.position + Vector3(0, 1.4, -0.2), Vector3(2.5, 2.8, 7.5), 0.0)
