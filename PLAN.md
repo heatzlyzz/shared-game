@@ -15,6 +15,8 @@ For one player, or up to four on the same Wi-Fi. Godot 4.8 standard, not .NET (b
 ## Sneaking
 - Windows: hold E to open one (slow and quiet while sneaking, fast and loud otherwise), then E to climb through. You can carry an item with you.
 - Grandpa sees up to 2.6 m in the dark and 7.5 m in full light. The eye at the bottom left shows how visible you are. Light switches turn a room dark.
+- Grandpa or grandma sleeps in the bed of the room called Bedroom (`gameplay/sleeper.gd`), stirs when it gets noisy, sits up when waking, and gets out beside the bed.
+- What you see while hiding is a model for each place (`art/blender/furniture/hiding.py`).
 - Hide with E in wardrobes, under the bed and under the desk, with empty hands and while he is not looking at you.
 - Loose floorboards creak unless you sneak. V whistles, which lures grandpa and the dog.
 - From the second job on, a night can be special: thunderstorm, power cut, midnight snack or creaky floor (`gameplay/night.gd`).

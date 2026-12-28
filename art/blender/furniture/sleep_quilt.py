@@ -1,4 +1,5 @@
-"""The quilt over whoever sleeps in the bed, in two parts: Top moves with the sleeper, Legs stays on the bed."""
+"""The blanket over whoever sleeps in the bed. Blender drops a real cloth over a simple body, so it folds by itself.
+Shapes: asleep (basis), "Up" when they sit up, "Empty" when they left, and "Breath"."""
 import os
 import sys
 
@@ -6,86 +7,166 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import furn
 from furn import *
 
-HIP = -0.17
-# Along the bed (y, the feet are at -0.95): how high the quilt has to be there.
-HEIGHTS = [(-1.0, 0.60), (-0.93, 0.70), (-0.86, 0.98), (-0.76, 1.13), (-0.64, 1.07), (-0.45, 1.07), (-0.2, 1.15), (0.0, 1.175), (0.2, 1.10), (0.34, 1.04)]
-COLORS = ["sky", "cream", "teal", "mustard", "red"]
+WIDE, LONG, STEP = 88, 52, 0.025
+LEFT, FOOT = -1.12, -0.985
+# Stretch, bending, damping and friction of the cloth. The name of the picture can pick another set to try.
+KINDS = {"a": (40, 12, 4.0, 8), "b": (60, 40, 6.0, 5), "c": (45, 70, 7.0, 4)}
+MID, AXIS, FEET = -0.38, 0.74, -0.79  # where the sleeper lies, see Sleeper.PLACE
+HIP = FEET + 0.62
+COLORS = ["teal", "cream", "mustard", "sky", "red", "cream", "teal_light", "mustard"]
+SETTLED, SAT, STILL, GONE, END = 70, 95, 120, 123, 160
 
 
-def smooth(a, b, t):
-    t = max(0, min(1, (t - a) / (b - a)))
-    return t * t * (3 - 2 * t)
+KIND = KINDS.get(sys.argv[-3][-5:-4] if sys.argv[-3][-6:-5] == "_" else "b", KINDS["b"])
 
 
-def high(y):
-    for (a, h), (b, k) in zip(HEIGHTS, HEIGHTS[1:]):
-        if y <= b:
-            return 0.6 + (h + (k - h) * smooth(a, b, y) - 0.6) * 0.8
-    return HEIGHTS[-1][1]
+def solid_for_cloth(obj, outer=0.012):
+    obj.modifiers.new("hit", "COLLISION")
+    obj.collision.thickness_outer = outer
+    obj.collision.cloth_friction = KIND[3]
+    return obj
 
 
-def point(x, y, lift=0.0):
-    side = smooth(0.54, 0.17, abs(x))
-    z = 0.625 + (high(y) - 0.625) * side
-    # Soft folds that run from the belly to the edges, and a dip between the legs.
-    z += 0.014 * math.sin(x * 11 + y * 5) * (1 - side * 0.5) + 0.012 * math.sin(y * 13 - x * 6)
-    z -= 0.035 * math.exp(-(x / 0.07) ** 2) * smooth(-0.3, -0.5, y) * smooth(-0.92, -0.8, y)
-    # Each patch is a little cushion.
-    z += 0.017 * abs(math.sin((x + 0.6) * math.pi / 0.15) * math.sin((y + 1.0) * math.pi / 0.15)) ** 0.6
-    if x < -0.45:  # over the edge of the mattress
-        over = -0.45 - x
-        return Vector((-0.45 - 0.055 * math.sin(min(1, over / 0.06) * math.pi / 2) - 0.01 * math.sin(y * 15), y, z - max(0, over - 0.02) + lift))
-    return Vector((x, y, z + lift))
+def blob(x, up, front, size):
+    """Part of the body. "up" is the height when standing, "front" is towards the nose."""
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, location=(MID + x, FEET + up, AXIS + front))
+    obj = bpy.context.object
+    obj.scale = (size[0], size[1], size[2])
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    return solid_for_cloth(obj)
 
 
-def cover(y0, y1, name_cuff):
-    n, m = 60, round((y1 - y0) / 0.0214)
-    grid = [[point(-0.66 + 1.28 * i / n, y0 + (y1 - y0) * j / m) for i in range(n + 1)] for j in range(m + 1)]
-    under = [[p - Vector((0, 0, 0.022)) for p in row] for row in grid]
-    w, base = n + 1, (n + 1) * (m + 1)
+def simulate():
+    scene = bpy.context.scene
+    scene.frame_start, scene.frame_end = 1, END
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, 0.48))
+    mattress = bpy.context.object
+    mattress.scale = (1.70, 1.98, 0.37)
+    bpy.ops.object.transform_apply(scale=True)
+    soft = mattress.modifiers.new("round", "BEVEL")
+    soft.width, soft.segments = 0.06, 4
+    bpy.ops.object.modifier_apply(modifier="round")
+    solid_for_cloth(mattress)
+    top = [blob(0, 0.80, 0.02, (0.27, 0.24, 0.25)), blob(0, 1.0, 0.0, (0.22, 0.2, 0.19)), blob(-0.27, 0.98, -0.03, (0.09, 0.2, 0.09)), blob(0.27, 0.98, -0.03, (0.09, 0.18, 0.09)), blob(0, 1.42, 0.0, (0.2, 0.2, 0.2))]
+    legs = [blob(0, 0.6, 0.0, (0.24, 0.16, 0.2))]
+    for s in (-1, 1):
+        legs += [blob(s * 0.12, 0.42, -0.01, (0.12, 0.24, 0.13)), blob(s * 0.12, 0.2, -0.02, (0.1, 0.22, 0.115)), blob(s * 0.13, 0.06, 0.09, (0.085, 0.075, 0.17))]
+    hinge = bpy.data.objects.new("hinge", None)
+    scene.collection.objects.link(hinge)
+    hinge.location = (0, HIP, AXIS)
+    bpy.context.view_layer.update()
+    for obj in top:
+        obj.parent = hinge
+        obj.matrix_parent_inverse = hinge.matrix_world.inverted()
+    for frame, bend in ((1, 0), (SETTLED, 0), (SAT, 1.15), (STILL, 1.15)):
+        hinge.rotation_euler.x = bend
+        hinge.keyframe_insert("rotation_euler", frame=frame)
+    for obj in legs + [hinge]:
+        base = obj.location.z
+        for frame, down in ((1, 0), (STILL, 0), (GONE, 2.5)):
+            obj.location.z = base - down
+            obj.keyframe_insert("location", frame=frame)
+    verts = [(LEFT + i * STEP, FOOT + j * STEP, 1.075) for j in range(LONG + 1) for i in range(WIDE + 1)]
+    w = WIDE + 1
+    cloth = mesh(verts, [(j * w + i, j * w + i + 1, (j + 1) * w + i + 1, (j + 1) * w + i) for j in range(LONG) for i in range(WIDE)], "teal", fix=False)
+    sim = cloth.modifiers.new("cloth", "CLOTH")
+    s = sim.settings
+    stretch, bend, damp, _ = KIND
+    s.quality, s.mass, s.air_damping = 8, 0.5, damp
+    s.tension_stiffness = s.compression_stiffness = stretch
+    s.shear_stiffness, s.bending_stiffness = stretch / 3, bend
+    s.bending_damping = 2.0
+    s.tension_damping = s.compression_damping = 12
+    sim.collision_settings.collision_quality = 3
+    sim.collision_settings.distance_min = 0.012
+    sim.collision_settings.use_self_collision = False
+    sim.point_cache.frame_start, sim.point_cache.frame_end = 1, END
+    found = {}
+    for frame in range(1, END + 1):
+        scene.frame_set(frame)
+        if frame in (SETTLED, STILL, END):
+            shape = cloth.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+            found[frame] = [v.co.copy() for v in shape.vertices]
+            print("line  frame", frame, "highest %.3f" % max(v.z for v in found[frame]))
+    for obj in top + legs + [hinge, mattress, cloth]:
+        bpy.data.objects.remove(obj)
+    return found[SETTLED], found[STILL], found[END]
+
+
+def thick(flat):
+    """A padded blanket out of one flat cloth: the top bulges in every patch, and the hem is round."""
+    w = WIDE + 1
+    grid = np.array([tuple(v) for v in flat]).reshape(LONG + 1, w, 3)
+    for _ in range(3):  # irons out the smallest creases
+        soft = grid.copy()
+        soft[1:-1, 1:-1] = grid[1:-1, 1:-1] * 0.5 + (grid[:-2, 1:-1] + grid[2:, 1:-1] + grid[1:-1, :-2] + grid[1:-1, 2:]) * 0.125
+        grid = soft
+    normal = np.cross(np.gradient(grid, axis=1), np.gradient(grid, axis=0))
+    normal /= np.maximum(np.linalg.norm(normal, axis=2, keepdims=True), 1e-6)
+    i, j = np.meshgrid(np.arange(w), np.arange(LONG + 1))
+    puff = np.abs(np.sin(i / 8 * np.pi) * np.sin(j / 8 * np.pi)) ** 0.45
+    rim = np.minimum(np.minimum(i, WIDE - i), np.minimum(j, LONG - j)) == 0
+    top = grid + normal * np.where(rim, 0.006, 0.010 + 0.016 * puff)[..., None]
+    under = grid - normal * np.where(rim, 0.006, 0.010)[..., None]
+    return [Vector(p) for p in top.reshape(-1, 3)] + [Vector(p) for p in under.reshape(-1, 3)], grid, normal
+
+
+def build():
+    asleep, up, empty = (thick(shape) for shape in simulate())
+    w, base = WIDE + 1, (WIDE + 1) * (LONG + 1)
     faces, tags = [], []
-    for j in range(m):
-        for i in range(n):
+    for j in range(LONG):
+        for i in range(WIDE):
             a = j * w + i
-            faces.append((a, a + 1, a + 1 + w, a + w))
-            pi, pj = int((-0.66 + 1.28 * (i + 0.5) / n + 0.75) / 0.15), int((y0 + (y1 - y0) * (j + 0.5) / m + 1.0) / 0.15)
-            tags.append((pi * 2 + pj * 3 + (pi * pj) % 3) % len(COLORS))
-            faces.append((base + a, base + a + w, base + a + 1 + w, base + a + 1))
-            tags.append(1)
-    rim = list(range(w)) + [j * w + n for j in range(1, m + 1)] + [m * w + i for i in range(n - 1, -1, -1)] + [j * w for j in range(m - 1, 0, -1)]
+            pi, pj = i // 8, j // 8
+            seam = i % 8 in (0, 7) and False
+            faces += [(a, a + 1, a + 1 + w, a + w), (base + a, base + a + w, base + a + 1 + w, base + a + 1)]
+            # The last rows are the sheet, folded back over the blanket.
+            tags += ["white" if j >= LONG - 5 else COLORS[(pi * 3 + pj * 5 + pi * pj % 3) % len(COLORS)], "cream"]
+    rim = list(range(w)) + [j * w + WIDE for j in range(1, LONG + 1)] + [LONG * w + i for i in range(WIDE - 1, -1, -1)] + [j * w for j in range(LONG - 1, 0, -1)]
     for a, b in zip(rim, rim[1:] + rim[:1]):
         faces.append((a, base + a, base + b, b))
-        tags.append(1)
-    obj = mesh([p for row in grid for p in row] + [p for row in under for p in row], faces, COLORS[0], fix=False)
-    for c in COLORS[1:]:
-        obj.data.materials.append(M(c))
+        tags.append("red" if a < LONG * w - 5 * w else "white")
+    obj = mesh(asleep[0], faces, "teal", fix=False)
+    names = ["teal"]
+    for tag in tags:
+        if tag not in names:
+            names.append(tag)
+            obj.data.materials.append(M(tag))
     for face, tag in zip(obj.data.polygons, tags):
-        face.material_index = tag
-    out = [obj, rope([grid[j][n] + Vector((0, 0, -0.01)) for j in range(m + 1)], 0.014, "red", 6), rope([grid[j][0] + Vector((0, 0, -0.01)) for j in range(m + 1)], 0.014, "red", 6)]
-    # Running stitches along the seams
-    for k in range(9):
-        x = -0.45 + 0.12 * k + 0.03 * k
-        if x > 0.6:
-            break
-        y = y0 + 0.02
-        while y < y1 - 0.03:
-            out.append(rope([point(x, y, 0.003), point(x, y + 0.018, 0.003)], 0.0028, "white", 4))
-            y += 0.036
-    if name_cuff:  # the sheet, folded back over the edge under the chin
-        edge = [point(-0.52 + 1.12 * i / 26, y1 - 0.02, 0.02) for i in range(27)]
-        out += [rope(edge, [0.03] + [0.046 + 0.006 * math.sin(i * 1.7) for i in range(25)] + [0.03], "white", 12)]
-        flap = [[point(-0.52 + 1.12 * i / 26, y1 - 0.03 - 0.13 * j / 5, 0.024 - 0.012 * (j / 5) + 0.004 * math.sin(i * 1.3 + j)) for i in range(27)] for j in range(6)]
-        out.append(mesh([p for row in flap for p in row], [(j * 27 + i, (j + 1) * 27 + i, (j + 1) * 27 + i + 1, j * 27 + i + 1) for j in range(5) for i in range(26)], "white", fix=False))
-        out.append(rope([p + Vector((0, 0, 0.002)) for p in flap[4]], 0.004, "sky", 5))
-    else:
-        out.append(rope([grid[0][i] for i in range(n + 1)], 0.016, "red", 6))
-    return out
+        face.material_index = names.index(tag)
+        face.use_smooth = True
+    obj.name = "Quilt"
+    uv = obj.data.uv_layers.new(name="UVMap")
+    for loop in obj.data.loops:
+        k = loop.vertex_index % base
+        uv.data[loop.index].uv = (k % w * STEP, k // w * STEP)
+    obj.shape_key_add(name="Basis")
+    middle = Vector((MID, FEET + 0.86, 0))
+    for name, points in (("Up", up[0]), ("Empty", empty[0]), ("Breath", [p + Vector((0, 0, 0.035 * math.exp(-((p.x - middle.x) / 0.3) ** 2 - ((p.y - middle.y) / 0.3) ** 2))) for p in asleep[0]])):
+        key = obj.shape_key_add(name=name)
+        key.value = 0.0
+        for point, at in zip(key.data, points):
+            point.co = at
+    return obj
 
 
 out, picture = sys.argv[sys.argv.index("--") + 1:][:2]
 reset()
-top, legs = merge(cover(HIP - 0.04, 0.33, True), "Top"), merge(cover(-0.98, HIP + 0.04, False), "Legs")
-pivot(top, (0, HIP, 0.74))
-pivot(legs, (0, HIP, 0.6))
-clay.export(out)
-furn._shoot(bounds([top, legs]), picture, 40)
+quilt = build()
+select(quilt)
+bpy.ops.export_scene.gltf(filepath=out, use_selection=True, export_apply=False, export_morph=True, export_morph_normal=True, export_animations=False)
+print("SAVED", out, "verts", len(quilt.data.vertices))
+size = bounds([quilt])
+furn._shoot(size, picture, 40)
+scene = bpy.context.scene
+scene.render.resolution_x, scene.render.resolution_y = 760, 480
+scene.camera.location = (-2.1, -1.5, 1.9)
+scene.camera.rotation_euler = (Vector((-0.1, -0.3, 0.65)) - scene.camera.location).to_track_quat("-Z", "Y").to_euler()
+scene.camera.data.lens = 40
+bpy.ops.render.render(write_still=True)
+for i, name in enumerate(("Up", "Empty")):
+    quilt.data.shape_keys.key_blocks["Up"].value = 1.0 if name == "Up" else 0.0
+    quilt.data.shape_keys.key_blocks["Empty"].value = 1.0 if name == "Empty" else 0.0
+    bpy.context.scene.render.filepath = picture.replace(".png", "_%s.png" % name)
+    bpy.ops.render.render(write_still=True)
