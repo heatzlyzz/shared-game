@@ -80,7 +80,7 @@ def stove():
             t = math.radians(17 + 90 * k)
             p.append(rope([(x + r * 0.32 * math.cos(t), y + r * 0.32 * math.sin(t), 0.9152 + 0.0001 * k), (x + r * 1.04 * math.cos(t), y + r * 1.04 * math.sin(t), 0.9152 + 0.0001 * k)], 0.0046, "iron", 6))
     # one pasta spiral that will live here forever
-    p.append(rope([(0.03 + 0.0035 * k, 0.03 + 0.006 * math.sin(k * 1.4), 0.917 + 0.003 * math.cos(k * 1.4)) for k in range(12)], 0.003, "glaze_gold", 5))
+    p.append(rope([(0.03 + 0.0035 * k, 0.03 + 0.006 * math.sin(k * 1.4), 0.9145 + 0.0025 * math.cos(k * 1.4)) for k in range(12)], 0.003, "glaze_gold", 5))
     # Control panel with five knobs and a clock that nobody ever set
     p.append(box(-0.4, 0.4, -0.29, -0.26, 0.755, 0.875, "enamel_cream", 0.012))
     for i, x in enumerate((-0.33, -0.24, -0.15, 0.24, 0.33)):

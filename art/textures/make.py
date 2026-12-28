@@ -214,8 +214,8 @@ def metal():
 
 def steel():
     """Bare brushed metal. Neutral, to be tinted brass, steel or copper."""
-    b = noise(100, 500, 0.2, 60); wear = noise(2, 30, 1.2); scr = scratches(20, 220, 0.8); c = shade(rgb("cfcdc8") * np.ones((N, N, 1), np.float32), 0.78 + 0.16 * b + 0.12 * wear); c = mix(c, rgb("4a4338"), step(0.62, 0.95, wear) * 0.1)
-    save("steel", 0.6, c, 0.5 + 0.3 * b - 0.3 * scr, 0.0003, 0.26 + 0.16 * b + 0.3 * step(0.5, 0.85, wear) + 0.15 * scr, 1.0)
+    b = noise(100, 500, 0.2, 60); wear = noise(2, 30, 1.2); scr = scratches(20, 220, 0.8); c = shade(rgb("cfcdc8") * np.ones((N, N, 1), np.float32), 0.84 + 0.07 * b + 0.10 * wear); c = mix(c, rgb("4a4338"), step(0.62, 0.95, wear) * 0.1)
+    save("steel", 0.6, c, 0.5 + 0.3 * b - 0.3 * scr, 0.0003, 0.26 + 0.16 * b + 0.3 * step(0.5, 0.85, wear) + 0.15 * scr, 1.0, relief=0.15)
 
 def tiles():
     n = 5; r, q = (V * n).astype(int) % n, (U * n).astype(int) % n; fx, fy = (U * n) % 1, (V * n) % 1; k = rng.random((n * n, 3)).astype(np.float32)[r * n + q]; dx, dy = np.abs(fx - 0.5), np.abs(fy - 0.5)
