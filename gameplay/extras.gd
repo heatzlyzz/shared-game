@@ -16,6 +16,8 @@ const SYNCS_PER_SECOND := 15.0
 const INVESTIGATE_NOISE := 9.0
 const WHISTLE_NOISE := 26.0
 const WHISTLE_REST := 4.0
+## How much noise is forgotten after the lullaby.
+const AFTER_LULLABY := 25.0
 
 var noise := 0.0
 var treats := START_TREATS
@@ -31,6 +33,8 @@ var _sync_timer := 0.0
 var _is_tense := false
 var _whistle_rest := 0.0
 var _zs: SleepZs
+var _heart: Heartbeat
+var _played_lullaby := false
 
 @onready var job: Job = get_parent()
 
@@ -59,6 +63,12 @@ func add_noise(amount: float, at: Vector3, is_house := false) -> void:
 	if homeowner.state == Homeowner.State.SEARCHING and amount >= INVESTIGATE_NOISE:
 		homeowner.investigate(at)
 	noise = minf(MAX_NOISE, noise + amount)
+	if noise >= MAX_NOISE and homeowner.state == Homeowner.State.ASLEEP and not _played_lullaby and Gear.crew_knows("music_box"):
+		_played_lullaby = true
+		_warned = false
+		noise = AFTER_LULLABY
+		job.play_for_all("music_box", homeowner.bedroom + Vector3.UP, 2.0)
+		_say.rpc("The music box plays a lullaby... he is fast asleep again.")
 	if noise >= WARNING_LEVEL and not _warned:
 		_warned = true
 		_say.rpc("The snoring stopped... stay quiet!")
@@ -69,6 +79,10 @@ func add_noise(amount: float, at: Vector3, is_house := false) -> void:
 func _on_started(items: Array) -> void:
 	if Net.is_host():
 		_bake_floor()
+		treats += (Gear.MORE_TREATS if Gear.crew_knows("treats") else 0) + (Burglars.NANA_TREATS if Burglars.crew_has("granny") else 0)
+	if Gear.has("stethoscope"):
+		_heart = Heartbeat.new()
+		add_child(_heart)
 	for actor: Walker in [homeowner, dog]:
 		actor.job = job
 		actor.is_puppet = not Net.is_host()
@@ -86,7 +100,7 @@ func _on_started(items: Array) -> void:
 	job.player.stepped.connect(func(sneaking):
 		_step.rpc_id(1, sneaking))
 	for item in items:
-		item.noise_made.connect(func(loudness, at): add_noise(loudness * NOISE_PER_LOUDNESS * (0.5 if Skills.knows(job.last_holder(item), "gentle") else 1.0), at))
+		item.noise_made.connect(func(loudness, at): add_noise(loudness * NOISE_PER_LOUDNESS * (0.5 if Skills.knows(job.last_holder(item), "gentle") else 1.0) * (Burglars.SOFT_HANDS if Burglars.of(job.last_holder(item)) == "muscle" else 1.0), at))
 	# Navigation needs a couple of physics steps before paths can be found.
 	_zs = Effects.zs(job, homeowner.bedroom + Vector3(0, 1.5, 0.1), 1.3)
 	for i in 3:
@@ -106,6 +120,8 @@ func _process(delta: float) -> void:
 	job.player.grade.danger = 1.0 if homeowner.state in [Homeowner.State.WAKING, Homeowner.State.SEARCHING] else 0.0
 	hud.update(noise, WARNING_LEVEL, homeowner, dog, treats)
 	_change_music(homeowner.state != Homeowner.State.ASLEEP)
+	if _heart:
+		_heart.listen(job.player.global_position, homeowner.global_position if homeowner.visible else homeowner.bedroom, homeowner.state != Homeowner.State.ASLEEP, delta)
 
 
 func _run_house(delta: float) -> void:
@@ -178,6 +194,10 @@ func _on_caught() -> void:
 
 func _stop() -> void:
 	is_active = false
+	if _heart:
+		_heart.hide()
+	if job.player.goggles:
+		job.player.goggles.is_on = false
 	job.player.grade.danger = 0.0
 	_change_music(false)
 	hud.hide()
@@ -194,7 +214,7 @@ func _say(line: String) -> void:
 func _step(sneaking: bool) -> void:
 	var somebody := job.crew.find(Net.sender())
 	if somebody:
-		add_noise((SNEAK_STEP_NOISE if sneaking else WALK_STEP_NOISE) * (0.6 if Skills.knows(Net.sender(), "soles") else 1.0), somebody.global_position)
+		add_noise((SNEAK_STEP_NOISE if sneaking else WALK_STEP_NOISE) * (0.6 if Skills.knows(Net.sender(), "soles") else 1.0) * (Burglars.HEAVY_FEET if Burglars.of(Net.sender()) == "muscle" else 1.0), somebody.global_position)
 
 
 @rpc("authority", "call_local", "unreliable")

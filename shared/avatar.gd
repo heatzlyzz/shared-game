@@ -24,6 +24,8 @@ const GESTURES := {
 }
 
 var face: Face
+## How wide and tall this one is, set by the look.
+var build := Vector3.ONE
 ## One of GESTURES, or "" to just swing the arms.
 var gesture := ""
 ## Wave and think with one arm only.
@@ -72,9 +74,10 @@ func set_look(look: Dictionary) -> void:
 			_parts[part_name].visible = look.get(split[0].to_lower(), "") == split[1]
 	var who: Dictionary = Burglars.ALL[look.get("who", Burglars.ROOKIE)]
 	var body: Vector2 = who["size"]
-	scale = Vector3(body.x, body.y, body.x)
+	build = Vector3(body.x, body.y, body.x)
+	scale = build
 	# Wide and small people still have a normal head.
-	face.head.scale = Vector3.ONE * body.y / scale if body.x > body.y else Vector3.ONE
+	face.head.scale = Vector3.ONE * body.y / build if body.x > body.y else Vector3.ONE
 	var colors: Dictionary = Wardrobe.ITEMS["outfit"][look["outfit"]].duplicate()
 	colors.merge(who.get("colors", {}))
 	var painted := {}
