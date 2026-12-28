@@ -248,7 +248,7 @@ less.ratio = 0.6
 bpy.ops.object.modifier_apply(modifier="less")
 wrap(knitted, (0, 0.012, 0), (0, 0.012, 1), 64)
 cuff = wrap(lathe(band(0.254, 1.482, 1.56, 0.205), shirt, 168, ribs=42, depth=0.017, stretch=(1, 0.95, 1), at=(0, 0.012, 0), turn=(-4, 0, 0)), (0, 0, 0), (0, 0, 1), 72)
-label = [box((0.104, -0.244, 1.521), (0.052, 0.012, 0.032), red, (0, 0, 23))]
+label = [box((0.104, -0.212, 1.521), (0.052, 0.014, 0.032), red, (0, 0, 23))]
 beanie = hat("Hat_beanie", [knitted, cuff] + label)
 part("Bobble", [fluff((0, 0.012, 1.752), 0.062, stripe)], (0, 0.012, 1.7), beanie)
 
@@ -515,12 +515,12 @@ for obj in [head] + list(head.children_recursive):
     obj.data.transform(obj.matrix_world.inverted() @ smaller @ obj.matrix_world)
 
 settle({"Body": 6500, "Head": 8200, "MouthSmile": 500, "MouthOh": 700, "EyeL": 900, "EyeR": 900, "LidL": 420, "LidR": 420, "BrowL": 420, "BrowR": 420,
-         "ArmL": 2900, "ArmR": 2900, "LegL": 3200, "LegR": 3200, "Hat_beanie": 4500, "Hat_party": 5000, "Hat_propeller": 5000, "Hat_top": 6000, "Hat_crown": 7000,
-        "Hat_chicken": 8000, "Face_mask": 3500, "Face_shades": 2800, "Face_stars": 3000, "Face_mustache": 3500, "Back_sack": 6000, "Back_cape": 6000, "Back_teddy": 7000})
+         "ArmL": 2900, "ArmR": 2900, "LegL": 1900, "LegR": 1900, "FootL": 1900, "FootR": 1900, "Bobble": 1300, "Streamers": 1400, "Propeller": 500, "HenHead": 1800, "MaskTails": 500, "SackBag": 5200, "CapeCloth": 5200, "Teddy": 6000, "Hat_beanie": 3200, "Hat_party": 5000, "Hat_propeller": 5000, "Hat_top": 6000, "Hat_crown": 7000,
+        "Hat_chicken": 8000, "Face_mask": 3500, "Face_shades": 2800, "Face_stars": 3000, "Face_mustache": 3500, "Back_sack": 1500, "Back_cape": 1200, "Back_teddy": 900})
+shade_corners()
 for s, side in SIDES:
     split("Leg" + side, "Shin" + side, (s * 0.105, -0.004, 0.325), (0, 0, -1), 0.086, pants)
     split("Arm" + side, "Fore" + side, (s * 0.268, 0.004, 0.865), (s * 0.116, -0.04, -0.295), 0.058, shirt)
-shade_corners()
 count()
 export(OUT)
 

@@ -191,7 +191,7 @@ for way in (1, -1):
     ring_ = [middle + Vector((math.cos(a) * 0.047, 0.35 * (abs(way * 0.075 + math.cos(a) * 0.047) - 0.075) * 0.9, math.sin(a) * 0.036)) for a in [math.tau * i / 20 for i in range(21)]]
     rims += [strand(ring_, [0.0055] * 2, gold, 7, 1), strand([middle + Vector((way * 0.047, 0.015, 0.004)), (way * 0.215, -0.16, 1.425), (way * 0.236, 0.0, 1.462), (way * 0.24, 0.04, 1.45)], [0.005] * 2, gold, 6, 5)]
 rims.append(strand([(-0.029, -0.322, 1.388), (0, -0.33, 1.4), (0.029, -0.322, 1.388)], [0.0055] * 2, gold, 7, 4))
-head = part("Glasses", rims, (0, -0.3, 1.39), head)
+part("Glasses", rims, (0, -0.3, 1.39), head)
 
 # --- floppy nightcap with folds and a woolly bobble ---
 if GRANNY:
@@ -233,7 +233,8 @@ for s, side in SIDES:
     c.wrinkles((x, 0, 0.6), (x, 0, 0.3), 0.009, 2.5, 2.2, 6 + s)
     leg = c.mesh(blue, 1900)
     stripes(leg, white, BAND)
-    pieces = [boxwrap(leg), boxwrap(lathe(band(0.13, 0.085, 0.13, 0.08), white, 40, (x, 0.006, 0)))]
+    part("Leg" + side, [boxwrap(leg), boxwrap(lathe(band(0.13, 0.085, 0.13, 0.08), white, 40, (x, 0.006, 0)))], (s * 0.115, 0, 0.62))
+    pieces = []
     b = Sculpt((x - 0.13, -0.25, 0.012), (x + 0.13, 0.13, 0.16), 0.0062)
     b.add(b.ellipse((x, -0.04, 0.05), (0.086, 0.13, 0.05)))
     b.add(b.ellipse((x, -0.125, 0.07), (0.085, 0.08, 0.062)), 0.03)
@@ -250,7 +251,7 @@ for s, side in SIDES:
         pieces += [ball((x + e * 0.031, -0.193, 0.094), 0.0105, ink, detail=12), ball((x + e * 0.029, -0.202, 0.098), 0.003, shine, detail=8), ball((x + e * 0.016, -0.204, 0.062), (0.02, 0.014, 0.0155), cream, detail=12)]
     pieces += [ball((x, -0.215, 0.077), (0.01, 0.007, 0.0075), rose, detail=12), fluff((x, 0.098, 0.075), 0.03, cream, 50, 2)]
     pieces += [box((x + e * 0.0075, -0.212, 0.042), (0.013, 0.007, 0.02), cream) for e in (-1, 1)]
-    part("Leg" + side, pieces, (s * 0.115, 0, 0.62))
+    part("Foot" + side, pieces, (x, 0, 0.1), bpy.data.objects["Leg" + side])
 
 
 def big_hand(palm, fingers, thumb, mat=skin):
@@ -302,11 +303,11 @@ for i in range(10):
     torch.append(strand([(-0.25 + math.sin(a) * 0.0315, y, 1.045 + math.cos(a) * 0.0315) for y in (-0.29, -0.415)], [0.003] * 2, red, 5, 1))
 part("ArmR", [sleeve, inner, turned, hand] + torch, (-0.2, 0, 1.12))
 
-settle({"Body": 13500, "Head": 12000, "EyeL": 900, "EyeR": 900, "LidL": 420, "LidR": 420, "BrowL": 1500, "BrowR": 1500, "ArmL": 3400, "ArmR": 4200, "LegL": 4200, "LegR": 4200})
+settle({"Body": 13500, "Head": 12000, "EyeL": 900, "EyeR": 900, "LidL": 420, "LidR": 420, "BrowL": 1500, "BrowR": 1500, "ArmL": 3400, "ArmR": 4200, "LegL": 2000, "LegR": 2000, "FootL": 3000, "FootR": 3000, "Glasses": 1500})
+shade_corners(skip=("Lid", "Under"))
 for s, side in SIDES:
     split("Leg" + side, "Shin" + side, (s * 0.12, 0, 0.37), (0, 0, -1), 0.099, blue)
 split("ArmL", "ForeL", (0.29, -0.005, 0.93), (0.06, -0.02, -0.2), 0.079, robe)
-shade_corners()
 count()
 export(OUT)
 if not MOOD:

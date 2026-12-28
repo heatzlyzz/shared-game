@@ -1,0 +1,261 @@
+"""The six burglars' heads: skull, mouths, brows, lids and hair. burglar.py uses the rookie's, burglar_people.py the others'.
+
+Everything is modeled large around eyes at EYES, like the hats. HairTop is what a hat would squash: the game hides it under one.
+"""
+import math
+import random
+
+from mathutils import Euler, Matrix, Vector
+
+from clay import *
+from people import *
+
+EYES = (0, 0, 1.405)
+EYE = 0.061
+EYE_AT = {s: Vector((s * 0.084, -0.155, 1.403)) for s in (1, -1)}
+SIDES = ((1, "L"), (-1, "R"))
+CROWN = Vector((0, 0.01, 1.42))
+FACES = {
+    "rookie": {"nose": [((0.003, -0.262, -0.066), 0.036), ((0.007, -0.276, -0.074), 0.048)], "wings": 0.0, "ears": 1.12, "cheeks": 1.05},
+    "cat": {"jaw": 0.86, "chin": 0.62, "drop": 0.012, "cheeks": 0.9, "nose": [((0, -0.246, -0.056), 0.022), ((0, -0.268, -0.054), 0.021)], "wings": 0.012, "brow": 0.8},
+    "muscle": {"jaw": 1.13, "chin": 1.7, "drop": 0.012, "cheeks": 0.95, "brow": 1.35, "ears": 0.86, "nose": [((-0.012, -0.244, -0.04), 0.034), ((0.004, -0.258, -0.078), 0.043)], "wings": 0.032},
+    "professor": {"jaw": 0.86, "chin": 0.75, "drop": -0.008, "cheeks": 0.86, "ears": 1.25, "nose": [((0, -0.256, -0.062), 0.027), ((0, -0.288, -0.088), 0.031), ((0, -0.288, -0.106), 0.03)], "wings": 0.019, "old": 0.55},
+    "acrobat": {"jaw": 0.93, "chin": 0.95, "drop": 0.018, "cheeks": 1.0, "nose": [((0, -0.254, -0.04), 0.025), ((0, -0.268, -0.074), 0.027), ((0, -0.262, -0.088), 0.024)], "wings": 0.018, "ears": 0.9, "brow": 0.8},
+    "granny": {"jaw": 1.1, "chin": 0.8, "drop": -0.012, "cheeks": 1.2, "nose": [((0, -0.256, -0.066), 0.03), ((0, -0.27, -0.074), 0.037)], "wings": 0.02, "old": 0.8, "ears": 1.05},
+}
+
+
+def skull(who, mat, triangles, ears=True):
+    s = Sculpt((-0.32, -0.36, 1.1), (0.32, 0.24, 1.63), 0.0052)
+    cartoon_head(s, EYES, FACES[who], ears)
+    return s.mesh(mat, triangles)
+
+
+def make_head(who, body=None):
+    """Builds the parts of one head around material names the game recolors. Returns the Head part."""
+    skin, fold = material("Skin", (0.95, 0.72, 0.57), 0.5), material("Fold", (0.8, 0.5, 0.4), 0.6)
+    hair, light = material("Hair", (0.55, 0.27, 0.12), 0.75), material("HairLight", (0.72, 0.38, 0.17), 0.7)
+    white, inside = material("White", (0.96, 0.95, 0.92), 0.35), material("Mouth", (0.3, 0.06, 0.07), 0.5)
+    red, gold = material("Tongue", (0.86, 0.3, 0.32), 0.45), material("Gold", (1.0, 0.74, 0.22), 0.28, 0.75)
+    eyes, iris = material("EyeWhite", (1, 1, 1), 0.12), material("Iris", (0.24, 0.5, 0.42), 0.15)
+    ink, shine = material("Ink", (0.02, 0.02, 0.03), 0.08), material("Shine", (1, 1, 1), 0.2, emission=0.8)
+    pearl = material("Pearl", (0.97, 0.95, 0.9), 0.15)
+    lipstick = {"acrobat": material("LipBerry", (0.75, 0.1, 0.32), 0.3), "granny": material("LipCoral", (0.9, 0.3, 0.32), 0.35)}.get(who)
+    shadow = {"cat": material("LidPlum", (0.42, 0.25, 0.5), 0.5), "acrobat": material("LidTeal", (0.1, 0.55, 0.58), 0.4), "granny": material("LidSky", (0.52, 0.68, 0.86), 0.5)}.get(who, skin)
+    rng = random.Random(4)
+    face = skull(who, skin, 5200, who != "cat")
+    on = Surface(face)
+    tip = FACES[who]["nose"][-1][0]
+    ruddy = {"rookie": 1.0, "granny": 1.0, "professor": 0.8}.get(who, 0.6)
+    beard = {"rookie": 0.8, "muscle": 1.6}.get(who, 0.0)
+
+    def complexion(x, y, z):
+        blush = 0.0 if y > 0.02 else math.exp(-((abs(x) - 0.132) / 0.042) ** 2 - ((z - 1.318) / 0.032) ** 2) * 0.85
+        blush = max(blush, math.exp(-(math.hypot(x - tip[0], z - 1.405 - tip[2]) / 0.045) ** 2) * (y < -0.23), 0.55 * min(1.0, max(0.0, (abs(x) - 0.205) * 30))) * ruddy
+        stubble = min(1.0, max(0.0, (1.29 - z - 0.25 * abs(x)) * 22)) * (y < 0.03) * min(1.0, max(0.0, (z - 1.16) * 20)) * beard
+        return (1 - 0.18 * stubble, 1 - 0.3 * blush - 0.18 * stubble, 1 - 0.32 * blush - 0.15 * stubble)
+
+    tint(face, complexion)
+    bald = skull(who, None, 4500, False)
+    under_hair = Surface(bald)
+
+    def spot(around, up, lift):
+        """A place on the head: degrees round from the front (positive is their left), degrees up, meters off the skin."""
+        a, e = math.radians(around), math.radians(up)
+        way = Vector((math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e)))
+        at, _, _, _ = under_hair.tree.ray_cast(CROWN + way * 2, -way)
+        return at + way * lift
+
+    def lock(places, radii, mat=hair, flat=0.55, sides=8, steps=4):
+        return strand([spot(*p) for p in places], radii, mat, sides, steps, flat)
+
+    # hair that fits under every hat, and hair that does not
+    low, high = [], []
+    line = {"rookie": lambda x, y, z: min(z - (1.5 - max(0.0, y + 0.02) * 1.9), z - 1.24),
+            "cat": lambda x, y, z: min(z - (1.5 - max(0.0, y + 0.06) * 2.6 - 0.12 * max(0.0, abs(x) - 0.1)), z - 1.24),
+            "muscle": lambda x, y, z: max(min(z - (1.49 - max(0.0, y + 0.04) * 1.7), z - 1.29), min(z - 1.33, 0.024 - abs(y + 0.068), abs(x) - 0.15)),
+            "professor": lambda x, y, z: min(z - 1.33, y - 0.03, 1.47 + 0.1 * y - z),
+            "acrobat": lambda x, y, z: min(z - (1.49 - max(0.0, y + 0.05) * 1.9), z - 1.27),
+            "granny": lambda x, y, z: min(z - (1.5 - max(0.0, y + 0.05) * 2.0), z - 1.26)}[who]
+    low.append(patch(bald, hair, line, 0.002, 0.007 if who == "muscle" else 0.012))
+    if who == "rookie":
+        for i in range(15):  # shaggy, with ends that flick out
+            a = 78 + 204 * i / 14
+            way = 1 if a < 180 else -1
+            short = min(abs(a - 90), abs(a - 270)) < 22
+            k = rng.uniform(-3, 3)
+            low.append(lock([(a - 4 * way, 26, 0.006), (a, 8, 0.013)] + ([(a + 3 * way, 1, 0.016), (a + 5 * way, -7 + k, 0.022)] if short else [(a + 3 * way, -16, 0.015), (a + 7 * way, -30 + k, 0.022), (a + 13 * way, -38 + k, 0.042)]),
+                            [0.02, 0.032, 0.029, 0.018, 0.004], light if i % 4 == 1 else hair))
+        for w in (1, -1):  # curved sideburns
+            low.append(lock([(w * 72, 24, 0.004), (w * 68, 6, 0.007), (w * 66, -8, 0.006), (w * 60, -19 - 3 * w, 0.005)], [0.016, 0.023, 0.018, 0.003], hair))
+            low.append(lock([(w * 80, 22, 0.006), (w * 77, 4, 0.009), (w * 74, -8, 0.007)], [0.014, 0.018, 0.003], light))
+        low.append(lock([(-14, 27, 0.004), (-20, 20, 0.012), (-32, 15, 0.012), (-42, 17, 0.018)], [0.012, 0.017, 0.013, 0.003], hair))  # one always escapes
+        for i in range(10):  # a quiff that will not lie down
+            x = -52 + 11.5 * i
+            up = 1 - abs(i - 4.5) / 7
+            high.append(lock([(x, 24, 0.002), (x - 4, 40, 0.035 + 0.045 * up), (x - 16, 60, 0.05 + 0.055 * up), (x - 48, 66, 0.045 + 0.05 * up + 0.012 * (i % 3))], [0.02, 0.036, 0.034, 0.005], light if i % 3 == 1 else hair, 0.65))
+        for i in range(8):
+            a = 92 + 25 * i
+            high.append(lock([(a, 72, 0.012), (a + 8, 52, 0.028), (a + 14, 34, 0.026), (a + 20, 18, 0.026)], [0.024, 0.037, 0.034, 0.006], light if i % 3 == 0 else hair))
+        high.append(lock([(178, 62, 0.02), (184, 56, 0.07), (170, 48, 0.1)], [0.02, 0.018, 0.003], light))
+    elif who == "cat":
+        for i in range(17):  # a sharp bob
+            a = 62 + 236 * i / 16
+            w = 1 if a < 180 else -1
+            front = max(0.0, 1 - min(a - 62, 298 - a) / 32)
+            low.append(lock([(a, 27, 0.006), (a, 6, 0.014), (a - 2 * w * front, -16, 0.017), (a - 9 * w * front, -31 - 4 * front, 0.012), (a - (6 + 17 * front) * w, -38 - 8 * front, 0.002 + 0.004 * front)], [0.02, 0.031, 0.034, 0.028, 0.004], light if i in (3, 9, 12) else hair, 0.5))
+        for i in range(8):  # fringe swept to one side, only a little of it below a hat
+            high.append(lock([(30 - 6 * i, 62, 0.01), (22 - 9 * i, 42, 0.022), (8 - 11 * i, 26, 0.018), (-6 - 11 * i, 17 - (i % 2) * 2, 0.012)], [0.022, 0.034, 0.028, 0.004], light if i in (2, 6) else hair, 0.5))
+        for i in range(14):
+            a = 45 + 270 * i / 13
+            high.append(lock([(a * 0.6 + 72, 80, 0.006), (a, 58, 0.02), (a, 32, 0.022), (a, 12, 0.02)], [0.02, 0.036, 0.038, 0.012], light if i in (4, 9) else hair, 0.5))
+        high.append(lock([(10, 78, 0.01), (-10, 74, 0.07), (-30, 60, 0.085)], [0.014, 0.012, 0.002], light))
+    elif who == "muscle":
+        for i in range(9):  # combed back to a proud little bun
+            a = -64 + 16 * i
+            high.append(lock([(a, 25, 0.002), (a * 1.05, 45, 0.014), (a * 1.3, 66, 0.018), (180, 68, 0.03)], [0.016, 0.03, 0.03, 0.02], light if i % 3 == 1 else hair))
+        for i in range(6):
+            a = 100 + 32 * i
+            high.append(lock([(a, 22, 0.002), (a, 42, 0.014), (180, 62, 0.03)], [0.016, 0.03, 0.02], hair))
+        bun = spot(180, 68, 0.066)
+        high.append(ball(bun, 0.05, hair, detail=16))
+        for i in range(7):
+            t = math.tau * i / 7
+            c = lambda q, r: bun + Vector((math.sin(q) * r, math.cos(q) * r * 0.75, math.cos(q) * r * 0.65))
+            high.append(strand([c(t, 0.02) + Vector((0, 0.03, 0.036)), c(t + 0.7, 0.045) + Vector((0, 0.018, 0.02)), c(t + 1.3, 0.052) - Vector((0, 0.008, 0.012))], [0.01, 0.02, 0.006], light if i % 3 == 0 else hair, 7, 3))
+        high.append(ring(spot(180, 68, 0.028), 0.034, 0.0095, material("BandanaRed", (0.78, 0.1, 0.1), 0.9), (-24, 0, 0)))
+    elif who == "professor":
+        for i in range(26):  # bald on top, a storm at the sides
+            a = 74 + 212 * i / 25
+            w = 1 if a < 180 else -1
+            side = 1 - abs(abs(a - 180) - 78) / 78
+            k = rng.uniform(-1, 1)
+            low.append(lock([(a, 8 - 14 * (i % 2), 0.0), (a + 3 * w, 6 - 17 * (i % 2), 0.032 + 0.03 * side), (a + (9 + 5 * k) * w, 9 - 22 * (i % 2) + 8 * k, 0.062 + 0.075 * side)], [0.024, 0.027, 0.003], light if i % 3 else hair, 0.75))
+        for a, b, k in ((-8, 30, 0.075), (12, 60, 0.09), (4, -40, 0.06)):  # three hairs with ideas of their own
+            high.append(lock([(a, 74, 0.0), (a + b * 0.3, 78, 0.04), (a + b, 70, k), (a + b * 2, 62, k * 0.75)], [0.0048, 0.0042, 0.0036, 0.001], hair, 1.0, 6))
+    elif who == "acrobat":
+        for i in range(17):  # slick, all of it pulled into the bun
+            a = 48 + 264 * i / 16
+            w = 1 if a < 180 else -1
+            low.append(lock([(a, 27, 0.005), (a + (180 - a) * 0.4, 16, 0.013), (a + (180 - a) * 0.75, 2, 0.016), (180 - 5 * w, -8, 0.02)], [0.016, 0.026, 0.024, 0.014], light if i % 4 == 1 else hair, 0.5))
+            high.append(lock([(a * 0.86 + 25, 27, 0.004), (a * 0.7 + 54, 50, 0.012), (a * 0.4 + 108, 60, 0.015), (180, 34, 0.014)], [0.016, 0.03, 0.03, 0.02], light if i % 4 == 1 else hair, 0.45))
+        for i in range(9):
+            a = -56 + 14 * i
+            high.append(lock([(a, 26, 0.003), (a * 0.95, 48, 0.013), (a * 0.8, 72, 0.016), (180, 60, 0.014)], [0.014, 0.027, 0.03, 0.02], light if i % 3 == 0 else hair, 0.45))
+        bun = spot(180, -7, 0.055)
+        low.append(ball(bun, (0.07, 0.056, 0.066), hair, detail=18))
+        for i in range(3):
+            loop = [bun + Vector((math.sin(t) * r, 0.05 - r * 0.55, math.cos(t) * r)) for t, r in [(i * math.tau / 3 + j * 0.75, 0.018 + 0.0085 * j) for j in range(8)]]
+            low.append(strand(loop, [0.008, 0.019, 0.019, 0.008], light if i == 0 else hair, 8, 3))
+        low += [strand([bun + Vector((-0.075, 0.02, 0.07)), bun + Vector((0.08, 0.03, -0.055))], [0.006, 0.005], gold, 7, 1), ball(bun + Vector((-0.08, 0.02, 0.075)), 0.016, gold, detail=12)]
+        low.append(lock([(58, 26, 0.003), (62, 10, 0.006), (57, -4, 0.006), (50, -7, 0.007), (49, -1, 0.007), (53, 1, 0.008)], [0.01, 0.0125, 0.009, 0.007, 0.006, 0.003], hair, 0.7, 7))  # kiss curl
+        low.append(lock([(-60, 24, 0.003), (-64, 6, 0.006), (-60, -8, 0.006)], [0.01, 0.0125, 0.003], hair, 0.7, 7))
+    else:  # granny: sets of soft curls
+        def curl(a, e, r, lift):
+            at = spot(a, e, lift)
+            out = (at - CROWN).normalized()
+            side = out.cross(Vector((0, 0, 1))).normalized()
+            up = side.cross(out)
+            wound = [at + (side * math.cos(t) + up * math.sin(t)) * r * q + out * r * (0.86 - 0.5 * q) for t, q in [(j * 0.95 + a, 1.0 - 0.115 * j) for j in range(8)]]
+            return [ball(at, r * 0.95, hair, detail=12), strand(wound, [r * 0.22, r * 0.34, r * 0.3, r * 0.22], light, 6, 3)]
+        for i in range(15):
+            low += curl(62 + 236 * i / 14, 4 - 5 * (i % 2), 0.036, 0.004)
+        for i in range(11):
+            low += curl(100 + 16 * i, -17 - 3 * (i % 2), 0.034, 0.004)
+        for e, n, r in ((24, 15, 0.042), (44, 12, 0.047), (64, 8, 0.05), (86, 1, 0.054)):
+            for i in range(n):
+                high += curl(360 * (i + 0.5 * (n % 2)) / n, e, r, 0.012)
+
+    head = [face] + low
+    extra = lambda x, z, r, mat, lift=0.0005: ball(on.front(x, z, lift), (r, r * 0.45, r), mat, detail=8)
+    if who == "rookie":
+        head += [extra(s * (0.105 + dx), 1.338 + dz, r, fold) for s in (1, -1) for dx, dz, r in ((0, 0, 0.005), (0.022, 0.007, 0.0042), (0.04, -0.004, 0.0046), (0.014, -0.018, 0.0038), (-0.02, -0.007, 0.0036))]
+        tape, dots = material("Plaster", (0.93, 0.7, 0.5), 0.8), material("PlasterPad", (0.98, 0.9, 0.78), 0.8)  # a plaster from the last job
+        at = Vector((-0.125, 0, 1.292))
+        for turn, mat, wide, lift in ((0.5, tape, 0.034, 0.0035), (0.5, dots, 0.012, 0.0055)):
+            c, d = math.cos(turn), math.sin(turn)
+            grid = [on.front(at.x + u * wide * c - v * 0.0125 * d, at.z + u * wide * d + v * 0.0125 * c, lift) for u in (-1, -0.6, 0, 0.6, 1) for v in ((-0.6, 0, 0.6) if abs(u) == 1 and mat is tape else (-1, 0, 1))]
+            strip = shape(grid, [(i * 3 + j, i * 3 + 3 + j, i * 3 + 4 + j, i * 3 + 1 + j) for i in range(4) for j in range(2)], mat)
+            if sum(f.normal.y for f in strip.data.polygons) > 0:
+                strip.data.flip_normals()
+            head.append(strip)
+    if who == "cat":
+        head += [extra(-0.088, 1.302, 0.0055, ink)]
+    if who == "muscle":
+        ear = on.out((0, 0, 1.36), (1, 0.12, 0), 0.0)
+        head.append(ring(ear + Vector((0.004, 0, -0.012)), 0.0155, 0.004, gold, (90, 0, 65)))
+        head.append(strand([on.front(0.004, 1.194 + dz, -0.0005) for dz in (0.014, 0.0, -0.014)], [0.0015, 0.005, 0.0015], fold, 6, 3))
+    if who == "professor":
+        head += [extra(x, z, 0.0048, fold, 0) for x, z in ((0.06, 1.53), (0.088, 1.545), (-0.09, 1.515))]
+        head += [extra(0.142, 1.262, 0.008, ink), extra(0.152, 1.273, 0.005, ink)]  # his pen leaks
+    if who == "acrobat":
+        head += [extra(0.072, 1.293, 0.006, ink)]
+        for s in (1, -1):
+            ear = on.out((0, 0, 1.345), (s, 0.1, 0), 0.0)
+            head += [ball(ear + Vector((s * 0.003, -0.004, 0.002)), 0.009, gold, detail=10), ring(ear + Vector((s * 0.008, -0.004, -0.04)), 0.034, 0.0048, gold, (90, 0, 78))]
+    if who == "granny":
+        for s in (1, -1):
+            ear = on.out((0, 0, 1.34), (s, 0.1, 0), 0.0)
+            head += [ball(ear + Vector((s * 0.006, -0.008, -0.004)), 0.017, pearl, detail=12)]
+        for s in (1, -1):
+            head.append(strand([on.front(s * (0.078 + dx), 1.262 + dz, 0.0) for dx, dz in ((0.03, 0.03), (0.042, 0.004), (0.034, -0.022))], [0.0015, 0.0042, 0.0015], fold, 6, 4))
+    head.append(strand([on.front(x, 1.207 + FACES[who].get("drop", 0) * -0.6 + 1.5 * (x - 0.008) ** 2, -0.0008) for x in (-0.034, 0.008, 0.05)], [0.002, 0.005, 0.002], fold, 6, 4))
+    name = lambda part_: part_ if who == "rookie" else part_ + "_" + who
+    head = part(name("Head"), head, (0, 0, 1.13), body)
+
+    mats = (inside, white, fold, red, gold)
+    lips = (lipstick, 0.0075) if lipstick else None
+    smile = {"rookie": dict(z=1.252, x=0.014, wide=0.094, opened=0.05, curve_=0.026, tilt=0.008, teeth=((-0.62, -0.03), (0.05, 0.62))),
+             "cat": dict(z=1.243, x=0.01, wide=0.07, opened=0.0, curve_=0.02, tilt=0.011),
+             "muscle": dict(z=1.25, x=0.0, wide=0.09, opened=0.036, curve_=0.014, teeth=((-0.6, -0.33), (-0.31, -0.02), (0.0, 0.29), (0.31, 0.6)), gold=2),
+             "professor": dict(z=1.247, x=0.0, wide=0.066, opened=0.036, curve_=0.02, tilt=-0.004, teeth=((-0.32, -0.02), (0.02, 0.32))),
+             "acrobat": dict(z=1.25, x=0.004, wide=0.088, opened=0.046, curve_=0.026, tilt=0.003, teeth=((-0.78, 0.78),), lips=lips),
+             "granny": dict(z=1.25, x=0.0, wide=0.066, opened=0.0, curve_=0.018, tilt=0.003, lips=lips)}[who]
+    at = on.front(0.012, 1.246, 0.0)
+    made = mouth_of(on, mats, **smile)
+    if who == "cat":  # one fang
+        made.append(decal(on, 0.036, 0.05, lambda q: 1.234 + abs(q - 0.043) * 2.0, lambda q: 1.2515, white, 0.0045, 6, 2))
+    part(name("MouthSmile"), made, at, head)
+    part(name("MouthOh"), mouth_oh(on, mats, size=1.1 if who == "muscle" else 1.0, lips=lips), at, head)
+    part(name("MouthWorry"), mouth_worry(on, mats, lips=lips), at, head)
+
+    for s, side in SIDES:
+        at = EYE_AT[s]
+        if who == "rookie":
+            part("Eye" + side, [eye(at, EYE, eyes, iris, ink, shine, (0, 0))], at, head)
+        dome = [lid(at, EYE * 1.075, shadow, fold)]
+        if shadow != skin:  # lashes
+            for i in range(5 if who != "granny" else 3):
+                a = s * math.radians((26, 44, 60, 74, 87)[i])
+                out = Vector((math.sin(a), -math.cos(a), 0))
+                foot = at + out * EYE * 1.08
+                long = (0.012 + 0.0055 * i) * (1 if who != "granny" else 0.8)
+                dome.append(strand([foot, foot + out * long * 0.7 + Vector((s * 0.002, 0, -0.002)), foot + out * long + Vector((s * 0.006, 0, 0.012))], [0.0042, 0.0034, 0.0008], ink, 6, 3))
+        dome = join(dome)
+        dome.data.transform(Matrix.Translation(at) @ Euler((-0.42, s * -0.12, 0)).to_matrix().to_4x4() @ Matrix.Translation(-at))
+        part(name("Lid" + side), [dome], at, head)
+        if who == "rookie":
+            under = lid(at, EYE * 1.065, skin)
+            under.data.transform(Matrix.Translation(at) @ Euler((math.pi + 0.62, 0, 0)).to_matrix().to_4x4() @ Matrix.Translation(-at))
+            part("Under" + side, [under], at, head)
+        # brows: one a little higher than the other
+        lift = 0.013 if s == 1 else 0.0
+        thick, arch, bushy = {"rookie": (1.0, 0.021, 2), "cat": (0.62, 0.028, 0), "muscle": (1.5, 0.01, 3), "professor": (1.0, 0.018, 5), "acrobat": (0.6, 0.032, 0), "granny": (0.62, 0.022, 0)}[who]
+        brow = [on.front(s * x, z + lift, 0.013) for x, z in ((0.024, 1.474), (0.085, 1.474 + arch), (0.154, 1.472 - (0.004 if who != "cat" else -0.01)))]
+        hairs = [strand(brow, [0.012 * thick, 0.0175 * thick, 0.004], hair, 8, 6, 0.8)]
+        for i in range(bushy):
+            t = (i + 1) / (bushy + 1)
+            x = 0.03 + 0.12 * t
+            hairs.append(tuft(on.front(s * x, 1.474 + arch * math.sin(t * math.pi) + lift, 0.014), (s * 0.8, -0.25, 0.55 - i * 0.12), 0.026 if who != "professor" else 0.045, 0.0095 * thick, light if i % 2 else hair, (0, 0, -0.004), 5))
+        part(name("Brow" + side), hairs, brow[1], head)
+    part(name("HairTop"), high, (0, 0, 1.13), head)
+    bpy.data.objects.remove(bald)
+    return head, on
+
+
+def shrink(objects):
+    """Heads, hats and faces are modeled large: this gives the body its proportions."""
+    bpy.context.view_layer.update()
+    smaller = Matrix.Translation((0, 0, 1.12)) @ Matrix.Scale(0.85, 4) @ Matrix.Translation((0, 0, -1.12))
+    for obj in objects:
+        obj.data.transform(obj.matrix_world.inverted() @ smaller @ obj.matrix_world)

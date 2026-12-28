@@ -1,16 +1,37 @@
 class_name Avatar
 extends Node3D
 ## The burglar as others see them, dressed in a chosen look. Faces +Z.
-## Walks on real knees, and has a face (see face.gd) and gestures.
+## Walks on real knees (see gait.gd), and has a face (see face.gd) and gestures.
 
 const MODEL := preload("res://shared/models/burglar.glb")
 ## Hats, faces and backs of the burglars from the shop.
 const MORE := preload("res://shared/models/burglar_more.glb")
 const HIP_HEIGHT := 0.55
 const THIGH := 0.225
-const SHIN := 0.325
-const TOES := 0.17
-const STEP_SPEED := 6.5
+const SHIN := 0.22
+const ANKLE := Vector3(0.105, 0.105, -0.004)
+## What hangs loose, and on what.
+const LOOSE := {"Bobble": "Hat_beanie", "Streamers": "Hat_party", "Propeller": "Hat_propeller", "HenHead": "Hat_chicken", "MaskTails": "Face_mask", "SackBag": "Back_sack", "CapeCloth": "Back_cape", "Teddy": "Back_teddy"}
+## How each one walks: length of a step, how high the feet and body go, sway, lean, arms, how far apart the feet are,
+## how hard they come down and how far they stay on their toes.
+const WALKS := {
+	"rookie": {"step": 1.0, "lift": 0.1, "bob": 0.03, "sway": 0.022, "lean": 0.05, "arms": 1.0, "wide": 1.0, "stomp": 0.0, "toes": 0.0},
+	"cat": {"step": 1.08, "lift": 0.08, "bob": 0.016, "sway": 0.034, "lean": 0.03, "arms": 0.7, "wide": 0.45, "stomp": 0.0, "toes": 0.16},
+	"muscle": {"step": 1.1, "lift": 0.14, "bob": 0.03, "sway": 0.045, "lean": 0.02, "arms": 1.15, "wide": 1.3, "stomp": 0.045, "toes": 0.0},
+	"professor": {"step": 0.92, "lift": 0.08, "bob": 0.026, "sway": 0.014, "lean": 0.15, "arms": 0.5, "wide": 0.9, "stomp": 0.0, "toes": 0.0},
+	"acrobat": {"step": 1.12, "lift": 0.15, "bob": 0.055, "sway": 0.02, "lean": -0.03, "arms": 1.25, "wide": 0.8, "stomp": 0.0, "toes": 0.24},
+	"granny": {"step": 0.62, "lift": 0.04, "bob": 0.014, "sway": 0.038, "lean": 0.14, "arms": 0.45, "wide": 1.2, "stomp": 0.0, "toes": 0.0},
+}
+## What the left arm does out of boredom, and how much the head tips. Like GESTURES.
+const FIDGETS := {
+	"rookie": [-0.35, 1.2, -2.3, 0.75, 0.1],
+	"cat": [-1.0, 0.25, -1.7, -0.2, -0.12],
+	"muscle": [-0.25, 1.35, -2.1, 0.2, 0.0],
+	"professor": [-0.95, 0.1, -1.95, -0.55, 0.14],
+	"acrobat": [-0.2, 2.6, -0.25, 0.1, -0.15],
+	"granny": [-0.55, 0.5, -1.9, 0.3, 0.08],
+}
+const FIDGET_SECONDS := 1.9
 ## For the left side: how far the arm goes forward and out, and how far the elbow bends forward and in.
 const GESTURES := {
 	"hold": [-0.72, 0.02, -0.75, -0.6],
@@ -30,13 +51,23 @@ var build := Vector3.ONE
 var gesture := ""
 ## Wave and think with one arm only.
 var one_arm := false
+## Shuffles the feet when turning on the spot. Not for a burglar on a turntable.
+var steps_to_turn := false
 
 var _upper := Node3D.new()
 var _parts := {}
-var _walked := 0.0
 var _time := randf() * 10.0
 var _crouch := 0.0
-var _amount := 0.0
+var _gait := Gait.new(PackedVector3Array([Vector3(ANKLE.x, 0, ANKLE.z), Vector3(-ANKLE.x, 0, ANKLE.z)]), PackedFloat32Array([0.0, 0.5]))
+var _walk: Dictionary = WALKS["rookie"]
+var _who := "rookie"
+var _last := Transform3D.IDENTITY
+var _speed := 0.0
+## Leaning forward and sideways, and things that follow late: angle and how fast it changes.
+var _lean := Vector2.ZERO
+var _late := Vector2.ZERO
+var _late_speed := Vector2.ZERO
+var _until_fidget := randf_range(3.0, 9.0)
 ## Side -> arm forward, arm out, elbow forward, elbow in.
 var _arms := {"L": Vector4.ZERO, "R": Vector4.ZERO}
 
@@ -48,7 +79,7 @@ func _init() -> void:
 		part.owner = null
 		part.get_parent().remove_child(part)
 		_parts[String(part.name)] = part
-		(self if String(part.name).begins_with("Leg") or String(part.name).begins_with("Shin") else _upper).add_child(part)
+		(self if String(part.name).begins_with("Leg") or String(part.name).begins_with("Shin") or String(part.name).begins_with("Foot") else _upper).add_child(part)
 	source.free()
 	var more := MORE.instantiate()
 	for part: Node3D in more.find_children("*", "MeshInstance3D", true, false):
@@ -57,11 +88,14 @@ func _init() -> void:
 		_parts[String(part.name)] = part
 		_upper.add_child(part)
 	more.free()
+	for part_name: String in LOOSE:
+		Face.hang(_parts[part_name], _parts[LOOSE[part_name]])
 	face = Face.new(_parts, 1.04)
 	for part_name: String in _parts:
 		if part_name.begins_with("Hat_") or part_name.begins_with("Face_"):
 			Face.hang(_parts[part_name], face.head)
 	for side in ["L", "R"]:
+		Face.hang(_parts["Foot" + side], _parts["Shin" + side])
 		Face.hang(_parts["Shin" + side], _parts["Leg" + side])
 		Face.hang(_parts["Fore" + side], _parts["Arm" + side])
 	set_look(Wardrobe.DEFAULT_LOOK)
@@ -73,6 +107,9 @@ func set_look(look: Dictionary) -> void:
 		if split.size() == 2:
 			_parts[part_name].visible = look.get(split[0].to_lower(), "") == split[1]
 	var who: Dictionary = Burglars.ALL[look.get("who", Burglars.ROOKIE)]
+	_who = look.get("who", Burglars.ROOKIE)
+	_walk = WALKS[_who]
+	_gait.homes = PackedVector3Array([Vector3(ANKLE.x * _walk["wide"], 0, ANKLE.z), Vector3(-ANKLE.x * _walk["wide"], 0, ANKLE.z)])
 	var body: Vector2 = who["size"]
 	build = Vector3(body.x, body.y, body.x)
 	scale = build
@@ -99,48 +136,105 @@ func hands_position() -> Vector3:
 ## Call every frame with how fast the burglar is moving.
 func animate(delta: float, speed: float, sneaking := false, holding := false) -> void:
 	_time += delta
-	_walked += speed * delta
 	_crouch = move_toward(_crouch, 1.0 if sneaking else 0.0, delta * 5.0)
-	_amount = lerpf(_amount, clampf(speed / 2.0, 0.0, 1.0), minf(1.0, delta * 10.0))
-	var step := _walked * STEP_SPEED
-	_move_legs(step)
+	var went := Gait.moved(self, _last, speed, delta)
+	if is_inside_tree():
+		_last = global_transform
+	var turned: float = went[1] if speed > 0.15 or steps_to_turn else 0.0
+	_lean_along(delta, speed, turned)
+	_plan_steps(speed / build.z)
+	_gait.update(delta, went[0], turned)
+	var amount := _gait.amount
+	var angle := _gait.phase * TAU
+	_place_body(angle, amount)
 	var pose := gesture
 	if pose == "":
 		pose = "hold" if holding else ("tiptoe" if _crouch > 0.5 else "")
+	var bored := _fidget(delta, pose == "" and amount == 0.0)
 	for side in ["L", "R"]:
-		_move_arm(side, pose if not one_arm or side == "L" else "", step, delta)
-	_upper.position.y += sin(_time * 1.8) * 0.005
-	_upper.rotation = Vector3(0.34 * _crouch + 0.07 * _amount, sin(step) * 0.1 * _amount, sin(step) * 0.035 * _amount)
-	_upper.scale = Vector3(1.0, 1.0 + 0.006 * sin(_time * 1.8), 1.0)
-	face.nod = -0.26 * _crouch
+		_move_arm(side, pose if not one_arm or side == "L" else "", angle, amount, bored, delta)
+	face.nod = bored * FIDGETS[_who][4]
 	face.update(delta)
+	if not face.target.is_finite():
+		# The head stays steadier than the body.
+		face.head.rotation -= _upper.rotation * 0.75
+	_move_loose(delta, amount)
 
 
-## Swings the thighs, bends the knees, and keeps the lower foot on the ground.
-func _move_legs(step: float) -> void:
-	var reach := 0.0
+## Leans into speeding up, stopping and turning.
+func _lean_along(delta: float, speed: float, turned: float) -> void:
+	var push := clampf((speed - _speed) * 9.0, -1.0, 1.0)
+	_speed = lerpf(_speed, speed, 1.0 - exp(-7.0 * delta))
+	var roll := clampf(turned / maxf(delta, 0.001) * _speed * 0.018, -0.2, 0.2)
+	_lean = _lean.lerp(Vector2(push * 0.16, -roll), 1.0 - exp(-8.0 * delta))
+
+
+## Longer, higher steps with both feet off the floor when fast, and careful high ones when sneaking.
+func _plan_steps(speed: float) -> void:
+	var run := smoothstep(1.6, 3.4, speed) * (1.0 - _crouch)
+	_gait.stride = lerpf(clampf(0.55 + 0.34 * speed, 0.6, 2.2) * float(_walk["step"]), clampf(0.4 + 0.36 * speed, 0.5, 1.2), _crouch)
+	_gait.duty = lerpf(lerpf(0.62, 0.36, run), 0.66, _crouch)
+	_gait.behind = 0.1 * run
+	_gait.lift = lerpf(float(_walk["lift"]) * (1.0 + 0.5 * run), 0.17, _crouch)
+	_gait.strike = lerpf(0.42, 0.0, _crouch)
+	_gait.push = lerpf(0.75, 1.0, run)
+	_gait.tiptoe = lerpf(float(_walk["toes"]) * _gait.amount, 0.4, _crouch)
+	_gait.ball = 0.12
+	_gait.heel = 0.085
+	_gait.ankle = ANKLE.y
+
+
+## Hips sink when a foot lands and rise over the standing leg. Legs reach for their feet.
+func _place_body(angle: float, amount: float) -> void:
+	var run := inverse_lerp(0.62, 0.36, _gait.duty) * (1.0 - _crouch)
+	var beat := fposmod(_gait.phase * 2.0, 1.0)
+	var idle := 1.0 - amount
+	var sway := cos(angle - PI * _gait.duty) * float(_walk["sway"]) * amount * (1.0 - 0.4 * run) + clampf(sin(_time * 0.55) * 1.6, -1.0, 1.0) * 0.016 * idle
+	var twist := cos(angle) * (0.14 + 0.08 * run) * amount
+	var height := lerpf(lerpf(HIP_HEIGHT - 0.004, 0.515, amount), 0.41, _crouch)
+	height -= cos(TAU * (beat - lerpf(0.12, 0.38, run))) * float(_walk["bob"]) * amount * (1.0 - 0.4 * _crouch)
+	height -= float(_walk["stomp"]) * exp(-beat * 7.0) * amount * (1.0 - _crouch)
+	var hips := {}
+	var i := 0
 	for side in ["L", "R"]:
-		var phase := step + (0.0 if side == "L" else PI)
-		var thigh := sin(phase) * 0.62 * _amount
-		var knee := 0.06 + maxf(0.0, -cos(phase)) * 1.05 * _amount
-		thigh = lerpf(thigh, thigh * 0.55 - 1.2, _crouch)
-		knee = lerpf(knee, knee * 0.8 + 1.5, _crouch)
-		_parts["Leg" + side].rotation.x = thigh
-		_parts["Shin" + side].rotation.x = knee
-		var low := THIGH * cos(thigh) + SHIN * cos(thigh + knee) + TOES * maxf(0.0, sin(thigh + knee)) * 0.7
-		reach = maxf(reach, low)
+		var way := 1.0 if i == 0 else -1.0
+		var hip := Vector3(0.1 * way + sway, 0.0, -0.1 * way * sin(-twist * 0.7) - 0.05 * _crouch)
+		hips[side] = [hip, _gait.ankle_at(i)]
+		height = minf(height, Gait.highest_hip(hip, hips[side][1], THIGH + SHIN - 0.002))
+		i += 1
+	i = 0
 	for side in ["L", "R"]:
-		_parts["Leg" + side].position.y = reach
-	_upper.position.y = reach - HIP_HEIGHT
+		var leg: Node3D = _parts["Leg" + side]
+		leg.position = hips[side][0] + Vector3(0, height, 0)
+		Gait.reach(leg, _parts["Shin" + side], _parts["Foot" + side], hips[side][1], THIGH, SHIN, _gait.foot_basis(i))
+		i += 1
+	var breath := sin(_time * 1.8)
+	_upper.rotation = Vector3(0.34 * _crouch + (float(_walk["lean"]) + 0.1 * run) * amount + _lean.x, twist * 1.1, -sway * 1.6 + _lean.y)
+	_upper.scale = Vector3(1.0, 1.0 + 0.006 * breath, 1.0)
+	# Bends at the hips, not at the floor.
+	_upper.position = Vector3(sway, height, -0.05 * _crouch) - _upper.basis * Vector3(0, HIP_HEIGHT, 0)
 
 
-func _move_arm(side: String, pose: String, step: float, delta: float) -> void:
+## From 0 to 1 and back, now and then, while nothing happens.
+func _fidget(delta: float, is_bored: bool) -> float:
+	_until_fidget -= delta
+	if _until_fidget < -FIDGET_SECONDS or (not is_bored and _until_fidget < 0.0):
+		_until_fidget = randf_range(5.0, 12.0)
+	return smoothstep(0.0, 0.5, sin(clampf(-_until_fidget / FIDGET_SECONDS, 0.0, 1.0) * PI))
+
+
+func _move_arm(side: String, pose: String, angle: float, amount: float, bored: float, delta: float) -> void:
 	var way := 1.0 if side == "L" else -1.0
-	var goal := Vector4(-sin(step) * way * 0.6 * _amount, 0.05 + 0.025 * sin(_time * 1.8), -0.18 - 0.5 * _amount, 0.0)
+	var run := inverse_lerp(0.62, 0.36, _gait.duty) * amount * (1.0 - _crouch)
+	# Opposite to the leg, with the lower arm a moment later.
+	var goal := Vector4(cos(angle) * way * (0.5 + 0.2 * run) * float(_walk["arms"]) * amount, 0.06 + 0.02 * sin(_time * 1.8) + 0.05 * run,
+			-0.18 - (0.3 + 0.75 * run) * amount + 0.3 * cos(angle - 0.9) * way * amount, 0.0)
 	if pose != "":
 		var values: Array = GESTURES[pose]
 		goal = Vector4(values[0], values[1], values[2], values[3])
 		match pose:
+			"hold":
+				goal.x += 0.05 * sin(angle * 2.0) * amount
 			"wave":
 				goal.w += 0.55 * sin(_time * 9.0)
 			"cheer":
@@ -148,8 +242,38 @@ func _move_arm(side: String, pose: String, step: float, delta: float) -> void:
 			"scared", "hands_up":
 				goal.x += 0.03 * sin(_time * 38.0 + way)
 			"tiptoe":
-				goal.x += 0.14 * sin(step) * way
-	_arms[side] = _arms[side].lerp(goal, minf(1.0, delta * 11.0))
+				goal.x += 0.2 * cos(angle) * way * amount
+	elif bored > 0.0 and side == "L":
+		var idea: Array = FIDGETS[_who]
+		goal = goal.lerp(Vector4(idea[0], idea[1], idea[2] + 0.12 * sin(_time * 10.0), idea[3]), bored)
+	_arms[side] = _arms[side].lerp(goal, 1.0 - exp(-13.0 * delta))
 	var now: Vector4 = _arms[side]
 	_parts["Arm" + side].rotation = Vector3(now.x, 0.0, way * now.y)
 	_parts["Fore" + side].rotation = Vector3(now.z, 0.0, way * now.w)
+
+
+## The sack, the cape, the tail and the bobble come along a little late, and swing on after stopping.
+func _move_loose(delta: float, amount: float) -> void:
+	var step := minf(delta, 0.04)
+	var bounce := (_upper.position.y + 0.03) * 5.0 * amount
+	var goal := Vector2(minf(_speed, 5.0) * 0.045 + _lean.x * 1.5 + bounce, -_upper.rotation.z * 2.2 - _upper.rotation.y * 0.6)
+	_late_speed += ((goal - _late) * 120.0 - _late_speed * 8.0) * step
+	_late = (_late + _late_speed * step).clampf(-0.6, 0.6)
+	_parts["SackBag"].rotation = Vector3(maxf(-0.03, _late.x * 0.6), 0, _late.y * 0.7)
+	_parts["Teddy"].rotation = Vector3(maxf(0.0, _late.x * 0.35), 0, _late.y * 0.6)
+	_parts["CapeCloth"].rotation = Vector3(maxf(0.0, _late.x * 1.1 + 0.02 * sin(_time * 1.6)), 0, _late.y * 0.4)
+	_parts["MaskTails"].rotation = Vector3(_late.x * 0.9, 0, _late.y)
+	_parts["Bobble"].rotation = Vector3(-_late.x * 0.9, 0, _late.y * 1.3)
+	_parts["Streamers"].rotation = Vector3(-_late.x * 0.5, 0, _late.y)
+	_parts["HenHead"].rotation = Vector3(-_late.x * 0.5, 0.25 * sin(_time * 0.8), 0)
+	_parts["Propeller"].rotation.y += (0.8 + _speed * 5.0) * delta
+	_swing(_parts["Back_tail"], Vector3(0, 0.6, -0.16), Vector3(_late.x * 0.25, 0.28 * sin(_time * 1.5) - _late.y, _late.y * 0.6))
+	_swing(_parts["Back_ladder"], Vector3(0, 1.1, -0.2), Vector3(0, 0, _late.y * 0.25))
+	_swing(_parts["Back_handbag"], Vector3(-0.05, 0.9, -0.3), Vector3(maxf(0.0, _late.x * 0.5), 0, _late.y * 0.8))
+
+
+## Turns a part around a point.
+static func _swing(part: Node3D, around: Vector3, by: Vector3) -> void:
+	if part.visible:
+		part.basis = Basis.from_euler(by)
+		part.position = around - part.basis * around
