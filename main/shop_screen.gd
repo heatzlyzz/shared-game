@@ -362,8 +362,9 @@ func _frame(view: SubViewport, kind: String, id: String, is_large: bool) -> void
 	camera.rotation.x = -0.24
 	camera.position = Vector3(0, box.get_center().y, 0) + Vector3(0, sin(0.24), cos(0.24)) * 3.0
 	camera.size = maxf(box.size.y * 1.12, maxf(box.size.x, box.size.z) / view.size.x * view.size.y * 1.1) + 0.06
-	if id == "goggles":
-		camera.size *= 0.9
+	if id == "ladder" and not is_large:
+		# A whole one would be too thin to see on a small card.
+		camera.size *= 0.55
 
 
 static func _place_of(mesh: Node3D) -> Transform3D:

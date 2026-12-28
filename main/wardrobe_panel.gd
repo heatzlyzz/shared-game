@@ -9,7 +9,8 @@ signal too_expensive
 signal closed
 
 const COLUMNS := 4
-const ROWS := 3
+## Two and a half, so it is clear that there is more below.
+const ROWS := 2.5
 const CARD := Vector2(112, 146)
 const PICTURE := Vector2(100, 84)
 const GAP := 8
