@@ -62,6 +62,8 @@ var _last_tick := 0
 var _peek: LookTime
 ## Who is done with studying the photos.
 var _done: Array = []
+## Everybody has loaded the job. Only the host can tell, and tells the others.
+var _is_everyone_here := false
 var _photos_ready := false
 var _sync_timer := 0.0
 ## Item number -> peer id of whoever carries it.
@@ -546,7 +548,9 @@ func _show_night_sky() -> void:
 
 func _photo_phase(delta: float) -> void:
 	var is_alone := Net.players.size() <= 1
-	var is_loading := not Net.is_everyone_ready()
+	if Net.is_host() and not _is_everyone_here and Net.is_everyone_ready():
+		_welcome_all.rpc()
+	var is_loading := not _is_everyone_here
 	# Alone there is no hurry.
 	if not is_alone and not is_loading:
 		time_left -= delta
@@ -564,7 +568,7 @@ func _photo_phase(delta: float) -> void:
 
 ## This player has seen enough. The work starts once everybody has.
 func _press_ready() -> void:
-	if Net.is_everyone_ready() and not _done.has(Net.my_id()):
+	if _is_everyone_here and not _done.has(Net.my_id()):
 		sounds.play("button")
 		_ask_start.rpc_id(1)
 
@@ -573,6 +577,11 @@ func _press_ready() -> void:
 func _ask_start() -> void:
 	if Net.is_host() and phase == Phase.PHOTO and not _done.has(Net.sender()):
 		_show_done.rpc(_done + [Net.sender()])
+
+
+@rpc("authority", "call_local", "reliable")
+func _welcome_all() -> void:
+	_is_everyone_here = true
 
 
 @rpc("authority", "call_local", "reliable")
