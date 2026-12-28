@@ -7,10 +7,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import furn
 from furn import *
 
-WIDE, LONG, STEP = 88, 52, 0.025
+WIDE, LONG, STEP = 88, 57, 0.025
 LEFT, FOOT = -1.12, -0.985
 # Stretch, bending, damping and friction of the cloth. The name of the picture can pick another set to try.
-KINDS = {"a": (40, 12, 4.0, 8), "b": (60, 40, 6.0, 5), "c": (45, 70, 7.0, 4)}
+KINDS = {"a": (40, 12, 4.0, 8), "b": (60, 40, 6.0, 30), "c": (60, 40, 10.0, 60)}
 MID, AXIS, FEET = -0.38, 0.74, -0.79  # where the sleeper lies, see Sleeper.PLACE
 HIP = FEET + 0.62
 COLORS = ["teal", "cream", "mustard", "sky", "red", "cream", "teal_light", "mustard"]
@@ -87,6 +87,7 @@ def simulate():
         if frame in (SETTLED, STILL, END):
             shape = cloth.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
             found[frame] = [v.co.copy() for v in shape.vertices]
+            print("line  top edge", " ".join("%.2f/%.2f" % (found[frame][LONG * w + i].y, found[frame][LONG * w + i].z) for i in range(10, WIDE, 9)))
             print("line  frame", frame, "highest %.3f" % max(v.z for v in found[frame]))
     for obj in top + legs + [hinge, mattress, cloth]:
         bpy.data.objects.remove(obj)

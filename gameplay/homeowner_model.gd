@@ -84,9 +84,9 @@ func rest(delta: float, up: float, breath: float) -> void:
 	var bend := Basis(Vector3.RIGHT, up * SIT_UP)
 	_body.transform = Transform3D(bend, Vector3(0, HIP_HEIGHT, 0) - bend * Vector3(0, HIP_HEIGHT, 0))
 	_body.position.z += 0.006 * breath * (1.0 - up)
-	# One hand holds on to the edge of the blanket.
-	_parts["ArmL"].rotation = Vector3(-1.05 - 0.04 * breath - 0.35 * up, 0.0, -0.42)
-	_parts["ForeL"].rotation.x = -0.35 - 0.3 * up
+	# Arms under the blanket. Sitting up, one hand reaches for the glasses that are not there.
+	_parts["ArmL"].rotation = Vector3(0.1 - 1.2 * up, 0.0, -0.12 - 0.3 * up)
+	_parts["ForeL"].rotation.x = -0.1 - 1.3 * up
 	face.mood = ("snore" if breath > 0.25 else "asleep") if up < 0.1 else ("sleepy" if up < 0.6 else "scared")
 	face.nod = lerpf(-0.12 + 0.03 * breath, 0.0, up)
 	face.update(delta)
