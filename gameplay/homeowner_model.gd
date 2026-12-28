@@ -44,7 +44,7 @@ func _init(pajamas := Color(0.42, 0.6, 0.9), view_angle := 32.0, who := "grandpa
 	Face.hang(_parts["ForeL"], _parts["ArmL"])
 	# Slippers: hardly off the floor, and flat.
 	_gait.stride = 0.9
-	_gait.duty = 0.6
+	_gait.duty = 0.54
 	_gait.lift = 0.05
 	_gait.strike = 0.16
 	_gait.push = 0.55

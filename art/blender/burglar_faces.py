@@ -234,10 +234,9 @@ def make_head(who, body=None):
         dome = join(dome)
         dome.data.transform(Matrix.Translation(at) @ Euler((-0.42, s * -0.12, 0)).to_matrix().to_4x4() @ Matrix.Translation(-at))
         part(name("Lid" + side), [dome], at, head)
-        if who == "rookie":
-            under = lid(at, EYE * 1.065, skin)
-            under.data.transform(Matrix.Translation(at) @ Euler((math.pi + 0.62, 0, 0)).to_matrix().to_4x4() @ Matrix.Translation(-at))
-            part("Under" + side, [under], at, head)
+        under = lid(at, EYE * 1.065, skin)
+        under.data.transform(Matrix.Translation(at) @ Euler((math.pi + 0.62, 0, 0)).to_matrix().to_4x4() @ Matrix.Translation(-at))
+        part(name("Under" + side), [under], at, head)
         # brows: one a little higher than the other
         lift = 0.013 if s == 1 else 0.0
         thick, arch, bushy = {"rookie": (1.0, 0.021, 2), "cat": (0.62, 0.028, 0), "muscle": (1.5, 0.01, 3), "professor": (1.0, 0.018, 5), "acrobat": (0.6, 0.032, 0), "granny": (0.62, 0.022, 0)}[who]

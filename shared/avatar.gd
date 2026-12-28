@@ -195,7 +195,7 @@ func _place_body(angle: float, amount: float) -> void:
 	var twist := cos(angle) * (0.14 + 0.08 * run) * amount
 	var height := lerpf(lerpf(HIP_HEIGHT - 0.004, 0.515, amount), 0.41, _crouch)
 	height -= cos(TAU * (beat - lerpf(0.12, 0.38, run))) * float(_walk["bob"]) * amount * (1.0 - 0.4 * _crouch)
-	height -= float(_walk["stomp"]) * exp(-beat * 7.0) * amount * (1.0 - _crouch)
+	height -= float(_walk["stomp"]) * 1.7 * minf(1.0, beat * 7.0) * exp(-beat * 6.0) * amount * (1.0 - _crouch)
 	var hips := {}
 	var i := 0
 	for side in ["L", "R"]:
