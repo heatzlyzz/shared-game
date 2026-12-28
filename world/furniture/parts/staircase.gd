@@ -24,7 +24,9 @@ func _ready() -> void:
 	for i in count:
 		var top := RISE * (i + 1) / count
 		var z := -(i + 0.5) * deep
-		kit.box("paint", Vector3(width - 0.01, top - 0.04, deep), Vector3(0, (top - 0.04) / 2.0, z), paint, 0.0)
+		# the last one ends a little before the edge of the floor above
+		var short := 0.006 if i == count - 1 else 0.0
+		kit.box("paint", Vector3(width - 0.01, top - 0.04, deep - short), Vector3(0, (top - 0.04) / 2.0, z + short / 2.0), paint, 0.0)
 		if i < count - 1:
 			kit.box("wood", Vector3(width, 0.04, deep + 0.03), Vector3(0, top - 0.02, z + 0.015), wood, 0.01)
 			kit.box("fabric", Vector3(width * 0.62, 0.012, deep + 0.034), Vector3(0, top + 0.004, z + 0.017), carpet, 0.004)
