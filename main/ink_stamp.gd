@@ -38,7 +38,9 @@ func _draw() -> void:
 	var room := _room()
 	var half := room / 2.0
 	draw_set_transform(size / 2.0, turn)
-	var ink := Color(color, 0.86)
+	var ink := Color(color, 0.92)
+	# Pale paper shows through behind the word, so that it can be read on any picture.
+	draw_rect(Rect2(-half * 0.97, room * 0.97), Color(UiLook.PAPER, 0.8))
 	for edge: Array in [[0.0, font_size * 0.13], [font_size * 0.2, font_size * 0.05]]:
 		var inner: Vector2 = half - Vector2.ONE * edge[0]
 		var cut := font_size * 0.16

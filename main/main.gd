@@ -115,6 +115,8 @@ func _burglar_looks_at() -> Vector3:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not _is_dressing:
+		if event.is_action_pressed("ui_cancel"):
+			show_tab(_last_tab)
 		return
 	if event.is_action_pressed("ui_cancel"):
 		close_wardrobe()
@@ -128,6 +130,8 @@ func show_tab(id: String) -> void:
 	if _pages[id].visible:
 		_tabs[id].set_pressed_no_signal(true)
 		return
+	if _sheet.is_inside_tree() and _sheet.modulate.a > 0.0 and _side.modulate.a == 1.0:
+		_sounds.play("whoosh", -20.0)
 	for other in _pages:
 		_pages[other].visible = other == id
 		_tabs[other].set_pressed_no_signal(other == id)
@@ -506,7 +510,7 @@ func _multi_page() -> Control:
 	_address.text_submitted.connect(func(_text): join())
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_status.custom_minimum_size.y = 44
+	_status.custom_minimum_size.y = 40
 	_status.add_theme_font_size_override("font_size", 15)
 	page.add_child(_status)
 	_show_status("Up to %d burglars on the same Wi-Fi." % Net.MAX_PLAYERS)
@@ -527,7 +531,7 @@ func _choice(title: String, about: String, picture: String, color: Color, action
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 1)
 	card.add_child(box)
-	var icon := UiIcon.new(picture, 42)
+	var icon := UiIcon.new(picture, 34)
 	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(icon)
 	for line: Label in [UiLook.ink_label(title, 19), UiLook.ink_label(about, 14, UiLook.FADED, false)]:

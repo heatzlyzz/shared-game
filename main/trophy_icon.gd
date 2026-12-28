@@ -145,7 +145,7 @@ func _picture() -> void:
 					draw_circle(Vector2(puff[0], puff[1]), puff[2] + layer[0], layer[1], true, -1.0, true)
 			_sleepy(Vector2(0, -6), 1.0)
 		"dark":
-			_shape([6, -7, 24, -17, 24, 17, 6, 7], Color(1, 0.93, 0.6, 0.85), 0.0)
+			_shape([6, -7, 21, -13, 21, 13, 6, 7], Color(1, 0.93, 0.6, 0.85), 0.0)
 			_shape([-20, -4, -2, -4, 5, -9, 5, 9, -2, 4, -20, 4], Color("d9503f"))
 			_line([-2, -4, -2, 4], INK, 2.0)
 			_shape([5, -9, 8, -9, 8, 9, 5, 9], WHITE)

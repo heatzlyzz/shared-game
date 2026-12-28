@@ -27,12 +27,8 @@ func _draw() -> void:
 	match id:
 		"one": _burglar(Vector2(16, 0), 1.0)
 		"crew":
-			_burglar(Vector2(7, 3.6), 0.68)
-			_burglar(Vector2(25, 3.6), 0.68)
-			# a gap, so that the one in front does not melt into the others
-			draw_circle(Vector2(16, 20.8), 11.2, fill, true, -1.0, true)
-			draw_circle(Vector2(16, 8.8), 4.4, fill, true, -1.0, true)
-			_burglar(Vector2(16, 5.6), 0.85)
+			_burglar(Vector2(7.2, 1.0), 0.76)
+			_burglar(Vector2(24.8, 8.0), 0.76)
 		"trophy":
 			for s: float in [-1.0, 1.0]:
 				draw_arc(Vector2(16 + s * 8, 10), 5.0, 0, TAU, 20, color, 2.6, true)

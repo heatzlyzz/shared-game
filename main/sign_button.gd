@@ -59,6 +59,7 @@ func _ready() -> void:
 	offset_transform_enabled = true
 	offset_transform_rotation = hang
 	mouse_entered.connect(func(): UiLook.swing(self, 0.035, hang))
+	pressed.connect(func(): UiLook.swing(self, -0.06, hang))
 
 
 func _process(_delta: float) -> void:
