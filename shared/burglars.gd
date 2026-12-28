@@ -14,7 +14,7 @@ const ALL := {
 	"muscle": {"name": "Big Bruno", "job": "The muscle", "cost": 300, "size": Vector2(1.2, 1.06), "good": "Things he bumps or drops make 60% less noise.", "bad": "Heavy feet: his steps are 30% louder.",
 		"look": {"hat": "bandana", "face": "beard", "outfit": "muscle", "back": "none"},
 		"colors": {"Skin": Color("b97a55"), "Fold": Color("8f5638"), "Blush": Color("b8644a"), "Hair": Color("2a1c16"), "HairLight": Color("4a3226"), "Iris": Color("5a3a20")}},
-	"professor": {"name": "Professor Pocket", "job": "The brains", "cost": 400, "size": Vector2(0.94, 0.94), "good": "2 more seconds for every photo, and 1 more peek.", "bad": "Walks 10% slower.",
+	"professor": {"name": "Professor Pocket", "job": "The brains", "cost": 400, "size": Vector2(0.94, 0.94), "good": "2 more seconds per room at every peek, and 1 more peek.", "bad": "Walks 10% slower.",
 		"look": {"hat": "wild", "face": "specs", "outfit": "professor", "back": "none"},
 		"colors": {"Skin": Color("f5cdb2"), "Fold": Color("d8987f"), "Hair": Color("e9e6df"), "HairLight": Color("ffffff"), "Iris": Color("4a78b8")}},
 	"acrobat": {"name": "Olga Loop", "job": "Circus acrobat", "cost": 450, "size": Vector2(0.88, 1.07), "good": "Brings her own ladder, and climbs twice as fast.", "bad": "Born to be seen: noticed 15% sooner.", "brings": ["ladder"],

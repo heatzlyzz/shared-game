@@ -47,10 +47,11 @@ func _draw() -> void:
 		if HousePlan.story_at(room.global_position.y) != story:
 			continue
 		var at := _spot(room.get_node("PhotoTarget").global_position)
-		_words(at + Vector2(0, -30), Job.room_name(room).capitalize(), UiLook.CREAM, 13)
+		_tag(at + Vector2(0, -34), Job.room_name(room).capitalize())
 	for item in job.items:
 		if HousePlan.is_indoors(job.house_id, item.global_position) and _is_here(item.global_position):
-			draw_circle(_spot(item.global_position), 3.5, UiLook.SUN, true, -1.0, true)
+			StarRow.star(self, _spot(item.global_position), 8.0, UiLook.INK)
+			StarRow.star(self, _spot(item.global_position), 5.6, UiLook.SUN)
 	var extras := job.extras
 	var owner_is_up := extras.homeowner.visible
 	var faces := ExtrasHud.PORTRAITS
@@ -103,6 +104,16 @@ func _face(where: Vector3, picture: Texture2D, ring: Color) -> void:
 	draw_circle(at, 14.5, Color(UiLook.NIGHT, strength), true, -1.0, true)
 	draw_texture_rect(picture, Rect2(at - Vector2(14, 14), Vector2(28, 28)), false, Color(1, 1, 1, strength))
 	_arrow(at + Vector2(25, 0), where)
+
+
+## The name of a room on a piece of paper.
+func _tag(at: Vector2, text: String) -> void:
+	var wide := UiLook.heading().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 14.0
+	var paper := UiLook.paper("note")
+	paper.shadow = 2.0
+	paper.corner = 3.0
+	draw_style_box(paper, Rect2(at - Vector2(wide / 2.0, 15), Vector2(wide, 21)))
+	draw_string(UiLook.heading(), at - Vector2(wide / 2.0, 0), text, HORIZONTAL_ALIGNMENT_CENTER, wide, 13, UiLook.INK)
 
 
 func _words(at: Vector2, text: String, color: Color, font_size: int) -> void:

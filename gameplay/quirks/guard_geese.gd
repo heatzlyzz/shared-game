@@ -1,8 +1,9 @@
 class_name GuardGeese
 extends Quirk
-## Two geese patrol the manor. Walk near one and it honks the house down. Sneak past and it does not care.
+## Three geese patrol the manor, one of them upstairs. Walk near one and it honks the house down. Sneak past and it does not care.
+## They hate stairs: each goose stays on its own floor.
 
-const COUNT := 2
+const ROOMS := ["Hallway", "Study", "Gallery"]
 const SENDS_PER_SECOND := 12.0
 
 var geese: Array[GuardGoose] = []
@@ -11,13 +12,16 @@ var _send_timer := 0.0
 
 func begin(skip: Array[RID]) -> void:
 	var rooms := job.house.get_node("Rooms")
-	for i in COUNT:
+	for room_name: String in ROOMS:
+		var room := rooms.get_node_or_null(room_name)
+		if room == null:
+			continue
 		var goose := GuardGoose.new()
 		goose.job = job
 		goose.is_puppet = not Net.is_host()
-		var spot: Variant = free_floor(rooms.get_node(["Hallway", "Study"][i]), Vector3(0.5, 0.8, 0.5), skip)
+		var spot: Variant = free_floor(room, Vector3(0.5, 0.8, 0.5), skip)
 		add_child(goose)
-		goose.place(spot if spot != null else rooms.get_node("Hallway").global_position)
+		goose.place(spot if spot != null else room.global_position)
 		geese.append(goose)
 
 
@@ -90,14 +94,21 @@ class GuardGoose extends Walker:
 			job.extras.add_noise(NOISE, global_position, true)
 			_victim = somebody
 			speed = CHARGE
-			walk_to(somebody.global_position)
+			_waddle_to(somebody.global_position)
 		if is_moving:
 			_follow_path(delta)
 			_wait = randf_range(1.5, 4.0)
 		else:
 			_wait -= delta
 			if _wait <= 0.0:
-				walk_to(random_floor_point())
+				_waddle_to(random_floor_point())
+
+	## Only goes where no stairs are on the way.
+	func _waddle_to(at: Vector3) -> void:
+		walk_to(at)
+		for point in PackedVector3Array([at]) + _path:
+			if absf(point.y - global_position.y) > 0.3:
+				stop()
 
 	func _hears() -> Node3D:
 		for somebody in job.crew.everyone():

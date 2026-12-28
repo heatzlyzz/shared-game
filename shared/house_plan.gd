@@ -46,8 +46,12 @@ const MANOR := {
 		"Kitchen": [Rect2(6.6, -1.2, 4.6, 5.2), 0],
 		"Conservatory": [Rect2(6.6, -6, 4.6, 4.6), 0],
 		"Bathroom": [Rect2(1.6, -10.6, 2.8, 4.4), 0],
-		"Bedroom": [Rect2(4.6, -10.6, 6.6, 4.4), 0]},
-	"stairs": [],
+		"DiningRoom": [Rect2(4.6, -10.6, 6.6, 4.4), 0],
+		"Gallery": [Rect2(1.6, -6, 4.8, 10), 1],
+		"Bedroom": [Rect2(-4.5, -2.4, 5.9, 6.4), 1],
+		"EggRoom": [Rect2(-4.5, -10.6, 5.9, 8), 1],
+		"MusicRoom": [Rect2(6.6, -1.2, 4.6, 5.2), 1]},
+	"stairs": [{"rect": Rect2(1.6, -3.55, 1.3, 4.2), "bottom": Vector3(2.25, 0, 0.65), "top": Vector3(2.25, 3, -3.55)}],
 }
 const LIGHTHOUSE := {
 	"scene": "res://world/house/lighthouse/house.tscn",

@@ -201,10 +201,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.12, 0.6, 0.3)
 gizmo_extents = 0.15
 
 [node name="PhotoCamera" type="Marker3D" parent="." unique_id=1268566010]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.45, 2.6, 2.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.753, 2.5, 2.46)
 
 [node name="PhotoTarget" type="Marker3D" parent="." unique_id=1672886433]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.75, 0.45, -0.35)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.26, 0.305, -0.501)
 
 [node name="Bedside" type="Marker3D" parent="." unique_id=374346341]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.45, 0, -1.2)

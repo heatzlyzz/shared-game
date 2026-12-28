@@ -5,11 +5,11 @@ extends "res://world/lib/piece.gd"
 
 func _build() -> void:
 	var w := 1.42
-	kit.box("wood", Vector3(w, 1.18, 0.3), Vector3(0, 0.61, 0.15), DARK_WOOD, 0.01)
+	kit.box("wood", Vector3(w - 0.01, 1.18, 0.3), Vector3(0, 0.61, 0.15), DARK_WOOD, 0.01)
 	kit.box("wood", Vector3(w + 0.05, 0.035, 0.36), Vector3(0, 1.2025, 0.17), DARK_WOOD, 0.012)
 	for side: float in [-1.0, 1.0]:
 		kit.box("wood", Vector3(0.05, 0.72, 0.36), Vector3((w / 2 - 0.025) * side, 0.36, 0.4), DARK_WOOD, 0.015)
-		kit.box("wood", Vector3(0.05, 0.16, 0.32), Vector3((w / 2 - 0.025) * side, 0.74, 0.42), DARK_WOOD, 0.03)
+		kit.box("wood", Vector3(0.058, 0.16, 0.32), Vector3((w / 2 - 0.025) * side, 0.74, 0.42), DARK_WOOD, 0.03)
 		kit.box("wood", Vector3(0.52, 0.32, 0.012), Vector3(0.34 * side, 0.96, 0.302), WALNUT, 0.005)
 		kit.rod("metal", Vector3(0.6 * side, 0.98, 0.3), Vector3(0.6 * side, 0.98, 0.4), 0.007, BRASS)
 		candle(Vector3(0.6 * side, 0.985, 0.4), 0.09)
