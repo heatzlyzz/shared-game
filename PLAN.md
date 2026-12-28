@@ -27,6 +27,14 @@ For one player, or up to four on the same Wi-Fi. Godot 4.8 standard, not .NET (b
 - Snooze Circle: five houses. Mitten Peak opens at 4 stars: four houses with a layout of their own (`world/house/mountain/`), snow, and better pay.
 - Challenges on Mitten Peak: a cuckoo clock that hides all noise while it strikes, toy soldiers that see what is in front of them, ice to slip on, and moon lamps that light up when something moves.
 
+## Houses
+- Every house has its own rooms. The seven later ones are written down in `art/rooms/houses.py`; `python art/rooms/houses.py <house>` builds one again. Four of them have two stories. Do not edit those room scenes by hand.
+- Upstairs windows can be reached from outside with the ladder from the shop.
+
+## Mouse and menus
+- Only `shared/pointer.gd` changes the mouse. A scene calls `Pointer.play_with(mode)`, a menu calls `Pointer.borrow(self)` when it opens and `Pointer.give_back(self)` when it closes. Never set `Input.mouse_mode` yourself, or the mouse jumps and disappears.
+- Screens are paper, tape and cardboard: `main/ui_look.gd`, `main/cut_paper.gd` and `main/ui_icon.gd`.
+
 ## Skill tree
 - Every job gives experience: 10 for a perfect item, 4 for a close one, 15 for each star, and more in houses that pay better. A new level gives one point.
 - Thirty skills in five branches of six: Shadow, Brains, Hands, Charm and Business (`shared/skills.gd`). One skill leading to it is enough to reach the next, and the last of each branch is a big one. Skills are never lost. The upgrades bought with money still are.
@@ -39,7 +47,8 @@ For one player, or up to four on the same Wi-Fi. Godot 4.8 standard, not .NET (b
 - Burglars (`shared/burglars.gd`) are who you are: a body, a perk and mostly a drawback. Who somebody is travels in their look as `look["who"]`. Everybody keeps their own clothes in `Career.looks`.
 - Olga brings her own ladder, so `Gear.has("ladder")` is true for her too. `LadderProp` (`gameplay/ladder_prop.gd`) is the ladder: 3.6 m, its foot at the origin, with `lean(foot, top)`.
 - After buying something on the street, `Net.share_kit()` tells the others.
-- Models: `art/blender/burglar_shop.py` (shop, ladder, gear) and `art/blender/burglar_more.py` (clothes).
+- The inside is a 3D room (`main/shop_room.gd`) and the building shows real gear in its windows (`world/street/shop_front.gd`).
+- Models: `art/blender/burglar_shop.py` (shop, ladder, gear), `art/blender/shop_room.py` (room and shopkeeper) and `art/blender/burglar_more.py` (clothes).
 
 ## Who owns what
 | Person | Folders | Job |
@@ -64,6 +73,7 @@ For one player, or up to four on the same Wi-Fi. Godot 4.8 standard, not .NET (b
 | A challenge for each house: squeaky toys, guard geese, lighthouse beam, laser doors | A | Done |
 | Characters with faces, knees and gestures; intro movie; end-of-night scenes | A | Done |
 | Second town with four houses, skill tree, house map on the computer, new intro, fancy graphics switch | A | Done |
+| Own rooms for every house, stairs, burglar shop, 30 skills, sleeping grandpa, hiding views, new menus and models, better walking | A | Done |
 
 ## How B's part plugs in
 `gameplay/extras.tscn` is loaded in every round and holds the noise meter, homeowner and dog. Make each gadget its own scene in `gameplay/` and add it there. From a script there:
@@ -89,4 +99,5 @@ Controls: WASD move, Shift sneak, F flashlight, left click pick up or put down, 
 Models: our own Blender scripts are in `art/blender/`, and each one rebuilds its `.glb` files.
 
 ## Notes for the other side
+- Both players need the same version: `Net.VERSION` is 5, and older games cannot join.
 Write new signals, functions or scenes the other person needs here.
