@@ -215,7 +215,7 @@ TEXT = {
         ),
         "Bedroom": (
             "E bed -1.5; E nightstand -2.7; E nightstand -.3; E:lamp -2.7; E:lamp -.3; E:picture1 -1.5 1.0x.7; "
-            "rug .2 -1.5 2.8x2.8; W wardrobe -2.3; W dresser 2.1; W:mirror 2.1; N low_bookcase .8; N:picture3 .8 .8x.6; "
+            "rug .2 -1.5 2.8x2.8; W wardrobe -2.3; W dresser 2.1; W:mirror 2.1; N:picture3 .8 .8x.6; "
             "S blanket_chest -1.6; S:lamp -1.1; S armchair 2.0 a-25; W:lamp 1.25; rug -.6 1.5 2.0x1.4; "
             "pendant -.6 1.2 d.5; "
         ),
