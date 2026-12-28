@@ -5,7 +5,10 @@ extends Control
 const WIDE := Vector2(124, 148)
 const PICTURE := Rect2(9, 9, 106, 104)
 
+static var _sizes := {}
+
 var _view := SubViewport.new()
+var _camera := Camera3D.new()
 var _model := Avatar.new()
 var _name := UiLook.label(16, UiLook.INK, false)
 
@@ -20,15 +23,13 @@ func _init() -> void:
 	add_child(_view)
 	_view.add_child(_model)
 	_model.rotation.y = 0.22
-	var camera := Camera3D.new()
-	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.position = Vector3(0, 1.4, 3)
-	camera.size = 0.98
-	camera.environment = Environment.new()
-	camera.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	camera.environment.ambient_light_color = Color(0.85, 0.85, 1)
-	camera.environment.ambient_light_energy = 0.7
-	_view.add_child(camera)
+	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	_camera.position.z = 3.0
+	_camera.environment = Environment.new()
+	_camera.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	_camera.environment.ambient_light_color = Color(0.85, 0.85, 1)
+	_camera.environment.ambient_light_energy = 0.7
+	_view.add_child(_camera)
 	var flash := DirectionalLight3D.new()
 	flash.rotation = Vector3(-0.35, -0.25, 0)
 	flash.light_color = Color(1, 0.96, 0.88)
@@ -47,10 +48,41 @@ func _init() -> void:
 	add_child(_name)
 
 
+## Boxes around the "head", the "body" and "all" of a burglar without extras, so that every picture fits the model.
+static func measure() -> Dictionary:
+	if not _sizes.is_empty():
+		return _sizes
+	var model := Avatar.new()
+	model.set_look({"hat": "none", "face": "none", "outfit": "classic", "back": "none"})
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		var place := Transform3D.IDENTITY
+		var part: Node = mesh
+		var is_shown := true
+		while part != model:
+			place = part.transform * place
+			is_shown = is_shown and part.visible
+			part = part.get_parent()
+		if not is_shown:
+			continue
+		var box := place * mesh.get_aabb()
+		_sizes["all"] = _sizes["all"].merge(box) if _sizes.has("all") else box
+		if mesh.name in ["Head", "Body"]:
+			_sizes[String(mesh.name).to_lower()] = box
+	model.free()
+	var all: AABB = _sizes["all"]
+	if not _sizes.has("head"):
+		_sizes["head"] = AABB(all.position + Vector3.UP * all.size.y * 0.7, all.size * Vector3(1, 0.3, 1))
+	if not _sizes.has("body"):
+		_sizes["body"] = AABB(all.position + Vector3.UP * all.size.y * 0.27, all.size * Vector3(1, 0.48, 1))
+	return _sizes
+
+
 ## Takes a new photo.
 func take(look: Dictionary) -> void:
 	_model.set_look(look)
-	_model.position.y = 1.45 * (1.0 - _model.build.y)
+	var head: AABB = measure()["head"]
+	_camera.position.y = (head.get_center().y + head.size.y * 0.15) * _model.build.y
+	_camera.size = head.size.y * 2.14
 	_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_name.text = Burglars.ALL[look.get("who", Burglars.ROOKIE)]["name"]
 	_name.add_theme_font_size_override("font_size", 16 if _name.text.length() < 12 else 14)

@@ -4,8 +4,11 @@ extends Control
 const LOOK_AWAY := deg_to_rad(-3.0)
 const SWAY := deg_to_rad(0.8)
 const ZOOM_SECONDS := 0.65
-## Where the wardrobe camera looks for each kind of clothing: height, how much fits, how far the burglar turns.
-const CLOSE_UPS := {"hat": [1.5, 1.3, 0.25], "face": [1.42, 1.12, 0.12], "outfit": [0.88, 2.4, 0.25], "back": [0.88, 2.4, PI - 0.6]}
+## Where the wardrobe camera looks for each kind of clothing: at the "head" or at "all" of the burglar, how far above the
+## middle of that, how much fits (both in heights of it), and how far the burglar turns.
+const CLOSE_UPS := {"hat": ["head", 0.37, 2.85, 0.25], "face": ["head", 0.19, 2.45, 0.12], "outfit": ["all", 0.064, 1.54, 0.25], "back": ["all", 0.064, 1.54, PI - 0.6]}
+## Every model of a burglar is shown this tall in the menu.
+const TALL := 1.56
 const EDGE := 32
 const GOLD := UiLook.SUN
 const CORAL := UiLook.CORAL
@@ -31,8 +34,8 @@ var _time := 0.0
 var _is_dressing := false
 ## 0 is the normal menu, 1 is close to the burglar.
 var _zoom := 0.0
-var _look_height: float = CLOSE_UPS["hat"][0]
-var _look_size: float = CLOSE_UPS["hat"][1]
+var _look_height := 1.5
+var _look_size := 1.3
 var _turn := 0.0
 var _worn := {}
 var _wave := 0.0
@@ -273,7 +276,7 @@ func _place_camera() -> void:
 
 	var distance := _look_size / 2.0 / tan(deg_to_rad(_camera.fov / 2.0))
 	var aside := (0.5 - _wardrobe.position.x / 2.0 / size.x) * _look_size * size.x / size.y
-	var close := _stage.position + Vector3.UP * _look_height + _camera.basis * Vector3(aside, 0, distance)
+	var close := _stage.position + Vector3.UP * _look_height * _avatar.build.y + _camera.basis * Vector3(aside, 0, distance)
 	_camera.position = _camera_home.lerp(close, _zoom)
 	_camera.rotation.y += (_lean + SWAY * sin(_time * 0.35)) * (1.0 - _zoom)
 
@@ -291,6 +294,7 @@ func _place_camera() -> void:
 func _add_burglar() -> void:
 	add_child(_stage)
 	_stage.add_child(_avatar)
+	_stage.scale = Vector3.ONE * TALL / Mugshot.measure()["all"].end.y
 	_avatar.set_look(Career.look)
 	_key_light = _add_light(Vector3(-1.5, 2.4, 2.4), Color(1, 0.88, 0.72), LIGHT)
 	_add_light(Vector3(1.6, 2.2, -1.6), Color(0.55, 0.65, 1), 9.0)
@@ -606,9 +610,12 @@ func _hop(height: float) -> void:
 ## Points the camera at the part of the burglar that is being dressed.
 func _frame(slot: String) -> void:
 	_turn = wrapf(_turn, -PI, PI)
-	_tween_to("height", self, "_look_height", CLOSE_UPS[slot][0])
-	_tween_to("size", self, "_look_size", CLOSE_UPS[slot][1])
-	_tween_to("turn", self, "_turn", CLOSE_UPS[slot][2])
+	var spot: Array = CLOSE_UPS[slot]
+	var box: AABB = Mugshot.measure()[spot[0]]
+	var grow := _stage.scale.x
+	_tween_to("height", self, "_look_height", (box.get_center().y + box.size.y * spot[1]) * grow)
+	_tween_to("size", self, "_look_size", maxf(box.size.y * spot[2], box.size.x * 1.9) * grow)
+	_tween_to("turn", self, "_turn", spot[3])
 
 
 func _add_corner_logo() -> void:

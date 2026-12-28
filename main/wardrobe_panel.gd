@@ -16,8 +16,8 @@ const PICTURE := Vector2(100, 76)
 const GAP := 8
 ## Room above every row for the rail and the hooks.
 const RAIL := 20
-## How each kind of clothing is photographed: height to look at, how much fits, which way to turn.
-const PICTURES := {"hat": [1.56, 0.74, 0.4], "face": [1.38, 0.5, 0.3], "outfit": [0.79, 0.84, 0.35], "back": [0.7, 1.0, PI - 0.5]}
+## How each kind of clothing is photographed: what to look at, how far above its middle, how much fits (in heights of it), which way to turn.
+const PICTURES := {"hat": ["head", 0.45, 1.58, 0.4], "face": ["head", 0.1, 1.09, 0.3], "outfit": ["body", 0.0, 1.13, 0.35], "back": ["all", -0.05, 0.64, PI - 0.5]}
 ## The little sign on a card: its paper, its words.
 const TAGS := {"worn": [UiLook.LEAF, Color.WHITE], "owned": [Color("e9dcc0"), UiLook.FADED], "price": [UiLook.SUN, UiLook.INK], "poor": [Color("f0d2c4"), UiLook.BLOOD]}
 const PICTURES_OF_SLOTS := {"hat": "hat", "face": "mask", "outfit": "shirt", "back": "sack"}
@@ -312,12 +312,13 @@ func _studio(slot: String, id: String) -> SubViewport:
 	var look := {"hat": "none", "face": "none", "outfit": "classic", "back": "none"}
 	look[slot] = id
 	model.set_look(look)
-	model.rotation.y = PICTURES[slot][2]
+	model.rotation.y = PICTURES[slot][3]
 	view.add_child(model)
 	var camera := Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.position = Vector3(0, PICTURES[slot][0], 3)
-	camera.size = PICTURES[slot][1]
+	var box: AABB = Mugshot.measure()[PICTURES[slot][0]]
+	camera.position = Vector3(0, box.get_center().y + box.size.y * PICTURES[slot][1], 3)
+	camera.size = box.size.y * PICTURES[slot][2]
 	camera.environment = Environment.new()
 	camera.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	camera.environment.ambient_light_color = Color(0.75, 0.78, 1)
