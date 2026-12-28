@@ -109,7 +109,7 @@ void fragment() {
 			}
 		}
 	}
-	vec3 glow = color * vec3(1.3, 1.0, 0.62) * (is_shop ? 1.25 : 2.3);
+	vec3 glow = color * vec3(1.3, 1.0, 0.62) * (is_shop ? 1.25 : 1.7);
 	if (!is_shop && dice > 0.8 && dice < 0.92) { // someone fell asleep in front of the television
 		float cut = hash(floor(TIME * 1.6 + dice * 50.0));
 		glow = color * mix(vec3(0.3, 0.55, 1.15), vec3(0.65, 0.7, 1.0), cut) * (0.55 + 0.45 * cut) * (0.94 + 0.06 * sin(TIME * 31.0));

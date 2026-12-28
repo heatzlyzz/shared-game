@@ -20,6 +20,9 @@ const FOOTPRINTS := {"cottage": Vector2(8.6, 6.6), "townhouse": Vector2(6.6, 6.4
 const PORCHES := {"cottage": [[0.95, 4.2, 0.6, 1.0]], "townhouse": [[0.85, 4.1, 0.5, 0.8]], "manor": [[1.35, 4.2, 1.3, 1.0], [2.6, 4.9, 0.8, 0.8]], "lighthouse": [[0.9, 3.8, 0.5, 0.9]], "mansion": [[1.15, 5.3, 1.0, 1.2]],
 	"chalet": [[0.8, 4.05, 0.5, 0.9]], "toyworks": [[1.15, 3.9, 1.2, 1.0]], "igloo": [[0.85, 5.2, 0.5, 0.9]], "observatory": [[0.85, 4.1, 0.5, 0.9]]}
 
+## The tree in each gap between two houses, clockwise from the entrance.
+const GAP_TREES := {"snooze": ["tree_birch", "tree_house", "tree_blossom", "tree", "tree_blossom", "tree_birch"], "mitten": ["pine_snow", "pine_lights", "pine_snow", "pine_lights", "pine_snow", "pine_lights"]}
+
 ## Which town this is (see Towns). Set it before the street enters the scene.
 var town := "snooze"
 ## House id -> spot in front of its door.
@@ -195,8 +198,11 @@ func _add_greenery() -> void:
 	for i in 6:
 		var angle := TAU / 6.0 * (i + 0.5)
 		var at := Vector3(sin(angle), 0, cos(angle)) * 17.2
-		piece(tree, at, random.randf() * TAU, random.randf_range(0.95, 1.25))
-		wall_cylinder(at, 1.15 if is_snowy() else 0.3, 3.0)
+		var turn := random.randf() * TAU
+		var kind: String = GAP_TREES[town][i]
+		# The tree house shows its front to the road.
+		piece(kind, at, angle + PI if kind == "tree_house" else turn, 1.0 if kind == "tree_house" else random.randf_range(0.95, 1.25))
+		wall_cylinder(at, 1.15 if is_snowy() else 0.45, 3.0)
 	var wood := {}
 	for i in 64:
 		var angle := TAU / 64.0 * i + random.randf_range(-0.04, 0.04)

@@ -16,6 +16,11 @@ const GARDENS := {
 	"igloo": [["snowman_spy", 4.3, 13.9, 25.0, 0.5], ["lobster_pot", -2.0, 14.6, 15.0, 0.4], ["boat", -5.4, 15.4, 75.0, 0.9], ["snowman", 5.6, 15.4, -30.0, 0.5]],
 	"observatory": [["bust", -4.6, 13.9, 14.0, 0.45], ["snowman", 4.8, 14.2, -20.0, 0.5], ["urn", -1.55, 14.2, 0.0, 0.25], ["urn", 1.55, 14.2, 0.0, 0.25]],
 }
+## Between the houses: [model, which gap, metres to the right, metres from the middle, turn in degrees, wall size].
+const GAPS := {
+	"snooze": [["duck_pond", 2, 0.6, 21.6, 0.0, Vector2(3.2, 2.5)], ["shed", 3, -1.8, 22.2, 12.0, Vector2(2.6, 2.2)], ["sunflowers", 0, -1.6, 21.0, 0.0, Vector2(2.4, 0.5)], ["sunflowers", 4, 0.4, 21.5, 8.0, Vector2(2.4, 0.5)], ["duck_pond", 5, 1.6, 21.8, 20.0, Vector2(3.2, 2.5)]],
+	"mitten": [["snow_fort", 5, -0.4, 21.0, 0.0, Vector2(3.4, 3.0)], ["sauna", 2, 2.2, 20.6, -15.0, Vector2(2.4, 3.6)], ["snow_fort", 3, 0.8, 21.6, 25.0, Vector2(3.4, 3.0)], ["shed", 1, 0.8, 22.2, -10.0, Vector2(2.6, 2.2)]],
+}
 const MATS := {"cottage": "HOME SWEET ZZZ", "townhouse": "NO FLYERS", "manor": "HONK", "lighthouse": "AHOY", "mansion": "WIPE TWICE",
 	"chalet": "SKIS OFF", "toyworks": "WIND ME UP", "igloo": "STAY COOL", "observatory": "LOOK UP"}
 const SHOPS := [["shop_loaf", -1, 34.5, "THE DAILY LOAF"], ["shop_lost", 1, 34.5, "LOST & FOUND"], ["shop_clocks", -1, 42.4, "SLOW CLOCKS"], ["shop_pillow", 1, 42.4, "PILLOW TALK"], ["shop_socks", -1, 50.4, "SOCKS (LEFT ONES)"], ["shop_barber", 1, 50.4, "GRANDPA'S BARBER"]]
@@ -26,6 +31,8 @@ const FLAGS := [Color("d8453e"), Color("e9b44c"), Color("3f8f8c"), Color("ece5d2
 
 var _set: StreetSet
 var _random := RandomNumberGenerator.new()
+## No grass here: x and z of the middle, and the radius in y.
+var _covered: Array[Vector3] = [Vector3(4.7, 1.4, 14.0), Vector3(4.7, 1.4, 16.2), Vector3(4.7, 1.4, 18.4), Vector3(4.7, 1.4, 20.6)]
 
 
 func _ready() -> void:
@@ -36,6 +43,7 @@ func _ready() -> void:
 	for i in houses.size():
 		if houses[i] != "":
 			_add_garden(houses[i], TAU / 6.0 * (i + 1))
+	_add_gaps()
 	_add_green()
 	_add_corner()
 	_add_burglar_shop()
@@ -77,6 +85,27 @@ func _add_garden(id: String, angle: float) -> void:
 			var turn := angle + PI + deg_to_rad(12.0)
 			words.position = spot(angle, -1.8, 13.4) + Vector3.UP * line[1] + Vector3(sin(turn), 0, cos(turn)) * 0.03
 			words.rotation = Vector3(0, turn, deg_to_rad(line[2]))
+
+
+func _add_gaps() -> void:
+	for thing: Array in GAPS[_set.town]:
+		var angle: float = TAU / 6.0 * (thing[1] + 0.5)
+		var turn := angle + PI + deg_to_rad(thing[4])
+		var at := spot(angle, thing[2], thing[3])
+		_set.piece(thing[0], at, turn)
+		_set.wall_box(at + Vector3.UP * 0.6, Vector3(thing[5].x, 1.2 if thing[0] != "shed" else 4.0, thing[5].y), turn)
+		_covered.append(Vector3(at.x, thing[5].length() / 2.0, at.z))
+		if thing[0] == "duck_pond":
+			_board("NO FISHING", at, turn, Vector3(1.35, 0.95, -0.74), 0.0012, -4.0)
+	if not _set.is_snowy():
+		_board("NO GRANDPAS", spot(TAU / 4.0, 0.0, 17.2), TAU / 4.0 + PI, Vector3(0, 2.52, 1.195), 0.0031, 3.0)
+
+
+## Words on a board of a model that stands at a place with a turn.
+func _board(text: String, at: Vector3, turn: float, where: Vector3, size: float, tilt: float) -> void:
+	var words := _label(text, size, Color(0.25, 0.12, 0.08))
+	words.position = at + where.rotated(Vector3.UP, turn)
+	words.rotation = Vector3(0, turn, deg_to_rad(tilt))
 
 
 ## Benches and flower beds round the fountain, benches and rubbish between the houses.
@@ -283,6 +312,8 @@ func _add_grass() -> void:
 
 
 func _is_lawn(at: Vector3) -> bool:
+	if _covered.any(func(c): return Vector2(at.x - c.x, at.z - c.z).length() < c.y):
+		return false
 	if at.z > 10.0 and absf(at.x) < 4.35:
 		return false
 	var r := Vector2(at.x, at.z).length()

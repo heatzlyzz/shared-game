@@ -11,6 +11,7 @@ from street_kit import *
 import street_props
 import snow_town
 import street_shops
+import street_gaps
 
 VIEW = float(os.environ.get("VIEW", 24))  # which side the preview is taken from
 OUT, PICTURE = sys.argv[sys.argv.index("--") + 1:][:2]
@@ -552,7 +553,7 @@ def padlock():
 snow_town.use(globals())
 street_shops.use(globals())
 PIECES = dict(cottage=cottage, townhouse=townhouse, manor=manor, lighthouse=lighthouse, mansion=mansion, lamp_post=lamp_post, tree=tree, pine=pine, hedge=hedge,
-              mailbox=mailbox, fountain=fountain, padlock=padlock, **street_props.PIECES, **snow_town.PIECES, **street_shops.PIECES)
+              mailbox=mailbox, fountain=fountain, padlock=padlock, **street_props.PIECES, **snow_town.PIECES, **street_shops.PIECES, **street_gaps.PIECES)
 folder, only = os.path.dirname(OUT), os.path.splitext(os.path.basename(OUT))[0]
 names = list(PIECES) if only == "all" else only.split("+")
 for name in names:

@@ -9,6 +9,19 @@ const BACK := -14.8
 const FRONT := 17.4
 const SNOW := Color("dfe9fb")
 
+## What stands on the lawn tells who lives here: [model, place, turn in degrees, wall size or nothing].
+const LAWN := {
+	"cottage": [["gnome", Vector2(-3.6, 9.2), 30, 0.4], ["gnome_spy", Vector2(9.9, 13.6), -160, 0.4], ["logs", Vector2(-6.6, 7.6), 60, 1.3], ["sunflowers", Vector2(11.6, 9.6), -50, 0.0]],
+	"townhouse": [["bicycle", Vector2(9.7, 7.6), 75, 1.0], ["parcels", Vector2(8.7, 5.2), 10, 0.8], ["duck_pond", Vector2(-4.6, 10.4), 40, 2.2]],
+	"manor": [["topiary_goose", Vector2(-3.8, 9.0), 35, 0.7], ["topiary_goose", Vector2(10.4, 9.2), -35, 0.7], ["warning_sign", Vector2(-0.4, 14.6), 180, 0.4], ["duck_pond", Vector2(-5.4, 12.8), 60, 2.2], ["goose_asleep", Vector2(11.8, 7.4), 200, 0.5]],
+	"lighthouse": [["boat", Vector2(-5.2, 11.0), 60, 1.8], ["anchor", Vector2(9.4, 7.8), -20, 0.6], ["lobster_pot", Vector2(10.8, 8.8), 15, 0.7], ["rocks", Vector2(12.4, 7.4), 0, 0.9]],
+	"mansion": [["flamingo", Vector2(-3.4, 9.6), 30, 0.4], ["flamingo", Vector2(-4.1, 10.2), -25, 0.4], ["flamingo", Vector2(-3.2, 10.8), 95, 0.4], ["golden_toilet", Vector2(10.6, 9.6), -35, 0.7], ["bust", Vector2(9.4, 7.4), -20, 0.8]],
+	"chalet": [["skis", Vector2(8.6, 5.4), 0, 1.0], ["logs", Vector2(-6.4, 8.6), 60, 1.3], ["pine_lights", Vector2(-4.4, 12.6), 0, 1.6]],
+	"toyworks": [["nutcracker", Vector2(9.6, 9.8), -30, 0.7], ["parcels", Vector2(-4.6, 9.6), 25, 0.9], ["pine_lights", Vector2(-4.0, 13.2), 0, 1.6]],
+	"igloo": [["snow_fort", Vector2(-4.8, 11.6), 40, 2.6], ["lobster_pot", Vector2(9.6, 11.2), 15, 0.7]],
+	"observatory": [["bust", Vector2(9.8, 10.6), -25, 0.8], ["snow_fort", Vector2(-5.0, 11.8), 30, 2.6]],
+}
+
 var yard: Yard
 
 var _kit := MeshKit.new(11)
@@ -109,8 +122,15 @@ func _add_fence() -> void:
 
 func _add_plants() -> void:
 	for tree in [[Vector3(-6.6, 0, 11.8), 0.4, 1.0], [Vector3(12.4, 0, 12.6), 2.0, 1.15], [Vector3(-7.0, 0, -13.2), 1.2, 1.1], [Vector3(13.6, 0, -13.0), 3.0, 1.0]]:
-		yard.piece("pine_snow" if yard.is_snowy else "tree", tree[0], tree[1], tree[2])
+		var kinds := ["pine_snow"] if yard.is_snowy else ["tree", "tree_birch", "tree_blossom"]
+		yard.piece(kinds[absi(hash([yard.house_id, tree[1]])) % kinds.size()], tree[0], tree[1], tree[2])
 		yard.box(tree[0] + Vector3.UP * 1.5, Vector3(1.8, 3, 1.8) if yard.is_snowy else Vector3(0.5, 3, 0.5))
+	for thing: Array in LAWN[yard.house_id]:
+		var at := Vector3(thing[1].x, 0, thing[1].y)
+		yard.piece(thing[0], at, deg_to_rad(thing[2]))
+		if thing[3] > 0.0:
+			yard.box(at + Vector3.UP * 0.6, Vector3(thing[3], 1.2, thing[3]))
+			_slabs.append(at)
 	for x: float in [-7.4, -5.2, -3.0, 9.4, 11.6]:
 		yard.piece("snow_heap" if yard.is_snowy else "hedge", Vector3(x, 0, 16.4), 0.0)
 		yard.box(Vector3(x, 0.45, 16.4), Vector3(2.0, 0.9, 0.7))
