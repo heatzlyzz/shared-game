@@ -5,7 +5,7 @@ extends RefCounted
 
 const DIR := "res://world/textures/%s_%s.webp"
 ## How many metres one picture covers.
-const METRES := {"wood": 1.0, "floor": 1.6, "siding": 1.2, "brick": 1.1, "plaster": 2.0, "shingles": 1.0,
+const METRES := {"wood": 1.0, "floor": 2.4, "siding": 1.2, "brick": 1.1, "plaster": 2.0, "shingles": 1.0,
 	"asphalt": 2.0, "concrete": 2.0, "paving": 2.0, "fabric": 0.6, "knit": 0.22, "carpet": 1.2, "leather": 0.5,
 	"metal": 1.2, "steel": 0.6, "tiles": 0.75, "bark": 0.8, "grass": 2.0, "soil": 1.0, "painted": 1.0}
 ## Average brightness of the colour pictures, so that a tint comes out as asked.

@@ -117,19 +117,23 @@ def boards(rows, joints_per_row, gap):
     edge = np.minimum(np.minimum(fy, 1 - fy) * N / rows, np.minimum(fx, 1 - fx) * N / joints_per_row)
     return idx, edge, fx, fy, step(gap * 0.4, gap * 1.6, edge)
 
+def fibres():
+    """Calm wood for floors: tone 0 to 1 (1 is light), thin year lines and pores."""
+    y = V + (noise(1, 4, 1.8, 4) - 0.5) * 0.1; phase = (26 * y + 1.6 * noise(1, 3, 1.5, 4)) % 1
+    line = step(0.55, 0.95, phase) * step(1.0, 0.97, phase) * step(0.36, 0.7, noise(2, 18, 0.7, 5))
+    return np.clip(0.6 + 0.3 * (noise(1, 6, 1.3, 3) - 0.5) + 0.22 * (noise(12, 240, 0.6, 30) - 0.5) - 0.3 * line, 0, 1), step(0.72, 0.88, noise(60, 420, 0.1, 24))
+
 def floor():
-    t, p = grain(5); rows = 9; idx, edge, fx, fy, solid = boards(rows, 2, 1.6)
+    """Clean floorboards. A big picture with many boards, so that the eye does not find the repeat."""
+    t, p = fibres(); rows = 16; idx, edge, fx, fy, solid = boards(rows, 2, 1.5)
     k = rng.random((rows * 2, 4)).astype(np.float32); ox, oy = k[idx, 0] * N, k[idx, 1] * N
-    t, p = at(t, X + ox, Y + oy), at(p, X + ox, Y + oy)
-    c = ramp([(0, "35200f"), (0.4, "5a381d"), (0.7, "7c532e"), (1, "9b7146")], np.clip(1 - t + (k[idx, 2] - 0.5) * 0.35, 0, 1))
-    wear = noise(2, 9, 1.3); scr = scratches(14, 160, 0.9)
-    c = shade(c, (0.86 + 0.24 * k[idx, 3]) * (1 - 0.3 * p)); c = mix(c, rgb("a58a68"), scr * 0.25)
-    c = mix(rgb("120a05"), c, 0.12 + 0.88 * solid); c = shade(c, 0.85 + 0.25 * wear)
-    bow = 1 - np.abs(fy - 0.5) ** 4 * 3
-    nails = np.zeros_like(U)
-    for ny in (0.22, 0.78): nails = np.maximum(nails, 1 - step(2.0, 3.4, np.hypot((np.minimum(fx, 1 - fx)) * N / 2 - 12, (fy - ny) * N / rows)))
-    c = mix(c, rgb("1a120c"), nails * 0.85)
-    save("floor", 1.6, c, solid * (0.8 + 0.12 * bow + 0.08 * (1 - t)) - 0.12 * nails - 0.03 * scr, 0.003, 0.3 + 0.3 * wear + 0.25 * scr + 0.3 * (1 - solid))
+    t, p = at(t, X * 1.5 + ox, Y * 1.5 + oy), at(p, X * 1.5 + ox, Y * 1.5 + oy)
+    c = ramp([(0, "4a2d18"), (0.4, "76502f"), (0.7, "94693f"), (1, "ad8253")], np.clip(t + (k[idx, 2] - 0.5) * 0.3, 0, 1))
+    c = shade(c, (0.92 + 0.14 * k[idx, 3]) * (1 - 0.1 * p)); c = mix(rgb("2a190e"), c, 0.2 + 0.8 * solid)
+    lip = step(1.5, 5, edge); c = shade(c, 0.93 + 0.07 * lip); nails = np.zeros_like(U)
+    for ny in (0.24, 0.76): nails = np.maximum(nails, 1 - step(1.2, 2.4, np.hypot(np.minimum(fx, 1 - fx) * N / 2 - 9, (fy - ny) * N / rows)))
+    c = mix(c, rgb("3a2718"), nails * 0.7); wear = noise(2, 9, 1.3)
+    save("floor", 2.4, c, solid * (0.75 + 0.15 * lip + 0.06 * t) - 0.1 * nails, 0.0022, 0.34 + 0.16 * wear + 0.08 * (1 - t) + 0.3 * (1 - solid), relief=0.3)
 
 def siding():
     """Painted boards that overlap. White, to be tinted."""
@@ -157,10 +161,16 @@ def brick():
     save("brick", 1.1, mix(mortar, c, body), body * (0.8 + 0.12 * k[idx, 1]) + 0.12 * m - 0.12 * pits, 0.009, 0.82 + 0.14 * m)
 
 def plaster():
-    trowel = noise(3, 40, 1.4, 2.2, 1); fine = noise(60, 400, 0.5); stain = noise(1, 6, 1.4)
-    crack = step(0.012, 0.003, np.abs(noise(2, 30, 1.5) - 0.5)) * step(0.55, 0.75, noise(1, 4))
-    c = shade(rgb("e6e0d4") * np.ones((N, N, 1), np.float32), 0.9 + 0.09 * trowel + 0.05 * fine); c = mix(c, rgb("b9ab93"), step(0.5, 0.95, stain) * 0.1); c = mix(c, rgb("5d5548"), crack * 0.0)
-    save("plaster", 2.0, c, 0.6 * trowel + 0.2 * fine + 0.2, 0.0012, 0.8 + 0.12 * fine)
+    """Hand-smoothed plaster: wide, faint sweeps of the trowel that overlap like fans."""
+    tone, height = np.full((N, N), 0.5, np.float32), np.zeros((N, N), np.float32)
+    for _ in range(70):
+        cx, cy, r, a, side = rng.random(), rng.random(), rng.uniform(0.08, 0.17), rng.random() * 6.28, rng.choice([-1, 1])
+        dx, dy = (U - cx + 0.5) % 1 - 0.5, (V - cy + 0.5) % 1 - 0.5; d = np.hypot(dx, dy)
+        turn = np.abs((np.arctan2(dy, dx) - a + np.pi) % (2 * np.pi) - np.pi); sweep = step(1.0, 0.5, turn) * step(r, r * 0.97, d) * step(r * 0.45, r * 0.8, d)
+        tone = tone * (1 - 0.5 * sweep) + (0.5 + side * 0.25) * 0.5 * sweep; height = np.maximum(height * (1 - 0.6 * sweep), sweep * d / r)
+    fine = noise(80, 400, 0.4); soft = noise(1, 5, 1.4)
+    c = shade(rgb("e8e3d8") * np.ones((N, N, 1), np.float32), 0.9 + 0.09 * (tone - 0.5) + 0.07 * (soft - 0.5) + 0.03 * (fine - 0.5))
+    save("plaster", 2.0, c, 0.5 * blur(height, 3) + 0.08 * fine, 0.0011, 0.88 + 0.06 * fine, relief=0.12)
 
 def shingles():
     rows, cols = 6, 6; r = (V * rows).astype(int) % rows; f = (V * rows) % 1; shift = (r % 2) * 0.5 + rng.random(rows)[r] * 0.2
@@ -191,16 +201,17 @@ def paving():
 def fabric():
     T = 104; a, b = U * T, V * T; over = ((np.floor(a) + np.floor(b)) % 2); wa, wb = np.sin(np.pi * (a % 1)), np.sin(np.pi * (b % 1)); h = np.where(over > 0, wa * (0.55 + 0.45 * wb), wb * (0.55 + 0.45 * wa))
     thread = np.where(over > 0, rng.random(T)[a.astype(int) % T], rng.random(T)[b.astype(int) % T]).astype(np.float32); fuzz = noise(150, 500, 0.0); wear = noise(1, 9, 1.3)
-    c = shade(rgb("d9d4ca") * np.ones((N, N, 1), np.float32), (0.7 + 0.2 * h) * (0.84 + 0.24 * thread) * (0.88 + 0.2 * wear) + 0.07 * (fuzz - 0.5)); save("fabric", 0.6, c, h * 0.85 + 0.15 * fuzz, 0.0008, 0.93, relief=0.3)
+    c = shade(rgb("d9d4ca") * np.ones((N, N, 1), np.float32), (0.7 + 0.2 * h) * (0.89 + 0.14 * thread) * (0.88 + 0.2 * wear) + 0.07 * (fuzz - 0.5)); save("fabric", 0.6, c, h * 0.85 + 0.15 * fuzz, 0.0008, 0.93, relief=0.3)
 
 def knit():
     cols, rows = 32, 40; a, b = (U * cols) % 1, V * rows; side = np.where(a < 0.5, 1.0, -1.0); s = np.abs(a - 0.5) * 2; loop = (b + s * 0.9) % 1
     h = np.clip(np.sin(np.pi * loop), 0, 1) ** 0.7 * np.clip(np.sin(np.pi * np.clip(s, 0.04, 0.98)), 0, 1) ** 0.6; ply = 0.5 + 0.5 * np.sin(2 * np.pi * (loop * 2.5 + s * 2)); fuzz = noise(120, 500, 0.0)
-    c = shade(rgb("dedad2") * np.ones((N, N, 1), np.float32), 0.38 + 0.52 * h + 0.07 * ply * h + 0.14 * (fuzz - 0.5)); save("knit", 0.22, c, 0.8 * h + 0.1 * ply * h + 0.1 * fuzz, 0.0024, 0.95, relief=0.6)
+    c = shade(rgb("dedad2") * np.ones((N, N, 1), np.float32), 0.38 + 0.52 * h + 0.07 * ply * h + 0.14 * (fuzz - 0.5)); save("knit", 0.22, c, 0.8 * h + 0.1 * ply * h + 0.1 * fuzz, 0.002, 0.95, relief=0.35)
 
 def carpet():
-    d1, _, k = cells(150, 150); fuzz = noise(100, 500, 0.0); wear = noise(1, 10, 1.3); h = step(0.75, 0.0, d1)
-    c = shade(rgb("d2ccc0") * np.ones((N, N, 1), np.float32), (0.45 + 0.42 * h) * (0.85 + 0.25 * k) * (0.85 + 0.25 * wear) + 0.1 * (fuzz - 0.5)); save("carpet", 1.2, c, 0.75 * h + 0.25 * fuzz, 0.005, 0.97)
+    """Deep pile: soft tufts brushed a little this way and that."""
+    d1, _, k = cells(110, 110); wear = noise(1, 7, 1.4); brushed = noise(5, 28, 0.8); h = step(0.85, 0.1, d1)
+    c = shade(rgb("d2ccc0") * np.ones((N, N, 1), np.float32), 0.74 + 0.14 * h + 0.1 * (k - 0.5) + 0.12 * (wear - 0.5) + 0.12 * (brushed - 0.5)); save("carpet", 1.2, c, 0.8 * h + 0.3 * brushed, 0.003, 0.97, relief=0.3)
 
 def leather():
     x = noise(3, 20); d1, d2, k = cells(64, 64); d3, d4, _ = cells(150, 150); crease = step(0.22, 0.02, d2 - d1); fine = step(0.25, 0.02, d4 - d3); wear = noise(1, 10, 1.3); fold = step(0.02, 0.004, np.abs(noise(1, 16, 1.6) - 0.5))
