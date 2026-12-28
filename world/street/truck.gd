@@ -13,7 +13,7 @@ const SLATS := 9
 const SLAT := 0.262
 const DOOR_TOP := 2.82
 ## How far the ramp turns until it stands up against the door.
-const RAMP_UP := deg_to_rad(99.0)
+const RAMP_UP := deg_to_rad(94.0)
 
 var _wheels := {}
 var _ramp: Node3D
