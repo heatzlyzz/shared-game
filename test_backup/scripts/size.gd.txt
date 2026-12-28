@@ -1,0 +1,10 @@
+extends SceneTree
+func _init():
+	for n in ["anchor","boat","bust","bench","bicycle","golden_toilet","goose_asleep","lobster_pot","logs","nutcracker","parcels","skis","sled","snowman","topiary_goose","urn","rocks","gnome","laundry","round_sign","fountain","flamingo"]:
+		var m = load("res://world/street/models/%s.glb" % n).instantiate(); var b := AABB(); var first := true
+		for x in m.find_children("*","MeshInstance3D",true,false):
+			var t = x.transform; var p = x.get_parent()
+			while p != m and p is Node3D: t = p.transform * t; p = p.get_parent()
+			var a = t * x.get_aabb(); b = a if first else b.merge(a); first = false
+		print(n, " ", b.position.snapped(Vector3.ONE*.01), " ", b.end.snapped(Vector3.ONE*.01))
+	quit()

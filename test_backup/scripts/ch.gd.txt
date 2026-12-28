@@ -1,0 +1,30 @@
+extends "res://base.gd"
+func run():
+	await process_frame
+	var A = load("res://shared/avatar.gd"); var H = load("res://gameplay/homeowner_model.gd"); var D = load("res://gameplay/dog_model.gd")
+	var w = Node3D.new(); root.add_child(w); current_scene = w
+	var e = WorldEnvironment.new(); e.environment = Environment.new(); e.environment.background_mode = Environment.BG_COLOR; e.environment.background_color = Color(0.25, 0.3, 0.5); e.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.environment.ambient_light_color = Color(0.7, 0.75, 1); e.environment.ambient_light_energy = 0.6; e.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC; w.add_child(e)
+	var s = DirectionalLight3D.new(); s.rotation = Vector3(-0.8, 0.5, 0); s.shadow_enabled = true; s.light_color = Color(1, 0.94, 0.85); w.add_child(s)
+	var f = MeshInstance3D.new(); f.mesh = PlaneMesh.new(); f.mesh.size = Vector2(30, 30); w.add_child(f)
+	var c = Camera3D.new(); w.add_child(c); c.fov = 30; c.current = true
+	var poses = [["", "calm", 0.0, false], ["", "happy", 2.4, false], ["", "calm", 2.4, false], ["", "sly", 0.0, true], ["", "sly", 1.2, true], ["hold", "worried", 0.0, false], ["wave", "happy", 0.0, false], ["cheer", "happy", 0.0, false], ["scared", "scared", 0.0, false], ["hands_up", "scared", 0.0, false], ["think", "worried", 0.0, false], ["hero", "happy", 0.0, false]]
+	var men = []
+	for i in poses.size():
+		var a = A.new(); w.add_child(a); a.position = Vector3((i % 6 - 2.5) * 1.05, 0, -2.6 if i < 6 else 0.0); a.rotation.y = 0.45 if i < 5 else 0.0; a.gesture = poses[i][0]; a.face.mood = poses[i][1]; a.one_arm = poses[i][0] in ["wave", "think"]; men.append(a)
+		if i % 3 == 1: a.set_look({"hat": "chicken", "face": "none", "outfit": "candy", "back": "cape"})
+		if i % 3 == 2: a.set_look({"hat": "none", "face": "none", "outfit": "mint", "back": "none"})
+	for n in 50:
+		for i in men.size(): men[i].animate(0.03, poses[i][2] , poses[i][3])
+	c.position = Vector3(0, 1.9, 8.2); c.look_at(Vector3(0, 0.95, -0.9)); await frames(4); await shot("c_men")
+	for n in 7:
+		for i in men.size(): men[i].animate(0.03, poses[i][2], poses[i][3])
+	c.fov = 14; c.look_at(Vector3(0, 1.35, 0)); await frames(3); await shot("c_faces")
+	for m in men: m.hide()
+	var gs = []; var ds = []
+	for i in 5:
+		var g = H.new(); w.add_child(g); g.light.hide(); g.position = Vector3((i - 2) * 1.05, 0, 0); g.face.mood = ["calm", "sleepy", "angry", "scared", "asleep"][i]; g.anger = 1.0 if i == 2 else 0.0; gs.append(g)
+		var d = D.new(); w.add_child(d); d.position = Vector3((i - 2) * 0.9, 0, 1.9); d.face.mood = ["calm", "happy", "angry", "scared", "asleep"][i]; ds.append(d)
+	for n in 47:
+		for i in 5: gs[i].animate(0.03, n * 0.03 * 0.9, i == 0); ds[i].animate(0.03, n * 0.03 * 0.8, i == 0, i == 4, 16.0 if i == 1 else 0.0, i == 2)
+	c.fov = 27; c.look_at(Vector3(0, 0.85, 0)); await frames(3); await shot("c_old")
+	print("DONE"); quit()

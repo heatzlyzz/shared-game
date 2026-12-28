@@ -1,0 +1,9 @@
+extends "res://base.gd"
+func run():
+	await process_frame; var C = load("res://shared/career.gd"); var S = load("res://shared/skills.gd"); C.skills = []; C.xp = 0; net().play_alone()
+	var t = load("res://main/skill_tree.gd").new(); root.add_child(t); await frames(60); await shot("st_0")
+	C.xp = 2200; C.skills = ["soles", "tiptoe", "windows", "pajamas", "gentle", "steady", "focus", "memory", "school", "early", "animal"]; t._refresh(); await frames(60); t._point_at("arms"); await frames(20); await shot("st_1"); check(S.points() > 3, "points %d" % S.points())
+	t.learn("ghost"); await frames(18); await shot("st_2"); check(C.skills.has("ghost"), "learned")
+	t.learn("climber"); await frames(45); await shot("st_3"); check(S.is_mastered("shadow"), "mastered")
+	t._describe("ghost"); await shot("st_5")
+	C.skills = S.ALL.keys(); t._refresh(); await frames(200); t._describe("sandman"); await shot("st_4"); print("DONE"); quit()

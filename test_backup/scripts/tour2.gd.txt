@@ -1,0 +1,17 @@
+extends "res://base.gd"
+func run():
+	await process_frame
+	var C = load("res://shared/career.gd"); C.reset(); C.money = 100
+	var t = Time.get_ticks_msec(); var j = await start_job(); print("load ms ", Time.get_ticks_msec() - t)
+	await frames(10); await shot("jb_photo"); await act("ui_accept"); check(j.phase == 1, "work starts"); var p = j.player
+	await frames(30); await shot("jb_start")
+	for i in j.items: check(i.global_position.y > 1.0 and i.linear_velocity.length() < 0.1, i.item_name + " on shelf %s" % i.global_position)
+	p.rotation.y = PI; p.camera.rotation.x = -0.1; await frames(60); await shot("jb_pcview")
+	p.global_position = j.yard.computer_point() + Vector3.UP * 0.05; await frames(10); check(j.is_near_computer(), "near computer"); await act("finish"); check(j.pc.is_open, "pc opens"); await frames(20); await shot("jb_pc")
+	j.pc.flip(1); await frames(10); await shot("jb_pc2"); check(j.pc.buy_look() and C.money == 85, "look bought"); await frames(10); await shot("jb_pc3"); await act("finish"); check(not j.pc.is_open and p.can_act, "pc closes")
+	p.global_position = Vector3(3.95, 0.05, 7.5); p.rotation.y = 0; p.camera.rotation.x = 0.05; await frames(15); await shot("jb_front")
+	p.rotation.y = PI; await frames(5); await shot("jb_truck")
+	p.rotation.y = 0; Input.action_press("move_forward"); await frames(140); Input.action_release("move_forward"); check(p.global_position.z < 3.5, "walks in through the door z=%.2f" % p.global_position.z); await shot("jb_in")
+	p.global_position = Vector3(3.95, 0.05, 6.5); p.rotation.y = PI; Input.action_press("move_forward"); await frames(150); Input.action_release("move_forward"); check(p.global_position.y > 0.4, "walks up the ramp y=%.2f" % p.global_position.y)
+	p.global_position = j.yard.exit_point() + Vector3(-0.6, 0.05, -0.5); p.rotation.y = -1.6; await frames(20); await shot("jb_exit"); await act("finish"); await frames(20); check(j.phase == 2, "drives off"); await shot("jb_results")
+	quit()

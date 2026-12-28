@@ -1,0 +1,15 @@
+extends SceneTree
+func _init():
+	var seen := {}
+	for dir in ["res://world/street/models", "res://world/furniture/models", "res://world/furniture", "res://shared/items", "res://shared/models", "res://gameplay/models"]:
+		var d := DirAccess.open(dir)
+		if d == null: continue
+		for f in d.get_files():
+			if not f.ends_with(".glb"): continue
+			var n = load(dir + "/" + f).instantiate(); var names := []
+			for m in n.find_children("*", "MeshInstance3D", true, false):
+				for i in m.mesh.get_surface_count():
+					var mat = m.mesh.surface_get_material(i)
+					if mat is BaseMaterial3D: names.append("%s#%s r%.1f m%.1f%s%s%s" % [mat.resource_name, mat.albedo_color.to_html(false), mat.roughness, mat.metallic, "T" if mat.albedo_texture else "", "V" if mat.vertex_color_use_as_albedo else "", "E" if mat.emission_enabled else ""])
+			print(f, ": ", ", ".join(names)); n.free()
+	quit()

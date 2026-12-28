@@ -1,0 +1,24 @@
+extends "res://base.gd"
+# who has the mouse: Esc screen, truck computer, shop, photos
+func want(mode, what):
+	await frames(4); check(P.wanted() == mode, what + " (%d)" % P.wanted())
+var P
+func run():
+	await process_frame; P = load("res://shared/pointer.gd"); seed(4)
+	var C = load("res://shared/career.gd"); C.reset(); C.round_number = 2; C.houses = load("res://shared/houses.gd").ALL.keys()
+	var j_started = false
+	var oid = current_scene.get_instance_id() if current_scene else 0; net().go_to_job("cottage")
+	await until(func(): return current_scene and current_scene.get_instance_id() != oid and current_scene.name == "Job")
+	var j = current_scene; await until(func(): return j.pause != null)
+	await act("ui_cancel"); check(j.pause.is_open, "Esc while the photos load"); await want(0, "mouse shows")
+	await until(func(): return j._photos_ready); await want(0, "still shows when the photos are ready")
+	await act("ui_cancel"); await want(1, "photo wall hides the mouse"); await act("ui_accept"); await frames(20); await want(2, "playing holds the mouse")
+	var p = j.player
+	for i in 12: await act("ui_cancel"); await want(0 if i % 2 == 0 else 2, "Esc press %d" % i)
+	check(p.can_act, "may move after Esc")
+	check(not P.is_borrowed(), "nobody keeps the mouse")
+	await act("ui_cancel"); var yaw = p.rotation.y; await frames(20); check(is_equal_approx(yaw, p.rotation.y), "view stays still under the menu"); await shot("ms_pause"); await act("ui_cancel")
+	j.pc.open(); await want(0, "computer shows it"); await act("ui_cancel"); check(not j.pc.is_open and not j.pause.is_open, "Esc only closes the computer"); await want(2, "and the mouse is held again")
+	await act("ui_cancel"); net().go_to_street(); await until(func(): return current_scene and current_scene.name == "Street"); await frames(20); await want(2, "street holds the mouse after leaving from the menu")
+	var s = current_scene; s.open_shop(); await want(0, "shop shows it"); await act("ui_cancel"); await frames(10); check(not s._pause.is_open and s._shop == null, "Esc only closes the shop"); await want(2, "held after the shop")
+	await act("ui_cancel"); await want(0, "street menu"); net().quit_to_menu(); await until(func(): return current_scene and current_scene.name == "Main"); await frames(20); await want(0, "main menu shows it"); print("DONE"); quit()

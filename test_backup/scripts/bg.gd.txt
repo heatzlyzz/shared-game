@@ -1,0 +1,97 @@
+extends "res://v.gd"
+# the burglar in every move and outfit: jumps, sinking feet, hands inside the belly, feet through each other. WHO=rookie,cat PART=num|pic
+var tri = {}
+func solid(mesh):
+	if not tri.has(mesh): tri[mesh] = mesh.generate_triangle_mesh()
+	return tri[mesh]
+# how deep a point (in the mesh's own space) is inside: the least way out over six directions, 0 when outside
+func depth(mesh, at):
+	var least = INF
+	for d in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD, Vector3.UP, Vector3.DOWN]:
+		var hit = solid(mesh).intersect_ray(at, d)
+		if hit.is_empty() or hit["normal"].dot(d) < 0.0: return 0.0
+		least = minf(least, at.distance_to(hit["position"]))
+	return least
+func some(mesh, n, keep := Callable()):
+	var all = []
+	for s in mesh.get_surface_count(): all.append_array(Array(mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]))
+	if keep.is_valid(): all = all.filter(keep)
+	var out = []; var step = maxi(1, all.size() / n)
+	for i in range(0, all.size(), step): out.append(all[i])
+	return out
+func inside(a, b, points):
+	var to = b.global_transform.affine_inverse() * a.global_transform; var worst = 0.0
+	for p in points: worst = maxf(worst, depth(b.mesh, to * p))
+	return worst * 100.0
+func run():
+	await process_frame; stage(); seed(4); var B = load("res://shared/burglars.gd"); var W = load("res://shared/wardrobe.gd"); var A = load("res://shared/avatar.gd")
+	for k in root.find_children("*", "CanvasLayer", true, false): k.hide()
+	if OS.get_environment("PART") == "pic": await pictures(B, W, A); print("DONE"); quit(); return
+	var told = false
+	for who in OS.get_environment("WHO").split(","):
+		var a = A.new(); w.add_child(a); a.set_look(B.first_look(who)); a.steps_to_turn = true; await process_frame; var P = a._parts
+		if not told: told = true; print("INFO shoe ", P["FootL"].mesh.get_aabb())
+		var body = P["Body"] if P.has("Body") else P["Torso"]; var hands = {}; var feet = {}
+		for s in ["L", "R"]:
+			hands[s] = some(P["Fore" + s].mesh, 60, func(v): return v.y < -0.13); feet[s] = some(P["Foot" + s].mesh, 50)
+		# 1. a wild minute: everything at random, looking for jumps
+		var speed = 0.0; var goal = 0.0; var turn = 0.0; var sneak = false; var hold = false; var last = {}; var worst = {}; var low = 0.0; var cross = 0.0; var bad = false; var snaps = 0; var limits = {"turn": 0.0, "slide": 0.0}; var what = {}
+		for t in 3600:
+			if t % 45 == 0: goal = [0.0, 0.0, 1.0, 1.5, 3.2, 5.0].pick_random(); turn = randf_range(-3, 3) if randf() < 0.5 else 0.0
+			if t % 70 == 0: sneak = randf() < 0.4
+			if t % 110 == 0: hold = randf() < 0.3; a.gesture = (["", "", ""] + A.GESTURES.keys()).pick_random(); a.one_arm = randf() < 0.3
+			speed = move_toward(speed, minf(goal, 1.8) if sneak else goal, 14.0 / 60); a.rotation.y += turn / 60; a.position += a.basis.z.normalized() * speed / 60; a.animate(1.0 / 60, speed, sneak, hold)
+			for n in ["_upper", "Head", "ArmL", "ArmR", "ForeL", "ForeR", "LegL", "LegR", "ShinL", "ShinR", "FootL", "FootR", "SackBag", "MaskTails", "Bobble", "Back_tail", "Back_handbag", "CapeCloth"]:
+				var part = a._upper if n == "_upper" else P[n]; var now = part.transform
+				if not now.is_finite(): bad = true
+				if last.has(n) and t > 5:
+					var far = rad_to_deg(last[n].basis.orthonormalized().get_rotation_quaternion().angle_to(now.basis.orthonormalized().get_rotation_quaternion())); var off = last[n].origin.distance_to(now.origin) * 100
+					if far > worst.get(n, [0])[0]: worst[n] = [far, off, speed, sneak, a.gesture, t]
+					if far > (62.0 if speed > 2.0 else 45.0) and not n in ["_upper"]: snaps += 1
+					if n == "_upper": limits["slide"] = maxf(limits["slide"], off)
+				last[n] = now
+			if t % 6 == 0:
+				for s in ["L", "R"]:
+					for v in feet[s]:
+						var y = (P["Foot" + s].global_transform * v).y
+						if y < low: low = y; what["low"] = [snappedf(speed, 0.1), sneak, snappedf(goal, 0.1), "tip %.2f flight %.2f v %s" % [a._gait.pitch(0 if s == "L" else 1), a._gait.flights[0 if s == "L" else 1], v]]
+				var c1 = inside(P["FootL"], P["FootR"], feet["L"])
+				if c1 > cross: cross = c1; what["cross"] = [speed, sneak, turn]
+		check(not bad, who + " never breaks"); check(low > -0.02, "%s feet stay above the floor: %.1f cm %s" % [who, low * 100, what.get("low", "")]); check(cross < 1.0, "%s feet do not go through each other: %.1f cm %s" % [who, cross, what.get("cross", "")])
+		var fast = worst.keys().filter(func(n): return worst[n][0] > (50.0 if n.begins_with("Foot") or n.begins_with("Shin") or n.begins_with("Leg") else 25.0)); check(snaps == 0, "%s nothing jumps, %d times, most %s" % [who, snaps, fast.map(func(n): return "%s %d at %.1f" % [n, worst[n][0], worst[n][2]])]); check(limits["slide"] < 4.5, "%s body moves smoothly, %.1f cm a frame" % [who, limits["slide"]]); print("INFO ", who, " most in a frame ", worst.keys().map(func(n): return "%s %d" % [n, worst[n][0]]))
+		# 2. every pose, standing, walking and sneaking: hands stay out of the belly, the head and each other
+		for pose in [""] + A.GESTURES.keys() + ["holding", "bored"]:
+			for mode in [[0.0, false], [3.2, false], [1.4, true]]:
+				if pose == "bored" and mode[0] > 0.0: continue
+				a.gesture = pose if not pose in ["holding", "bored"] else ""; a.one_arm = false; var h = {}; a._until_fidget = 99.0
+				for t in 110:
+					if pose == "bored" and t == 30: a._until_fidget = 0.0
+					a.position += a.basis.z.normalized() * mode[0] / 60; a.animate(1.0 / 60, mode[0], mode[1], pose == "holding")
+					if t > 40 and t % 5 == 0:
+						for s in ["L", "R"]:
+							for other in [body, P["Head"]]:
+								var d = inside(P["Fore" + s], other, hands[s]); var k = "%s in %s" % [s, other.name]; h[k] = maxf(h.get(k, 0.0), d)
+						h["hands together"] = maxf(h.get("hands together", 0.0), inside(P["ForeL"], P["ForeR"], hands["L"]))
+				var deep = h.keys().filter(func(k): return h[k] > 1.5); check(deep.is_empty(), "%s %s %s hands free %s" % [who, pose if pose else "arms", ["still", "running", "sneaking"][[0.0, 3.2, 1.4].find(mode[0])], deep.map(func(k): return "%s %.1f" % [k, h[k]])])
+		a.queue_free()
+	print("DONE"); quit()
+func pictures(B, W, A):
+	for k in w.get_children(): if k is WorldEnvironment: k.environment.fog_enabled = false
+	c.fov = 9; var whos = B.ALL.keys()
+	for set_ in [["hat", W.ITEMS["hat"].keys()], ["face", W.ITEMS["face"].keys()], ["back", W.ITEMS["back"].keys()]]:
+		for who in whos:
+			var row = []; var n = set_[1].size()
+			for i in n:
+				var a = A.new(); w.add_child(a); var look = B.first_look(who); look[set_[0]] = set_[1][i]; a.set_look(look); a.position.x = (i - (n - 1) / 2.0) * 0.95; a.rotation.y = 0.45 if set_[0] != "back" else PI - 0.7
+				for t in 90: a.animate(1.0 / 60, 0.0)
+				row.append(a)
+			var y = 1.25 if set_[0] != "back" else 0.75; c.look_at_from_position(Vector3(0, y + 0.1, n * 1.72 + 0.6), Vector3(0, y, 0)); await shot("bg_%s_%s" % [set_[0], who])
+			for a in row: a.free()
+	for who in whos:
+		var row = []; var poses = [["", 0.0, false], ["", 3.2, false], ["", 1.4, true], ["holding", 0.0, false], ["holding", 1.4, true]] + A.GESTURES.keys().filter(func(g): return g != "hold").map(func(g): return [g, 0.0, false])
+		for i in poses.size():
+			var a = A.new(); w.add_child(a); a.set_look(B.first_look(who)); a.rotation.y = 0.5; a.gesture = poses[i][0] if poses[i][0] != "holding" else ""
+			for t in 100: a.position += a.basis.z.normalized() * poses[i][1] / 60; a.animate(1.0 / 60, poses[i][1], poses[i][2], poses[i][0] == "holding")
+			a.position = Vector3((i - (poses.size() - 1) / 2.0) * 1.1, 0, 0); row.append(a)
+		c.look_at_from_position(Vector3(0, 1.0, 23.5), Vector3(0, 0.85, 0)); await shot("bg_pose_" + who)
+		for a in row: a.free()

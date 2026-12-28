@@ -1,0 +1,16 @@
+extends "res://base.gd"
+func run():
+	await process_frame; var C = load("res://shared/career.gd"); C.seen_intro = true; C.round_number = 1; C.money = 200
+	net().play_alone(); net().go_to_street(); await until(func(): return current_scene and current_scene.name == "Street"); await frames(60)
+	var p = current_scene.player; p.global_position = Vector3(0, 0.1, 9); p.rotation.y = 0.0
+	Input.action_press("move_right"); await frames(25)
+	for i in 6: await shot("ga_%02d" % i); await frames(5)
+	Input.action_press("sneak"); await frames(25)
+	for i in range(6, 12): await shot("ga_%02d" % i); await frames(8)
+	Input.action_release("move_right"); await frames(25); await shot("ga_12"); Input.action_release("sneak"); await frames(25); await shot("ga_13"); await frames(40); await shot("ga_14")
+	var j = await start_job("cottage"); await act("ui_accept"); await frames(30)
+	p = j.player; p.global_position = j.yard.computer_point() + Vector3(0, 0.1, -0.3); p.rotation.y = PI; p.camera.rotation.x = -0.1; await frames(30); await shot("gp_0"); await frames(30); await shot("gp_1")
+	await act("finish"); await frames(6); await shot("gp_2"); await frames(30); await shot("gp_3")
+	for i in 5: j.pc.flip(1); await frames(12); await shot("gp_%d" % (4 + i))
+	j.pc.buy_look(); await frames(20); await shot("gp_9"); await frames(20); await act("finish"); await frames(20); await shot("gp_10")
+	print("DONE ", j.pc.is_open); quit()

@@ -1,0 +1,11 @@
+extends "res://base.gd"
+func run():
+	await process_frame; var C = load("res://shared/career.gd"); C.seen_intro = true; C.round_number = 1
+	change_scene_to_file("res://main/main.tscn"); await until(func(): return current_scene and current_scene.name == "Main"); await frames(150)
+	var b = current_scene.find_child("Intro", true, false); check(b != null, "Intro movie button"); await shot("k_menu"); b.pressed.emit()
+	await until(func(): return current_scene and current_scene.name == "Intro"); await frames(130); await act("ui_accept")
+	check(await until(func(): return current_scene and current_scene.name == "Main", 200), "skip goes back to the menu")
+	net().play_alone(); net().go_to_street(); await until(func(): return current_scene and current_scene.name == "Street"); await frames(30)
+	var st = current_scene; st.player.global_position = Vector3(0, 0.1, 9); st.player.is_sneaking = true; await frames(30); await shot("k_street")
+	var j = await start_job("cottage"); await act("ui_accept"); await frames(10); j.finish(); await until(func(): return j.find_children("*", "NightEnd", true, false).size() > 0 or j.phase == 2); await frames(75); await act("ui_accept"); await frames(12)
+	check(j.hud._results.visible, "skip shows the results"); check(j.player.visible, "player back"); print("DONE"); quit()

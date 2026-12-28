@@ -1,0 +1,12 @@
+extends "res://base.gd"
+# outsides: HOUSES=a,b,c ; front and back pictures
+func run():
+	await process_frame; var C = load("res://shared/career.gd"); C.seen_intro = true; C.round_number = 3; C.stars = {"cottage": 3, "townhouse": 3}; net().play_alone()
+	for h in OS.get_environment("HOUSES").split(","):
+		var j = await start_job(h); await act("ui_accept"); await frames(20); j.extras.hud.hide(); j.hud.hide(); j.tools.hide(); j.player.global_position = Vector3(3.95, 0.6, 12); var cam := Camera3D.new(); cam.fov = 66; j.add_child(cam); cam.make_current()
+		for c in j.find_children("*", "CanvasLayer", true, false): c.hide(); c.process_mode = 4
+		var moon := DirectionalLight3D.new(); moon.light_energy = 0.7 if OS.get_environment("DAY") else 0.0; moon.rotation = Vector3(-0.7, 0.5, 0); j.add_child(moon)
+		var i := 0
+		for v in [[Vector3(-7, 3.4, 16.6), Vector3(4, 2.8, 0)], [Vector3(15, 5.5, -14.3), Vector3(2, 2.2, -3)], [Vector3(-8.4, 4.5, -14.3), Vector3(4, 2.4, -3)], [Vector3(10.2, 1.6, 9.6), Vector3(4.2, 2.4, 3)]]:
+			cam.look_at_from_position(v[0], v[1]); await frames(8); await shot("yo_%s%d" % [h, i]); i += 1
+	print("DONE"); quit()

@@ -1,0 +1,6 @@
+extends SceneTree
+func _init():
+	await process_frame
+	for f in ["main/net","main/settings","main/main","main/wardrobe_panel","main/job","main/job_hud","shared/player","shared/crew","shared/remote_player","shared/avatar","shared/houses","shared/career","gameplay/extras","gameplay/extras_hud","gameplay/homeowner","gameplay/dog","gameplay/walker","gameplay/truck_pc","world/street/street","world/street/street_set","world/street/truck","world/yard/yard"]:
+		var s = load("res://%s.gd" % f); print(f, " ", "ok" if s and s.can_instantiate() else "BROKEN")
+	quit()

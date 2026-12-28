@@ -1,0 +1,25 @@
+extends "res://base.gd"
+func look(p, at):
+	p.look_at(Vector3(at.x, p.global_position.y, at.z)); p.camera.rotation.x = atan2(at.y - p.camera.global_position.y, Vector2(at.x - p.global_position.x, at.z - p.global_position.z).length()); await frames(6)
+func begin(h):
+	net().go_to_job(h); await until(func(): return current_scene and current_scene.name == "Job" and net().job_args["house"] == h and current_scene.house_id == h and current_scene._photos_ready, 900)
+	var j = current_scene; await frames(35); await shot("q_%s_photo" % h); await act("ui_accept"); await frames(20); j.extras.dog.set_physics_process(false); j.extras.dog.global_position = Vector3(0, 0, 40); return j
+func run():
+	await process_frame; load("res://shared/career.gd").round_number = 1
+	if OS.get_environment("HALF") == "2": await second(); print("DONE"); quit(); return
+	var j = await begin("cottage"); check(j.tools.quirk == null, "cottage has no challenge")
+	j = await begin("townhouse"); var q = j.tools.quirk; var p = j.player; var ex = j.extras
+	check(q.toys.size() >= 9, "%d toys" % q.toys.size()); var t = q.toys[0].global_position
+	for toy in q.toys: if p.get_world_3d() and toy.global_position.x < 1: t = toy.global_position
+	p.global_position = t + Vector3(0, 0.05, 0.9); await look(p, t); await frames(30); await shot("q_toys"); ex.noise = 0; p.global_position = t + Vector3.UP * 0.05; await frames(5); check(ex.noise > 14, "toy squeaks %.1f" % ex.noise); ex.noise = 0; await frames(20); check(ex.noise == 0, "only once per step")
+	j = await begin("manor"); q = j.tools.quirk; p = j.player; ex = j.extras; check(q.geese.size() == 2, "two geese"); var g = q.geese[0]; g.set_physics_process(false)
+	Input.action_press("sneak"); await frames(4); p.global_position = g.global_position + Vector3(1.1, 0.05, 0); await look(p, g.global_position + Vector3.UP * 0.6); ex.noise = 0; g.set_physics_process(true); await frames(20); check(ex.noise < 2, "sneaking past is fine %.1f" % ex.noise); await shot("q_goose"); Input.action_release("sneak"); await frames(15); check(ex.noise > 18, "honk %.1f" % ex.noise); await shot("q_honk"); var from = g.global_position; g._rest = 99; g._wait = 0; await frames(120); check(g.global_position.distance_to(from) > 0.2 or g.is_moving, "goose patrols")
+	print("DONE"); quit()
+func second():
+	var j = await begin("mansion"); var q = j.tools.quirk; var p = j.player; var ex = j.extras; check(q.gates.size() == 5, "five gates"); var a = q.gates[0]; var out = a["along"].cross(Vector3.UP)
+	p.global_position = a["middle"] + out * 1.5 + Vector3.UP * 0.05; await look(p, a["middle"] + Vector3.UP * 1.1); await shot("q_laser"); Input.action_press("sneak"); await frames(20); ex.noise = 0; p.global_position = a["middle"] + Vector3.UP * 0.05; await frames(10); check(ex.noise < 2, "sneak under %.1f" % ex.noise); check(p.camera.global_position.y < 0.95, "eyes under the beam %.2f" % p.camera.global_position.y); Input.action_release("sneak"); await frames(8); check(ex.noise > 28, "alarm %.1f" % ex.noise); ex.noise = 0; await frames(30); check(ex.noise < 5, "alarm rests")
+	j = await begin("lighthouse"); q = j.tools.quirk; p = j.player; ex = j.extras; check(q.beams.size() == 5, "five beams"); p.flashlight.hide(); for s in j.tools.things: if s.sound() == "switch": s.set_state(1)
+	var w = j.tools.things.filter(func(x): return x.sound() == "window")[1]; p.global_position = w.inside + w.inward * 0.8; await look(p, w.global_position); var low = 9.0; var high = 0.0; var top = 0.0
+	for i in 44: j.time_left = j.night_length - i * 0.25; await frames(2); var v = j.tools.visibility(p); low = minf(low, v); if v > high: high = v; top = j.time_left
+	check(high > low + 0.3, "beam passes: %.2f to %.2f" % [low, high]); j.time_left = top; await frames(2); p.global_position = w.inside + w.inward * 2.4; await look(p, w.global_position); j.time_left = top; await frames(2); await shot("q_beam")
+	check(ex.homeowner.state == 0, "asleep"); j.time_left = j.night_length * 0.69; await frames(6); check(ex.homeowner.state == 1 and not ex.homeowner.was_woken, "Gill gets up by himself: %s" % ex.hud.message())

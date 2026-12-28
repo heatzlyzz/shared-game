@@ -1,0 +1,43 @@
+extends "res://base.gd"
+var me := OS.get_environment("ROLE")
+func say(n, v = 1):
+	var f = FileAccess.open("res://mp_%s_%s" % [me, n], FileAccess.WRITE); f.store_var(v); f.close(); DirAccess.rename_absolute("res://mp_%s_%s" % [me, n], "res://mpf_%s_%s" % [me, n])
+func hear(who, n):
+	var f = "res://mpf_%s_%s" % [who, n]
+	if not await until(func(): return FileAccess.file_exists(f), 1500): print("FAIL ", me, " never heard ", n); quit(); return
+	await frames(2); return FileAccess.open(f, FileAccess.READ).get_var()
+func goose():
+	await until(func(): return current_scene.tools.things.any(func(t): return t.sound() == "honk"), 200)
+	print("INFO goose ", current_scene.tools.things.filter(func(t): return t.sound() == "honk").map(func(t): return str(t.global_position.snapped(Vector3.ONE * 0.01)) + " #" + str(t.index)), " coach ", current_scene._guide.is_coaching(), " list ", current_scene._guide._rows.size())
+func scene(n): return await until(func(): return current_scene and current_scene.name == n, 900)
+func run():
+	await process_frame; var C = load("res://shared/career.gd"); C.reset(); C.player_name = "Heat" if me == "host" else "Pyro"
+	if me == "host": await host()
+	else: await guest()
+	print("DONE"); quit()
+func layout(j): return j.items.map(func(i): return [i.kind, i.home.snapped(Vector3.ONE * 0.001)])
+func host():
+	var C = load("res://shared/career.gd"); change_scene_to_file("res://main/main.tscn"); await frames(20); current_scene.host(); await scene("Street"); say("up"); await hear("guest", "street")
+	check(net().players.size() == 2, "host sees two players"); await frames(60); var f = current_scene._crew.everyone(); check(f.size() == 2 and f[1].global_position.distance_to(Vector3(-2, 0, 8)) < 0.5, "host sees friend walk %s" % f[-1].global_position)
+	current_scene.player.global_position = Vector3(-1, 0.05, 11); await frames(20); await shot("mp_street"); C.round_number = 3; net().go_to_job("cottage"); await scene("Job"); var j = current_scene; await until(func(): return net().is_everyone_ready(), 900); check(net().is_everyone_ready(), "both ready")
+	say("layout", layout(j)); await frames(10); await act("ui_accept"); check(j.phase == 1, "host starts"); await goose(); say("started"); await hear("guest", "holding"); check(j._holders.get(0, 0) > 1, "host knows guest holds item"); var fr = j.crew.everyone()[1]; check(j.items[0].global_position.distance_to(fr.hold_position()) < 0.4, "item floats at guest's hands %.2f" % j.items[0].global_position.distance_to(fr.hold_position()))
+	j.player.global_position = Vector3(3.95, 0.05, 6.8); j.player.rotation.y = PI; await frames(30); await shot("mp_job"); say("seen"); var at = await hear("guest", "placed"); await frames(30); check(j.items[0].global_position.distance_to(at) < 0.1, "host has item where guest put it"); check(j._holders.is_empty(), "nobody holds it now")
+	var x = j.get_node("Extras"); await hear("guest", "noisy"); await frames(10); check(x.noise > 3, "guest's steps make noise %.1f" % x.noise)
+	var d = x.dog; d.global_position = Vector3(0.5, 0, 1.5); d.stop(); say("dog"); await hear("guest", "treated"); await frames(10); check(d.state == 3 and x.treats == 1, "guest can feed the dog")
+	x.add_noise(100, Vector3.ZERO); await until(func(): return x.homeowner.visible, 600); say("awake"); await hear("guest", "sawhim"); x.homeowner.state = 0; x.homeowner.hide(); x.homeowner.set_physics_process(false); x.noise = 0
+	for i in j.items: i.set_down(i.home)
+	await frames(30); say("tidy"); await hear("guest", "left"); await frames(30); check(j.phase == 2 and C.money == roundi(120 * j.night.pay()), "guest drives off, host paid $%d on a %s night" % [C.money, j.night.id]); say("paid"); await hear("guest", "paid"); net().go_to_street(); await scene("Street"); await hear("guest", "back"); net().quit_to_menu(); await scene("Main"); check(not net().is_online, "host left")
+func guest():
+	var C = load("res://shared/career.gd"); change_scene_to_file("res://main/main.tscn"); await hear("host", "up"); current_scene._address.text = "127.0.0.1"; current_scene.join(); check(await scene("Street"), "guest joins the street"); current_scene.player.global_position = Vector3(-2, 0.05, 8); await frames(30); say("street")
+	check(await scene("Job"), "guest follows into the job"); var j = current_scene; check(await hear("host", "layout") == layout(j), "same items, same homes"); await hear("host", "started"); await until(func(): return j.phase == 1); check(j.phase == 1, "guest starts"); await goose(); var p = j.player; var a = j.items[0]
+	p.global_position = Vector3(3.95, 0.55, a.global_position.z); await frames(5); await aim(p, a.global_position + Vector3.UP * 0.12); await act("grab"); check(p.held_item == a, "guest picks up"); root.get_node("Net").failed.connect(func(w): print("DBG failed ", w)); multiplayer_dbg(); p.rotation.y = 0; p.camera.rotation.x = 0; await frames(60); say("holding"); await hear("host", "seen"); await shot("mp_guest")
+	p.rotation.y = 0; p.camera.rotation.x = 0; Input.action_press("move_forward"); await until(func(): return p.global_position.z < 2.2); Input.action_release("move_forward"); check(p.held_item == a, "guest carries it through the door"); p.camera.rotation.x = -0.9; p.rotation.y = 1.2; await frames(60); check(p.place_marker.visible, "guest sees marker"); var at = p.place_marker.global_position; await act("grab"); say("placed", at); await frames(60); check(a.global_position.distance_to(at) < 0.1, "guest sees it there too"); 
+	p.global_position = Vector3(1, 0.05, 1.5); await frames(20)
+	for i in 4: p.stepped.emit(false)
+	say("noisy"); await hear("host", "dog"); await frames(30); await act("treat"); say("treated"); await hear("host", "awake"); await frames(60); var x = j.get_node("Extras"); check(x.homeowner.visible and x.homeowner.state != 0, "guest sees grandpa awake"); p.global_position = Vector3(3.95, 0.05, 9); say("sawhim")
+	await hear("host", "tidy"); await frames(20); p.global_position = j.yard.exit_point() + Vector3.UP * 0.05; await frames(20); await act("finish"); say("left"); await until(func(): return j.phase == 2); check(j.phase == 2 and C.money == roundi(120 * j.night.pay()), "guest paid $%d on a %s night" % [C.money, j.night.id]); await frames(20); await shot("mp_results"); say("paid"); check(await scene("Street"), "guest follows back"); say("back")
+	check(await scene("Main"), "guest returns to menu when host leaves"); await frames(5); check(current_scene._status.text.contains("host left"), current_scene._status.text)
+func multiplayer_dbg():
+	for i in 400:
+		await physics_frame
+		if net().message != "": print("DBG message ", net().message); return

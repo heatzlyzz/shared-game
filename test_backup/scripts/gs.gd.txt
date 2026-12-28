@@ -1,0 +1,24 @@
+extends "res://base.gd"
+func run():
+	await process_frame
+	seed(11); var C = load("res://shared/career.gd"); C.reset(); C.round_number = 2; C.houses = load("res://shared/houses.gd").ALL.keys()
+	var mine = OS.get_environment("HS").split(","); var full = OS.get_environment("FULL") != ""
+	for h in mine:
+		var j = await start_job(h); await act("ui_accept"); await frames(30)
+		var x = j.extras; var s = x._sleeper; var g = x.homeowner; var p = j.player
+		check(s != null and s._model.visible and not g.visible, h + ": asleep in bed")
+		var bed = s.bed.global_transform; var side = g.bedroom
+		check(Vector2(side.x - bed.origin.x, side.z - bed.origin.z).length() < 2.4 and absf(side.y - bed.origin.y) < 0.1, h + ": gets out beside the bed %s" % [side - bed.origin])
+		var from = bed * Vector3(-1.5, 0, 1.0); p.is_climbing = true; p.global_position = from + Vector3.UP * 0.05; p._eyes = 1.6
+		for l in j.house.get_node("Rooms/Bedroom/Lights").get_children(): if l is OmniLight3D: l.visible = true
+		await aim(p, bed * Vector3(-0.35, 0.75, -0.25)); await frames(12); await shot("gs_" + h)
+		if full:
+			p._eyes = 1.6; var close = bed * Vector3(-1.25, 0, -0.55); p.global_position = close + Vector3.UP * 0.05; await aim(p, s.head() + Vector3.DOWN * 0.25); await frames(10); await shot("gs_close")
+			x.noise = 80; await frames(40); await shot("gs_stir"); g.wake(Vector3(3.9, 0, 3)); await frames(75); check(g.state == 1 and s._rise > 0.9, "sits up"); await shot("gs_up")
+			await until(func(): return g.visible, 300); check(not s._model.visible, "left the bed"); await frames(30); await aim(p, bed * Vector3(-0.3, 0.7, 0)); await shot("gs_away")
+			g._stops_left = 0; g.state = 3; g.walk_to(g.bedroom); await until(func(): return not g.visible, 600); await frames(20); check(s._model.visible, "back in bed")
+		p.is_climbing = false
+		if full:
+			for t in j.tools.things: if t.get_script().get_global_name() == &"HidingSpot":
+				t.set_state(1); await frames(30); var n = t.words.get_slice(" ", 2); check(p.is_hidden and t._around != null, "hides " + t.words); await shot("gs_hide_" + n); t.set_state(0); await frames(20); check(t._around == null and not p.is_hidden, "comes out")
+	print("DONE"); quit()

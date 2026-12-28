@@ -1,0 +1,14 @@
+extends "res://base.gd"
+func run():
+	await process_frame
+	var C = load("res://shared/career.gd"); C.reset(); C.money = 200
+	net().go_to_street(); await frames(40); var s = current_scene; var p = s.player
+	await shot("st_a")
+	var cam = Camera3D.new(); root.add_child(cam); cam.global_position = Vector3(0, 32, 30); cam.look_at(Vector3(0, 0, 2)); cam.current = true; await frames(5); await shot("st_b")
+	cam.global_position = Vector3(-3, 2.2, 14); cam.look_at(Vector3(4, 1.6, 18)); await frames(3); await shot("st_c"); cam.free(); p.camera.current = true
+	p.global_position = s.street.doors["townhouse"] * 0.9; p.rotation.y = TAU / 6 * 5 + PI; p.camera.rotation.x = -0.05; await frames(20); await shot("st_d")
+	check(s._near == "townhouse", "near townhouse"); await act("finish"); await frames(40)
+	check(C.houses.has("townhouse") and C.money == 50, "townhouse unlocked"); await shot("st_e")
+	p.global_position = s.street.doors["mansion"] * 0.9; await frames(10); await act("finish"); check(current_scene == s and not C.houses.has("mansion"), "mansion stays locked")
+	p.global_position = s.street.doors["townhouse"] * 0.9; await frames(10); await act("finish")
+	await until(func(): return current_scene and current_scene.name == "Job"); check(net().job_args["house"] == "townhouse", "went into townhouse"); quit()

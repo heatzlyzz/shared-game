@@ -1,0 +1,18 @@
+extends "res://v.gd"
+# strips: running, sneaking, starting, stopping. every third frame
+func run():
+	await process_frame; stage(); seed(4); var B = load("res://shared/burglars.gd"); var A = load("res://shared/avatar.gd")
+	for k in root.find_children("*", "CanvasLayer", true, false): k.hide()
+	for k in w.get_children(): if k is WorldEnvironment: k.environment.fog_enabled = false
+	c.projection = 1; c.size = 8.6; c.look_at_from_position(Vector3(0, 0.9, 14), Vector3(0, 0.8, 0))
+	for who in OS.get_environment("WHO").split(","):
+		for m in [["run", 90, 5.0, false, 2], ["walk", 90, 2.6, false, 4], ["sneak", 90, 1.4, true, 5], ["start", 0, 5.0, false, 2], ["stop", 90, 0.0, false, 3]]:
+			var row = []
+			for i in 11:
+				var a = A.new(); w.add_child(a); a.set_look(B.first_look(who)); a.rotation.y = PI / 2; var v = 0.0; a._until_fidget = 99
+				for t in m[1] + 1 + i * m[4]:
+					v = move_toward(v, m[2] if t >= m[1] or m[0] != "stop" else 5.0, 14.0 / 60); a.position.x += v / 60; a.animate(1.0 / 60, v, m[3])
+				a.position.x = (i - 5) * 1.35; row.append(a)
+			await shot("bv_%s_%s" % [who, m[0]])
+			for a in row: a.free()
+	print("DONE"); quit()

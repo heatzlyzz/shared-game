@@ -1,0 +1,14 @@
+extends "res://base.gd"
+# shop front, screen, menu
+func run():
+	await process_frame; var C = load("res://shared/career.gd"); C.reset(); C.seen_intro = true; C.money = 390; C.gear = ["oil_can"]; C.stars = {"cottage": 3, "townhouse": 3, "manor": 3}
+	for town in ["snooze", "mitten"]:
+		C.town = town; net().play_alone(); change_scene_to_file("res://world/street/street.tscn"); await frames(40)
+		var s = current_scene; var p = s.player
+		p.global_position = Vector3(0.6, 0.05, 23.2); p.rotation.y = -1.75; await frames(50); await shot("sa_%s_far" % town)
+		p.global_position = Vector3(5.2, 0.05, 24.4); p.rotation.y = -PI / 2; await frames(40); await shot("sa_%s_near" % town)
+		check(s._near == "shop", "near shop"); 
+		if town == "snooze":
+			await act("finish"); await frames(30); check(s._shop != null and not p.can_act, "opens"); await shot("sa_gear"); s._shop.open("burglars"); s._shop.choose("cat"); await frames(30); await shot("sa_burg"); for w in load("res://shared/burglars.gd").ALL: s._shop.choose(w); await frames(50); await shot("sa_b_" + w)
+			s._shop.open("gear"); s._shop.choose("music_box"); await frames(40); await shot("sa_gear2"); s._shop.close(); await frames(3); check(p.can_act and s._shop == null, "closes")
+	print("DONE"); quit()

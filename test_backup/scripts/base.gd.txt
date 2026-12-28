@@ -1,0 +1,32 @@
+extends SceneTree
+var OUT: String = OS.get_environment("OUTDIR") if OS.get_environment("OUTDIR") != "" else "C:/Users/degro/AppData/Local/Temp/claude/s/558263978564/scratchpad/"
+func _init(): run()
+func run(): pass
+func frames(n):
+	for i in n: await physics_frame
+func shot(n):
+	await process_frame
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(OUT + n + ".png")
+func check(ok, what): print("PASS " if ok else "FAIL ", what)
+func act(a):
+	for down in [true, false]:
+		var e := InputEventAction.new(); e.action = a; e.pressed = down
+		Input.parse_input_event(e); await process_frame; await process_frame; await frames(3); await process_frame
+func aim(p, at):
+	var d = at - p.camera.global_position
+	p.rotation.y = atan2(-d.x, -d.z); p.camera.rotation.x = atan2(d.y, Vector2(d.x, d.z).length())
+	await frames(4)
+func until(f, limit := 400):
+	for i in limit:
+		if f.call(): return true
+		await physics_frame
+	return false
+func net(): return root.get_node("Net")
+func carry(p, at):
+	p.global_position = at
+	if p.held_item: p.held_item.global_position = p.hold_position()
+func start_job(house := "cottage"):
+	var oid = current_scene.get_instance_id() if current_scene else 0; net().go_to_job(house)
+	await until(func(): return current_scene and current_scene.get_instance_id() != oid and current_scene.name == "Job" and current_scene._photos_ready)
+	return current_scene

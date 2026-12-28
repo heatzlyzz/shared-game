@@ -1,0 +1,15 @@
+extends "res://base.gd"
+func run():
+	await process_frame
+	for h in load("res://shared/houses.gd").ALL if ResourceLoader.exists("res://shared/houses.gd") else ["cottage"]:
+		var j = await start_job(h); await act("ui_accept"); await frames(15)
+		var q = j.tools.things.filter(func(t): return t.sound() == "honk")
+		var ok = q.size() == 1
+		var map = j.get_world_3d().navigation_map; await frames(30)
+		if ok:
+			# somewhere to stand, close enough, that can be walked to from the front door
+			var path = NavigationServer3D.map_get_path(map, j.yard.spawn_point(0) * Vector3(1, 0, 0) + Vector3(0, 0, 3.0), q[0].global_position, true)
+			var d = Vector2(path[-1].x - q[0].global_position.x, path[-1].z - q[0].global_position.z).length() if path.size() else 99.0
+			check(d < 1.3, "%s: goose at %s, walkable to %.2f" % [h, q[0].global_position.snapped(Vector3.ONE * 0.1), d])
+		else: check(false, h + ": no goose")
+	print("DONE"); quit()

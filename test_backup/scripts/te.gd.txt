@@ -1,0 +1,37 @@
+extends "res://base.gd"
+func hold(seconds):
+	Input.action_press("finish"); await frames(int(seconds * 60)); Input.action_release("finish"); await frames(4)
+func face(p, at):
+	var d = at - p.global_position; p.rotation.y = atan2(-d.x, -d.z); p.camera.rotation.x = 0; await frames(3)
+func run():
+	await process_frame
+	var j = await start_job(); await act("ui_accept"); await frames(12); var p = j.player; var t = j.tools; p.flashlight.hide()
+	var ex = j.extras; j.time_left = 9999.0; ex.dog.global_position = Vector3(9, 0, 3); ex.dog.set_physics_process(false)
+	print("INFO things: ", t.things.map(func(x): return x.get_script().get_global_name() + (" " + x.words if "words" in x else "") + " " + str(x.global_position.snapped(Vector3.ONE * 0.1))), " boards ", t.boards.size())
+	var ws = t.things.filter(func(x): return "pane" in x); check(ws.size() == 5, "five windows"); check(t.boards.size() >= 4, "creaky boards")
+	Input.action_press("sneak")
+	for w in ws:
+		p.global_position = w.outside; await face(p, w.global_position); ex.noise = 0
+		check(t.near == w, "window in reach from outside %s" % w.global_position); await hold(1.7); check(w.state == 1 and w.pane.disabled, "opens quietly, noise %.1f" % ex.noise); check(ex.noise < 5, "quiet")
+		await shot("w_out_%d" % ws.find(w))
+		await act("finish"); await frames(70); check(load("res://shared/house_plan.gd").is_indoors("cottage", p.global_position) and p.global_position.y < 0.2, "climbed in to %s" % p.global_position); await shot("w_in_%d" % ws.find(w))
+		await face(p, w.global_position); check(t.near == w, "in reach from inside"); await act("finish"); await frames(70); check(not load("res://shared/house_plan.gd").is_indoors("cottage", p.global_position), "climbed out to %s" % p.global_position)
+	Input.action_release("sneak")
+	# carry an item through
+	var item = j.items[0]; p.global_position = ws[0].outside; await face(p, ws[0].global_position); await physics_frame; item.global_position = p.hold_position(); await frames(3); p.camera.rotation.x = -0.4; await frames(2)
+	p.ray.force_raycast_update(); p.grab(); if p.held_item == null: p.held_item = item; p.grabbed.emit(item)
+	await frames(10); p.camera.rotation.x = 0; await frames(5); await act("finish"); await frames(80); check(p.held_item == item and load("res://shared/house_plan.gd").is_indoors("cottage", item.global_position), "item came along through the window %s" % item.global_position); p.release(); await frames(5)
+	var quiet = func(): ex.noise = 0; ex.homeowner.state = 0; ex.homeowner.hide(); ex.job.night.id = "calm"; ex.job.night.thunder = 0.0
+	await frames(10); quiet.call()
+	for s in t.things.filter(func(x): return "room" in x):
+		p.global_position = s.global_position + s.global_basis.z * 0.6; p.global_position.y = 0.05; await face(p, s.global_position)
+		var before = t.visibility(p); if s.room.name == "LivingRoom": print("INFO light on player: ", p.is_light_on(), " ", t._lights.filter(func(l): return l.global_position.distance_to(p.global_position) < 5).map(func(l): return [str(l.get_path()).right(60), l.light_energy, l.get("omni_range"), snapped(l.global_position.distance_to(p.global_position), 0.1)])); check(t.near == s, "switch in reach %s" % s.room.name); await act("finish"); await frames(8); var after = t.visibility(p); check(s.state == 1 and after < before, "%s darker: %.2f to %.2f" % [s.room.name, before, after]); 
+	await shot("w_dark")
+	for s in t.things.filter(func(x): return "room" in x): t._change(s.index, 0)
+	for h in t.things.filter(func(x): return "words" in x):
+		quiet.call()
+		p.global_position = h.way_out; await face(p, h.global_position); check(t.near == h, "can hide " + h.words); await act("finish"); await frames(20); check(p.is_hidden and t.visibility(p) <= 1, "hidden"); await shot("w_hide_" + h.words.right(4).strip_edges())
+		await act("finish"); await frames(50); check(not p.is_hidden and p.global_position.distance_to(h.way_out) < 0.2, "came out")
+	print("INFO phase ", net().job_args, " phase ", current_scene.phase, " owner ", ex.homeowner.state, " time ", current_scene.time_left)
+	quiet.call(); var b = t.boards[0]; p.global_position = b.global_position + Vector3(0, 0.05, 0); await frames(6); check(ex.noise > 8, "board creaks %.1f" % ex.noise); await shot("w_board")
+	ex.noise = 0; await act("whistle"); await frames(5); check(ex.noise > 20, "whistle heard"); quit()

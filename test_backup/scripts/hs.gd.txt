@@ -1,0 +1,6 @@
+extends "res://base.gd"
+func run():
+	await process_frame
+	for h in ["cottage", "chalet"]:
+		var s = load("res://world/yard/house_shape.gd").new(h); print(h, s.bounds, s.pieces()); for w in s.walls: print(w)
+	quit()

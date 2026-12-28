@@ -1,0 +1,33 @@
+extends "res://base.gd"
+# HOUSES=a,b real jobs: navigation to all rooms and spots, items, climbing the stairs with real walking, hiding, windows
+func run():
+	await process_frame; var C = load("res://shared/career.gd"); C.seen_intro = true; C.round_number = 8; C.money = 0; net().play_alone()
+	var Plan = load("res://shared/house_plan.gd")
+	for id in OS.get_environment("HOUSES").split(","):
+		var j = await start_job(id); await act("ui_accept"); await frames(40); print("--- ", id)
+		var h = j.extras.homeowner; var map = j.get_world_3d().navigation_map; var p = j.player; var plan = Plan.of(id)
+		check(j.phase == 1 and j.items.size() == 8, "%s working, items %d" % [id, j.items.size()])
+		var bad := 0; var spots := 0
+		for r in j.house.get_node("Rooms").get_children():
+			var goal = r.global_position; var path = NavigationServer3D.map_get_path(map, h.bedroom, goal, true)
+			if path.is_empty() or absf(path[-1].y - goal.y) > 0.5 or Vector2(path[-1].x - goal.x, path[-1].z - goal.z).length() > 1.7: bad += 1; print("room not reached ", r.name, path[-1] if path else null, goal)
+			for s in r.get_node("Spots").get_children():
+				spots += 1; var at = s.global_position; at.y = r.global_position.y; path = NavigationServer3D.map_get_path(map, h.bedroom, at, true)
+				if path.is_empty() or absf(path[-1].y - at.y) > 0.5 or Vector2(path[-1].x - at.x, path[-1].z - at.z).length() > 1.25: bad += 1; print("spot not reached ", r.name, "/", s.name)
+		check(bad == 0, "%s reaches all rooms and %d spots" % [id, spots])
+		for st in plan["stairs"]:
+			var way = st["top"] - st["bottom"]; way.y = 0; way = way.normalized()
+			for up in [true, false]:
+				var d = way if up else -way; p.velocity = Vector3.ZERO
+				p.global_position = (st["bottom"] - way * 0.45 if up else st["top"] + way * 0.45) + Vector3.UP * 0.05; p.rotation.y = atan2(-d.x, -d.z); await frames(10)
+				Input.action_press("move_forward")
+				var fine = await until(func(): return p.global_position.y > 2.95 if up else p.global_position.y < 0.1, 500)
+				Input.action_release("move_forward"); check(fine, "%s player walks %s, now %s" % [id, "up" if up else "down", p.global_position.snapped(Vector3.ONE * 0.01)]); await frames(10)
+			p.global_position = Vector3(3.95, 0.6, 12)
+			# grandpa and the dog need the stairs too
+			h.wake(st["bottom"] - way * 0.6); var low = [9.0]
+			await until(func(): low[0] = minf(low[0], h.global_position.y); return h.visible and h.global_position.y < 0.3, 1500); check(low[0] < 0.3, "%s homeowner comes down, lowest %.2f (bedroom y %.1f)" % [id, low[0], h.bedroom.y])
+		var kinds = {}
+		for t in j.tools.things: var k = str(t.get_script().get_global_name()); kinds[k] = kinds.get(k, 0) + 1
+		print("things ", kinds)
+	print("DONE"); quit()

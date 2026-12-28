@@ -1,0 +1,7 @@
+extends "res://base.gd"
+func run():
+	await process_frame
+	var j = await start_job(); await shot("ui_photo"); await act("ui_accept"); await frames(20)
+	j.pause.toggle(); await frames(20); await shot("ui_pause"); j.pause.toggle(); await frames(5)
+	j.player.global_position = j.yard.computer_point() + Vector3.UP * 0.05; await frames(10); j.pc.open(); await frames(20); await shot("ui_pc"); j.pc.close(); await frames(5); await shot("ui_work")
+	quit()

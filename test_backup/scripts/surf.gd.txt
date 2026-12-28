@@ -1,0 +1,7 @@
+extends SceneTree
+func _init():
+	var n = load("res://world/street/models/goose_awake.glb").instantiate()
+	for m in n.find_children("*", "MeshInstance3D", true, false):
+		for i in m.mesh.get_surface_count():
+			var a = m.mesh.surface_get_material(i); print(m.name, " ", i, " ", a.resource_name, " ", a.albedo_color, " vc ", a.vertex_color_use_as_albedo, " box ", m.get_aabb())
+	n.free(); quit()

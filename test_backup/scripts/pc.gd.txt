@@ -1,0 +1,17 @@
+extends "res://base.gd"
+func run():
+	await process_frame
+	var w := Node3D.new(); root.add_child(w); current_scene = w
+	var e := WorldEnvironment.new(); e.environment = Environment.new(); e.environment.background_mode = Environment.BG_COLOR; e.environment.background_color = Color("5a6488"); e.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.environment.ambient_light_color = Color.WHITE; e.environment.ambient_light_energy = 0.5; e.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC; w.add_child(e)
+	var s := DirectionalLight3D.new(); s.rotation_degrees = Vector3(-45, 35, 0); s.shadow_enabled = true; w.add_child(s)
+	var cam := Camera3D.new(); cam.fov = 40; w.add_child(cam); cam.make_current()
+	var names = OS.get_environment("N").split(",")
+	for i in names.size():
+		var n: String = names[i]; var node
+		if ResourceLoader.exists("res://world/furniture/%s.tscn" % n): node = load("res://world/furniture/%s.tscn" % n).instantiate()
+		else: node = Node3D.new(); node.set_script(load("res://world/furniture/parts/%s.gd" % n))
+		w.add_child(node); load("res://world/textures/textures.gd").dress(node)
+		var hang = n in ["chandelier", "planets"]; var flat = node.get_child_count() == 0
+		var mid := Vector3(0, -0.5, 0) if hang else (Vector3.ZERO if flat else Vector3(0, 0.75, 0)); var far = 3.4 if not flat else (3.6 if hang else 2.2)
+		cam.look_at_from_position(mid + Vector3(0.55, 0.35 if not hang else -0.1, 0.8).normalized() * far, mid); await frames(4); await shot("pc_%d" % i); node.queue_free(); await frames(1)
+	print("DONE"); quit()

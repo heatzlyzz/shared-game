@@ -1,0 +1,26 @@
+extends "res://base.gd"
+# every hiding place: no visible jump, right inside, no wall in the face
+func watch(p, spot, on):
+	await RenderingServer.frame_post_draw; var last = p.camera.global_transform; var worst = 0.0; var seen_swap = true; var was = spot._around.visible; var t = 0.0
+	spot.set_state(1 if on else 0)
+	while t < 0.9:
+		await RenderingServer.frame_post_draw; t += root.get_process_delta_time(); var now = p.camera.global_transform; var dark = p.slip_dark()
+		var step = now.origin.distance_to(last.origin) / maxf(root.get_process_delta_time(), 0.001)
+		if dark < 0.85: worst = maxf(worst, step)
+		if spot._around.visible != was: was = spot._around.visible; seen_swap = dark > 0.95
+		last = now
+	return [worst, seen_swap]
+func run():
+	await process_frame; seed(11); var C = load("res://shared/career.gd"); C.reset(); C.round_number = 2; C.houses = load("res://shared/houses.gd").ALL.keys()
+	for h in OS.get_environment("HS").split(","):
+		var j = await start_job(h); await act("ui_accept"); await frames(30); var p = j.player; var n = 0
+		for x in [j.extras]: x.set_physics_process(false)
+		for l in j.house.find_children("*", "OmniLight3D", true, false): l.visible = true
+		for t in j.tools.things:
+			if t.get_script().get_global_name() != &"HidingSpot": continue
+			n += 1; var id = "%s %d %s" % [h, n, t.words]; p.global_position = t.way_out + Vector3.UP * 0.05; await aim(p, t.global_position + Vector3.UP * 0.7); await frames(5)
+			var a = await watch(p, t, true); check(p.is_hidden and t._around.visible and a[1], id + " inside appears in the dark"); check(a[0] < 14.0, id + " no jump going in %.1f m/s" % a[0])
+			var q = PhysicsRayQueryParameters3D.create(p.camera.global_position, p.camera.global_position - p.camera.global_basis.z * 6.0); q.exclude = [p.get_rid()]; var hit = p.get_world_3d().direct_space_state.intersect_ray(q); var free = 6.0 if hit.is_empty() else p.camera.global_position.distance_to(hit.position); check(free > 0.9, id + " can see out %.1f m %s" % [free, hit.get("collider")]); await shot("hd_%s_%d" % [h, n])
+			a = await watch(p, t, false); check(not p.is_hidden and not t._around.visible and a[1], id + " gone in the dark"); check(a[0] < 14.0, id + " no jump coming out %.1f" % a[0]); await frames(12); check(p.global_position.distance_to(t.way_out) < 0.35, id + " stands free %.2f" % p.global_position.distance_to(t.way_out))
+		print("INFO ", h, " ", n, " places")
+	print("DONE"); quit()

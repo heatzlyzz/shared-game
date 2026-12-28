@@ -1,0 +1,22 @@
+extends "res://base.gd"
+func total(C): return C.levels.values().reduce(func(x, y): return x + y)
+func run():
+	await process_frame
+	seed(7); var C = load("res://shared/career.gd"); C.reset(); var j = await start_job(); var p = j.player
+	check(j.photos.size() == 1 and j.phase == 0, "photo shown first"); check(j.items.size() == 4, "round 1 has 4 items"); check(not p.can_act, "player waits during photo")
+	await act("ui_accept"); check(j.phase == 1 and p.can_act, "work starts"); await frames(20)
+	var a = j.items[0]; p.global_position = Vector3(3.95, 0.55, a.global_position.z); await frames(5)
+	await aim(p, a.global_position + Vector3.UP * 0.12); check(p.hint.text.contains(a.item_name), p.hint.text)
+	await act("grab"); check(p.held_item == a, "picked up"); await frames(20)
+	p.camera.rotation.x = -0.9; p.rotation.y = 1.2; carry(p, Vector3(3.0, 0.05, 2.0)); await frames(60)
+	check(p.place_marker.visible, "placement marker shows"); await shot("ub_hold"); var target = p.place_marker.global_position
+	await act("grab"); await frames(40); check(p.held_item == null and a.global_position.distance_to(target) < 0.05, "put where aimed, off by %.3f" % a.global_position.distance_to(target))
+	await act("ui_cancel"); check(j.pause.is_open and not p.can_act, "pause in a job"); await act("finish"); check(j.phase == 1, "E does nothing while paused"); await act("ui_cancel"); check(p.can_act and not j.pause.is_open, "resume in a job"); await act("peek"); check(j.peeks_left == 0 and j.hud.is_photo_visible(), "peek works"); await frames(170); check(not j.hud.is_photo_visible(), "peek ends")
+	j.items[0].set_down(j.items[0].home); j.items[1].set_down(j.items[1].home); j.items[2].home = j.items[2].global_position + Vector3(0.4, 0, 0)
+	p.global_position = Vector3(-1, 0.03, 1.5); await frames(5); await act("finish"); check(j.phase == 1, "can't leave from inside")
+	p.global_position = j.yard.exit_point() + Vector3.UP * 0.05; await frames(5); var before = total(C); await act("finish"); await frames(30)
+	check(j.phase == 2, "job ends at truck"); check(C.money == 50, "pay is $%d (want 50)" % C.money); check(total(C) == before - 1, "one downgrade %s" % C.levels)
+	C.money = 500; check(C.buy("camera") and C.money < 500, "upgrade can be bought")
+	var kept = C.money; C.money = 0; C.houses = ["cottage"]; C.load_save(); check(C.money == kept, "progress is saved")
+	j.hud.continue_pressed.emit(); check(await until(func(): return current_scene and current_scene.name == "Street"), "back to the street")
+	await frames(20); await act("ui_cancel"); check(current_scene._pause.is_open and not current_scene.player.can_act, "Esc pauses the street"); await shot("ub_pause"); await act("ui_cancel"); check(current_scene.player.can_act, "Esc again resumes"); await act("ui_cancel"); current_scene._pause.find_children("*", "Button", true, false).filter(func(b): return b.text == "Main menu")[0].pressed.emit(); check(await until(func(): return current_scene and current_scene.name == "Main"), "menu button works"); print("DONE"); quit()

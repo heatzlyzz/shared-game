@@ -1,0 +1,20 @@
+extends "res://mp.gd"
+# two players: the town and everybody's skills travel along
+func host():
+	var C = load("res://shared/career.gd"); var S = load("res://shared/skills.gd"); C.seen_intro = true; C.stars = {"cottage": 2, "townhouse": 1}; C.skills = []; C.xp = 0; C.town = "snooze"
+	change_scene_to_file("res://main/main.tscn"); await frames(20); current_scene.host(); await scene("Street"); say("up"); await hear("guest", "street"); await frames(20)
+	var s = current_scene; check(s.street.town == "snooze", "starts in snooze"); s.drive(); await frames(20); check(current_scene == s, "truck locked with 3 stars")
+	C.stars["cottage"] = 3; s.drive(); await until(func(): return is_instance_valid(current_scene) and current_scene and current_scene != s and current_scene.name == "Street", 900); await frames(40); check(current_scene.street.town == "mitten", "host drove to mitten"); check(C.trophies.has("peak"), "peak trophy"); say("mitten"); await hear("guest", "there")
+	var g = net().players.keys().filter(func(i): return i != 1)[0]; check(S.knows(g, "soles") and not S.knows(1, "soles"), "host knows what the guest learned"); check(S.crew_knows("steady"), "shared steady hands")
+	C.xp = 80; S.learn("gentle"); await frames(10); say("learned"); await hear("guest", "seen")
+	net().go_to_job("igloo"); await scene("Job"); var j = current_scene; await until(func(): return net().is_everyone_ready() and j._photos_ready, 900); await frames(10); await act("ui_accept"); await until(func(): return j.extras.is_active); await frames(20); say("work"); await hear("guest", "inside")
+	await frames(20); var f = j.crew.find(g); check(f != null and load("res://shared/house_plan.gd").is_indoors("igloo", f.global_position), "guest seen inside"); check(j.crew.id_of(f) == g, "ids"); print("INFO puddles ", j.tools.quirk.puddles.size()); check(j.perfect_distance() == 0.35, "host perfect"); say("noise"); j.extras.noise = 0; await hear("guest", "stepped"); check(j.extras.noise > 0.5 and j.extras.noise < 2.0, "soft guest steps %.2f" % j.extras.noise)
+	for i in j.items.size(): j.items[i].set_down(j.items[i].home + Vector3(0.3, 0, 0))
+	await frames(10); j.finish(); await until(func(): return j.hud._results.visible, 1200); say("end"); await hear("guest", "bye"); quit()
+func guest():
+	var C = load("res://shared/career.gd"); var S = load("res://shared/skills.gd"); C.seen_intro = true; C.stars = {}; C.xp = 400; C.skills = ["soles", "gentle", "steady"]; C.town = "snooze"
+	change_scene_to_file("res://main/main.tscn"); await hear("host", "up"); current_scene._address.text = "127.0.0.1"; current_scene.join(); await scene("Street"); await frames(20); say("street")
+	await hear("host", "mitten"); await scene("Street"); await until(func(): return current_scene and current_scene.name == "Street" and current_scene.street.town == "mitten", 600); await frames(30); check(current_scene.street.town == "mitten", "guest came along"); await shot("md_guest"); say("there")
+	await hear("host", "learned"); await frames(20); check(S.knows(1, "gentle"), "guest knows what the host learned"); say("seen")
+	await scene("Job"); var j = current_scene; await hear("host", "work"); var p = j.player; var q = j.tools.quirk; p.global_position = q.puddles[0].global_position + Vector3.UP * 0.03; await frames(12); check(p.grip < 0.2, "ice for the guest"); check(j.perfect_distance() == 0.35, "guest perfect"); say("inside")
+	await hear("host", "noise"); p.stepped.emit(false); await frames(8); say("stepped"); await until(func(): return j.phase == 2, 900); check(await until(func(): return j.hud._results.visible, 1200), "guest results"); check(C.xp > 400, "guest xp %d" % C.xp); say("bye"); await frames(10); quit()

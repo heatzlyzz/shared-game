@@ -1,0 +1,12 @@
+extends "res://mp.gd"
+func switch(j): return j.tools.things.filter(func(t): return t.sound() == "switch")[0]
+func host():
+	var C = load("res://shared/career.gd"); change_scene_to_file("res://main/main.tscn"); await frames(20); current_scene.host(); await scene("Street"); say("up"); await hear("guest", "street"); await frames(20)
+	C.round_number = 3; net().go_to_job("manor"); await scene("Job"); var j = current_scene; await until(func(): return net().is_everyone_ready(), 900); await frames(10); await act("ui_accept"); await frames(20)
+	print("INFO tools path ", j.tools.get_path(), " night ", j.night.get_path()); say("started"); await hear("guest", "used"); await frames(15)
+	check(switch(j).state == 1, "host sees the switch the guest flipped"); say("geese", j.tools.quirk.geese.map(func(g): return g.global_position)); say("checked"); await hear("guest", "walked"); await frames(20); print("INFO noise after the guest walks up to a goose ", j.extras.noise); check(j.extras.noise > 15, "guest makes the goose honk"); say("bye"); await frames(20); quit()
+func guest():
+	change_scene_to_file("res://main/main.tscn"); await hear("host", "up"); current_scene._address.text = "127.0.0.1"; current_scene.join(); await scene("Street"); await frames(20); say("street")
+	await scene("Job"); var j = current_scene; await hear("host", "started"); await until(func(): return j.phase == 1); await frames(20); var p = j.player; print("INFO tools path ", j.tools.get_path(), " night ", j.night.get_path())
+	var s = switch(j); p.global_position = s.global_position + s.global_basis.z * 0.6; p.global_position.y = 0.05; p.rotation.y = atan2(-(s.global_position.x - p.global_position.x), -(s.global_position.z - p.global_position.z)); await frames(20)
+	check(j.tools.near == s, "guest stands at the switch"); await act("finish"); await frames(30); check(s.state == 1, "guest sees the light go out"); say("used"); var there = await hear("host", "geese"); var mine = j.tools.quirk.geese.map(func(g): return g.global_position); check(there.size() == 2 and mine[0].distance_to(there[0]) < 0.6 and mine[1].distance_to(there[1]) < 0.6, "geese in the same places"); p.global_position = mine[0] + Vector3(0.5, 0.05, 0.3); await frames(40); say("walked"); await hear("host", "bye"); quit()

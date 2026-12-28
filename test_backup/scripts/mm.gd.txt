@@ -1,0 +1,14 @@
+extends "res://mp.gd"
+func host():
+	var C = load("res://shared/career.gd"); change_scene_to_file("res://main/main.tscn"); await frames(20); current_scene.host(); await scene("Street"); say("up"); await hear("guest", "street"); await frames(20)
+	C.round_number = 1; net().go_to_job("cottage"); await scene("Job"); var j = current_scene; await until(func(): return net().is_everyone_ready(), 900); await frames(10); await act("ui_accept"); await frames(30)
+	say("started"); await hear("guest", "working"); j.finish(); await movie(j, "host"); await hear("guest", "seen"); net().go_to_street(); await frames(20); await scene("Street"); await frames(30)
+	net().go_to_job("cottage"); await until(func(): return current_scene and current_scene.name == "Job" and current_scene != j); j = current_scene; await until(func(): return net().is_everyone_ready() and j._photos_ready, 900); await frames(10); await act("ui_accept"); await frames(30)
+	say("again"); await hear("guest", "ready2"); j.finish(true); await frames(60); net().go_to_street(); await scene("Street"); await frames(60); check(current_scene.name == "Street", "leaving in the middle of a movie"); say("bye"); await frames(20); quit()
+func movie(j, who):
+	await frames(55); await shot("mm_" + who); var m = j.find_children("*", "CanvasLayer", true, false).filter(func(c): return c.has_method("shoot")); check(m.size() == 1 and m[0]._crew.size() == 2, who + " sees both burglars cheer")
+	check(await until(func(): return j.hud._results.visible, 600), who + " gets the results")
+func guest():
+	change_scene_to_file("res://main/main.tscn"); await hear("host", "up"); current_scene._address.text = "127.0.0.1"; current_scene.join(); await scene("Street"); await frames(20); say("street")
+	await scene("Job"); var j = current_scene; await hear("host", "started"); await until(func(): return j.phase == 1); await frames(10); say("working"); await until(func(): return j.phase == 2); await movie(j, "guest"); say("seen")
+	await hear("host", "again"); j = current_scene; await until(func(): return j.phase == 1); say("ready2"); await scene("Street"); check(current_scene.name == "Street", "guest follows to the street"); await hear("host", "bye"); quit()

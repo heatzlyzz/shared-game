@@ -1,0 +1,13 @@
+extends "res://base.gd"
+func run():
+	await process_frame; var C = load("res://shared/career.gd")
+	change_scene_to_file("res://main/main.tscn"); await until(func(): return current_scene and current_scene.name == "Main"); await frames(20)
+	check(not C.seen_intro, "intro not seen yet"); current_scene.play_alone()
+	await until(func(): return current_scene and current_scene.name == "Intro"); var t0 = Time.get_ticks_msec()
+	check(current_scene != null and current_scene.name == "Intro", "Play starts the intro")
+	var shots = range(0, 34).map(func(x): return x + 0.4); var i = 0
+	while current_scene and current_scene.name == "Intro" and Time.get_ticks_msec() - t0 < 45000:
+		if i < shots.size() and Time.get_ticks_msec() - t0 > shots[i] * 1000: await shot("m_%02d" % i); i += 1
+		await process_frame
+	print("INFO intro took ", (Time.get_ticks_msec() - t0) / 1000.0); await until(func(): return current_scene and current_scene.name == "Street")
+	check(current_scene.name == "Street", "then the street"); check(C.seen_intro, "remembered"); print("DONE"); quit()

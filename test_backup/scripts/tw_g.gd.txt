@@ -1,0 +1,85 @@
+extends "res://base.gd"
+# finds glitches. PLACES = s,m (towns) or house ids; WHAT = walk,flick; PRE
+var pre = OS.get_environment("PRE"); var what = OS.get_environment("WHAT").split(",")
+func walk(name, start, scene, skip):
+	var space = scene.get_world_3d().direct_space_state
+	var body := StaticBody3D.new(); body.collision_layer = 1 << 19; body.collision_mask = 0; scene.add_child(body); var names := {}
+	for m in scene.find_children("*", "MeshInstance3D", true, false):
+		if not m.is_visible_in_tree() or m.mesh == null: continue
+		var bad = false; var o = m; var label = str(m.name)
+		while o != scene and o != null:
+			if o in skip or o is RigidBody3D or o is CharacterBody3D or o is AnimatableBody3D: bad = true
+			if o.scene_file_path != "": label = o.scene_file_path.get_file() + "@%.1f,%.1f" % [o.global_position.x, o.global_position.z]
+			o = o.get_parent()
+		if bad: continue
+		if m.mesh is PlaneMesh: continue
+		var sh = m.mesh.create_trimesh_shape()
+		if sh == null: continue
+		sh.backface_collision = true
+		var id = body.create_shape_owner(body); body.shape_owner_set_transform(id, body.global_transform.affine_inverse() * m.global_transform); body.shape_owner_add_shape(id, sh); names[id] = label
+	await frames(3)
+	var cap := CapsuleShape3D.new(); cap.radius = 0.3; cap.height = 1.6
+	var q := PhysicsShapeQueryParameters3D.new(); q.shape = cap; q.collision_mask = 3; q.exclude = skip.filter(func(x): return x is CollisionObject3D).map(func(x): return x.get_rid())
+	var thin := CapsuleShape3D.new(); thin.radius = 0.1; thin.height = 1.15
+	var w := PhysicsShapeQueryParameters3D.new(); w.shape = thin; w.collision_mask = 1 << 19
+	var step = 0.3; var seen := {Vector2i.ZERO: true}; var todo := [Vector2i.ZERO]; var box := Rect2(start.x, start.z, 0, 0); var hits := {}; var n = 0
+	while todo and n < 60000:
+		var c = todo.pop_back(); n += 1
+		var at = Vector3(start.x + c.x * step, 0.86, start.z + c.y * step); box = box.expand(Vector2(at.x, at.z))
+		w.transform = Transform3D(Basis(), Vector3(at.x, 0.95, at.z))
+		for h in space.intersect_shape(w, 6):
+			var l = names[body.shape_find_owner(h.shape)]; if not hits.has(l): hits[l] = []
+			hits[l].append(Vector2(snappedf(at.x, 0.1), snappedf(at.z, 0.1)))
+		for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var e = c + d
+			if seen.has(e): continue
+			q.transform = Transform3D(Basis(), at); q.motion = Vector3(d.x, 0, d.y) * step
+			if space.cast_motion(q)[0] < 1.0: continue
+			q.transform.origin += q.motion; q.motion = Vector3.ZERO
+			if space.intersect_shape(q, 1): continue
+			seen[e] = true; todo.append(e)
+	print("WALK %s cells %d x %.1f..%.1f z %.1f..%.1f" % [name, n, box.position.x, box.end.x, box.position.y, box.end.y])
+	for l in hits:
+		var r = Rect2(hits[l][0], Vector2.ZERO); for h in hits[l]: r = r.expand(h)
+		print("  THROUGH %s %d cells in %s %s" % [l, hits[l].size(), r, str(hits[l].slice(0, 40)) if l.begins_with("@") or l.contains("extras") else ""])
+		var parts = l.split("@"); var on = scene.find_children("*", "Node3D", true, false).filter(func(x): return x.scene_file_path != "" and l == x.scene_file_path.get_file() + "@%.1f,%.1f" % [x.global_position.x, x.global_position.z])
+		if on and str(on[0].scene_file_path).get_file().get_basename() in ["cottage","townhouse","manor","lighthouse","mansion","chalet","toyworks","igloo","observatory","boat","laundry"]: print("    LOCAL ", hits[l].map(func(h): var q3 = on[0].global_transform.affine_inverse() * Vector3(h.x, 0, h.y); return Vector2(snappedf(q3.x, 0.1), snappedf(q3.z, 0.1))))
+	body.queue_free()
+func flick(name, cam, spots, env):
+	for e in env.find_children("*", "WorldEnvironment", true, false): var v = e.environment; v.ssr_enabled = false; v.ssao_enabled = false; v.volumetric_fog_enabled = false; v.glow_enabled = false
+	Engine.time_scale = 0.00001
+	for k in spots:
+		cam.look_at_from_position(spots[k][0], spots[k][1]); var pics = []
+		for near in [0.05, 0.05, 0.053, 0.047]:
+			cam.near = near; for i in 5: await process_frame
+			await RenderingServer.frame_post_draw; var im = root.get_texture().get_image(); im.convert(Image.FORMAT_RGB8); pics.append(im)
+		var a = pics[1].get_data(); var z = pics[0].get_data(); var b = pics[2].get_data(); var c = pics[3].get_data(); var bad = 0; var x0 = 9999; var x1 = 0; var y0 = 9999; var y1 = 0; var wide = pics[0].get_width(); var out = pics[0]
+		for i in range(0, a.size(), 3):
+			if abs(a[i] - z[i]) + abs(a[i+1] - z[i+1]) > 12: continue
+			if maxi(abs(a[i] - b[i]) + abs(a[i+1] - b[i+1]) + abs(a[i+2] - b[i+2]), abs(a[i] - c[i]) + abs(a[i+1] - c[i+1]) + abs(a[i+2] - c[i+2])) > 26:
+				bad += 1; var x = (i / 3) % wide; var y = (i / 3) / wide; out.set_pixel(x, y, Color(1, 0, 1)); if y > 0: out.set_pixel(x, y - 1, Color(1, 0, 1))
+		print("FLICK %s %s %d" % [name, k, bad]); out.save_png(OUT + "%s_f_%s_%s.png" % [pre, name, k])
+	Engine.time_scale = 1.0
+func run():
+	await process_frame
+	var C = load("res://shared/career.gd"); C.seen_intro = true; C.round_number = 5; C.stars = {"cottage": 3, "townhouse": 3, "manor": 3}; C.houses = load("res://shared/houses.gd").ALL.keys()
+	net().play_alone()
+	for p in OS.get_environment("PLACES").split(","):
+		if p.length() == 1:
+			C.town = {"s": "snooze", "m": "mitten"}[p]; change_scene_to_file("res://world/street/street.tscn"); await frames(50); var s = current_scene
+			for l in s.find_children("*", "CanvasLayer", true, false): l.hide()
+			if "walk" in what: await walk(p, s.player.global_position, s, [s.player])
+			var cam := Camera3D.new(); cam.fov = 66; s.add_child(cam); cam.make_current(); s.player.hide(); var spots = {}
+			for i in 8: var a = TAU / 8 * i; spots["r%d" % i] = [Vector3(sin(a), 0, cos(a)) * 8.0 + Vector3.UP * 1.6, Vector3(sin(a), 0, cos(a)) * 20.0 + Vector3.UP * 2.6]
+			spots["hi"] = [Vector3(0, 1.7, 19), Vector3(0.4, 2.4, 36)]; spots["hl"] = [Vector3(2.5, 1.6, 24), Vector3(-9, 2, 33)]; spots["hr"] = [Vector3(-2.5, 1.6, 24), Vector3(9, 2, 31)]; spots["in"] = [Vector3(1, 1.6, 14), Vector3(0, 1.0, 0)]
+			if "flick" in what: await flick(p, cam, spots, s)
+		else:
+			var j = await start_job(p); await act("ui_accept"); await frames(20)
+			for l in j.find_children("*", "CanvasLayer", true, false): l.hide()
+			var at = j.yard.exit_point()
+			if "walk" in what: await walk(p, at, j, [j.player, j.get_node_or_null("House")])
+			j.player.global_position = at; j.player.set_physics_process(false); j.player.flashlight.hide()
+			var cam := Camera3D.new(); cam.fov = 70; j.add_child(cam); cam.make_current(); cam.cull_mask = j.player.camera.cull_mask
+			var v = {"a": [Vector3(0.6, 1.6, 12.5), Vector3(3.0, 2.6, 0)], "b": [Vector3(-7.6, 1.6, 9.0), Vector3(-1, 2.4, -3)], "c": [Vector3(14.6, 1.6, 9.5), Vector3(8, 2.4, -3)], "d": [Vector3(11.4, 1.7, -13.9), Vector3(3, 2.4, -6)], "e": [Vector3(-5.0, 1.7, -13.9), Vector3(3, 2.4, -6)], "f": [Vector3(1.4, 1.6, 8.0), Vector3(2, 1.8, 26)], "g": [Vector3(4.9, 1.6, 8.0), Vector3(3.2, 1.9, 3)]}
+			if "flick" in what: await flick(p, cam, v, j)
+	print("DONE"); quit()

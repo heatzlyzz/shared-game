@@ -1,0 +1,6 @@
+extends "res://base.gd"
+func run():
+	await process_frame
+	var j = await start_job(); j.photos[0].get_image().save_png(OUT + "photo0.png")
+	for i in j.items: print("INFO ", i.item_name, " home ", i.home, " room ", j.rooms[0].name)
+	quit()

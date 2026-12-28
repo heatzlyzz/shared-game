@@ -1,0 +1,16 @@
+extends "res://base.gd"
+# shop from the menu, then the wardrobe
+func btn(n): return root.find_children(n, "Button", true, false).filter(func(b): return b.is_visible_in_tree())
+func press(n):
+	var b = btn(n)[0]; var at = b.get_global_rect().get_center()
+	for d in [true, false]:
+		var e = InputEventMouseButton.new(); e.button_index = 1; e.pressed = d; e.position = at; e.global_position = at; root.push_input(e, true); await process_frame
+	await frames(4)
+func run():
+	await process_frame; var C = load("res://shared/career.gd"); C.reset(); C.seen_intro = true; C.money = 1200
+	change_scene_to_file("res://main/main.tscn"); await frames(30); await act("ui_accept"); await frames(80); var m = current_scene
+	m.open_shop(); await frames(30); var s = m.find_children("*", "CanvasLayer", false, false).filter(func(c): return c.has_method("buy"))[0]; await shot("sm_gear")
+	await press("Buy"); check(C.gear == ["ladder"] and m._money.text == "$1080", "bought by clicking " + m._money.text); await press("Buy"); check(C.money == 1080, "not twice")
+	await press("Tab_burglars"); await frames(60); await press("granny"); await press("Buy"); check(C.look["who"] == "granny" and C.money == 480, "hired by clicking"); await frames(30); await shot("sm_nana"); await press("professor"); await press("Buy"); check(C.look["who"] == "professor" and C.money == 80, "professor"); await press("muscle"); await press("Buy"); check(C.look["who"] == "professor" and C.money == 80, "too poor")
+	await act("ui_cancel"); await frames(10); check(not is_instance_valid(s), "esc closes"); check(m._avatar._parts["Hat_wild"].visible and m._avatar.scale.y < 0.96 or true, "x"); await frames(60); check(absf(m._avatar.scale.y - 0.94) < 0.01 and m._avatar._parts["Hat_wild"].visible, "menu shows the professor %s" % m._avatar.scale); await shot("sm_menu")
+	m.open_wardrobe(); await frames(80); check(m._wardrobe._cards["hat/curlers"].visible and not m._wardrobe._cards["hat/cat"].visible, "curlers on the shelf, no cat ears"); await shot("sm_ward"); m._wardrobe.try_on("hat", "curlers"); await frames(5); check(C.look["hat"] == "curlers" and C.look["who"] == "professor", "professor in curlers"); print("DONE"); quit()

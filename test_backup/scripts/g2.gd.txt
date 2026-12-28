@@ -1,0 +1,21 @@
+extends "res://base.gd"
+func run():
+	await process_frame; var C = load("res://shared/career.gd"); C.seen_intro = true; C.round_number = 1; C.money = 200
+	net().play_alone(); net().go_to_street(); await until(func(): return current_scene and current_scene.name == "Street"); await frames(60)
+	var p = current_scene.player; p.global_position = Vector3(4, 0.1, 10.5); p.rotation.y = 1.2
+	Input.action_press("move_forward"); await frames(30)
+	var worst = 0.0; var last = p._avatar.global_position; var steps = []
+	for i in 60:
+		await process_frame; var now = p._avatar.global_position; var v = now.distance_to(last) / maxf(root.get_process_delta_time(), 0.001); steps.append(v); last = now
+	steps.sort(); print("INFO speed on screen lowest %.2f middle %.2f highest %.2f fps %d" % [steps[3], steps[30], steps[56], Engine.get_frames_per_second()])
+	for i in 5: await shot("gb_%02d" % i); await frames(9)
+	Input.action_press("sneak"); await frames(25)
+	for i in range(5, 8): await shot("gb_%02d" % i); await frames(8)
+	Input.action_release("move_forward"); Input.action_release("sneak")
+	p.global_position = current_scene.street.doors["cottage"]; p.rotation.y = -2.0; await frames(40); await shot("gb_08"); p.rotation.y = 1.0; await frames(40); await shot("gb_09")
+	var cam = Camera3D.new(); current_scene.add_child(cam); p.global_position = Vector3(0, 0.1, 9); p.rotation.y = 0; Input.action_press("move_right"); await frames(10)
+	for i in 6: cam.look_at_from_position(p.global_position + Vector3(1.6, 1.3, 1.5), p.global_position + Vector3.UP * 0.95); cam.make_current(); await shot("gc_%02d" % i); await frames(7)
+	Input.action_release("move_right")
+	var j = await start_job("cottage"); await act("ui_accept"); await frames(30)
+	p = j.player; p.global_position = j.yard.computer_point() + Vector3(0, 0.1, -0.3); p.rotation.y = PI; p.camera.rotation.x = -0.1; await frames(30); await shot("gc_06"); await frames(30); await shot("gc_07")
+	print("DONE"); quit()

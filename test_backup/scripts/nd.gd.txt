@@ -1,0 +1,16 @@
+extends "res://base.gd"
+# pictures of the movies at the end of a night, in every house
+func run():
+	await process_frame; seed(5); var C = load("res://shared/career.gd"); C.reset(); C.round_number = 2; C.houses = load("res://shared/houses.gd").ALL.keys()
+	for h in OS.get_environment("HS").split(","):
+		for caught in [false, true]:
+			var j = await start_job(h); await act("ui_accept"); await frames(20)
+			if caught:
+				var room = j.rooms[j.rooms.size() - 1]; j.player.global_position = room.get_node("PhotoCamera").global_position * Vector3(1, 0, 1) + Vector3.UP * (3.2 * (1 if room.global_position.y > 2 else 0) + 0.05); var g = j.extras.homeowner; g.show(); g.global_position = j.player.global_position + (room.global_position - j.player.global_position).normalized() * 1.1 * Vector3(1, 0, 1)
+			var m = load("res://movies/night_end.gd").new(); m.job = j; j.add_child(m); m.play(caught); var t = 0.0; var i = 0; var marks = [0.6, 2.2] if caught else [0.7, 2.6, 4.6, 6.6, 8.8, 10.3]
+			while i < marks.size() and t < 14.0:
+				await process_frame; t += root.get_process_delta_time()
+				if t >= marks[i]:
+					var q = PhysicsShapeQueryParameters3D.new(); q.shape = SphereShape3D.new(); q.shape.radius = 0.12; q.transform.origin = m.camera.global_position; var hits = j.get_world_3d().direct_space_state.intersect_shape(q, 3).filter(func(x): return x.collider is StaticBody3D); check(hits.is_empty(), "%s %s %d camera is free %s" % [h, "caught" if caught else "away", i, hits.map(func(x): return x.collider.get_path())]); await shot("nd_%s_%s%d" % [h, "c" if caught else "a", i]); i += 1
+			m.is_skipped = true; await frames(5)
+	print("DONE"); quit()

@@ -1,0 +1,13 @@
+extends "res://base.gd"
+func run():
+	await process_frame; seed(int(OS.get_environment("ROLE").right(1)) + 7); var C = load("res://shared/career.gd"); C.reset(); C.round_number = 6
+	var j = await start_job(); await act("ui_accept"); await frames(20); var p = j.player; var bad = 0; var log := []
+	for s in ["grabbed", "dropped", "placed", "thrown", "released"]: p.connect(s, func(_i): log.append(s + "@%d" % Engine.get_physics_frames()))
+	for n in 32:
+		var a = j.items[n % 8]; log.clear(); var home = a.global_transform
+		p.global_position = Vector3(3.95, 0.55, a.global_position.z); await frames(5); await aim(p, a.global_position + Vector3.UP * 0.12)
+		var e := InputEventAction.new(); e.action = "grab"; e.pressed = true; var f0 = Engine.get_physics_frames(); Input.parse_input_event(e); await frames(3); e = e.duplicate(); e.pressed = false; Input.parse_input_event(e); await frames(10)
+		if p.held_item != a: bad += 1; print("BAD ", n, " ", a.kind, " hint ", p.hint.text, " f0 ", f0, " ", log, " ray ", p.ray.get_collider(), " dist ", a.global_position.distance_to(p.hold_position()), " mouse ", Input.mouse_mode, " act ", p.can_act)
+		if p.held_item: p.release()
+		await frames(2); a.set_down(home.origin, home.basis.get_euler().y); await frames(12)
+	print("GRABS 32 bad ", bad); quit()

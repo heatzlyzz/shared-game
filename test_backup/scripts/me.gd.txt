@@ -1,0 +1,17 @@
+extends "res://base.gd"
+func run():
+	await process_frame; load("res://shared/career.gd").round_number = 1
+	for caught in [false, true]:
+		net().play_alone(); var j = await start_job("townhouse" if caught else "cottage"); await act("ui_accept"); await frames(10); var p = j.player
+		if caught:
+			var h = j.extras.homeowner; h.bedroom = p.global_position; var room = j.house.get_node("Rooms/LivingRoom/PhotoTarget").global_position * Vector3(1, 0, 1)
+			p.global_position = room + Vector3.UP * 0.05; await frames(10); h._enter_room(); h.global_position = j.extras._marker("HallDoor", Vector3.ZERO); h.walk_to(room); await frames(70); await shot("e_g0")
+			h.watched = p; j.finish(true)
+		else: p.global_position = j.yard.exit_point() + Vector3.UP * 0.05; await frames(10); await act("finish")
+		var n = 0
+		var t0 = Time.get_ticks_msec(); var k = 0
+		while not j.hud._results.visible and Time.get_ticks_msec() - t0 < 12000:
+			if Time.get_ticks_msec() - t0 > 900 + k * 800: await shot("e_%s%d" % ["c" if caught else "d", k]); k += 1
+			await process_frame
+		print("INFO took ", (Time.get_ticks_msec() - t0) / 1000.0); check(j.hud._results.visible, "results after the movie"); check(j.player.camera.current, "camera given back"); await frames(10); await shot("e_r%d" % int(caught))
+	print("DONE"); quit()

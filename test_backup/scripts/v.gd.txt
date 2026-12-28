@@ -1,0 +1,121 @@
+extends "res://base.gd"
+# turntables. MODE=six|face|hands|old|dog|items|shop  TAG=prefix
+var w; var c
+func stage():
+	w = Node3D.new(); root.add_child(w); current_scene = w
+	var e = WorldEnvironment.new(); e.environment = Environment.new(); e.environment.background_mode = 1; e.environment.background_color = Color(0.2, 0.24, 0.38); e.environment.ambient_light_source = 2; e.environment.ambient_light_color = Color(0.75, 0.78, 1); e.environment.ambient_light_energy = 0.32; e.environment.tonemap_mode = 2; w.add_child(e)
+	var s = DirectionalLight3D.new(); s.rotation = Vector3(-0.7, 0.55, 0); s.shadow_enabled = true; s.light_color = Color(1, 0.93, 0.82); s.light_energy = 0.95; w.add_child(s)
+	var r = DirectionalLight3D.new(); r.rotation = Vector3(-0.5, 2.7, 0); r.light_color = Color(0.6, 0.7, 1); r.light_energy = 0.5; w.add_child(r)
+	var f = MeshInstance3D.new(); f.mesh = PlaneMesh.new(); f.mesh.size = Vector2(30, 30); w.add_child(f); var m := StandardMaterial3D.new(); m.albedo_color = Color(.24, .28, .4); f.material_override = m
+	c = Camera3D.new(); w.add_child(c); c.fov = 24; c.current = true
+func see(at, dist, yaw, up := 0.1): c.look_at_from_position(at + Vector3(sin(yaw) * dist, up * dist, cos(yaw) * dist), at)
+func run():
+	await process_frame; root.get_node("Settings").set_process(false) if root.has_node("Settings") else null; stage(); var tag = OS.get_environment("TAG"); var A = load("res://shared/avatar.gd"); var B = load("res://shared/burglars.gd"); var W = load("res://shared/wardrobe.gd")
+	match OS.get_environment("MODE"):
+		"final":
+			var id = OS.get_environment("WHO") if OS.get_environment("WHO") else "rookie"
+			var a = A.new(); w.add_child(a); a.set_look(B.first_look(id))
+			for i in 5:
+				a.rotation.y = [0.0, 0.7, PI / 2, PI, PI + 0.8][i]
+				for n in 20: a.animate(0.03, 0.0)
+				see(Vector3(0, 0.82, 0), 5.0, 0.0, 0.05); c.fov = 24; await frames(3); await shot(tag + "z%d" % i)
+			for l in w.get_children():
+				if l is DirectionalLight3D: l.light_energy *= 0.12
+				if l is WorldEnvironment: l.environment.ambient_light_energy = 0.06; l.environment.background_color = Color(0.02, 0.025, 0.05)
+			var o = OmniLight3D.new(); o.position = Vector3(-1.6, 1.8, -0.6); o.light_color = Color(1, 0.75, 0.45); o.light_energy = 0.7; w.add_child(o)
+			for i in 3:
+				a.rotation.y = [0.4, PI / 2, PI + 0.4][i]
+				for n in 40: a.animate(0.03, 1.4, true)
+				await frames(3); await shot(tag + "z%d" % (5 + i))
+		"six":
+			var men = []
+			for id in B.ALL: var a = A.new(); w.add_child(a); a.set_look(B.first_look(id)); a.position.x = (men.size() - 2.5) * 0.95; men.append(a)
+			for y in 3:
+				for m in men:
+					m.rotation.y = [0.25, PI / 2, PI + 0.3][y]
+					for n in 20: m.animate(0.03, 0.0)
+				see(Vector3(0, 0.93, 0), 7.2, 0.0, 0.06); c.fov = 26; await frames(3); await shot(tag + "six%d" % y)
+			for i in 6:
+				men[i].rotation.y = 0.0; for n in 20: men[i].animate(0.03, 0.0)
+				for m in men: m.visible = m == men[i]
+				var top = men[i].to_global(Vector3(0, 1.38, 0)); see(top, 2.3, 0.35, 0.03); await frames(3); await shot(tag + "f%d" % i)
+				see(top + Vector3.DOWN * 0.05, 2.5, PI - 0.5, 0.12); await frames(2); await shot(tag + "b%d" % i)
+		"items":
+			var n = 0
+			for id in B.ALL:
+				for slot in ["hat", "face", "back"]:
+					var row = []
+					for it in W.ITEMS[slot]:
+						if it == "none" : continue
+						var a = A.new(); w.add_child(a); var l = B.first_look(id); if slot != "back": l["back"] = "none"
+						l[slot] = it; a.set_look(l); row.append(a)
+						for k in 10: a.animate(0.03, 0.0)
+					for i in row.size(): row[i].position.x = (i - (row.size() - 1) / 2.0) * (0.85 if slot != "back" else 1.0)
+					for back in 2:
+						for a in row: a.rotation.y = 0.35 if back == 0 else PI + 0.4
+						c.fov = 14 if slot != "back" else 22; see(Vector3(0, (1.4 if slot != "back" else 0.85) * row[0].build.y, 0), 9.8 if slot == "hat" else 7.0, 0.0, 0.08); if slot == "hat": c.fov = 26; 
+						if slot == "hat": see(Vector3(0, 1.4 * row[0].build.y, 0), 10.0, 0, 0.06); c.fov = 15
+						await frames(3); await shot(tag + "i_%s_%s%d" % [id, slot, back])
+					for a in row: a.queue_free()
+					await process_frame
+		"parts":
+			var a = A.new(); w.add_child(a); var id = OS.get_environment("WHO") if OS.get_environment("WHO") else "rookie"; a.set_look(B.first_look(id)); for n in 30: a.animate(0.03, 0.0)
+			var k = a.build.y
+			var v = {"hand": [Vector3(0.3, 0.68, 0), 1.0, 0.5, 0.1], "handb": [Vector3(0.3, 0.68, 0), 1.0, 2.2, 0.1], "chest": [Vector3(0, 0.95, 0), 1.7, 0.3, 0.05], "belt": [Vector3(0, 0.6, 0), 1.2, -0.3, 0.05], "shoe": [Vector3(0, 0.12, 0), 1.4, 0.6, 0.35], "legb": [Vector3(0, 0.45, 0), 2.0, 2.7, 0.1], "head": [Vector3(0, 1.36, 0), 1.35, 0.3, 0.02], "headside": [Vector3(0, 1.36, 0), 1.35, 1.57, 0.02]}
+			for q in v: see(v[q][0] * k, v[q][1], v[q][2], v[q][3]); await frames(3); await shot(tag + "p_" + q)
+		"walk":
+			var men = []; var G = load("res://gameplay/homeowner_model.gd")
+			for i in 8:
+				var a = A.new(); w.add_child(a); a.set_look(B.first_look(B.ALL.keys()[i % 6])); a.position = Vector3((i - 3.5) * 0.85, 0, 0); a.rotation.y = 1.1; men.append(a)
+			for m in 3:
+				for i in 8:
+					for n in 60 + i * 3: men[i].animate(0.02, [2.6, 1.2, 2.2][m], m == 1, m == 2)
+				see(Vector3(0, 0.9, 0), 8.0, 0.0, 0.06); c.fov = 24; await frames(3); await shot(tag + "walk%d" % m)
+			var P = load("res://shared/avatar.gd").GESTURES.keys()
+			for i in 8:
+				men[i].gesture = P[i]; men[i].rotation.y = 0.35; men[i].face.mood = ["calm", "happy", "happy", "scared", "scared", "worried", "sly", "happy"][i]
+				for n in 60: men[i].animate(0.02, 0.0)
+			await frames(3); await shot(tag + "poses")
+		"old":
+			var G = load("res://gameplay/homeowner_model.gd"); var all = []
+			for i in 6:
+				var g = G.new(Color(0.42, 0.6, 0.9), 32.0, "grandpa" if i < 3 else "grandma"); w.add_child(g); g.light.hide(); g.position.x = (i - 2.5) * 0.95; g.rotation.y = [0.3, 1.57, 3.5][i % 3]; for n in 30: g.animate(0.03, 0.0, false)
+				all.append(g)
+			see(Vector3(0, 0.95, 0), 7.2, 0, 0.06); await frames(3); await shot(tag + "old")
+			for i in 6: all[i].visible = i % 3 == 0
+			for q in 2:
+				var g = all[q * 3]; g.rotation.y = 0.0
+				for z in 3: g.face.mood = ["calm", "angry", "asleep"][z]; for n in 30: g.animate(0.03, 0.0, false)
+				g.face.mood = "calm"; for n in 60: g.animate(0.03, 0.0, false)
+				see(g.position + Vector3(0, 1.45, 0), 2.1, 0.4, 0.02); await frames(3); await shot(tag + "oldf%d" % q)
+				g.face.mood = "asleep"; for n in 60: g.animate(0.03, 0.0, false)
+				await frames(3); await shot(tag + "olds%d" % q)
+				g.face.mood = "angry"; for n in 60: g.animate(0.03, 0.0, false)
+				await frames(3); await shot(tag + "olda%d" % q)
+				see(g.position + Vector3(0, 0.75, 0), 2.2, 0.5, 0.1); await frames(3); await shot(tag + "oldb%d" % q)
+		"dog":
+			var D = load("res://gameplay/dog_model.gd"); var ds = []
+			for i in 7:
+				var d = D.new(); w.add_child(d); ds.append(d); d.position.x = (i - 3) * 0.62; d.rotation.y = [0.4, 1.57, 3.6, 0.7, 0.4, 0.5, 0.9][i]; d.face.mood = ["calm", "calm", "happy", "happy", "angry", "asleep", "calm"][i]
+				for n in 50: d.animate(0.02, n * 0.02 * 1.5, i in [3, 6], i == 5, 16.0 if i in [2, 3] else 0.0, i == 4)
+			see(Vector3(0, 0.3, 0), 5.0, 0, 0.12); c.fov = 26; await frames(3); await shot(tag + "dogs")
+			for d in ds: d.visible = d == ds[0]
+			see(ds[0].position + Vector3(0, 0.4, 0.15), 1.5, 0.3, 0.06); await frames(2); await shot(tag + "dogf")
+			for d in ds: d.visible = d == ds[5]
+			see(ds[5].position + Vector3(0, 0.2, 0.0), 1.9, 0.9, 0.25); await frames(2); await shot(tag + "dogn")
+		"animals":
+			var x = -1.6
+			for n in ["fingers", "goose_awake", "goose_asleep", "raccoon", "cat"]:
+				var m = load("res://world/street/models/%s.glb" % n).instantiate(); load("res://world/textures/textures.gd").dress(m); w.add_child(m); m.position.x = x; m.rotation.y = 0.35; var b = AABB()
+				for g in m.find_children("*", "MeshInstance3D", true, false): b = b.merge(g.transform * g.get_aabb())
+				print(n, b); x += 0.9 if n != "fingers" else 1.1
+			see(Vector3(0, 0.7, 0), 6.0, 0, 0.08); await frames(3); await shot(tag + "animals")
+			for i in 5: see(Vector3(-1.6 + [0, 1.1, 2.0, 2.9, 3.8][i], [1.2, .4, .3, .25, .2][i], 0), [2.9, 1.9, 1.6, 1.6, 1.6][i], 0.0, 0.1); await frames(2); await shot(tag + "an%d" % i)
+			see(Vector3(-1.6, 1.0, 0), 5.0, 2.6, 0.1); await frames(2); await shot(tag + "an5")
+		"view":
+			var M = load("res://shared/effects/hand_models.gd"); M.set_outfit(OS.get_environment("WHO") if OS.get_environment("WHO") else "classic"); var i = 0
+			for mesh in [M.open_hand(), M.open_hand(), M.fist()]:
+				var h = MeshInstance3D.new(); h.mesh = mesh; w.add_child(h); h.position = Vector3((i - 1) * 0.32, 1.0, 0); h.rotation = [Vector3(0.5, 0.3, 0), Vector3(0.3, 2.4, 0), Vector3(0.06, 0.4, 0)][i]; i += 1
+				if i == 3: var t = MeshInstance3D.new(); t.mesh = M.torch(); t.position.z = -0.035; h.add_child(t)
+			see(Vector3(0, 1.0, 0), 1.8, 0.0, 0.35); await frames(3); await shot(tag + "view")
+	print("DONE"); quit()

@@ -1,0 +1,79 @@
+extends "res://base.gd"
+# shop: money, saves, effect of every item and burglar
+var C; var Ge; var Bu; var Wa
+func wear(gear, who):
+	C.gear = gear; C.look["who"] = who
+	var me = net().players[1]; me["gear"] = gear.duplicate(); me["look"] = C.look.duplicate()
+func put(t):
+	var o = FileAccess.open(path(), FileAccess.WRITE); o.store_string(t); o.close()
+func path(): return OS.get_environment("UNBURGLARS_SAVE")
+func run():
+	await process_frame; C = load("res://shared/career.gd"); Ge = load("res://shared/gear.gd"); Bu = load("res://shared/burglars.gd"); Wa = load("res://shared/wardrobe.gd")
+	C.reset(); C.seen_intro = true; C.money = 119
+	check(not C.buy_gear("ladder") and C.gear.is_empty() and C.money == 119, "too poor for ladder"); check(not Ge.has("ladder"), "no ladder yet")
+	C.money = 120; check(C.buy_gear("ladder") and C.money == 0 and Ge.has("ladder"), "ladder bought"); C.money = 500; check(not C.buy_gear("ladder") and C.money == 500, "not twice")
+	C.look["hat"] = "none"; C.look["outfit"] = "classic"; var before = C.look.duplicate()
+	check(not C.hire("granny") and C.look["who"] == "rookie", "too poor for granny"); check(C.hire("acrobat") and C.money == 50 and C.look["who"] == "acrobat" and C.look["hat"] == "plume", "hire olga"); check(C.owned.has("hat/plume"), "olga's plume owned")
+	C.look["hat"] = "beanie"; C.become("rookie"); check(C.look == before, "rookie clothes kept"); C.become("acrobat"); check(C.look["hat"] == "beanie", "olga clothes kept"); C.become("cat"); check(C.look["who"] == "acrobat", "cannot be somebody not hired"); check(not C.buy_clothes("hat", "cat"), "cat ears not for sale")
+	C.gear = []; check(Ge.has("ladder"), "olga brings ladder"); C.gear = ["ladder", "treats"]; C.save(); var saved = [C.gear.duplicate(), C.burglars.duplicate(), C.look.duplicate(), C.looks.duplicate(true), C.money]
+	var text = FileAccess.get_file_as_string(path()); C.reset(); check(C.gear == [] and C.burglars == ["rookie"] and C.look["who"] == "rookie" and C.looks == {}, "reset"); put(text); C.load_save(); check([C.gear, C.burglars, C.look, C.looks, C.money] == saved, "saved and loaded")
+	var f = ConfigFile.new(); f.load(path()); var sec = f.get_sections()[0]
+	for s in f.get_sections():
+		if f.has_section_key(s, "money"): sec = s
+	for k in ["gear", "burglars", "looks"]: f.erase_section_key(sec, k)
+	f.set_value(sec, "look", {"hat": "none", "face": "mask", "outfit": "classic", "back": "sack"}); f.set_value(sec, "money", 77); C.reset(); f.save(path()); C.load_save(); check(C.gear == [] and C.burglars == ["rookie"] and C.look["who"] == "rookie" and C.look["hat"] == "none" and C.money == 77, "old save works")
+	f.set_value(sec, "gear", ["ladder", "bazooka", 4, "ladder"]); f.set_value(sec, "burglars", ["cat", "king"]); f.set_value(sec, "look", {"who": "granny"}); C.reset(); f.save(path()); C.load_save(); check(C.gear == ["ladder"] and C.burglars == ["rookie", "cat"] and C.look["who"] == "rookie", "broken save cleaned")
+	check(Wa.clean({"who": "king"})["who"] == "rookie" and Wa.clean({"who": 7})["who"] == "rookie" and Ge.clean("x") == [], "claims cleaned")
+	# effects at the start of a job
+	C.reset(); C.seen_intro = true; C.round_number = 8; C.gear = Ge.ALL.keys(); net().play_alone(); var photo_plain = C.photo_seconds()
+	check(Ge.knows(1, "claw") and Ge.crew_knows("music_box") and not Ge.knows(9, "claw"), "knows")
+	var j = await start_job("cottage"); await act("ui_accept"); await frames(80); var x = j.extras; var p = j.player; var h = x.homeowner; var d = x.dog
+	var room = j.rooms[0].get_node("PhotoTarget").global_position; room.y = 0.05; p.global_position = room; await frames(5)
+	check(x.treats == 5, "treats %d" % x.treats); check(absf(p.ray.target_position.length() - 3.84) < 0.2, "claw %.2f" % p.ray.target_position.length())
+	x._process(0.0); print("heart ", x._heart.visible, " ", p.global_position.distance_to(h.bedroom)); p.global_position = h.bedroom + Vector3(2.5, 0.05, 0); await aim(p, h.bedroom + Vector3.UP); await frames(10); check(x._heart.visible, "heart near"); await shot("sb_heart")
+	p.global_position = h.bedroom + Vector3(0, 0, 9.5); await process_frame; await process_frame; check(not x._heart.visible, "no heart far away")
+	p.global_position = room; await aim(p, room + Vector3(2, 1.2, 2)); await shot("sb_dark"); p.flashlight.hide(); var seen = j.tools.visibility(p); await act("goggles"); await frames(2); check(p.goggles.is_on and not p.is_light_on(), "goggles on"); check(j.tools.visibility(p) == seen, "goggles unseen %.2f" % j.tools.visibility(p)); await frames(5); await shot("sb_owl"); await act("goggles"); check(not p.goggles.is_on, "goggles off")
+	# music box
+	h.set_physics_process(false); d.set_physics_process(false)
+	x.noise = 0; x.add_noise(300, room); check(h.state == 0 and x.noise == x.AFTER_LULLABY, "lullaby"); check(x.hud.message().contains("music box"), x.hud.message()); 
+	# creaky boards
+	var CB = load("res://gameplay/creaky_board.gd"); var b = CB.new(); j.add_child(b); b.global_position = room; j.tools.boards.append(b); p.global_position = room; x.noise = 0; await frames(5); check(x.noise < 1.0, "oiled board silent %.1f" % x.noise)
+	p.global_position = room + Vector3(1.5, 0, 0); await frames(3); wear([], "rookie"); x.noise = 0; p.global_position = room; await frames(4); check(x.noise > 5.0, "board creaks %.1f" % x.noise); b.global_position.y = -9
+	# dog
+	d.is_puppet = false
+	for t in [[[], "rookie", 1.2, true], [[], "rookie", 1.9, false], [["perfume"], "rookie", 1.2, false], [["perfume"], "rookie", 0.6, true], [[], "cat", 1.9, true]]:
+		wear(t[0], t[1]); d._rest = 0.0; p.is_sneaking = false; d.global_position = p.global_position + Vector3(t[2], 0, 0); check(d._is_bothered() == t[3], "dog %s" % [t])
+	d.global_position = Vector3(50, 0, 50)
+	# noise by steps and drops
+	for t in [["rookie", 1.0, 1.0], ["muscle", 1.3, 0.4]]:
+		wear([], t[0]); x.noise = 0; x._step(false); var s = x.noise; x.noise = 0; j._last_holders[0] = 1; j.items[0].noise_made.emit(1.0, room); print("noise ", t[0], " step %.2f drop %.2f" % [s, x.noise]); check(absf(s / j.night.muffle(2.4) - t[1]) < 0.03 and absf(x.noise / j.night.muffle(6.0) - t[2]) < 0.03, "noise " + t[0])
+	# suspicion
+	for c in h.caught_somebody.get_connections(): h.caught_somebody.disconnect(c["callable"])
+	h.show(); h.state = h.State.SEARCHING; h.global_position = room + Vector3(-2.4, 0, 0); h.global_rotation = Vector3(0, PI / 2, 0); p.global_position = room; p.flashlight.show(); await frames(3)
+	var base = 0.0
+	for who in ["rookie", "acrobat", "granny"]:
+		wear([], who); h.suspicion = 0.0; h._look_for_player(0.1); var got = h.suspicion
+		if who == "rookie": base = got
+		check(base > 0.0 and absf(got / base - {"rookie": 1.0, "acrobat": 1.15, "granny": 0.55}[who]) < 0.01, "%s noticed %.3f" % [who, got])
+	wear(["lampshade"], "rookie"); h.suspicion = 0.0; h._still.clear()
+	for i in 12: h._look_for_player(0.1)
+	var early = h.suspicion; h.suspicion = 0; h._look_for_player(0.1); check(h.suspicion == 0.0 and h._speech.text == "Nice lamp.", "is a lamp, early %.2f" % early); await shot("sb_lamp")
+	p.global_position.x += 0.3; h._look_for_player(0.1); check(h.suspicion > 0.0, "moving lamp seen"); h.global_position = room + Vector3(-1.0, 0, 0); h.suspicion = 0
+	for i in 12: h._look_for_player(0.05)
+	check(h.suspicion > 0.0, "seen when really close"); h.suspicion = 0; h.state = 0; h.hide()
+	# speeds
+	for t in [["rookie", 3.2, 1.4], ["cat", 3.2, 1.75], ["professor", 2.88, 1.4], ["granny", 2.72, 1.4]]:
+		wear([], t[0]); var sp = []
+		for sneak in [false, true]:
+			p.global_position = Vector3(0, 0.05, 40); p.rotation.y = 0; Input.action_press("move_right"); if sneak: Input.action_press("sneak")
+			p.is_climbing = false; await frames(24); sp.append(Vector2(p.velocity.x, p.velocity.z).length()); Input.action_release("move_right"); Input.action_release("sneak"); await frames(8)
+		check(absf(sp[0] - t[1]) < 0.06 and absf(sp[1] - t[2]) < 0.06, "speed %s %s" % [t[0], sp])
+	# climbing
+	var w = j.tools.things.filter(func(t): return t.has_method("find_landings"))[0]; w.set_state(1)
+	for who in ["rookie", "acrobat"]:
+		wear([], who); p.global_position = w.outside; await frames(3); var t0 = Engine.get_physics_frames(); w.used_by(p); await until(func(): return not p.is_climbing, 200); var n = Engine.get_physics_frames() - t0; check(absf(n / 60.0 - (0.95 if who == "rookie" else 0.475)) < 0.1, "climb %s %d frames" % [who, n])
+	wear([], "professor"); check(C.photo_seconds() == photo_plain + 2.0, "professor photo"); j.phase = 2
+	C.reset(); C.look["who"] = "granny"; C.burglars.append("granny"); C.round_number = 8; net().play_alone(); j = await start_job("cottage"); await act("ui_accept"); await frames(40); check(j.extras.treats == 4, "granny treats %d" % j.extras.treats); check(j.player.goggles == null and j.extras._heart == null, "no gear without buying")
+	var xp0 = C.xp; j.finish(); var granny_xp = C.xp - xp0; print("xp ", granny_xp)
+	C.look["who"] = "professor"; C.burglars.append("professor"); C.round_number = 8; net().play_alone(); j = await start_job("cottage"); await act("ui_accept"); await frames(10); check(j.peeks_left == C.levels["memory"] + 1, "professor peek %d" % j.peeks_left)
+	print("DONE"); quit()

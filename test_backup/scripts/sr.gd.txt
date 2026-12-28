@@ -1,0 +1,8 @@
+extends "res://base.gd"
+# looks of the shop screen
+func run():
+	await process_frame; var C = load("res://shared/career.gd"); C.reset(); C.money = 390; C.gear = ["oil_can"]
+	var s = load("res://main/shop_screen.gd").new(); root.add_child(s); await frames(90); await shot("sr_0")
+	s.choose("goggles"); await frames(60); await shot("sr_1"); s.buy(); await frames(18); await shot("sr_2")
+	s.open("burglars"); await frames(12); await shot("sr_3"); await frames(90); await shot("sr_4"); s.choose("acrobat"); await frames(80); await shot("sr_5")
+	var t = Time.get_ticks_usec(); var n = Engine.get_process_frames(); await create_timer(2.0).timeout; print("INFO fps ", (Engine.get_process_frames() - n) / ((Time.get_ticks_usec() - t) / 1e6)); s.close(); await frames(3); check(not root.disable_3d, "street is back"); print("DONE"); quit()

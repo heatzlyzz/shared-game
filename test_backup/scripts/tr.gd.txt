@@ -1,0 +1,6 @@
+extends "res://base.gd"
+func run():
+	await process_frame
+	var j = await start_job(); await act("ui_accept"); await frames(10)
+	for i in j.items.size(): j.items[i].freeze = true; j.items[i].global_position = j.items[i].home_position if "home_position" in j.items[i] else j.items[i].global_position
+	j.time_left = 0.01; await frames(170); await shot("rs_wrong"); print("INFO ", j.hud._results.size); quit()

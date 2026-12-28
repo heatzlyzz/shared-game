@@ -1,0 +1,3 @@
+extends "res://base.gd"
+func run():
+	await process_frame; await frames(60); print("INFO window ", DisplayServer.window_get_position(), " ", DisplayServer.window_get_size(), " view ", root.get_visible_rect().size); await shot("tz"); quit()

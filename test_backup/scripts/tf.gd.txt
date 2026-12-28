@@ -1,0 +1,18 @@
+extends "res://base.gd"
+func fps(n):
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); await frames(20); var t = Time.get_ticks_usec(); for i in 150: await process_frame
+	print("INFO %s %.0f fps, %.1fM tris, %d draws" % [n, 150e6 / (Time.get_ticks_usec() - t), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
+func run():
+	await process_frame
+	var j = await start_job(); await act("ui_accept"); await frames(10); var p = j.player; p.set_physics_process(false)
+	for v in [["yard", Vector3(-7.5, 0.1, 14), Vector3(4, 1.5, 0)], ["door", Vector3(3.9, 0.1, 8), Vector3(3.9, 1.5, 0)], ["living", Vector3(3.5, 0.1, 3), Vector3(-4, 1.2, -4)], ["hall", Vector3(-4, 0.1, -5.2), Vector3(6, 1.5, -5.2)]]:
+		p.global_position = v[1]; p.camera.look_at(v[2]); await fps(v[0])
+	p.flashlight.hide(); p.global_position = Vector3(-8, 0.1, -1); p.camera.look_at(Vector3(-4.6, 2.2, -1)); await frames(9); await shot("yz1")
+	var big = {}
+	for m in j.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh and m.is_visible_in_tree():
+			var c = 0
+			for s in m.mesh.get_surface_count(): c += (m.mesh.surface_get_array_index_len(s) if m.mesh is ArrayMesh else 300) / 3
+			var o = m; while o.get_parent() != j and o.scene_file_path == "" and o.get_script() == null: o = o.get_parent()
+			var k = o.scene_file_path.get_file() if o.scene_file_path else str(o.name); big[k] = big.get(k, 0) + c
+	var ks = big.keys(); ks.sort_custom(func(a, b): return big[a] > big[b]); print("INFO ", ks.slice(0, 22).map(func(k): return "%s %dk" % [k, big[k] / 1000])); quit()

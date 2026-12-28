@@ -1,0 +1,1 @@
+S="C:/Users/degro/AppData/Local/Temp/claude/s/558263978564/scratchpad"; T="C:/Users/degro/AppData/Local/Temp/claude/s/558263978564/scratchpad/sound-test"; G="C:/Users/degro/AppData/Local/Microsoft/WinGet/Packages/GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe/Godot_v4.8-stable_win64_console.exe"

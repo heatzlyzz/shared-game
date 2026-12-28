@@ -1,0 +1,83 @@
+extends "res://base.gd"
+# HOUSES=... : stairs, rooms, floors, windows and ladders
+func run():
+	await process_frame; var C = load("res://shared/career.gd"); C.seen_intro = true; C.round_number = 3; C.stars = {"cottage": 3, "townhouse": 3}; net().play_alone()
+	var HP = load("res://shared/house_plan.gd")
+	for h in OS.get_environment("HOUSES").split(","):
+		C.gear = []; var j = await start_job(h); await act("ui_accept"); await frames(45); var p = j.player; var plan = HP.of(h); var map = j.get_world_3d().navigation_map
+		var kinds = {}; for t in j.tools.things: var k = t.get_script().get_global_name(); kinds[k] = kinds.get(k, 0) + 1
+		print("== ", h, " ", kinds, " boards ", j.tools.boards.size()); j.extras.dog.set_physics_process(false); j.extras.dog.global_position = Vector3(14, 0, 14)
+		var start = Vector3(3.95, 0, 3.2); var bad = []
+		for n in plan.rooms:
+			var r = plan.rooms[n]; var hit = false
+			for u in [0.5, 0.25, 0.75]:
+				for v in [0.5, 0.25, 0.75]:
+					var g = Vector3(r[0].position.x + r[0].size.x * u, 3.0 * r[1], r[0].position.y + r[0].size.y * v)
+					var path = NavigationServer3D.map_get_path(map, start, g, true)
+					if path.size() and path[-1].distance_to(g) < 0.7: hit = true
+			if not hit: bad.append(n)
+		check(bad.is_empty(), "%s: every room can be walked to %s" % [h, bad])
+		for s in plan.stairs: await stairs(j, s)
+		# every place holds somebody up, and nobody falls through
+		var fell = []
+		for n in plan.rooms:
+			var r = plan.rooms[n]; var y = 3.0 * r[1]
+			for u in [0.2, 0.5, 0.8]:
+				for v in [0.2, 0.5, 0.8]:
+					var g = Vector3(r[0].position.x + r[0].size.x * u, y + 0.15, r[0].position.y + r[0].size.y * v)
+					if plan.stairs.any(func(s): return s.rect.grow(0.3).has_point(Vector2(g.x, g.z))): continue
+					p.velocity = Vector3.ZERO; p.global_position = g; await frames(9)
+					if p.global_position.y < y - 0.05: fell.append([n, g])
+		check(fell.is_empty(), "%s: floors hold %s" % [h, fell])
+		await windows(j, C)
+	print("DONE"); quit()
+
+func stairs(j, s):
+	var p = j.player; var way: Vector3 = s.top - s.bottom; way.y = 0; way = way.normalized()
+	for up in [true, false]:
+		for sneak in [false, true]:
+			var a = s.bottom - way * 0.7 if up else s.top + way * 0.45
+			p.velocity = Vector3.ZERO; p.global_position = a + Vector3.UP * 0.05; await frames(5)
+			var d = way if up else -way; p.rotation.y = atan2(-d.x, -d.z); p.camera.rotation.x = 0.0
+			if sneak: Input.action_press("sneak")
+			Input.action_press("move_forward"); var n := 0; var air := 0; var jump := 0.0; var last = p.global_position
+			while n < 500 and (p.global_position.y < 2.97 if up else p.global_position.y > 0.03):
+				await physics_frame; n += 1
+				if not p.is_on_floor(): air += 1
+				jump = maxf(jump, absf(p.global_position.y - last.y)); last = p.global_position
+			Input.action_release("move_forward"); Input.action_release("sneak"); await frames(4)
+			check(n < 500 and air <= 2 and jump < 0.12, "%s %s: %d frames, %d in the air, biggest step %.3f, now %s" % ["up" if up else "down", "sneaking" if sneak else "walking", n, air, jump, p.global_position.snapped(Vector3.ONE * 0.01)])
+	# a walker goes from the front door to a room upstairs and back
+	var w = j.extras.dog; var was = w.global_position
+	for goal in [s.top + way * 0.6, s.bottom - way * 0.8]:
+		w.global_position = Vector3(3.95, 0, 3) if goal.y > 1 else w.global_position; w.speed = 1.5; w.walk_to(goal); var n := 0; var worst := 0.0; var off := 0.0; var last = w.global_position
+		while w.is_moving and n < 1500:
+			w._follow_path(1.0 / 60); n += 1; worst = maxf(worst, absf(w.global_position.y - last.y)); last = w.global_position
+			var t = Vector3(w.global_position.x, w.global_position.y + 0.5, w.global_position.z); var q := PhysicsRayQueryParameters3D.create(t, t + Vector3.DOWN * 1.2); q.exclude = [p.get_rid()]
+			var hit = j.get_world_3d().direct_space_state.intersect_ray(q); if hit: off = maxf(off, absf(hit.position.y - w.global_position.y))
+			if n % 60 == 0: await physics_frame
+		check(w.global_position.distance_to(goal) < 0.5 and worst < 0.06 and off < 0.15, "walker to %s: at %s, step %.3f, off the floor %.3f" % [goal, w.global_position.snapped(Vector3.ONE * 0.01), worst, off])
+	w.global_position = was; w.speed = 0.8
+
+func windows(j, C):
+	var p = j.player; var T = j.tools; var all = T.things.filter(func(t): return "inward" in t); var high = all.filter(func(t): return t.is_upstairs())
+	print("windows ", all.size(), " upstairs ", high.size())
+	if load("res://shared/house_plan.gd").stories(j.house_id) > 1: check(high.size() > 0, "a window for the ladder")
+	for w in high.slice(0, 3):
+		C.gear = []; if net().players.has(net().my_id()): net().players[net().my_id()]["gear"] = []
+		p.velocity = Vector3.ZERO; p.global_position = w.outside + Vector3.UP * 0.05; await aim(p, w.global_position); await frames(4)
+		check(T.near == w and w.prompt(p).contains("shop"), "no ladder: '%s'" % w.prompt(p)); await use(1.4); check(w.state == 0, "stays shut")
+		C.gear = ["ladder"]; net().players[net().my_id()]["gear"] = ["ladder"]; await frames(3); print(w.prompt(p)); await use(1.4); check(w.has_ladder() and not p.is_climbing, "ladder stands there"); await frames(5); print(w.prompt(p))
+		await use(0.9); await until(func(): return not p.is_climbing, 300); await frames(20)
+		check(w.is_open() and p.global_position.y > 2.9 and p.global_position.y < 3.2 and (p.global_position - w.global_position).dot(w.inward) > 0, "climbed in to %s" % p.global_position.snapped(Vector3.ONE * 0.01))
+		await aim(p, w.global_position); await frames(4); check(T.near == w, "near inside: " + w.prompt(p)); await use(0.2); await until(func(): return not p.is_climbing, 300); await frames(20)
+		check(p.global_position.y < 0.2 and p.global_position.distance_to(w.outside) < 0.5, "climbed out to %s" % p.global_position.snapped(Vector3.ONE * 0.01))
+	if high.size() > 1: check(high.filter(func(w): return w.has_ladder()).size() == 1, "one ladder each")
+	var through = []
+	for t in T.things:
+		p.global_position = Vector3(t.global_position.x, 0.05 if t.global_position.y > 2.9 else 3.05, t.global_position.z)
+		if t.distance_to(p) < 2 and not ("inward" in t and t.is_upstairs()): through.append(t.get_script().get_global_name())
+	check(through.is_empty(), "nothing works through a floor %s" % [through])
+
+func use(seconds):
+	Input.action_press("finish"); await frames(int(seconds * 60)); Input.action_release("finish"); await frames(4)

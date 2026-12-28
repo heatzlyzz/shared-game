@@ -1,0 +1,22 @@
+extends "res://base.gd"
+func go(twist, round_number):
+	var C = load("res://shared/career.gd"); C.round_number = round_number
+	var oid = current_scene.get_instance_id() if current_scene else 0; var n = net()
+	for k in 400: # wait for a seed that gives this night
+		if load("res://gameplay/night.gd").pick(k, round_number) == twist:
+			n._go.rpc(true, {"house": "cottage", "round": round_number, "seed": k, "photo_seconds": 10.0, "round_seconds": 90.0}); break
+	await frames(5); await until(func(): return current_scene and current_scene.name == "Job" and current_scene.get_instance_id() != oid and current_scene.get("_photos_ready")); return current_scene
+func run():
+	await process_frame
+	for t in OS.get_environment("TW").split(","):
+		var j = await go(t, 3); check(j.night.id == t, "night is " + t); await frames(6); await shot("nt_%s_photo" % t); await act("ui_accept"); await frames(10); var p = j.player; var ex = j.extras; var tl = j.tools; await frames(10)
+		ex.dog.set_physics_process(false)
+		if t == "storm":
+			p.global_position = Vector3(-7.4, 0.1, 5); p.camera.look_at(Vector3(-4, 1.6, -6)); j.night._next_thunder = 0.0; await frames(9); await shot("nt_flash"); await frames(50); check(j.night.thunder > 0, "thunder"); ex.noise = 0; ex.add_noise(20, Vector3.ZERO); check(ex.noise == 0, "thunder hides noise"); j.night.thunder = 0; ex.add_noise(20, Vector3.ZERO); check(ex.noise == 20, "then not"); await shot("nt_storm")
+			p.global_position = Vector3(0, 0.1, 0); p.rotation.y = 1.5; await frames(20); await shot("nt_storm_in")
+		if t == "power_cut":
+			p.global_position = Vector3(8, 0.1, 2); p.camera.look_at(Vector3(7, 1.2, -3)); p.flashlight.hide(); await frames(20); await shot("nt_dark"); p.flashlight.show(); await frames(5); await shot("nt_dark_fl")
+		if t == "snack":
+			j.time_left = j.night_length * 0.5; await frames(10); check(ex.homeowner.state != 0, "grandpa gets up"); check(not ex.homeowner.was_woken, "star kept"); await shot("nt_snack")
+		if t == "creaky": check(tl.boards.size() > 8, "%d boards" % tl.boards.size())
+	quit()

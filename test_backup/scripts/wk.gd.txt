@@ -1,0 +1,44 @@
+extends "res://v.gd"
+# strips of 8 frames of one step, and how far planted feet slide. Everybody really moves.
+func run():
+	await process_frame; stage(); var B = load("res://shared/burglars.gd"); c.fov = 24
+	for k in root.find_children("*", "CanvasLayer", true, false): k.hide()
+	var A = load("res://shared/avatar.gd"); var H = load("res://gameplay/homeowner_model.gd"); var D = load("res://gameplay/dog_model.gd")
+	var jobs = [["rookie", 1.0, false], ["rookie", 3.2, false], ["rookie", 1.4, true], ["rookie", 5.0, false], ["muscle", 3.2, false], ["acrobat", 3.2, false], ["granny", 2.7, false], ["cat", 1.75, true], ["professor", 2.9, false], ["grandpa", 1.3, false], ["grandma", 1.7, false], ["dog", 0.8, false], ["dog", 1.5, false]]
+	var n = 0
+	for q in jobs:
+		var row = []
+		for i in 8:
+			var a = H.new(Color(0.42, 0.6, 0.9), 32.0, q[0]) if q[0].begins_with("grand") else (D.new() if q[0] == "dog" else A.new()); w.add_child(a)
+			if a is Object and q[0] in B.ALL: a.set_look(B.first_look(q[0]))
+			if "light" in a: a.light.hide()
+			a.rotation.y = PI / 2; row.append(a); var x = 0.0; var worst = 0.0; var was = {}; var jump = 0.0; var hy = null
+			a.position = Vector3(0, 0, 0)
+			var steps = 90 + i * maxi(1, roundi(a._gait.stride / q[1] * 60.0 / 8.0 * (1.0 if n else 1.0)))
+			for t in steps:
+				var v = q[1] * minf(1.0, t / 12.0); x += v / 60.0; a.position.x = x
+				if q[0] in B.ALL: a.animate(1.0 / 60, v, q[2])
+				else: a.animate(1.0 / 60, x, true) if q[0] != "dog" else a.animate(1.0 / 60, x, true, false)
+				if t == steps - 1 or i == 0:
+					for f in a._gait.spots.size():
+						var part = (a._parts["Foot" + ["L", "R"][f]] if q[0] != "dog" else a._parts["Shin" + D.LEGS[f]]); var tip = a._gait.pitch(f)
+						var at = part.global_transform * (Vector3(0, -a._gait.ankle, a._gait.ball if tip > 0 else -a._gait.heel) if q[0] != "dog" else Vector3(0, -0.095, 0))
+						if a._gait.flights[f] < 0:
+							var key = [f, tip > 0]
+							if was.has(key): worst = maxf(worst, Vector2(at.x - was[key].x, at.z - was[key].z).length())
+							else: was[key] = at
+						else: was.erase([f, true]); was.erase([f, false])
+					var up = (a._upper if "_upper" in a else a._body).position.y
+					if hy != null: jump = maxf(jump, absf(up - hy))
+					hy = up
+			if i == 0: check(worst < 0.03, "%s at %.1f%s: planted foot moves %.1f cm, body at most %.1f cm a frame, duty %.2f step %.2f" % [q[0], q[1], " sneaking" if q[2] else "", worst * 100, jump * 100, a._gait.duty, a._gait.stride])
+		for i in 8: row[i].position.x = (i - 3.5) * (0.98 if q[0] != "dog" else 0.8)
+		see(Vector3(0, 0.8 if q[0] != "dog" else 0.4, 0), 9.6, 0.0, 0.03); c.fov = 26; await frames(2); await shot("w%02d" % n); n += 1
+		for a in row: a.free()
+	# standing, stopping, strafing, turning
+	var a = A.new(); w.add_child(a); a.steps_to_turn = true; var t0 = Time.get_ticks_usec()
+	for t in 600: a.position += Vector3(sin(t * 0.02), 0, cos(t * 0.02)) * 0.04; a.animate(1.0 / 60, 2.4)
+	print("INFO one burglar takes %.0f microseconds a frame" % ((Time.get_ticks_usec() - t0) / 600.0))
+	for t in 60: a.animate(1.0 / 60, 0.0)
+	check(a._gait.flights[0] < 0 and a._gait.spots[0].distance_to(a._gait.homes[0]) < 0.04, "stands still again")
+	print("DONE"); quit()

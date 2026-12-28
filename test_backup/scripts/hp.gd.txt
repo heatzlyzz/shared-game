@@ -1,0 +1,22 @@
+extends "res://base.gd"
+# HOUSE=.. pictures: ladder, stairs, maps, grandpa on the stairs
+func run():
+	await process_frame; var C = load("res://shared/career.gd"); C.seen_intro = true; C.round_number = 3; C.stars = {"cottage": 3, "townhouse": 3}; C.gear = ["ladder"]; C.skills = ["map"]; net().play_alone()
+	var h = OS.get_environment("HOUSE"); var j = await start_job(h); await act("ui_accept"); await frames(40); var p = j.player; net().players[net().my_id()]["gear"] = ["ladder"]
+	var cam := Camera3D.new(); cam.fov = 62; j.add_child(cam); var high = j.tools.things.filter(func(t): return "inward" in t and t.is_upstairs())
+	high.sort_custom(func(a, b): return a.global_position.z > b.global_position.z); var w = high[0]
+	p.global_position = w.outside + Vector3.UP * 0.05; await aim(p, w.global_position + Vector3.DOWN); await shot("hp_%s_ask" % h)
+	Input.action_press("finish"); await frames(80); Input.action_release("finish"); await frames(6); await aim(p, w.global_position + Vector3.DOWN); await shot("hp_%s_put" % h)
+	cam.make_current(); var side = w.inward.cross(Vector3.UP); cam.look_at_from_position(w.outside - w.inward * 3.2 + side * 3.0 + Vector3.UP * 1.8, Vector3(w.global_position.x, 2.2, w.global_position.z)); await frames(4); await shot("hp_%s_lean" % h)
+	p.camera.make_current(); Input.action_press("finish"); await frames(40); Input.action_release("finish"); await frames(65); print("halfway ", p.global_position, p.is_climbing); await shot("hp_%s_climb" % h); await until(func(): return not p.is_climbing, 300); await frames(15); await shot("hp_%s_in" % h)
+	var s = load("res://shared/house_plan.gd").of(h).stairs[0]; var way = s.top - s.bottom; way.y = 0; way = way.normalized()
+	cam.make_current(); var mid = (s.top + s.bottom) / 2; cam.look_at_from_position(s.bottom - way * 1.6 + Vector3.UP * 1.6, mid + Vector3.UP * 0.4); await frames(4); await shot("hp_%s_stairs" % h)
+	cam.look_at_from_position(s.top + way * 0.9 + Vector3.UP * 1.7, mid + Vector3.DOWN * 0.2); await frames(4); await shot("hp_%s_down" % h)
+	p.camera.make_current(); p.global_position = j.yard.computer_point() + Vector3.UP * 0.05; await frames(5); j.pc.open(); j.pc.show_map(0); await frames(30); await shot("hp_%s_map0" % h)
+	j.pc.show_map(1); await frames(6); await shot("hp_%s_map1" % h); j.pc.close(); p.global_position = Vector3(3.95, 0.6, 12)
+	# grandpa hears something downstairs
+	var g = j.extras.homeowner; print("bed ", g.bedroom); g.wake(Vector3(3.95, 0.0, 3.0)); await until(func(): return g.visible, 300); g.speed = 2.5; var seen = {}; var n := 0; var stuck := 0; var last = g.global_position; var worst := 0.0
+	while n < 1500 and g.global_position.distance_to(Vector3(3.95, 0, 3)) > 0.7:
+		await physics_frame; n += 1; worst = maxf(worst, absf(g.global_position.y - last.y)); last = g.global_position
+		if not seen.has(1) and absf(g.global_position.y - 1.5) < 0.12: seen[1] = true; cam.look_at_from_position(s.bottom - way * 2.0 + Vector3.UP * 1.5, g.global_position + Vector3.UP * 0.9); cam.make_current(); await frames(1); await shot("hp_%s_gus" % h)
+	check(n < 1500 and seen.has(1) and worst < 0.08, "grandpa came down in %d frames, step %.3f" % [n, worst]); print("DONE"); quit()

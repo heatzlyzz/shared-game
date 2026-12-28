@@ -1,0 +1,18 @@
+extends "res://v.gd"
+# prints the frames around the worst leg jumps
+func run():
+	await process_frame; stage(); seed(4); var B = load("res://shared/burglars.gd"); var A = load("res://shared/avatar.gd")
+	var who = OS.get_environment("WHO"); var a = A.new(); w.add_child(a); a.set_look(B.first_look(who)); a.steps_to_turn = true; await process_frame; var P = a._parts
+	var speed = 0.0; var goal = 0.0; var turn = 0.0; var sneak = false; var hist = []; var last = {}; var shown = 0
+	for t in 6000:
+		if t % 45 == 0: goal = [0.0, 0.0, 1.0, 1.5, 3.2, 5.0].pick_random(); turn = randf_range(-3, 3) if randf() < 0.5 else 0.0
+		if t % 70 == 0: sneak = randf() < 0.4
+		speed = move_toward(speed, minf(goal, 1.8) if sneak else goal, 14.0 / 60); a.rotation.y += turn / 60; a.position += a.basis.z.normalized() * speed / 60; a.animate(1.0 / 60, speed, sneak, false)
+		var line = "%d v%.1f %s ph%.2f d%.2f" % [t, speed, "S" if sneak else "-", a._gait.phase, a._gait.duty]; var most = 0.0
+		for i in 2:
+			var s = ["L", "R"][i]; var q = P["Leg" + s].basis.orthonormalized().get_rotation_quaternion(); var d = rad_to_deg(q.angle_to(last[s])) if last.has(s) else 0.0; last[s] = q; most = maxf(most, d)
+			line += " | %s %3d hip%.2f f%.2f ankle %s tip %.2f" % [s, d, P["Leg" + s].position.y, a._gait.flights[i], a._gait.ankle_at(i).snapped(Vector3.ONE * 0.01), a._gait.pitch(i)]
+		hist.append(line)
+		if most > 40 and t > 5 and shown < 5:
+			shown += 1; print("INFO ----"); for k in hist.slice(-4): print("INFO ", k)
+	print("DONE"); quit()

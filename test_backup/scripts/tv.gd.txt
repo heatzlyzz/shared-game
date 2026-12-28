@@ -1,0 +1,31 @@
+extends "res://base.gd"
+func face(p, at):
+	var d = at - p.global_position; p.rotation.y = atan2(-d.x, -d.z); p.camera.rotation.x = -0.6; await frames(4)
+func run():
+	await process_frame
+	var C = load("res://shared/career.gd"); var S = root.get_node("Settings")
+	C.money = 500; C.round_number = 1
+	net().go_to_street(); await frames(8); await shot("v_curtain1"); await frames(9); await shot("v_curtain2")
+	check(await until(func(): return current_scene and current_scene.name == "Street"), "street opens"); await frames(60); check(not S.curtain.visible, "curtain gone"); await shot("v_street")
+	var st = current_scene; st._pause.toggle(); await frames(25); await shot("v_pause_street"); st._pause.toggle(); await frames(3)
+	# pressing twice on the way out is harmless
+	net().go_to_job("cottage"); net().go_to_job("cottage")
+	check(await until(func(): return current_scene and current_scene.name == "Job" and current_scene._photos_ready), "job opens"); var j = current_scene; await frames(50); check(not S.curtain.visible, "curtain gone in job")
+	await act("ui_accept"); await frames(15); var p = j.player; var g = j._guide
+	check(g._rows.size() == j.items.size() and g._coach.visible, "checklist and coach"); check(g._coach_words.text.contains("shelves"), g._coach_words.text); await shot("v_work")
+	j.items[0].global_position = p.hold_position(); p.held_item = j.items[0]; await frames(15); check(g._coach_words.text.contains("Carry"), g._coach_words.text); p.held_item = null
+	for i in j.items: i.set_down(i.home)
+	await frames(20); check(g._title.text.ends_with("%d / %d" % [j.items.size(), j.items.size()]) and g._coach_words.text.contains("All inside"), g._title.text)
+	var goose = j.tools.things.filter(func(t): return t.sound() == "honk"); check(goose.size() == 1, "one goose at %s" % (goose[0].global_position if goose else "-"))
+	if goose:
+		var q = goose[0]; var found := false
+		for a in 12:
+			p.global_position = q.global_position + Vector3(cos(a * TAU / 12), 0, sin(a * TAU / 12)) * 0.95 + Vector3.UP * 0.05; await frames(4); await face(p, q.global_position)
+			if Vector2(p.global_position.x - q.global_position.x, p.global_position.z - q.global_position.z).length() < 1.15 and j.tools.near == q: found = true; break
+		check(found, "goose can be reached"); await shot("v_goose"); Input.action_press("sneak"); await frames(4); var m = C.money; j.extras.noise = 0; Input.action_press("finish"); await frames(55); Input.action_release("finish"); await frames(5)
+		check(q.state == 1 and C.money == m + 15 and C.trophies.has("goose") and j.extras.noise < 3, "petted, $%d, noise %.1f" % [C.money, j.extras.noise]); Input.action_release("sneak"); await frames(40); await shot("v_toast")
+	j.pause.toggle(); await frames(25); await shot("v_pause"); j.pause.toggle(); await frames(4)
+	p.global_position = j.yard.computer_point() + Vector3.UP * 0.05; await frames(8); j.pc.open(); await frames(25); await shot("v_pc"); j.pc.pick_room(2); check(j.pc._index == 2, "camera 3 by click"); var b = C.money; check(j.pc.buy_look() and C.money == b - 15, "photos bought"); await frames(3); j.pc.pick_room(0); check(not j.pc._photo.visible, "camera click closes photos"); j.pc.close()
+	j.finish(); await frames(60); check(C.trophies.has("first_job") and C.trophies.has("perfect") and C.trophies.has("ghost"), "trophies %s" % [C.trophies.keys()]); await shot("v_results")
+	var before = C.money; check(C.collect("perfect") and C.money == before + 30 and not C.collect("perfect"), "collect pays once"); C.load_save(); check(C.trophies["perfect"] and not C.trophies["ghost"] and C.geese == 1, "trophies are saved")
+	net().quit_to_menu(); net().go_to_street(); await frames(120); check(current_scene.name == "Street", "last trip wins: %s" % current_scene.name); print("DONE"); quit()

@@ -1,0 +1,13 @@
+extends SceneTree
+func _init(): run()
+func run():
+	await process_frame; var n := 0
+	var dirs := ["res://main", "res://gameplay", "res://shared", "res://world", "res://movies"]
+	while dirs:
+		var d = dirs.pop_back()
+		for s in DirAccess.get_directories_at(d): dirs.append(d + "/" + s)
+		for f in DirAccess.get_files_at(d):
+			if f.ends_with(".gd"):
+				n += 1; var s = load(d + "/" + f)
+				if s == null or not s.can_instantiate(): print("BROKEN ", d, "/", f)
+	print("loaded ", n, " scripts"); quit()

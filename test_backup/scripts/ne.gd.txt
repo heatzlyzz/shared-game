@@ -1,0 +1,15 @@
+extends "res://base.gd"
+# the drive home: pictures along the way
+func run():
+	await process_frame; var C = load("res://shared/career.gd"); C.seen_intro = true; C.round_number = 2; net().play_alone()
+	var j = await start_job(OS.get_environment("HOUSE") if OS.get_environment("HOUSE") != "" else "cottage"); await act("ui_accept"); await frames(30)
+	j.player.global_position = j.yard.exit_point(); await frames(5)
+	var t0 := Time.get_ticks_msec(); var parked = j.yard.truck.global_position; j.finish()
+	await until(func(): return j.get_children().any(func(c): return c.name.contains("NightEnd") or c.get_script() == load("res://movies/night_end.gd")))
+	t0 = Time.get_ticks_msec(); var i := 0; var far := 0.0; var last = parked; var worst := 0.0
+	for at in [1.0, 2.0, 2.7, 3.2, 3.8, 4.6, 5.6, 6.5, 7.2, 7.8, 8.6, 9.4, 10.0]:
+		while (Time.get_ticks_msec() - t0) / 1000.0 < at:
+			await process_frame; far = maxf(far, j.yard.truck.global_position.distance_to(parked)); worst = maxf(worst, j.yard.truck.global_position.z); 
+		await shot("ne_%02d" % i); i += 1
+	check(far > 14.0, "the truck drives away (%.1f m)" % far); check(worst < 24.0, "it stays on the road (z %.1f)" % worst)
+	await until(func(): return j.hud.visible, 400); await frames(10); check(j.yard.truck.global_position.distance_to(parked) < 0.01, "parked again under the results"); await shot("ne_13"); print("DONE"); quit()

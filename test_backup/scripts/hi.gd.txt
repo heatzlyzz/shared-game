@@ -1,0 +1,30 @@
+extends "res://base.gd"
+# HOUSE=.. pictures of every room: photo corner hi_<n>, from above hj_<n>; DROP=1 real items on every spot
+func run():
+	await process_frame
+	var id = OS.get_environment("HOUSE"); var only = OS.get_environment("ROOMS")
+	var world := Node3D.new(); root.add_child(world); current_scene = world
+	var house = load("res://shared/houses.gd").build(id); world.add_child(house)
+	var cam := Camera3D.new(); world.add_child(cam); cam.make_current()
+	await frames(20)
+	var rooms = house.get_node("Rooms").get_children()
+	if OS.get_environment("DROP") == "1":
+		var kinds = load("res://shared/item_kinds.gd").ALL.keys(); var made := []; var k := 0
+		for r in rooms:
+			for s in r.get_node("Spots").get_children():
+				var item = load("res://shared/grabbable.tscn").instantiate(); item.kind = kinds[k % kinds.size()]; k += 1; world.add_child(item); item.set_down(s.global_position); made.append([r.name, s.name, item, s.global_position])
+		await frames(240)
+		var bad := 0
+		for m in made:
+			var off = m[2].global_position - m[3]
+			if off.length() > 0.12: bad += 1; print("MOVED ", m[0], "/", m[1], " ", m[2].kind, " ", off.snapped(Vector3.ONE * 0.01))
+		check(bad == 0, "%s: %d items stay where they are put" % [id, made.size()])
+	if OS.get_environment("PICS") != "0":
+		for i in rooms.size():
+			if only != "" and not str(i) in only.split(","): continue
+			var r = rooms[i]; var size = r.get_node("Shell").size
+			cam.projection = Camera3D.PROJECTION_PERSPECTIVE; cam.fov = 66
+			cam.look_at_from_position(r.get_node("PhotoCamera").global_position, r.get_node("PhotoTarget").global_position); await frames(5); await shot("hi_%s_%d" % [id, i])
+			cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.size = maxf(size.y, size.x * 9.0 / 16.0) + 0.3
+			cam.look_at_from_position(r.global_position + Vector3(0, 2.6, 0), r.global_position, Vector3(0, 0, -1)); await frames(3); await shot("hj_%s_%d" % [id, i])
+	print("DONE"); quit()

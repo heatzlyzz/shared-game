@@ -1,0 +1,24 @@
+extends "res://base.gd"
+func run():
+	await process_frame
+	seed(11); var C = load("res://shared/career.gd"); C.reset(); C.round_number = 2; var j = await start_job(); check(j.items.size() == 5, "round 2 has 5 items")
+	await act("ui_accept"); await frames(20); await throw_test(j)
+	for i in j.items: i.set_down(i.home)
+	await frames(60); var lv = C.levels.duplicate(); var m = C.money
+	for i in j.items: check(i.global_position.distance_to(i.home) < 0.1, i.item_name + " stays at home spot")
+	j.time_left = 0.01; await frames(30); check(j.phase == 2 and C.money == m + 100 and C.levels == lv, "sunrise ends it; perfect pays 100, no downgrade")
+	C.round_number = 6; C.houses = Houses_all(); j = await start_job("mansion"); check(j.items.size() == 8 and j.photos.size() == 4, "job 6: 8 items, 4 rooms")
+	await act("move_right"); check(j.photo_index == 1, "D flips"); await act("move_left"); await act("move_left"); check(j.photo_index == 3, "A flips back round"); await shot("h_mansion")
+	await act("ui_accept"); await frames(60)
+	for i in j.items: check(i.global_position.y > 1.0 and i.global_position.z > 9.0 and i.linear_velocity.length() < 0.1, i.item_name + " fits on shelf")
+	await shot("ub_work8"); for i in j.items: i.set_down(i.home)
+	await frames(60); m = C.money; j.time_left = 0.01; await frames(30); check(C.money == m + roundi(480 * j.night.pay()), "mansion pays triple: %d on a %s night" % [C.money - m, j.night.id])
+	for h in ["townhouse", "manor", "lighthouse"]:
+		j = await start_job(h); await act("ui_accept"); await frames(20); j.player.global_position = Vector3(3.4, 0.05, 3.2); j.player.rotation.y = 0.75; await frames(20); await shot("h_" + h)
+	print("DONE"); quit()
+func Houses_all(): return load("res://shared/houses.gd").ALL.keys()
+func throw_test(j):
+	var p = j.player; var a = j.items[0]; var heard := []; a.noise_made.connect(func(l, _at): heard.append(l))
+	p.global_position = Vector3(3.95, 0.55, a.global_position.z); await frames(5); await aim(p, a.global_position + Vector3.UP * 0.12); await act("grab"); await frames(20); check(p.held_item == a, "picked up to throw")
+	p.rotation.y = 0.5; p.camera.rotation.x = 0; carry(p, Vector3(1.8, 0.05, 2)); await frames(60); heard.clear(); await frames(20); check(heard.is_empty(), "careful carrying is quiet %s" % [heard])
+	var from = a.global_position; await act("throw"); await frames(80); check(p.held_item == null and a.global_position.distance_to(from) > 1.5, "throw flies %.1f m" % a.global_position.distance_to(from)); check(not heard.is_empty(), "throw is noisy %s" % [heard]); check(j.get_node("Extras").noise > 5, "noise meter rises")

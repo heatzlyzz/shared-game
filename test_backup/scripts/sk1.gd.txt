@@ -1,0 +1,70 @@
+extends "res://base.gd"
+# the list itself, and what the new skills do
+var S; var C
+func used(id): # is it asked for anywhere outside the list?
+	for f in files("res://"):
+		var t = FileAccess.get_file_as_string(f)
+		for w in ["has", "knows", "crew_knows"]:
+			for m in t.split(w + "(").slice(1):
+				if m.left(60).get_slice(")", 0).contains("\"%s\"" % id) or m.left(70).contains(", \"%s\")" % id): return f
+	return ""
+func files(d):
+	var a = []
+	for sub in ["main", "gameplay", "shared", "movies", "world"] if d == "res://" else DirAccess.get_directories_at(d): a += files(d.path_join(sub))
+	if d != "res://":
+		for f in DirAccess.get_files_at(d):
+			if f.ends_with(".gd"): a.append(d.path_join(f))
+	return a
+func with(ids): C.skills = ids; net().play_alone()
+func run():
+	await process_frame; C = load("res://shared/career.gd"); S = load("res://shared/skills.gd"); C.seen_intro = true; C.round_number = 8; C.levels = {"camera": 1, "memory": 1, "watch": 1}
+	check(S.ALL.size() == 30 and S.BRANCHES.size() == 5, "30 skills, 5 branches"); var icons = FileAccess.get_file_as_string("res://main/skill_icon.gd"); var sum = 0
+	for b in S.BRANCHES: check(S.in_branch(b).size() == 6 and icons.contains("\"%s\":" % b), "branch " + b)
+	for id in S.ALL:
+		sum += S.ALL[id]["cost"]; var file = used(id)
+		check(icons.contains("\"%s\":" % id) and file != "", "icon and use of %s: %s" % [id, file.get_file()])
+	C.xp = 0; for l in range(1, sum + 1): C.xp += S.xp_for(l)
+	print("INFO all cost ", sum, " points = ", C.xp, " xp"); C.skills = []; var left = S.ALL.keys(); left.reverse()
+	for n in 12: for id in left.duplicate():
+		if S.learn(id): left.erase(id)
+	check(left.is_empty() and load("res://shared/trophies.gd") != null and C.trophies.has("skills"), "all can be learned, trophy won")
+	for xp in [900, 4830, 20000]: # old saves only gain
+		var old = 1; var rest = xp
+		while rest >= 65 + 15 * old: rest -= 65 + 15 * old; old += 1
+		check(S.level(xp) >= old, "old level %d is now %d" % [old, S.level(xp)])
+	with([]); var plain = [C.round_seconds(), C.cost("camera"), C.peeks(), S.earned([], [true, true, true] as Array[bool], 1.0)]
+	with(["early", "bargain", "memory", "recall", "school"]); check(C.round_seconds() == plain[0] + 15 and C.cost("camera") == roundi(plain[1] * 0.8) and C.peeks() == plain[2] + 2 and S.earned([], [true, true, true] as Array[bool], 1.0) == roundi(plain[3] * 1.25), "early, bargain, recall, school")
+	with(S.ALL.keys()); C.xp = 9999
+	var j = await start_job("cottage"); await act("ui_accept"); await frames(60)
+	var p = j.player; var x = j.extras; var h = x.homeowner; var d = x.dog; var room = j.rooms[0].get_node("PhotoTarget").global_position; room.y = 0.05
+	check(absf(p.ray.target_position.z + 2.4 * 1.35) < 0.01, "long arms"); await act("peek"); check(j.peek_time > 4.0, "long peek %.1f" % j.peek_time); j.peek_time = 0.01; await frames(4)
+	# magnet: put down 0.4 m off
+	var it = j.items[0]; p.global_position = room; await frames(3); p.held_item = it; j._holders[0] = 1; it.set_down(it.home + Vector3(0.4, 0.02, 0)); p.held_item = null; j._ask_let_go.rpc_id(1, 0, true, it.home + Vector3(0.4, 0, 0), 0.0); await frames(12); check(it.global_position.distance_to(it.home) < 0.06, "magnet %.2f" % it.global_position.distance_to(it.home))
+	j._holders[0] = 1; it.set_down(it.home + Vector3(0.55, 0.02, 0)); j._ask_let_go.rpc_id(1, 0, true, it.home + Vector3(0.55, 0, 0), 0.0); await frames(2); check(it.global_position.distance_to(it.home) > 0.4, "magnet not from afar")
+	# dog
+	d.set_physics_process(false); d._rest = 0.0; d.state = 0; p.global_position = d.global_position + Vector3(1.1, 0, 0); p.is_sneaking = false; check(not d._is_bothered(), "dog person"); C.skills.erase("animal"); net().players[1]["skills"] = C.skills; check(d._is_bothered(), "without it he growls"); d._start_growling(); check(d._timer > 3.5, "long growl"); d.set_physics_process(true); d.stop(); d._wander()
+	# whistle, lullaby, sandman
+	p.global_position = room; await frames(3); x.noise = 0.0; await act("whistle"); check(x.noise > 10 and x.noise < 14 and x._whistle_rest < 2.0, "songbird %.1f" % x.noise)
+	x.noise = 50.0; for i in 60: x._run_house(1.0 / 60.0)
+	check(absf(x.noise - 44.0) < 1.5, "lullaby %.1f" % x.noise)
+	x.add_noise(90.0, room); check(h.state == h.State.ASLEEP and absf(x.noise - 45.0) < 1, "sandman"); print("INFO says: ", x.hud.message()); x.add_noise(90.0, room); check(h.state == h.State.WAKING, "only once")
+	# ghost
+	j.tools._lights.clear()
+	h._enter_room(); h.set_physics_process(false); p.flashlight.visible = false; h.global_position = room; p.global_position = room + Vector3(0, 0, 0); h.show()
+	var seen = func(known):
+		net().players[1]["skills"] = ["ghost"] if known else []
+		var far = 0.0
+		for i in 80:
+			p.global_position = h.global_position + h.global_basis.z * (i * 0.1); p.camera.position = Vector3(0, 1.5, 0); p.camera.force_update_transform()
+			if h.can_see(p): far = i * 0.1
+		return far
+	h.rotation.y = PI / 2 if absf(room.x) < 1 else 0.0; var a = seen.call(false); var b = seen.call(true); print("INFO seen from ", a, " with ghost ", b); check(b < a, "ghost")
+	# fuse
+	net().players[1]["skills"] = ["fuse"]; x.noise = 0.0; for t in j.tools.things: if t.get_script().resource_path.ends_with("light_switch.gd"):
+		p.global_position = t.global_position; x.noise = 0.0; h._speech.text = ""; h.state = h.State.SEARCHING; h.suspicion = 0.0; j.tools._ask(t.index, false); check(x.noise == 0.0 and h._speech.text == "", "fuse fingers"); net().players[1]["skills"] = []; j.tools._ask(t.index, false); check(x.noise > 0.0 and h._speech.text != "", "without it he looks"); break
+	# climb
+	C.skills = ["climber"]; for t in j.tools.things: if t.get_script().resource_path.ends_with("climb_window.gd"):
+		t.set_state(1); p.global_position = t.outside; await frames(2); var t0 = Engine.get_physics_frames(); t.used_by(p); await until(func(): return not p.is_climbing); var took = (Engine.get_physics_frames() - t0) / 60.0; check(took < 0.65, "eel %.2f s" % took); break
+	# lawyer
+	net().players[1]["skills"] = []; C.skills = []; for i in j.items.size(): j.items[i].set_down(j.items[i].home)
+	await frames(3); C.skills = ["lawyer"]; var money = C.money; j.finish(true); print("INFO caught pay ", C.money - money, " of ", j.items.size() * 20 * j.night.pay()); check(C.money - money == floori(j.items.size() * roundi(20 * j.night.pay()) * 0.9), "lawyer"); print("DONE"); quit()

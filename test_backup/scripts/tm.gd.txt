@@ -1,0 +1,61 @@
+extends "res://base.gd"
+# one mountain house: everything reachable, the quirk works. HOUSE=...
+func run():
+	await process_frame; var C = load("res://shared/career.gd"); C.seen_intro = true; C.round_number = 8; C.money = 0; C.stars = {"cottage": 3, "townhouse": 3}; C.town = "mitten"
+	var id = OS.get_environment("HOUSE"); net().play_alone(); var j = await start_job(id); await act("ui_accept"); await frames(40)
+	var h = j.extras.homeowner; var q = j.tools.quirk; var map = j.get_world_3d().navigation_map
+	check(j.phase == 1, "working"); check(j.items.size() == 8 and j.rooms.size() == 4, "items and rooms")
+	var bad := 0; var rooms = j.house.get_node("Rooms").get_children()
+	for r in rooms:
+		var spots = r.get_node("Spots").get_children(); if spots.size() < 4: bad += 1; print("few spots ", r.name, spots.size())
+		for s in spots:
+			var from = s.global_position + Vector3.UP * 0.12
+			var hit = j.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 0.3))
+			if hit.is_empty(): bad += 1; print("floating spot ", r.name, "/", s.name, " ", s.global_position)
+		var goal = r.get_node("PhotoTarget").global_position; goal.y = 0
+		var path = NavigationServer3D.map_get_path(map, h.bedroom, goal, true)
+		if path.is_empty() or Vector2(path[-1].x - goal.x, path[-1].z - goal.z).length() > 1.6: bad += 1; print("cannot reach ", r.name, " ", path[-1] if path else null, goal)
+	check(bad == 0, "rooms fine")
+	for i in j.items.size(): j.items[i].set_down(j.items[i].home)
+	await frames(60)
+	var off = 0.0
+	for it in j.items: off = maxf(off, it.global_position.distance_to(it.home))
+	check(off < 0.2, "things stay put %.3f" % off)
+	var kinds = {}
+	for t in j.tools.things: var k = t.get_script().get_global_name(); kinds[k] = kinds.get(k, 0) + 1
+	print("things ", kinds); check(kinds.get(&"ClimbWindow", 0) >= 4 and kinds.get(&"HidingSpot", 0) >= 3 and kinds.get(&"LightSwitch", 0) >= 4, "enough to use")
+	check(q != null, "quirk"); var p = j.player; var E = j.extras
+	var hall = j.house.get_node("Rooms/Hallway").global_position
+	match id:
+		"chalet":
+			E.noise = 0; E.add_noise(10, hall, true); check(is_equal_approx(E.noise, 13.5), "louder floor %.1f" % E.noise)
+			j.time_left = j.night_length - 21.5; await frames(10); check(q.is_striking, "strikes"); var n = E.noise; E.add_noise(10, hall, true); check(E.noise <= n, "nobody hears"); check(E.hud.message().begins_with("CUCKOO"), "said so")
+			var clock = q._big[0]; print("clocks ", q._big.map(func(c): return c.global_position))
+			await look(j, clock.global_position, clock.global_basis.z, "q_chalet")
+			j.time_left = j.night_length - 27; await frames(10); check(not q.is_striking, "stops")
+		"toyworks":
+			check(q.soldiers.size() == 3, "soldiers"); var s = q.soldiers[0]; s.stop(); s._wait = 9.0; await frames(30)
+			p.global_position = s.global_position - s.global_basis.z * 1.2 + Vector3.UP * 0.05; await frames(20); check(s._speech.text == "", "not from behind")
+			E.noise = 0; var there = s.global_position + s.global_basis.z * 1.4; there.y = 0.05; p.global_position = there; await frames(4); check(s._speech.text == "HALT!" and E.noise > 15, "sees in front %.0f" % E.noise)
+			await look(j, s.global_position + Vector3.UP * 0.5, s.global_basis.z.rotated(Vector3.UP, 0.15), "q_toyworks")
+			var a = s.global_position; s._wait = 0.0; await frames(240); check(a.distance_to(s.global_position) > 0.4, "marches")
+		"igloo":
+			check(q.puddles.size() >= 8, "puddles %d" % q.puddles.size()); p.global_position = q.puddles[1].global_position + Vector3.UP * 0.02; await frames(10); check(p.grip < 0.2, "slippery")
+			Input.action_press("sneak"); await frames(6); check(p.grip == 1.0, "sneaking holds"); Input.action_release("sneak"); await frames(5)
+			await freeway(p); Input.action_press("move_forward"); await frames(22); Input.action_release("move_forward"); await frames(6); print("speed on ice ", p.velocity.length(), " grip ", p.grip); check(p.velocity.length() > 0.5, "keeps sliding")
+			await look(j, q.puddles[1].global_position, Vector3(0.4, 0.9, 0.7), "q_igloo")
+		"observatory":
+			print("lamps ", q.lamps.size()); check(q.lamps.size() >= 6, "lamps"); var L = q.lamps[1]; var at = L.ball.global_position; at.y = 0.05; p.global_position = at + Vector3(0.3, 0, 0.3); await frames(30); check(not L.light.visible or L.left < 5.9, "dark when still")
+			await until(func(): return L.left <= 0.0, 500); await freeway(p); E.noise = 0; Input.action_press("move_forward"); await frames(25); check(L.light.visible, "lights when walking"); check(E.noise > 2, "click heard %.1f" % E.noise); Input.action_release("move_forward")
+			await look(j, L.ball.global_position, Vector3(0.6, 0.0, 0.8), "q_observatory"); await frames(400); check(not L.light.visible, "goes dark")
+	E.homeowner.wake(hall); await until(func(): return h.visible, 300); await frames(120); check(h.visible, "gets up"); p.global_position = Vector3(3.95, 0.6, 12)
+	await look(j, h.global_position + Vector3.UP * 1.1, h.global_basis.z.rotated(Vector3.UP, 0.4), "h_" + id)
+	print("DONE"); quit()
+func freeway(p):
+	var best = 0.0; var far = -1.0
+	for i in 8:
+		var d = Vector3(-sin(i * PI / 4), 0, -cos(i * PI / 4)); var c = p.move_and_collide(d * 2.0, true); var l = c.get_travel().length() if c else 2.0
+		if l > far: far = l; best = i * PI / 4
+	p.rotation.y = best; print("free ", far); await frames(2)
+func look(j, at, way, n):
+	var cam := Camera3D.new(); cam.fov = 60; j.add_child(cam); cam.look_at_from_position(at + way.normalized() * 1.9 + Vector3.UP * 0.25, at); cam.make_current(); await frames(3); await shot(n); cam.queue_free(); j.player.camera.make_current(); await frames(2)

@@ -1,0 +1,28 @@
+extends "res://base.gd"
+# skills: rules, screen, effects in a job
+func run():
+	await process_frame; var C = load("res://shared/career.gd"); var S = load("res://shared/skills.gd")
+	C.seen_intro = true; C.round_number = 8; C.money = 100; C.xp = 0; C.skills = []; C.stars = {"cottage": 3, "townhouse": 3}
+	check(S.level(0) == 1 and S.level(79) == 1 and S.level(80) == 2 and S.points() == 0, "levels"); check(not S.learn("soles"), "no free skills")
+	C.xp = 80; check(S.points() == 1 and not S.can_learn("tiptoe") and S.can_learn("soles"), "one point"); 
+	C.xp = 900; var had = S.points(); var tree = load("res://main/skill_tree.gd").new(); root.add_child(tree); await frames(30); await shot("k_0")
+	for id in ["soles", "windows", "gut", "focus", "gut"]: tree.learn(id); await frames(2)
+	check(C.skills == ["soles", "windows", "focus", "gut"], "learned in order %s" % [C.skills]); await frames(15); await shot("k_1"); check(S.points() == had - 4, "points spent %d" % had)
+	net().play_alone(); check(S.knows(1, "gut") and S.crew_knows("focus"), "network knows")
+	C.save(); C.skills = []; C.xp = 0; C.load_save(); check(C.skills.size() == 4 and C.xp == 900, "saved")
+	tree.close(); await frames(3); C.skills = S.ALL.keys(); C.xp = 9000; net().play_alone()
+	var j = await start_job("cottage"); check(j.time_left > 15, "longer photos %.1f" % j.time_left); await act("ui_accept"); await frames(60)
+	var p = j.player; var h = j.extras.homeowner; check(j.peeks_left == 3, "peeks %d" % j.peeks_left); check(j.perfect_distance() == 0.35, "steady"); check(j.pc.look_cost() == 8, "half price")
+	var room = j.rooms[0].get_node("PhotoTarget").global_position; room.y = 0.05
+	var it = j.items[0]; p.global_position = room; await frames(3); p.held_item = it; it.global_position = p.hold_position(); await frames(20)
+	print("heat ", j.hud.heat._words.text, " ", it.global_position.distance_to(it.home)); check(j.hud.heat.visible, "gut feeling shows"); await shot("k_2"); p.release(); await frames(5); await process_frame; await process_frame; check(not j.hud.heat.visible, "gone when empty")
+	j._last_holders[0] = 1; j.extras.noise = 0; it.noise_made.emit(2.0, room); check(absf(j.extras.noise - 6.0) < 0.6, "gentle %.1f" % j.extras.noise); j._last_holders[0] = 0; j.extras.noise = 0; it.noise_made.emit(2.0, room); check(absf(j.extras.noise - 12.0) < 0.6, "normal %.1f" % j.extras.noise)
+	j.extras.noise = 0; p.stepped.emit(false); check(absf(j.extras.noise - 1.44) < 0.1, "soles %.2f" % j.extras.noise)
+	# talker: wake him in front of us
+	h.wake(room); h._timer = 0.0; await frames(4); h.global_position = room + Vector3(0, 0, 0); p.global_position = room + Vector3(0.9, 0, 0)
+	h.is_moving = false; h.rotation.y = PI / 2; p.rotation.y = PI / 2; h.suspicion = 0.98; var said = await until(func(): return h._talked.has(1), 240); check(said, "talked"); check(j.phase == 1 and h.state == h.State.LEAVING, "not caught"); await frames(10); await shot("k_3"); print(j.extras.hud.message())
+	h.state = h.State.SEARCHING; h._excused = 0.0; h.suspicion = 0.98
+	p.global_position = j.yard.computer_point(); await frames(3); j.pc.open(); await frames(5); j.pc.show_map(); h.global_position = room; await frames(20); await shot("k_4"); j.pc.close(); await frames(3)
+	for i in j.items.size(): j.items[i].set_down(j.items[i].home + Vector3(0.3, 0, 0))
+	await frames(5); var xp = C.xp; j.finish(); check(C.xp > xp, "xp %d" % (C.xp - xp)); await until(func(): return j.hud._results.visible, 1500); await frames(150); await shot("k_5")
+	print("DONE"); quit()

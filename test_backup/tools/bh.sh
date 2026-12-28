@@ -1,0 +1,3 @@
+export H=; . /c/Users/degro/AppData/Local/Temp/claude/s/558263978564/scratchpad/e.sh
+cd $GD; for q in rookie,cat muscle,professor acrobat,granny; do (WHO=$q UNBURGLARS_SAVE=$GD/save_bh.cfg timeout 105 nice -n 15 "$G" --headless --path . --script res://bg.gd </dev/null >out_bh_$q.txt 2>&1) & done; for q in rookie acrobat; do (WHO=$q UNBURGLARS_SAVE=$GD/save_bh.cfg timeout 60 nice -n 15 "$G" --headless --path . --script res://bt.gd </dev/null >out_bt_$q.txt 2>&1) & done; wait
+for q in rookie,cat muscle,professor acrobat,granny; do echo "== $q $(grep -c ^PASS out_bh_$q.txt)"; grep -aE "FAIL|SCRIPT|DONE" out_bh_$q.txt | cut -c1-420; done; grep -ahE "INFO|SCRIPT" out_bt_*.txt | head -${1:-40}

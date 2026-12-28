@@ -1,0 +1,12 @@
+extends "res://base.gd"
+# every house model side by side
+func run():
+	await process_frame; var e := WorldEnvironment.new(); e.environment = Environment.new(); e.environment.background_mode = 1; e.environment.background_color = Color(.5,.6,.8); e.environment.ambient_light_source = 2; e.environment.ambient_light_color = Color.WHITE; e.environment.ambient_light_energy = .7; root.add_child(e)
+	var s := DirectionalLight3D.new(); s.rotation = Vector3(-.8, .6, 0); root.add_child(s); var c := Camera3D.new(); root.add_child(c); c.make_current(); c.fov = 45
+	var i := 0
+	for h in ["cottage", "townhouse", "manor", "lighthouse", "mansion", "chalet", "toyworks", "igloo", "observatory"]:
+		var m = load("res://world/street/models/%s.glb" % h).instantiate(); root.add_child(m); var b := AABB()
+		for g in m.find_children("*", "MeshInstance3D", true, false): b = b.merge(g.transform * g.get_aabb())
+		print(h, b); var r = b.size.length() * 1.05
+		c.look_at_from_position(b.get_center() + Vector3(.45, .3, 1).normalized() * r, b.get_center()); await frames(6); await shot("hm_%d" % i); i += 1; m.queue_free(); await process_frame
+	quit()

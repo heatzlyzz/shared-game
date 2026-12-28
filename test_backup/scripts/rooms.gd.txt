@@ -1,0 +1,11 @@
+extends "res://base.gd"
+# pictures of every room, seen from a corner at eye height, with a soft helper light
+func run():
+	await process_frame
+	var j = await start_job(); await frames(5); await act("ui_accept"); await frames(5)
+	j.hud.hide(); j.player.global_position = Vector3(3.95, 0.05, 7)
+	var cam = Camera3D.new(); root.add_child(cam); cam.fov = 70; cam.current = true
+	var spots = {"living": [Vector3(3.9, 1.7, 2.6), Vector3(-2, 0.7, -1.5)], "kitchen": [Vector3(5.2, 1.7, 3.3), Vector3(9.5, 0.8, -2)], "bedroom": [Vector3(6.8, 1.7, -4.7), Vector3(10.5, 0.7, -8)], "study": [Vector3(0.6, 1.7, -6.8), Vector3(-3.6, 0.8, -9.5)], "bathroom": [Vector3(5.7, 1.7, -6.8), Vector3(2.2, 0.7, -9)]}
+	for s in spots:
+		cam.global_position = spots[s][0]; cam.look_at(spots[s][1]); await frames(12); await shot("rm_" + s)
+	quit()

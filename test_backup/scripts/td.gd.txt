@@ -1,0 +1,10 @@
+extends "res://tc.gd"
+func run():
+	await process_frame
+	seed(5); var C = load("res://shared/career.gd"); C.reset(); var j = await start_job(); await act("ui_accept"); await frames(15); var x = j.get_node("Extras"); var d = x.dog; var p = j.player
+	check(d.state == 0, "dog starts napping"); await put(p, Vector3(4, 0.03, 1.5)); Engine.time_scale = 3.0; await frames(300); Engine.time_scale = 1.0; check(d.walked > 0.5 and absf(d.global_position.y) < 0.1, "dog wanders %.1f m" % d.walked)
+	d.stop(); d.state = 1; d._timer = 99; d._rest = 0.0; d.global_position = Vector3(1.8, 0, 0); x.noise = 0
+	await put(p, Vector3(1.8, 0.03, 1.2)); await frames(5); check(d.state == 2 and x.noise < 5, "growls first"); p.rotation.y = 0; p.camera.rotation.x = -0.6; await frames(4); await shot("ub_dog")
+	await frames(125); check(x.noise > 20, "then barks %.1f" % x.noise); d.stop(); d.state = 1; d._timer = 99; d._rest = 0.0; d.global_position = Vector3(1.8, 0, 0); await frames(3)
+	await act("treat"); check(d.state == 3 and x.treats == 1, "treat makes the dog happy"); await frames(5); await shot("ub_happy"); x.noise = 0; await frames(200); check(d.state == 3 and x.noise < 1, "happy dog does not bark")
+	await put(p, Vector3(4, 0.03, -2)); await frames(200); check(d.global_position.distance_to(p.global_position) < 2.0, "happy dog follows %.1f m" % d.global_position.distance_to(p.global_position)); await put(p, Vector3(4, 0.03, 9)); await frames(200); check(d.global_position.z < 4.3, "dog stays in the house"); print("DONE"); quit()

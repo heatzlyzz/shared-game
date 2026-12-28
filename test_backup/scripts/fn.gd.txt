@@ -1,0 +1,31 @@
+extends "res://base.gd"
+# the funny nights: sleepwalking, balloons, sleep talk, morning paper
+func job_with(twist, house):
+	var oid = current_scene.get_instance_id() if current_scene else 0; net().go_to_job(house); net().job_args["twist"] = twist
+	await until(func(): return current_scene and current_scene.get_instance_id() != oid and current_scene.name == "Job" and current_scene._photos_ready); return current_scene
+func run():
+	await process_frame; seed(9); var C = load("res://shared/career.gd"); C.reset(); C.round_number = 3; C.houses = load("res://shared/houses.gd").ALL.keys(); C.seen_intro = true
+	var j = await job_with("sleepwalk", "cottage"); check(j.night.id == "sleepwalk", "sleepwalk night " + j.night.info()); await act("ui_accept"); var g = j.extras.homeowner; var p = j.player
+	p.global_position = Vector3(0, 0.05, 25) # outside, out of his way
+	check(await until(func(): return g.state == 4, 900), "gets up in his sleep"); await frames(60); check(g.visible and not j.extras._sleeper._model.visible, "bed is empty")
+	for l in j.house.find_children("*", "OmniLight3D", true, false): l.visible = true
+	p.global_position = g.global_position + g.global_basis.z * 1.7; await aim(p, g.global_position + Vector3.UP * 1.1); await frames(4); await shot("fn_walk"); check(g.suspicion == 0.0 and g.state == 4, "does not see somebody right in front of him"); check(not j.extras._is_tense, "music stays calm")
+	p.global_position = g.global_position + Vector3(0.3, 0, 0); await frames(6); check(g.state == 2 and g.was_woken, "a bump wakes him up"); print("INFO ", j.extras.hud.message()); await frames(20); await aim(p, g.global_position + Vector3.UP * 1.2); await shot("fn_bump")
+	j = await job_with("sleepwalk", "mansion"); await act("ui_accept"); j.player.global_position = Vector3(0, 0.05, 25); g = j.extras.homeowner; await until(func(): return g.state == 4, 900); Engine.time_scale = 6.0; check(await until(func(): return g.state == 0, 4000), "walks back to bed by himself"); Engine.time_scale = 1.0; check(not g.was_woken, "and never woke up")
+	j = await job_with("party", "cottage"); await act("ui_accept"); await frames(30); var b = j.night._balloons; check(b.balloons.size() > 12, "%d balloons" % b.balloons.size()); p = j.player; p.can_act = false
+	for l in j.house.find_children("*", "OmniLight3D", true, false): l.visible = true
+	var one = b.balloons[0]; p.global_position = one.global_position * Vector3(1, 0, 1) + Vector3(0, 0.05, 1.9); await aim(p, one.global_position); await shot("fn_party"); var before = one.global_position
+	p.set_physics_process(false); p.is_sneaking = true
+	for i in 170: p.global_position = p.global_position.move_toward(Vector3(before.x, 0.05, before.z), 0.012); await physics_frame
+	check(one.visible and one.global_position.distance_to(before) > 0.15, "sneaking pushes it %.2f" % one.global_position.distance_to(before)); var n0 = j.extras.noise; p.is_sneaking = false; var two = b.balloons[3]; p.global_position = two.global_position * Vector3(1, 0, 1) + Vector3(0.8, 0.05, 0); await physics_frame; await physics_frame
+	for i in 30: p.global_position = p.global_position.move_toward(two.global_position * Vector3(1, 0, 1) + Vector3(0, 0.05, 0), 0.05); await physics_frame; if not two.visible: break
+	check(not two.visible and j.extras.noise > n0 + 5, "running pops it, noise %.0f to %.0f" % [n0, j.extras.noise]); await frames(6); await shot("fn_pop"); await frames(200); var out = 0
+	for x in b.balloons: if x.visible and not load("res://shared/house_plan.gd").is_indoors("cottage", x.global_position): out += 1
+	check(out == 0, "no balloon left the house"); j.extras._dream_timer = 0.0; j.extras.noise = 0; await until(func(): return j.extras.hud.message().contains("asleep"), 300); check(j.extras.hud.message().contains("asleep"), "talks in his sleep: " + j.extras.hud.message()); await shot("fn_dream")
+	var M = load("res://movies/morning_paper.gd"); var H = load("res://shared/houses.gd").ALL; var ok = true
+	for h in H: for grade in ["PERFECT", "CLOSE", "WRONG"]: for caught in [true, false]: for quiet in [true, false]: for k in 6:
+		var s: Array[bool] = [grade != "WRONG", grade == "PERFECT", quiet]; var w = M.write(H[h], [{"name": "Prize Pickle", "grade": grade, "pay": 1}], s, caught); if w.values().any(func(t): return t == "" or t.contains("%")): ok = false; print("INFO bad ", w)
+	check(ok, "every front page is complete"); var i = 0
+	for w in [["WRONG", false], ["PERFECT", false], ["CLOSE", true]]:
+		var s: Array[bool] = [w[0] != "WRONG", w[0] == "PERFECT", true]; var m = load("res://movies/night_end.gd").new(); m.job = j; m.news = M.write(H["cottage"], [{"name": "Goldfish", "grade": w[0], "pay": 1}], s, w[1]); j.add_child(m); m.begin(); m._read_paper(); await create_timer(3.4).timeout; await shot("fn_paper%d" % i); i += 1; m.is_skipped = true; await frames(6); m.end(); m.queue_free(); await frames(3)
+	print("DONE"); quit()
