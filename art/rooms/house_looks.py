@@ -20,7 +20,7 @@ PAPERS = {
     "midnight": ("1f2a56", "2c3a6e", "e2c878", 2), "nebula": ("533a78", "684c90", "e6a8c8", 2), "comet": ("2f5a86", "3f6f9e", "f0dca0", 2), "brass": ("a98544", "ba975a", "5a3f22", 3), "dusk": ("8a5f86", "9e739a", "f2cf9c", 2),
 }
 # floors made of planks: tint. Tiles: two colours, size, chessboard or not, shifted rows
-PLANKS = {"honey": (.86, .58, .32), "cherry": (.56, .24, .15), "ash": (.78, .72, .62), "deck": (.48, .62, .66), "walnut": (.36, .22, .15), "snow": (.82, .88, .92), "teal": (.24, .46, .48), "violet": (.42, .32, .5)}
+PLANKS = {"honey": (.86, .58, .32), "cherry": (.56, .24, .15), "ash": (.78, .72, .62), "deck": (.48, .62, .66), "walnut": (.36, .22, .15), "snow": (.82, .88, .92), "violet": (.42, .32, .5)}
 TILES = {"marble": ("f0ebe2", "2b2a33", .6, 1, 0), "rose": ("f1dcd2", "b9606a", .33, 1, 0), "lake": ("dfe9e4", "3f7f8c", .25, 1, 0), "lemon": ("f3ead0", "e0b13e", .33, 1, 0), "moss": ("e6e2cc", "5a7d4f", .33, 1, 0), "royal": ("efe6da", "6a4a9a", .45, 1, 0), "toy": ("f0dfb4", "d2563f", .4, 1, 0),
          "icefloor": ("cfe6f0", "9fcbe0", .5, 1, 0), "star": ("26305c", "3d4a86", .5, 1, 0), "slate": ("5b636c", "6d767f", .45, 1, 0),
          "iceblocks": ("d6ecf5", "c2e0ee", (.8, .42), 0, .5), "subway": ("f0ebdd", "f0ebdd", (.24, .12), 0, .5), "pinkwall": ("e8a9ae", "e8a9ae", (.2, .1), 0, .5), "bluewall": ("5f9fb8", "5f9fb8", (.2, .1), 0, .5), "goldwall": ("e2bd62", "e2bd62", (.2, .1), 0, .5), "pine": ("d8a669", "c8935a", (2.4, .14), 0, .37), "nightwall": ("3a4a8c", "3a4a8c", (.2, .1), 0, .5)}
@@ -263,10 +263,10 @@ TEXT = {
     "mansion": {
         "LivingRoom": (
             "E fireplace -1.6; E chimney -1.6 y1.2; @ sofa -.4 -1.6 a90; @ coffee_table .75 -1.6 a90; "
-            "rug .5 -1.6 3.4x3.4; @ armchair .95 -3.45 a-15; W bookshelf -3.2; W grandfather_clock .5; S piano -1.2; "
-            "@ piano_stool -1.2 3.7; S:picture -1.2 1.2x.7; S indoor_bust 1.85; S:lamp .2; S side_table .3; "
-            "N low_bookcase 1.3; N:picture1 1.3 1.0x.7; chandelier .3 -1.5; W console_table 3.6; W:mirror 3.6; "
-            "E:lamp .3; N plant_large -1.6; E:lamp -3.4; rug -.9 2.3 2.0x1.6; E half_cabinet 3.75; E blanket_chest .4; "
+            "rug .5 -1.6 3.4x3.4; W bookshelf -3.2; W grandfather_clock .5; S piano -1.2; @ piano_stool -1.2 3.7; "
+            "S:picture -1.2 1.2x.7; S indoor_bust 1.85; S:lamp .2; S side_table .3; N low_bookcase 1.3; "
+            "N:picture1 1.3 1.0x.7; chandelier .3 -1.5; W console_table 3.6; W:mirror 3.6; E:lamp .3; "
+            "N plant_large -1.6; E:lamp -3.4; rug -.9 2.3 2.0x1.6; E half_cabinet 3.75; E blanket_chest .4; "
             "W:lamp -2.1; E:picture3 3.75 .8x.6; "
         ),
         "Hallway": (

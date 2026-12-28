@@ -239,10 +239,6 @@ omni_attenuation = 1.2
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 1.2, 2.67)
 gizmo_extents = 0.15
 
-[node name="SofaB" type="Marker3D" parent="Spots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, 0.45, 0.88)
-gizmo_extents = 0.15
-
 [node name="CoffeeTableB" type="Marker3D" parent="Spots"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.05, 0.45, 1.75)
 gizmo_extents = 0.15

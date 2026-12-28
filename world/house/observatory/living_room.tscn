@@ -297,14 +297,6 @@ gizmo_extents = 0.15
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.97, 1.2, -0.55)
 gizmo_extents = 0.15
 
-[node name="SofaA" type="Marker3D" parent="Spots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.52, 0.45, -0.7)
-gizmo_extents = 0.15
-
-[node name="SofaB" type="Marker3D" parent="Spots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.52, 0.45, -1.7)
-gizmo_extents = 0.15
-
 [node name="CoffeeTableA" type="Marker3D" parent="Spots"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 0.45, -0.75)
 gizmo_extents = 0.15

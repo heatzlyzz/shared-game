@@ -18,7 +18,7 @@ YAW = {"N": 0, "W": 90, "S": 180, "E": -90}
 FRONT_X, FRONT_Z = 3.95, 4.0
 AGENT = 0.3  # how wide the people and the walking map are, from their middle
 CELL = 0.1
-REACH = 0.9  # how far from a free place an item may lie
+REACH = 0.85  # how far from a free place an item may lie
 PAPERS = "world/materials/paper_%s.tres"
 # where items can lie on each piece: x, y, z of the piece itself
 SPOTS = {
@@ -258,6 +258,7 @@ class Room(Scene):
                 for w, lo, hi, low, high, _ in self.wallspace:
                     ox, oz = self.wall_at(w, (lo + hi) / 2, .1)
                     near += .5 * (high > 1.4 and .2 < math.hypot(ox - x, oz - z) < 1.1)
+                near += 2 * any(s.name == "Stairs" and s.gap(x, z) < 2.1 for s in self.solids)  # not behind the stairs
                 for wall, middle, _ in self.doors:
                     ox, oz = self.wall_at(WALLS[wall], middle, 0)
                     near += .5 * (math.hypot(ox - x, oz - z) < 1.15)
@@ -448,7 +449,7 @@ class House:
                 near = min(math.hypot(x - a, z - b) for a, b in mine)
                 covered = [s.name for s in r.solids if s.name != owner and s.low < y + .3 and s.high > y + .02 and s.gap(x, z) < .16]
                 own = [s for s in r.solids if s.name == owner and s.high > y + .05 and s.low < y + .3 and s.gap(x, z) < .1 and "Shelf" not in owner and "shelf" not in owner]
-                if near <= REACH and not covered:
+                if near <= REACH + (.05 if r.name == "Hallway" else 0) and not covered:
                     kept.append((name, x, y, z, owner))
                 elif os.environ.get("TALK"):
                     print("   ", self.id, r.name, "drops", name, "near %.2f" % near, covered)
