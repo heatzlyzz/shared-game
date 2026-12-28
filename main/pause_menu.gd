@@ -7,7 +7,6 @@ signal resumed
 var is_open := false
 
 var _player: Player
-var _mouse_before := Input.MOUSE_MODE_CAPTURED
 var _panel := PanelContainer.new()
 
 
@@ -45,9 +44,8 @@ func _init(player: Player, can_leave_job := false) -> void:
 
 func open() -> void:
 	is_open = true
-	_mouse_before = Input.mouse_mode
 	_player.can_act = false
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Pointer.borrow(self)
 	show()
 	UiLook.pop(_panel)
 
@@ -57,7 +55,7 @@ func close() -> void:
 	is_open = false
 	hide()
 	Career.save()
-	Input.mouse_mode = _mouse_before
+	Pointer.give_back(self)
 	resumed.emit()
 
 

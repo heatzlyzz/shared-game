@@ -153,9 +153,9 @@ func open(kind: String) -> void:
 		_tabs[other].set_pressed_no_signal(other == kind)
 	if is_new:
 		_room.look_at_part(kind, is_first)
-		_bubble.points_down = kind == "gear"
-		_bubble.position = Vector2(24, 92) if kind == "gear" else Vector2(226, 570)
-		_bubble.size = Vector2(214, 126) if kind == "gear" else Vector2(544, 58)
+		_bubble.points_down = true
+		_bubble.position = Vector2(24, 92)
+		_bubble.size = Vector2(214, 126)
 	choose(chosen[kind], TALK[kind] if is_new else "")
 
 
