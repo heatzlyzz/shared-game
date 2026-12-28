@@ -1,0 +1,80 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/furniture/parts/staircase.gd" id="1"]
+[ext_resource type="PackedScene" path="res://world/furniture/door.tscn" id="2"]
+[ext_resource type="Script" path="res://world/furniture/parts/door_casing.gd" id="3"]
+[ext_resource type="Script" path="res://world/lib/room.gd" id="4"]
+[ext_resource type="Script" path="res://world/lib/room_shell.gd" id="5"]
+
+[node name="Hallway" type="Node3D"]
+script = ExtResource("4")
+render_layer = 3
+
+[node name="Shell" type="StaticBody3D" parent="."]
+script = ExtResource("5")
+size = Vector2(2.6, 8)
+doorways = Array[Vector3]([Vector3(3, 2.6, 1.1), Vector3(1, 1.4, 1.1), Vector3(0, 0.6, 1.1), Vector3(2, 0.05, 0.98)])
+bare = Array[Vector3]([Vector3(2, 0.05, 1.15)])
+ceiling_holes = Array[Rect2]([Rect2(-1.3, -3, 1.15, 4.2)])
+ceiling_thick = 0.1
+wall_material = "paper_plain"
+floor_material = "floor_oak"
+lower_wall = 1
+trim_color = Color(0.902, 0.8627, 0.7765, 1)
+ceiling_color = Color(0.7961, 0.749, 0.6627, 1)
+
+[node name="Furniture" type="Node3D" parent="."]
+
+[node name="Stairs" type="StaticBody3D" parent="Furniture"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.725, 0, 1.2)
+script = ExtResource("1")
+run = 4.2
+width = 1.15
+open_left = false
+open_right = true
+carpet = Color(0.4706, 0.1294, 0.1216, 1)
+
+[node name="FrontDoor" parent="Furniture" instance=ExtResource("2")]
+transform = Transform3D(-0.0349, 0, 0.9994, 0, 1, 0, -0.9994, 0, -0.0349, 0.54, 0, 3.98)
+
+[node name="Decor" type="Node3D" parent="."]
+
+[node name="DoorCasing" type="Node3D" parent="Decor"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.05, 0, 4)
+script = ExtResource("3")
+backing = false
+
+[node name="Lights" type="Node3D" parent="."]
+
+[node name="Reflections" type="ReflectionProbe" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
+intensity = 0.8
+max_distance = 12.0
+size = Vector3(2.6, 2.8, 8)
+origin_offset = Vector3(0, 0.1, 0)
+box_projection = true
+interior = true
+cull_mask = 4
+
+[node name="Fill" type="OmniLight3D" parent="Lights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0)
+light_color = Color(0.78, 0.76, 0.85, 1)
+light_energy = 0.628
+light_specular = 0.0
+light_cull_mask = 5
+shadow_bias = 0.04
+shadow_blur = 1.6
+distance_fade_enabled = true
+distance_fade_begin = 12.0
+distance_fade_shadow = 12.0
+distance_fade_length = 3.0
+omni_range = 7.6
+omni_attenuation = 1.2
+
+[node name="Spots" type="Node3D" parent="."]
+
+[node name="PhotoCamera" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 2.55, -3.7)
+
+[node name="PhotoTarget" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.312, 0.5, 0.96)
