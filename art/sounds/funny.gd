@@ -174,7 +174,7 @@ func mk_snores() -> void:
 func bang(size: float) -> void:
 	mix(hiss(0.13, 6500 * size, 900, 0.6, 0, 0.0004, 42), 0, 1.6)
 	mix(modal(0.12, [[260 * size, 1.0, 45], [540 * size, 0.6, 60], [1250 * size, 0.4, 85]]), 0, 0.9)
-func mk_pops() -> void: # number 3 is the first balloon the game had
+func mk_pops() -> void:
 	begin(0.75) # 1: and the rag flaps away
 	bang(1.0)
 	for i in 9: mix(hiss(0.035, 1500 - i * 90, 700, 1.3, 1, 0.003, 80), 0.1 + i * (0.034 + i * 0.0022), 0.5 * (1.0 - i / 10.0))
@@ -184,6 +184,10 @@ func mk_pops() -> void: # number 3 is the first balloon the game had
 	bang(1.18)
 	mix(reed(0.62, shaky([[0, 900], [0.15, 1350], [0.62, 420]], 0.62, 0.035), [[0, 2600], [0.62, 1200]], 2.0, [[0, 0], [0.04, 1], [0.4, 0.7], [0.62, 0]], 27.0, 0.05), 0.12, 0.2)
 	save("pop_2", -15, 0.0005, 0.06)
+	begin(0.6) # 3: a fat one, and the string slaps the floor
+	bang(0.8); mix(tone(0.16, 190, 70, [1.0, 0.3], 0.002, 18), 0, 0.8)
+	for t in [0.3, 0.37]: mix(hiss(0.03, 1900, 900, 1.2, 1, 0.001, 110), t, 0.35)
+	save("pop_3", -15, 0.0005, 0.06)
 func mk_balloon_rubs() -> void: # rubber that sticks and slips
 	var takes := [[[0, 520], [0.12, 780], [0.3, 640], [0.46, 980]], [[0, 900], [0.1, 1180], [0.22, 760], [0.4, 700]], [[0, 430], [0.2, 610], [0.3, 1050], [0.5, 1240]]]
 	for k in 3:
