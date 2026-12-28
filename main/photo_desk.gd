@@ -104,7 +104,7 @@ func set_info(room: String, number: int, count: int, seconds: float, help: Strin
 	_help.text = help
 	if _photo:
 		_photo.others = count - 1
-		_photo.write("The %s, before we came" % room, "photo %d of %d" % [number, count] if count > 1 else "")
+		_photo.write("The %s,  as it was" % room, "photo %d of %d" % [number, count] if count > 1 else "")
 
 
 ## The job note: a number, the room, what was stolen from it, and pairs of a title and a line about tonight.

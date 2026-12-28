@@ -542,12 +542,12 @@ func _photo_phase(delta: float) -> void:
 		help += "    Waiting for your friends..."
 	else:
 		help += "[Enter] I'm ready" if Net.is_host() else "    The host starts the job"
-	hud.set_status("JOB %d   Remember the %s!  (photo %d of %d)   %d" % [_round, where_is(rooms[photo_index]), photo_index + 1, rooms.size(), maxi(0, ceili(time_left))], help)
+	hud.set_photo_info(where_is(rooms[photo_index]), photo_index + 1, rooms.size(), time_left, help)
 	if time_left <= 0.0 and Net.is_host() and not waiting:
 		_start_work.rpc()
 
 
-## Under the photo: what was stolen from this room, and what is special about tonight.
+## Beside the photo: what was stolen from this room, and what is special about tonight.
 func _show_job_card() -> void:
 	var names: Array[String] = []
 	for i in range(photo_index, items.size(), rooms.size()):
@@ -557,7 +557,7 @@ func _show_job_card() -> void:
 		notes.append([Houses.ALL[house_id]["name"], Houses.ALL[house_id]["quirk"]])
 	if night.id != "calm":
 		notes.append(["Tonight: %s" % night.title(), night.info()])
-	hud.show_job_card(names, notes)
+	hud.show_job_card(_round, where_is(rooms[photo_index]), names, notes)
 
 
 func _flip_photo(step: int) -> void:
@@ -615,8 +615,7 @@ func _aim_photo(camera: Camera3D, room: Node3D) -> void:
 		corners = AABB(flat, Vector3.ZERO) if i < rooms.size() else corners.expand(flat)
 	var middle := corners.get_center()
 	var half := maxf(corners.size.y / 2.0, corners.size.x / 2.0 * PHOTO_SIZE.y / PHOTO_SIZE.x) * 1.3 + 0.16
-	# A little lower, because the job card covers the bottom of the photo.
-	camera.look_at(camera.to_global(Vector3(middle.x, middle.y - half * 0.16, -1.0)))
+	camera.look_at(camera.to_global(Vector3(middle.x, middle.y, -1.0)))
 	camera.fov = clampf(rad_to_deg(atan(half)) * 2.0, 34.0, WIDEST_PHOTO)
 
 
