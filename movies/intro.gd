@@ -28,7 +28,7 @@ var _key := SpotLight3D.new()
 
 
 func _ready() -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	Pointer.play_with(Input.MOUSE_MODE_HIDDEN)
 	add_child(_sounds)
 	add_child(movie)
 	var info: Dictionary = Houses.ALL[HOUSE]

@@ -142,6 +142,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not can_act:
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		if not Pointer.is_settled():
+			return
 		rotate_y(-event.relative.x * MOUSE_SENSITIVITY * Career.mouse_speed)
 		camera.rotation.x = clampf(camera.rotation.x - event.relative.y * MOUSE_SENSITIVITY * Career.mouse_speed, -1.1 if third_person else -1.5, 0.5 if third_person else 1.5)
 		if is_hidden:

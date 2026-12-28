@@ -153,9 +153,9 @@ func open(kind: String) -> void:
 		_tabs[other].set_pressed_no_signal(other == kind)
 	if is_new:
 		_room.look_at_part(kind, is_first)
-		_bubble.points_down = kind == "gear"
-		_bubble.position = Vector2(24, 92) if kind == "gear" else Vector2(226, 570)
-		_bubble.size = Vector2(214, 126) if kind == "gear" else Vector2(544, 58)
+		_bubble.points_down = true
+		_bubble.position = Vector2(24, 92)
+		_bubble.size = Vector2(214, 126)
 	choose(chosen[kind], TALK[kind] if is_new else "")
 
 
@@ -230,7 +230,7 @@ func _place_tags() -> void:
 		var kind := key.get_slice("/", 0)
 		tag.visible = kind == tab and _room.has_arrived()
 		if tag.visible:
-			tag.position = _room.spot_of(key) / sharp - _stage.position + Vector2(-tag.size.x / 2.0, -tag.size.y + (29.0 if kind == "gear" else 58.0))
+			tag.position = _room.spot_of(key) / sharp - _stage.position + Vector2(-tag.size.x / 2.0, -tag.size.y + (29.0 if kind == "gear" else 58.0 + 40.0 * (Burglars.ALL.keys().find(key.get_slice("/", 1)) % 2)))
 
 
 func _refresh() -> void:

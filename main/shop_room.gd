@@ -11,7 +11,7 @@ const THINGS := preload("res://world/street/models/gear.glb")
 ## Where the line-up stands, far to the right of the shelves.
 const ASIDE := Vector3(9.4, 0, 0)
 const SPACE := Vector2(0.62, 0.52)
-const VIEWS := {"gear": [Vector3(-0.14, 1.86, 7.45), Vector3(-0.14, 1.79, 0)], "burglars": [ASIDE + Vector3(1.27, 1.75, 8.75), ASIDE + Vector3(1.27, 1.02, 0)]}
+const VIEWS := {"gear": [Vector3(-0.14, 1.86, 7.45), Vector3(-0.14, 1.79, 0)], "burglars": [ASIDE + Vector3(0.95, 1.75, 8.75), ASIDE + Vector3(0.95, 1.1, 0)]}
 const FOV := 33.0
 const SLIDE_SECONDS := 0.55
 const STANCES := {"rookie": "", "cat": "tiptoe", "muscle": "hero", "professor": "think", "acrobat": "cheer", "granny": "wave"}
@@ -69,7 +69,7 @@ func _init() -> void:
 	var who := Burglars.ALL.keys()
 	for i in who.size():
 		var burglar := model_of("burglars", who[i])
-		burglar.position = ASIDE + Vector3(-2.05 + i * 0.87, 0.225, 0.45)
+		burglar.position = ASIDE + Vector3(-1.42 + i * 0.73, 0.225, 0.45)
 		add_child(burglar)
 		_remember("burglars/" + who[i], burglar)
 
@@ -101,7 +101,6 @@ func look_at_part(kind: String, at_once := false) -> void:
 	_from = [camera.position, _from[1].lerp(VIEWS[_view][1], _ease())]
 	_view = kind
 	_slide = 1.0 if at_once else 0.0
-	_place_keeper()
 
 
 func has_arrived() -> bool:
@@ -129,6 +128,7 @@ func _process(delta: float) -> void:
 	camera.position = place
 	camera.look_at(_from[1].lerp(VIEWS[_view][1], _ease()))
 	_move_things(delta)
+	_place_keeper()
 	_move_keeper(delta, mouse)
 
 
@@ -207,13 +207,13 @@ func _add_keeper() -> void:
 	_place_keeper()
 
 
-## He runs both halves of the shop, so he is always there before you.
+## He walks over while the camera is between the two halves and sees neither spot.
 func _place_keeper() -> void:
-	if _view == "gear":
+	if camera.position.x < 3.6:
 		_keeper.position = Vector3(-2.93, 0.2, 0.36)
 		_keeper.scale = Vector3.ONE * 1.08
 	else:
-		_keeper.position = ASIDE + Vector3(-1.12, -0.98, 3.3)
+		_keeper.position = ASIDE + Vector3(-2.1, 0.0, 1.5)
 		_keeper.scale = Vector3.ONE
 
 
@@ -233,7 +233,7 @@ func _add_lights() -> void:
 		light.omni_range = lamp[3]
 		add_child(light)
 	for i in 5:
-		for side: float in [-3.0, 0.9]:
+		for side: float in [-1.06, 1.13]:
 			var mark := Label3D.new()
 			mark.text = "%d cm" % (i * 50)
 			mark.font = UiLook.heading()
