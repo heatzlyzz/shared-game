@@ -100,7 +100,7 @@ func _add_garden() -> void:
 		box(edge[0], edge[1])
 	var others := Towns.houses(Towns.of(house_id)).filter(func(id): return id != house_id)
 	for i in 3:
-		piece(others[i], Vector3(-13.0 + i * 16.0, 0, 30.5), PI, 1.0, false)
+		piece(others[i], Vector3(-13.0 + i * 16.0, 0, 33.0), PI, 1.0, false)
 
 
 func lamp(at: Vector3, color: Color, energy: float, reach: float) -> OmniLight3D:

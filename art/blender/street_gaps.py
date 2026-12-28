@@ -183,7 +183,7 @@ def snow_fort():
             a = math.radians(-160 + i * 11.6 + (5.8 if row % 2 else 0))
             if row == 3 and i % 2:
                 continue
-            out.append(block((math.cos(a) * 1.5, math.sin(a) * 1.5, 0.15 + row * 0.27), (0.24, 0.31, 0.26), "Snow" if rng.random() < 0.7 else "IceDark", 0.05, (0, 0, math.degrees(a) + rng.uniform(-3, 3))))
+            out.append(block((math.cos(a) * 1.5, math.sin(a) * 1.5, 0.15 + row * 0.27), (0.24, 0.31, 0.26), "Snow" if rng.random() < 0.7 else "Ice", 0.05, (0, 0, math.degrees(a) + rng.uniform(-3, 3))))
     for x, y, count in ((-0.55, 0.0, 3), (0.6, -0.15, 3)):  # piles of ammunition
         for j in range(count):
             for i in range(count - j):
