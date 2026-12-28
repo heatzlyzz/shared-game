@@ -11,6 +11,8 @@ var _locks := {}
 var _money: Label
 var _title: Label
 var _info: Label
+var _stars := StarCount.new()
+var _action := KeyHints.new(18)
 var _prompt: PanelContainer
 var _crew := Crew.new()
 var _time := 0.0
@@ -114,13 +116,17 @@ func _refresh() -> void:
 		return
 	var house: Dictionary = Houses.ALL[_near]
 	_title.text = house["name"]
-	var action := "Press E to sneak in"
+	_stars.earned = Career.stars.get(_near, 0)
+	_stars.visible = Career.houses.has(_near)
+	_stars.queue_redraw()
+	var action := "[E] sneak in"
 	if not Net.is_host():
 		action = "The host picks the house. Meet them here!"
 	elif not Career.houses.has(_near):
 		var missing: int = house["cost"] - Career.money
-		action = "Press E to unlock for $%d" % house["cost"] if missing <= 0 else "Locked: $%d. You need $%d more." % [house["cost"], missing]
-	_info.text = "%s\n%s" % [house["info"], action]
+		action = "[E] unlock for $%d" % house["cost"] if missing <= 0 else "Locked: $%d. You need $%d more." % [house["cost"], missing]
+	_info.text = house["info"]
+	_action.text = action
 
 
 func _build_hud() -> void:
@@ -144,10 +150,7 @@ func _build_hud() -> void:
 	_prompt.offset_bottom = -64
 	var box := VBoxContainer.new()
 	_prompt.add_child(box)
-	_title = Label.new()
-	_title.add_theme_font_size_override("font_size", 26)
-	_title.add_theme_color_override("font_color", UiLook.SUN)
-	_info = Label.new()
-	for label: Label in [_title, _info]:
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		box.add_child(label)
+	_title = UiLook.label(26, UiLook.SUN)
+	_info = UiLook.label(16, UiLook.CREAM, false)
+	for part: Control in [_title, _stars, _info, _action]:
+		box.add_child(part)

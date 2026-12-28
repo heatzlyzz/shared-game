@@ -18,6 +18,8 @@ const LIT_VIEW_DISTANCE := 7.5
 const MODEL := preload("res://gameplay/models/homeowner.glb")
 
 var state := State.ASLEEP
+## Whether he had to get up at all tonight.
+var was_woken := false
 var job: Job
 ## Who he is looking at.
 var watched: Node3D
@@ -51,6 +53,7 @@ func wake(noise_at: Vector3) -> void:
 	if state != State.ASLEEP:
 		return
 	state = State.WAKING
+	was_woken = true
 	_timer = WAKE_SECONDS
 	spoke.emit("%s: Mmmh? Is somebody there?   HIDE!" % info["grandpa"])
 	job.play_for_all("mumble", bedroom, 4.0)

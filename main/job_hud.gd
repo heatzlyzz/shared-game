@@ -23,6 +23,7 @@ var _tip := PanelContainer.new()
 var _tip_text := KeyHints.new(18)
 var _tip_shown := 0
 var _results := PanelContainer.new()
+var _card := PanelContainer.new()
 var _magnifier := Magnifier.new()
 
 
@@ -80,7 +81,41 @@ func show_photo(texture: Texture2D, can_magnify := false) -> void:
 	_photo.show()
 
 
+## Names of the things to look for, and tonight's twist.
+func show_job_card(names: Array[String], title: String, info: String, is_special: bool) -> void:
+	for old in _card.get_children():
+		old.queue_free()
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 6)
+	_card.add_child(column)
+	var row := _row(8)
+	column.add_child(row)
+	var find := UiLook.label(16, UiLook.CREAM)
+	find.text = "Find in the photo:"
+	row.add_child(find)
+	for thing in names:
+		var chip := PanelContainer.new()
+		chip.add_theme_stylebox_override("panel", _chip(UiLook.SUN))
+		var words := UiLook.label(15, UiLook.INK)
+		words.add_theme_constant_override("outline_size", 0)
+		words.text = thing
+		chip.add_child(words)
+		row.add_child(chip)
+	if is_special:
+		var twist := _row(10)
+		column.add_child(twist)
+		var tonight := UiLook.label(16, UiLook.PINK)
+		tonight.text = "Tonight: %s" % title
+		twist.add_child(tonight)
+		var about := UiLook.label(15, UiLook.CREAM, false)
+		about.text = info
+		twist.add_child(about)
+	_card.size = Vector2.ZERO
+	_card.show()
+
+
 func hide_photo() -> void:
+	_card.hide()
 	_photo.hide()
 
 
@@ -88,7 +123,8 @@ func is_photo_visible() -> bool:
 	return _photo.visible
 
 
-func show_results(results: Array, pay: int, any_wrong: bool, lost: String, caught: bool, before: Texture2D, after: Texture2D) -> void:
+func show_results(results: Array, pay: int, lost: String, caught: bool, stars: Array[bool], before: Texture2D, after: Texture2D) -> void:
+	var any_wrong := not stars[0]
 	set_status("", "")
 	_top.hide()
 	_corner.hide()
@@ -96,56 +132,64 @@ func show_results(results: Array, pay: int, any_wrong: bool, lost: String, caugh
 	_magnifier.pictures.clear()
 	var column := VBoxContainer.new()
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	column.add_theme_constant_override("separation", 8)
+	column.add_theme_constant_override("separation", 10)
 	_results.add_child(column)
 
-	var title := _label(30)
-	title.text = "CAUGHT! Half pay." if caught else ("They noticed..." if any_wrong else "Nobody will ever know!")
+	var title := UiLook.label(38, UiLook.CORAL if caught or any_wrong else UiLook.SUN)
+	title.text = "Caught! Only half pay." if caught else ("They noticed something..." if any_wrong else "Nobody will ever know!")
 	column.add_child(title)
+	column.add_child(StarRow.new(stars, ["Everything back", "All perfect", "Nobody woke up"]))
 
-	var photos := _row(16)
-	column.add_child(photos)
-	for pair in [["Before", before], ["After you", after]]:
-		var side := VBoxContainer.new()
-		var caption := _label(16)
-		caption.text = pair[0]
-		side.add_child(caption)
-		var picture := TextureRect.new()
-		picture.texture = pair[1]
-		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		picture.custom_minimum_size = Vector2(400, 225)
-		side.add_child(picture)
-		_magnifier.pictures.append(picture)
-		photos.add_child(side)
+	var middle := _row(18)
+	column.add_child(middle)
+	for pair in [["Before", before, -1.5], ["After you", after, 1.5]]:
+		middle.add_child(_polaroid(pair[0], pair[1], pair[2]))
 
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	grid.add_theme_constant_override("h_separation", 40)
-	column.add_child(grid)
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", UiLook.panel(UiLook.NIGHT, 18, 3))
+	card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	middle.add_child(card)
+	var lines := VBoxContainer.new()
+	lines.add_theme_constant_override("separation", 5)
+	card.add_child(lines)
 	for result in results:
-		var line := _label(16)
-		line.text = "%s: %s  $%d" % [result["name"].capitalize(), result["grade"], result["pay"]]
-		line.add_theme_color_override("font_color", GRADE_COLORS[result["grade"]])
-		grid.add_child(line)
-
-	var total := _label(20)
+		var row := _row(10)
+		row.alignment = BoxContainer.ALIGNMENT_BEGIN
+		var badge := PanelContainer.new()
+		badge.add_theme_stylebox_override("panel", _chip(GRADE_COLORS[result["grade"]]))
+		badge.custom_minimum_size.x = 84
+		var grade := UiLook.label(13, UiLook.INK)
+		grade.add_theme_constant_override("outline_size", 0)
+		grade.text = result["grade"].capitalize()
+		badge.add_child(grade)
+		row.add_child(badge)
+		var thing := UiLook.label(15, UiLook.CREAM, false)
+		thing.text = result["name"].capitalize()
+		thing.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		thing.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		thing.custom_minimum_size.x = 128
+		row.add_child(thing)
+		var earned := UiLook.label(16, UiLook.SUN if result["pay"] > 0 else Color("8c97c9"))
+		earned.text = "$%d" % result["pay"]
+		row.add_child(earned)
+		lines.add_child(row)
+	lines.add_child(HSeparator.new())
+	var total := UiLook.label(22, UiLook.SUN)
 	total.text = "You earned $%d" % pay
-	if lost != "":
-		total.text += "    DOWNGRADE: %s is now level %d" % [Career.UPGRADES[lost]["name"], Career.levels[lost]]
-		total.add_theme_color_override("font_color", GRADE_COLORS["WRONG"])
-	elif any_wrong:
-		total.text += "    No upgrades left to lose!"
-	column.add_child(total)
+	lines.add_child(total)
+	if any_wrong:
+		var bad := UiLook.label(14, UiLook.CORAL)
+		bad.text = "%s drops to level %d!" % [Career.UPGRADES[lost]["name"], Career.levels[lost]] if lost != "" else "No upgrades left to lose!"
+		lines.add_child(bad)
 
-	var money := _label(18)
+	var money := UiLook.label(18, UiLook.MINT)
 	column.add_child(money)
 	var shop := _row(12)
 	column.add_child(shop)
 	var buttons := {}
 	for id in Career.UPGRADES:
 		var button := Button.new()
-		button.custom_minimum_size = Vector2(270, 56)
+		button.custom_minimum_size = Vector2(290, 58)
 		button.pressed.connect(func():
 			if Career.buy(id):
 				bought.emit()
@@ -165,10 +209,53 @@ func show_results(results: Array, pay: int, any_wrong: bool, lost: String, caugh
 	for action in choices:
 		var button := Button.new()
 		button.text = action[0]
-		button.custom_minimum_size = Vector2(200, 46)
+		button.custom_minimum_size = Vector2(230, 50)
+		if action[1] == continue_pressed:
+			button.theme_type_variation = "Gold"
 		button.pressed.connect(func(): action[1].emit())
 		actions.add_child(button)
 	_results.show()
+
+
+## A printed photo with a white edge, lying a little crooked.
+func _polaroid(caption: String, texture: Texture2D, turn: float) -> Control:
+	var paper := PanelContainer.new()
+	var look := UiLook.panel(Color("fffaf0"), 6, 0)
+	look.bg_color.a = 1.0
+	look.content_margin_left = 10
+	look.content_margin_right = 10
+	look.content_margin_top = 10
+	look.content_margin_bottom = 4
+	paper.add_theme_stylebox_override("panel", look)
+	paper.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	paper.resized.connect(func(): paper.pivot_offset = paper.size / 2.0)
+	paper.rotation_degrees = turn
+	# containers put their children straight again
+	paper.sort_children.connect(func(): paper.rotation_degrees = turn)
+	var side := VBoxContainer.new()
+	paper.add_child(side)
+	var picture := TextureRect.new()
+	picture.texture = texture
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.custom_minimum_size = Vector2(368, 207)
+	side.add_child(picture)
+	_magnifier.pictures.append(picture)
+	var words := UiLook.label(17, UiLook.NIGHT)
+	words.add_theme_constant_override("outline_size", 0)
+	words.text = caption
+	side.add_child(words)
+	return paper
+
+
+func _chip(color: Color) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = color
+	box.set_corner_radius_all(10)
+	box.content_margin_left = 8
+	box.content_margin_right = 8
+	box.content_margin_top = 2
+	box.content_margin_bottom = 2
+	return box
 
 
 func _refresh_shop(buttons: Dictionary, money: Label) -> void:
@@ -204,6 +291,14 @@ func _add_work_panels() -> void:
 	_facts.alignment = BoxContainer.ALIGNMENT_END
 	_corner.add_child(_facts)
 	_corner.hide()
+	add_child(_card)
+	_card.add_theme_stylebox_override("panel", UiLook.panel(UiLook.NIGHT, 18, 3))
+	_card.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_card.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_card.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_card.offset_top = -20
+	_card.offset_bottom = -20
+	_card.hide()
 	add_child(_tip)
 	_tip.add_theme_stylebox_override("panel", UiLook.panel(UiLook.INK, 14, 0))
 	_tip.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)

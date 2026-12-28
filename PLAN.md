@@ -6,11 +6,19 @@ For one player, or up to four on the same Wi-Fi. Godot 4.8 standard, not .NET (b
 ## How a round works
 1. You start on the roundabout. Walk to a house and press E to go in. Locked houses cost money and pay more.
 2. A photo shows each room with everything in its place. Move the mouse to use the magnifying glass. The first job uses one room, later jobs up to four.
-3. The stolen items wait on the shelves in the box truck outside. Carry each one in through the front door and put it back where the photo showed it.
+3. The stolen items wait on the shelves in the box truck outside. Carry each one in through the front door or a window and put it back where the photo showed it.
 4. The computer in the truck shows live cameras in every room, and sells another look at the photos ($15, then $10 more each time).
 5. Press E beside the driver's door to leave, or get cut off at sunrise.
 6. Perfect spot (within 0.25 m): $20. Close (within 0.6 m): $10. Wrong: $0, and the round costs you one upgrade level. The house multiplies the pay.
 7. Spend money on upgrades, clothes and houses. Everything is saved on your computer. Each job adds one more item, up to 8.
+
+## Sneaking
+- Windows: hold E to open one (slow and quiet while sneaking, fast and loud otherwise), then E to climb through. You can carry an item with you.
+- Grandpa sees up to 2.6 m in the dark and 7.5 m in full light. The eye at the bottom left shows how visible you are. Light switches turn a room dark.
+- Hide with E in wardrobes, under the bed and under the desk, with empty hands and while he is not looking at you.
+- Loose floorboards creak unless you sneak. V whistles, which lures grandpa and the dog.
+- From the second job on, a night can be special: thunderstorm, power cut, midnight snack or creaky floor (`gameplay/night.gd`).
+- Three stars for each house: everything back, all perfect, nobody woke up.
 
 ## Who owns what
 | Person | Folders | Job |
@@ -29,6 +37,8 @@ For one player, or up to four on the same Wi-Fi. Godot 4.8 standard, not .NET (b
 | Roundabout, five unlockable houses, box truck with computer | A | Done |
 | Menu, clothes, saving | A | Done |
 | Multiplayer on the same network | A | Done |
+| Windows, hiding, light switches, creaky floor, whistle | A | Done |
+| Stars, special nights, closer photo, new town and characters | A | Done |
 
 ## How B's part plugs in
 `gameplay/extras.tscn` is loaded in every round and holds the noise meter, homeowner and dog. Make each gadget its own scene in `gameplay/` and add it there. From a script there:
@@ -39,9 +49,10 @@ For one player, or up to four on the same Wi-Fi. Godot 4.8 standard, not .NET (b
 - `job.player`: `global_position`, `held_item`, and signals `stepped(sneaking)`, `grabbed`, `placed`, `thrown`.
 - Each item (group `grabbable`) has the signal `noise_made(loudness, at)`. In testing, a throw gave 1.4 to 7.3, and careful carrying gave none.
 - `job.sounds.play("name")` and `job.play_for_all("name", position)` (host only, everybody hears it) play files from `world/sounds/`.
+- Anything else E should work on: extend `Usable` (`gameplay/usable.gd`) and add it to `job.tools.things`, in the same order on every computer.
 - Move physics items only right after `await get_tree().physics_frame`, or the move is undone.
 
-Controls: WASD move, Shift sneak, F flashlight, left click pick up or put down, right click throw, Tab peek, Q give the dog a treat, E doors, computer and driving off, Esc menu.
+Controls: WASD move, Shift sneak, F flashlight, left click pick up or put down, right click throw, Tab peek, Q give the dog a treat, V whistle, E doors, windows, light switches, hiding, computer and driving off, Esc menu.
 
 ## Multiplayer
 `main/net.gd` (autoload `Net`) connects players and changes scenes for everybody. The host decides everything in a round: items (`main/job.gd`), grandpa and dog (`gameplay/extras.gd`). Guests ask the host with functions marked `@rpc` and copy what it sends. Alone, you are simply a host without guests, so write new things once, the online way. It uses port 24565 and works on the same Wi-Fi.

@@ -1,0 +1,119 @@
+class_name Night
+extends Node3D
+## What is special about tonight. Everybody works it out from the same numbers, so it is the same for the whole crew.
+
+const TWISTS := {
+	"calm": {"name": "A quiet night", "info": "Nothing special. Just you, a photo and a snoring grandpa.", "pay": 1.0},
+	"storm": {"name": "Thunderstorm", "info": "Nobody hears you while the thunder rolls. Wait for the flash, then run!", "pay": 1.0},
+	"power_cut": {"name": "Power cut", "info": "All the lights are out. Good for hiding, bad for reading labels. Pays 20% more.", "pay": 1.2},
+	"snack": {"name": "Midnight snack", "info": "%s skipped dinner. He will get up for a snack, however quiet you are. Pays 30%% more.", "pay": 1.3},
+	"creaky": {"name": "Creaky old floor", "info": "Twice as many loose floorboards. Watch your step. Pays 20% more.", "pay": 1.2},
+}
+const THUNDER_SECONDS := 4.0
+const FLASH_DELAY := 0.7
+
+var job: Job
+var id := "calm"
+## Above 0 while thunder covers every noise.
+var thunder := 0.0
+
+var _next_thunder := 9.0
+var _is_snack_due := false
+var _flash: DirectionalLight3D
+
+
+static func pick(night_seed: int, round_number: int) -> String:
+	if round_number <= 1:
+		return "calm" # the first job is hard enough
+	var random := RandomNumberGenerator.new()
+	random.seed = hash([night_seed, round_number, "twist"])
+	return ["calm", "storm", "power_cut", "snack", "creaky"][random.randi() % 5]
+
+
+func title() -> String:
+	return TWISTS[id]["name"]
+
+
+func info() -> String:
+	var line: String = TWISTS[id]["info"]
+	return line % Houses.ALL[job.house_id]["grandpa"] if id == "snack" else line
+
+
+func pay() -> float:
+	return TWISTS[id]["pay"]
+
+
+## What is left of a noise by the time it reaches grandpa's ears.
+func muffle(amount: float) -> float:
+	return 0.0 if thunder > 0.0 else amount
+
+
+func _ready() -> void:
+	if id == "storm":
+		_add_rain()
+	job.started.connect(_on_started)
+
+
+func _on_started(_items: Array) -> void:
+	_is_snack_due = id == "snack"
+	if id == "storm":
+		job.sounds.start_loop("rain", -17.0)
+
+
+func _process(delta: float) -> void:
+	thunder -= delta
+	if job.phase != Job.Phase.WORK or not Net.is_host():
+		return
+	if id == "storm":
+		_next_thunder -= delta
+		if _next_thunder <= 0.0:
+			_next_thunder = randf_range(13.0, 19.0)
+			_strike.rpc()
+	elif _is_snack_due and job.time_left < job.night_length * 0.55:
+		_is_snack_due = false
+		job.extras.get_snack()
+
+
+@rpc("authority", "call_local", "reliable")
+func _strike() -> void:
+	var tween := create_tween()
+	for level: float in [2.2, 0.3, 1.6, 0.0]:
+		tween.tween_property(_flash, "light_energy", level, 0.07 if level > 0.0 else 0.5)
+	await get_tree().create_timer(FLASH_DELAY).timeout
+	thunder = THUNDER_SECONDS
+	job.sounds.play("thunder", -3.0)
+	job.extras.hud.say("Thunder! Nobody can hear you now!")
+
+
+func _add_rain() -> void:
+	_flash = DirectionalLight3D.new()
+	_flash.light_color = Color(0.8, 0.88, 1.0)
+	_flash.light_energy = 0.0
+	_flash.shadow_enabled = true
+	add_child(_flash)
+	_flash.look_at_from_position(Vector3(0.8, 1.0, -0.5) * 10.0, Vector3.ZERO)
+	var drop := QuadMesh.new()
+	drop.size = Vector2(0.014, 0.55)
+	var look := StandardMaterial3D.new()
+	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	look.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	look.albedo_color = Color(0.72, 0.82, 1.0, 0.3)
+	drop.material = look
+	# Falls all around the house and never inside it.
+	for area in [[Vector3(3.3, 7, 11.2), Vector3(12.0, 0.1, 6.0)], [Vector3(-7.0, 7, -3.2), Vector3(1.7, 0.1, 8.2)], [Vector3(13.7, 7, -3.2), Vector3(1.6, 0.1, 8.2)], [Vector3(3.3, 7, -13.4), Vector3(8.6, 0.1, 1.9)]]:
+		var rain := CPUParticles3D.new()
+		rain.mesh = drop
+		rain.position = area[0]
+		rain.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		rain.emission_box_extents = area[1]
+		rain.amount = int(area[1].x * area[1].z * 7.0)
+		rain.lifetime = 0.55
+		rain.preprocess = 0.6
+		rain.direction = Vector3.DOWN
+		rain.spread = 1.5
+		rain.gravity = Vector3.ZERO
+		rain.initial_velocity_min = 12.0
+		rain.initial_velocity_max = 14.0
+		rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(rain)

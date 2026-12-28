@@ -50,6 +50,7 @@ func _ready() -> void:
 func add_noise(amount: float, at: Vector3, is_house := false) -> void:
 	if not is_active or not Net.is_host() or not (is_house or Yard.is_indoors(at)):
 		return
+	amount = job.night.muffle(amount)
 	if amount > 1.5:
 		_show_noise.rpc(at, amount)
 	_last_noise_at = at
@@ -123,6 +124,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif is_active and job.player.can_act and event.is_action_pressed("whistle") and _whistle_rest <= 0.0:
 		_whistle_rest = WHISTLE_REST
 		_ask_whistle.rpc_id(1)
+
+
+## Grandpa gets up all by himself. That is nobody's fault, so the star for not waking him stays.
+func get_snack() -> void:
+	if not is_active or homeowner.state != Homeowner.State.ASLEEP:
+		return
+	var woke_before := homeowner.was_woken
+	homeowner.wake(_marker("Kitchen", Vector3(7.0, 0, 1.5)))
+	homeowner.was_woken = woke_before
+	_say.rpc("%s wants a midnight snack. Hide!" % homeowner.info["grandpa"])
 
 
 ## Is grandpa staring at this burglar?

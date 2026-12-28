@@ -66,7 +66,7 @@ func _add_truck() -> void:
 	box(TRUCK_AT + Vector3(0, 0.25, -0.5), Vector3(2.5, 0.5, 5.1))
 	box(TRUCK_AT + Vector3(0, 2.86, -0.55), Vector3(2.5, 0.12, 5.0))
 	box(TRUCK_AT + Vector3(0, 1.65, 1.95), Vector3(2.5, 2.4, 0.12))
-	box(TRUCK_AT + Vector3(0, 1.0, 2.75), Vector3(2.1, 2.0, 1.5))
+	box(TRUCK_AT + Vector3(0, 1.0, 3.0), Vector3(2.1, 2.0, 2.0))
 	box(TRUCK_AT + Vector3(0, 0.875, 1.62), Vector3(1.5, 0.75, 0.54))
 	box(TRUCK_AT + Vector3(0, 1.5, 1.74), Vector3(0.8, 0.6, 0.12))
 	for side: float in [-1.0, 1.0]:

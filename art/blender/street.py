@@ -1,97 +1,133 @@
 """The roundabout: five house fronts, street furniture and trees.
 
-Output path ending in all.glb builds everything next to it, or give <name>.glb for one piece.
+Output path ending in all.glb builds everything next to it, <name>.glb one piece, <name>+<name>.glb several.
 Fronts face -Y (+Z in Godot). Every front door is at x = 0 on the front wall, at y = -depth / 2.
 """
 import os
-import random
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from clay import *
+from street_kit import *
+import street_props
 
 OUT, PICTURE = sys.argv[sys.argv.index("--") + 1:][:2]
-
-
-def M(name):
-    return material(name, *{
-        "Cream": ((0.93, 0.87, 0.74), 0.85), "Trim": ((0.96, 0.94, 0.88), 0.6), "Wood": ((0.45, 0.27, 0.15), 0.8), "Stone": ((0.55, 0.54, 0.55), 0.95),
-        "Brick": ((0.63, 0.27, 0.2), 0.9), "Teal": ((0.18, 0.5, 0.5), 0.6), "Mustard": ((0.88, 0.63, 0.18), 0.7), "RedPaint": ((0.76, 0.18, 0.16), 0.6),
-        "Pink": ((0.93, 0.6, 0.66), 0.8), "Lilac": ((0.6, 0.5, 0.78), 0.8), "Mint": ((0.62, 0.82, 0.7), 0.8), "White": ((0.94, 0.94, 0.92), 0.7),
-        "RoofRed": ((0.58, 0.2, 0.15), 0.85), "RoofBlue": ((0.2, 0.28, 0.45), 0.8), "RoofGreen": ((0.17, 0.36, 0.28), 0.8), "RoofPurple": ((0.33, 0.2, 0.42), 0.8),
-        "Iron": ((0.09, 0.1, 0.12), 0.45), "Gold": ((1, 0.76, 0.25), 0.3, 0.6), "Leaf": ((0.2, 0.42, 0.2), 0.95), "LeafDark": ((0.12, 0.31, 0.2), 0.95),
-        "Bark": ((0.33, 0.21, 0.14), 0.95), "Rubber": ((0.07, 0.07, 0.08), 0.8), "Water": ((0.25, 0.55, 0.75), 0.08), "Petal": ((0.95, 0.4, 0.45), 0.7),
-        "Orange": ((0.97, 0.55, 0.15), 0.6),
-        "WindowGlow": ((1, 0.74, 0.36), 0.4, 0, 1.6), "LampGlow": ((1, 0.85, 0.55), 0.4, 0, 5), "WindowDark": ((0.13, 0.18, 0.3), 0.1),
-    }[name])
-
-
-def block(at, size, mat, bevel=0.03, turn=(0, 0, 0)):
-    bpy.ops.mesh.primitive_cube_add(size=1, location=at)
-    obj = bpy.context.object
-    obj.scale = size
-    obj.rotation_euler = [math.radians(a) for a in turn]
-    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
-    if bevel:
-        mod = obj.modifiers.new("b", "BEVEL")
-        mod.width = min(bevel, min(size) * 0.45)
-        mod.segments = 2
-        bpy.ops.object.modifier_apply(modifier="b")
-    obj.data.materials.append(M(mat))
-    bpy.ops.object.shade_auto_smooth()
-    return obj
-
-
-def drum(at, radius, height, mat, top=None, sides=32):
-    bpy.ops.mesh.primitive_cone_add(vertices=sides, radius1=radius, radius2=radius if top is None else top, depth=height,
-                                    location=(at[0], at[1], at[2] + height / 2))
-    obj = bpy.context.object
-    obj.data.materials.append(M(mat))
-    bpy.ops.object.shade_auto_smooth()
-    return obj
 
 
 def prism(width, depth, height, z, mat, y=0.0):
     """Triangular end wall under a gable roof; the ridge runs front to back."""
     w, d = width / 2, depth / 2
     verts = [(-w, y - d, z), (w, y - d, z), (0, y - d, z + height), (-w, y + d, z), (w, y + d, z), (0, y + d, z + height)]
-    mesh = bpy.data.meshes.new("gable")
-    mesh.from_pydata(verts, [], [(0, 1, 2), (4, 3, 5), (0, 3, 4, 1), (1, 4, 5, 2), (3, 0, 2, 5)])
-    obj = bpy.data.objects.new("gable", mesh)
-    bpy.context.collection.objects.link(obj)
-    mesh.materials.append(M(mat))
-    return [obj]
+    return [solid(verts, [(0, 1, 2), (4, 3, 5), (0, 3, 4, 1)], mat, smooth=False)]
 
 
-def gable(width, depth, height, z, wall, roof, y=0.0, x=0.0, over=0.4):
-    out = prism(width, depth, height, z, wall, y)
+def shingles(width, depth, height, z, mats, y, over, tile=0.44):
+    """Rows of round-ended tiles, each a little different; a few have slipped."""
+    slope = math.hypot(width / 2, height)
+    cos, sin = width / 2 / slope, height / slope
+    rows, columns = max(4, round(slope / 0.4)), round((depth + over * 2) / tile)
+    step, tile = (slope + over) / rows, (depth + over * 2) / columns
+    outline = [(-0.47, 0.32), (-0.33, 0.1), (0, 0), (0.33, 0.1), (0.47, 0.32), (0.47, 1.35), (-0.47, 1.35)]
+    verts, faces, names = [], [], []
+    for s in (-1, 1):
+        for i in range(rows):
+            for j in range(columns + i % 2):
+                half = i % 2 == 1
+                left, right = (0.0 if half and j == 0 else -0.5), (0.0 if half and j == columns else 0.5)
+                skew = rng.uniform(-0.03, 0.03) if rng.random() > 0.05 else rng.choice((-0.16, 0.16))
+                lift = rng.uniform(0, 0.02)
+                n = len(verts)
+                for thick in (0.0, 0.055):
+                    for u, v in outline:
+                        u, v = min(max(u, left), right) * tile + skew * v * tile, v * step
+                        t = i * step - over + v - 0.03
+                        up = 0.06 + lift + thick + 0.07 * (1 - v / step / 1.35)
+                        along = y - depth / 2 - over + (j + 0.5 - (i % 2) * 0.5) * tile + u
+                        verts.append((s * (width / 2 - t * cos + up * sin), along, z + t * sin + up * cos))
+                count = len(outline)
+                top = tuple(n + count + k for k in range(count))
+                faces.append(top[::-1] if s > 0 else top)
+                for k in range(4):
+                    side = (n + k, n + k + 1, n + count + k + 1, n + count + k)
+                    faces.append(side[::-1] if s > 0 else side)
+                names += [mats[1] if rng.random() < 0.28 else mats[0]] * 5
+    return [solid(verts, faces, names)]
+
+
+def gable(width, depth, height, z, wall, roof, y=0.0, over=0.4, trim="Trim"):
+    out = prism(width, depth, height, z, wall, y) + shingles(width, depth, height, z, (roof, roof + "2"), y, over)
     slope = math.hypot(width / 2, height)
     angle = math.degrees(math.atan2(height, width / 2))
-    rows = max(4, round(slope / 0.42))
+    cos, sin = math.cos(math.radians(angle)), math.sin(math.radians(angle))
     for s in (-1, 1):
-        for i in range(rows):  # overlapping rows of shingles
-            t = (i + 0.5) / rows * (slope + over) - over
-            cx, cz = s * (width / 2 - t * math.cos(math.radians(angle))), z + t * math.sin(math.radians(angle))
-            out.append(block((cx, y, cz + 0.11), ((slope + over) / rows + 0.09, depth + over * 2, 0.09), roof, 0.03, (0, s * (angle + 5), 0)))
-        out.append(block((s * (width / 4 + 0.05), y - depth / 2 - over, z + height / 2 + 0.02), (slope + over, 0.09, 0.2), "Trim", 0.02, (0, s * angle, 0)))
-    out.append(block((0, y, z + height + 0.2), (0.24, depth + over * 2 + 0.06, 0.16), roof, 0.06))
-    for obj in out:
-        obj.location.x += x
-    return out
+        t = (slope - over) / 2
+        cx, cz = s * (width / 2 - t * cos), z + t * sin
+        pieces = 8
+        for i in range(pieces):  # underlay in short pieces, so that the roof can sag
+            deep = (depth + over * 2 - 0.04) / pieces
+            out.append(block((cx, y - depth / 2 - over + 0.02 + (i + 0.5) * deep, cz), (slope + over, deep, 0.07), roof, 0, (0, s * angle, 0)))
+        out += [block((cx, y + end * (depth / 2 + over), cz + 0.03), (slope + over + 0.06, 0.1, 0.24), trim, 0.025, (0, s * angle, 0)) for end in (-1, 1)]
+        gx, gz = s * (width / 2 + over * cos + 0.05), z - over * sin + 0.02
+        out.append(tube([(gx, y - depth / 2 - over, gz), (gx, y + depth / 2 + over, gz)], [0.075, 0.075], M(trim), 8))  # gutter
+    caps = round(depth / 0.5)
+    return out + [ball((0, y - depth / 2 - over + (depth + over * 2) * i / caps, z + height + 0.12), (0.17, 0.32, 0.12), M(roof if i % 3 else roof + "2"), detail=10) for i in range(caps + 1)]
 
 
-def window(x, y, z, w=1.0, h=1.2, shutters=None, lit=True, box=True, side=0):
+def downpipe(x, y, top, mat="Trim", out=0.45):
+    """From the gutter to the ground beside a corner."""
+    s = 1 if x > 0 else -1
+    pipe = [tube([(x + s * out, y + 0.1, top + 0.05), (x + s * 0.12, y + 0.02, top - 0.4), (x + s * 0.12, y, top - 0.7)], [0.05, 0.05, 0.05], M(mat), 8), drum((x + s * 0.12, y, 0.25), 0.05, top - 0.9, mat, sides=10),
+            tube([(x + s * 0.12, y, 0.28), (x + s * 0.14, y - 0.06, 0.12), (x + s * 0.2, y - 0.25, 0.08)], [0.05, 0.05, 0.055], M(mat), 8)]
+    return pipe + [ring((x + s * 0.12, y, 0.5 + i * (top - 1.4) / 2), 0.055, 0.018, M(mat)) for i in range(3)]
+
+
+def drape(s, w, h, mat):
+    """One curtain, pulled aside and tied; hangs just in front of the glowing pane."""
+    nu, nv = 13, 8
+    verts = []
+    for j in range(nv):
+        v = j / (nv - 1)
+        tie = 1 - 0.3 * math.sin(math.pi * min(v / 0.75, 1)) + 0.12 * (1 - v)
+        verts += [(s * (w / 2 - i / (nu - 1) * w * 0.33 * tie), -0.103 - 0.007 * math.sin(i / (nu - 1) * 30 + j * 0.15), (v - 0.5) * h) for i in range(nu)]
+    faces = [(j * nu + i, j * nu + i + 1, (j + 1) * nu + i + 1, (j + 1) * nu + i) for j in range(nv - 1) for i in range(nu - 1)]
+    return solid(verts, faces if s < 0 else [f[::-1] for f in faces], mat)
+
+
+def on_sill(w, h):
+    """What stands behind the glass, dark against the light."""
+    z, x, y, flat = -h / 2, rng.uniform(-0.12, 0.12) * w, -0.1, 0.008
+    kind = rng.choice(("plant", "cat", "lamp", "books", "vase", "", ""))
+    if kind == "plant":
+        return [plate((x, y, z), [(-0.06, 0), (0.06, 0), (0.08, 0.12), (-0.08, 0.12)], flat, "Shadowy")] + [plate((x, y, z + 0.1), [(0, 0), (0.035, 0.12), (0, 0.24), (-0.035, 0.12)], flat, "Shadowy", (0, a, 0)) for a in (-55, -25, 5, 32, 60)]
+    if kind == "cat":  # sits and looks out
+        return [ball((x, y, z + 0.12), (0.1, flat, 0.14), M("Shadowy"), detail=14), ball((x, y, z + 0.29), (0.07, flat, 0.06), M("Shadowy"), detail=14), tube([(x + 0.07, y, z + 0.03), (x + 0.17, y, z + 0.05), (x + 0.16, y, z + 0.17)], [0.018, 0.018, 0.012], M("Shadowy"), 8)] \
+            + [plate((x + s * 0.04, y, z + 0.32), [(-0.03, 0), (0.03, 0), (s * 0.015, 0.07)], flat, "Shadowy") for s in (-1, 1)]
+    if kind == "lamp":
+        return [plate((x, y, z), [(-0.05, 0), (0.05, 0), (0.012, 0.03), (0.012, 0.2), (-0.012, 0.2), (-0.012, 0.03)], flat, "Shadowy"), plate((x, y, z + 0.18), [(-0.13, 0), (0.13, 0), (0.07, 0.17), (-0.07, 0.17)], flat, "CurtainCream")]
+    if kind == "books":
+        return [plate((x - 0.15 + i * 0.055, y, z), [(-0.024, 0), (0.024, 0), (0.024, 0.17 + i % 3 * 0.03), (-0.024, 0.17 + i % 3 * 0.03)], flat, "Shadowy" if i % 2 else "CurtainRed", (0, 12 if i == 5 else 0, 0)) for i in range(6)]
+    if kind == "vase":
+        return [plate((x, y, z), [(-0.04, 0), (0.04, 0), (0.07, 0.09), (0.03, 0.17), (0.045, 0.2), (-0.045, 0.2), (-0.03, 0.17), (-0.07, 0.09)], flat, "Shadowy")]
+    return []
+
+
+def window(x, y, z, w=1.0, h=1.2, shutters=None, lit=True, box=True, side=0, curtain="CurtainCream", trim="Trim"):
     """side 0 is on the front wall; 1 and -1 are the right and left walls."""
-    out = [block((0, 0, 0), (w + 0.2, 0.14, h + 0.2), "Trim", 0.03), block((0, -0.055, 0), (w, 0.08, h), "WindowGlow" if lit else "WindowDark", 0.0),
-           block((0, -0.1, 0), (0.05, 0.05, h), "Trim", 0.01), block((0, -0.1, 0.08), (w, 0.05, 0.05), "Trim", 0.01),
-           block((0, -0.13, -h / 2 - 0.12), (w + 0.34, 0.26, 0.09), "Trim", 0.03)]
+    out = [block((0, -0.055, 0), (w, 0.08, h), "WindowGlow" if lit else "WindowDark", 0.0), block((0, -0.13, 0), (0.045, 0.05, h), trim, 0.01), block((0, -0.13, h * 0.12), (w, 0.05, 0.045), trim, 0.01),
+           block((0, -0.16, -h / 2 - 0.1), (w + 0.36, 0.3, 0.09), trim, 0.03), block((0, -0.1, h / 2 + 0.09), (w + 0.26, 0.2, 0.15), trim, 0.03), block((0, -0.13, h / 2 + 0.19), (w + 0.38, 0.28, 0.06), trim, 0.02)]
+    out += [block((s * (w / 2 + 0.06), -0.08, 0), (0.13, 0.18, h + 0.06), trim, 0.025) for s in (-1, 1)]
+    if lit:
+        if curtain:
+            out += [drape(s, w, h, curtain) for s in (-1, 1)] + [block((0, -0.108, h / 2 - 0.07), (w, 0.012, 0.15), curtain, 0)]
+        out += on_sill(w, h)
     if shutters:
         for s in (-1, 1):
-            out.append(block((s * (w / 2 + 0.33), -0.05, 0), (0.4, 0.09, h + 0.1), shutters, 0.03))
-            out += [block((s * (w / 2 + 0.33), -0.1, -h / 2 + 0.16 + i * (h - 0.2) / 5), (0.29, 0.04, 0.07), shutters, 0.015) for i in range(6)]
+            cx = s * (w / 2 + 0.35)
+            out += [block((cx, -0.04, 0), (0.4, 0.05, h + 0.1), shutters, 0.02)] + [block((cx + e * 0.17, -0.08, 0), (0.06, 0.06, h + 0.1), shutters, 0.015) for e in (-1, 1)] \
+                + [block((cx, -0.08, e * (h / 2 + 0.01)), (0.36, 0.06, 0.08), shutters, 0.015) for e in (-1, 0, 1)] + [block((cx, -0.078, -h / 2 + 0.12 + (i + 0.5) * (h - 0.2) / 9), (0.3, 0.05, 0.05), shutters, 0, (38, 0, 0)) for i in range(9)]
     if box:
-        out.append(block((0, -0.27, -h / 2 - 0.02), (w, 0.24, 0.2), "Wood", 0.03))
-        out += [ball((-w / 2 + 0.12 + i * (w - 0.24) / 5, -0.29, -h / 2 + 0.13 + (i % 2) * 0.04), 0.1, M(("Leaf", "Petal", "Mustard")[i % 3]), detail=12) for i in range(6)]
+        out += [block((0, -0.31, -h / 2 - 0.05), (w + 0.04, 0.26, 0.2), "Wood", 0.03), block((0, -0.31, -h / 2 + 0.03), (w + 0.1, 0.3, 0.04), "Wood", 0.015)]
+        out += [block((s * w * 0.36, -0.24, -h / 2 - 0.2), (0.06, 0.2, 0.14), "Iron", 0.02) for s in (-1, 1)] + flower_heap((0, -0.32, -h / 2 + 0.05), (w * 0.96, 0.24, 0.2), round(w * 11), 0.07)
+        out += leaves([block((0, -0.44, -h / 2 - 0.02), (w * 0.9, 0.02, 0.2), "Leaf", 0)], 26, 0.09)  # trailing ivy
     obj = join(out)
     pivot(obj, (0, 0, 0))
     obj.rotation_euler.z = math.radians(90 * side)
@@ -99,171 +135,405 @@ def window(x, y, z, w=1.0, h=1.2, shutters=None, lit=True, box=True, side=0):
     return [obj]
 
 
-def door(y, color, z=0.3, arch=True):
-    out = [block((0, y, z + 1.12), (1.36, 0.2, 2.34), "Trim", 0.04), block((0, y - 0.09, z + 1.06), (1.06, 0.1, 2.12), color, 0.03),
-           ball((0.4, y - 0.18, z + 1.0), 0.055, M("Gold"), detail=12), ball((0, y - 0.15, z + 1.45), (0.09, 0.04, 0.1), M("Gold"), detail=12),
-           block((0, y - 0.7, z / 2), (2.0, 1.4, z), "Stone", 0.05), block((0, y - 1.55, z / 4), (2.3, 0.6, z / 2), "Stone", 0.05),
-           block((0, y - 0.62, z + 0.02), (0.95, 0.55, 0.035), "Mustard", 0.01)]
-    for x in (-0.33, 0.33):
-        for dz in (0.55, 1.6):
-            if x or dz:
-                out.append(block((x * 0.75, y - 0.15, z + dz), (0.34, 0.03, 0.62), color, 0.012))
-    if arch:
-        out += [ball((0, y - 0.04, z + 2.3), (0.72, 0.14, 0.42), M("Trim")), ball((0, y - 0.1, z + 2.32), (0.54, 0.12, 0.29), M("WindowGlow"))]
+def lantern(x, y, z, metal="Iron"):
+    """Hangs from a curly bracket on the wall behind it."""
+    out = [block((x, y - 0.02, z + 0.1), (0.1, 0.04, 0.26), metal, 0.015), tube([(x, y - 0.03, z + 0.06), (x, y - 0.14, z + 0.2), (x, y - 0.2, z + 0.14)], [0.016, 0.016, 0.014], M(metal), 8),
+           drum((x, y - 0.2, z - 0.14), 0.05, 0.2, "LampGlow", 0.07, 6), drum((x, y - 0.2, z + 0.06), 0.1, 0.07, metal, 0.02, 6), drum((x, y - 0.2, z - 0.17), 0.06, 0.03, metal, sides=6)]
+    for i in range(6):
+        cos, sin = math.cos(math.tau * i / 6), math.sin(math.tau * i / 6)
+        out.append(tube([(x + cos * 0.052, y - 0.2 + sin * 0.052, z - 0.15), (x + cos * 0.073, y - 0.2 + sin * 0.073, z + 0.07)], [0.007, 0.007], M(metal), 4))
+    return out
+
+
+def pot_plant(x, y, z, kind="ball", pot="ClayRoofRed2", k=1.0):
+    out = [lathe((x, y, z), [(0, 0), (0.13 * k, 0), (0.18 * k, 0.24 * k), (0.21 * k, 0.24 * k), (0.21 * k, 0.31 * k), (0.17 * k, 0.31 * k), (0.16 * k, 0.27 * k), (0, 0.27 * k)], pot, 18)]
+    if kind == "ball":
+        bush = [drum((x, y, z + 0.25 * k), 0.025, 0.35 * k, "Bark", sides=8), ball((x, y, z + 0.75 * k), 0.24 * k, M("LeafDark"), detail=12)]
+        return out + bush + leaves(bush[1:], 200, 0.1)
+    if kind == "cone":
+        bush = [ball((x, y, z + c * k), r * k, M("LeafDark"), detail=12) for c, r in ((0.45, 0.2), (0.75, 0.15), (0.99, 0.1))]
+        return out + [part for b, n in zip(bush, (130, 90, 60)) for part in [b] + leaves([b], n, 0.09)]
+    return out + flower_heap((x, y, z + 0.28 * k), (0.36 * k, 0.36 * k, 0.2 * k), 12, 0.07)
+
+
+def door(y, color, z=0.3, metal="Gold", light="Iron", pots="ball", pot="ClayRoofRed2"):
+    """Steps, frame, arched light, panels, knocker, letter slot, lanterns and plant pots."""
+    out = [block((s * 0.61, y - 0.03, z + 1.12), (0.18, 0.22, 2.26), "Trim", 0.03) for s in (-1, 1)] + [block((s * 0.61, y - 0.06, z + 0.12), (0.23, 0.26, 0.26), "Trim", 0.03) for s in (-1, 1)]
+    out += [block((0, y - 0.03, z + 2.18), (1.44, 0.24, 0.12), "Trim", 0.03), block((0, y - 0.05, z + 1.06), (1.06, 0.08, 2.12), color, 0.01), block((0, y - 0.13, z + 0.09), (0.98, 0.02, 0.14), metal, 0.005)]
     for s in (-1, 1):
-        out += [block((s * 0.95, y - 0.14, z + 1.75), (0.1, 0.16, 0.1), "Iron", 0.02), ball((s * 0.95, y - 0.24, z + 1.75), (0.09, 0.09, 0.13), M("LampGlow"), detail=14)]
+        out += [block((s * 0.47, y - 0.1, z + 1.08), (0.12, 0.05, 2.06), color, 0.015), block((0, y - 0.1, z + (1.09 + s * 0.96)), (0.94, 0.05, 0.18), color, 0.015)]
+        out += [block((s * 0.21, y - 0.1, z + (low + high) / 2), (0.28, 0.05, high - low - 0.12), color, 0.03) for low, high in ((0.22, 0.82), (1.16, 1.94))]
+    out += [block((0, y - 0.1, z + 1.09), (0.12, 0.05, 2.0), color, 0.015), block((0, y - 0.1, z + 0.99), (0.94, 0.05, 0.2), color, 0.015), block((0, y - 0.13, z + 0.99), (0.3, 0.02, 0.075), metal, 0.01),
+            ball((0.45, y - 0.19, z + 1.01), 0.048, M(metal), detail=14), ball((0.45, y - 0.14, z + 1.01), (0.03, 0.06, 0.03), M(metal), detail=10), ring((0, y - 0.15, z + 1.42), 0.062, 0.016, M(metal), (90, 0, 0)), ball((0, y - 0.14, z + 1.49), 0.035, M(metal), detail=10),
+            ball((0.61, y - 0.15, z + 1.15), (0.035, 0.02, 0.035), M(metal), detail=10)]
+    # arched light with spokes
+    out += [plate((0, y - 0.02, z + 2.22), arc(0.72, 0, 180, 16, 0.74), 0.2, "Trim"), plate((0, y - 0.11, z + 2.25), arc(0.57, 0, 180, 16, 0.72), 0.06, "WindowGlow"), ball((0, y - 0.13, z + 2.25), (0.14, 0.05, 0.1), M("Trim"), detail=12)]
+    out += [tube([(0, y - 0.15, z + 2.25), (math.cos(math.radians(a)) * 0.57, y - 0.15, z + 2.25 + math.sin(math.radians(a)) * 0.41)], [0.016, 0.016], M("Trim"), 6) for a in (45, 90, 135)]
+    out += [block((0, y - 0.7, z / 2 - 0.02), (2.0, 1.4, z - 0.04), "Stone", 0.04), block((0, y - 0.72, z - 0.035), (2.1, 1.48, 0.07), "Stone", 0.03), block((0, y - 1.55, z / 4 - 0.02), (2.3, 0.6, z / 2 - 0.04), "Stone", 0.04), block((0, y - 1.57, z / 2 - 0.035), (2.4, 0.66, 0.07), "Stone", 0.03),
+            block((0, y - 0.6, z + 0.02), (1.0, 0.56, 0.035), "Wood", 0.01), block((0, y - 0.6, z + 0.03), (0.88, 0.44, 0.03), "Mustard", 0.01)]
+    for s in (-1, 1):
+        out += lantern(s * 1.0, y - 0.02, z + 1.75, light) + pot_plant(s * 0.82, y - 1.05, z, pots, pot, 0.8)
     return out
 
 
-def chimney(x, y, z, height, mat="Brick"):
-    return [block((x, y, z + height / 2), (0.75, 0.75, height), mat, 0.03), block((x, y, z + height), (0.92, 0.92, 0.18), "Stone", 0.03),
-            drum((x, y, z + height + 0.08), 0.17, 0.34, "RoofRed", 0.14, 16)]
+def chimney(x, y, z, height, mat="Brick", pots=2, lean=0.05):
+    """Built in courses that wander a little, wider at the top."""
+    out, courses = [], 5
+    for i in range(courses):
+        k = 0.84 - 0.05 * i + (0.16 if i == courses - 1 else 0)
+        x += rng.uniform(0.4, 1.0) * lean
+        out.append(block((x, y, z + height * (i + 0.5) / courses), (k, k * 0.86, height / courses + 0.03), mat, 0.03, (0, math.degrees(lean) * 0.8 * (1 if i % 2 else -0.4), rng.uniform(-4, 4))))
+    out += [block((x, y, z + height + 0.03), (1.08, 0.94, 0.14), "Stone", 0.04, (0, 3, 0)), block((x, y, z + height + 0.14), (0.9, 0.78, 0.1), "Stone", 0.03, (0, 3, 0))]
+    for i in range(pots):
+        h = 0.48 - i * 0.12
+        out.append(lathe((x + (i - (pots - 1) / 2) * 0.38, y, z + height + 0.17), [(0.16, 0), (0.12, 0.1), (0.11, h - 0.1), (0.16, h - 0.06), (0.16, h), (0.1, h), (0.09, 0.15)], "ClayRoofRed2", 14))
+    return out
 
 
-def shell(w, d, h, mat, base="Stone"):
-    out = [block((0, 0, h / 2), (w, d, h), mat, 0.04), block((0, 0, 0.18), (w + 0.16, d + 0.16, 0.36), base, 0.05), block((0, 0, h - 0.08), (w + 0.18, d + 0.18, 0.2), "Trim", 0.04)]
+
+def shell(w, d, h, mat, base="Stone", corner="StoneLight", quoins=True):
+    out = [block((0, 0, h / 2), (w, d, h), mat, 0.02), block((0, 0, 0.16), (w + 0.16, d + 0.16, 0.32), base, 0.03), block((0, 0, 0.36), (w + 0.22, d + 0.22, 0.08), base, 0.03), block((0, 0, h - 0.12), (w + 0.14, d + 0.14, 0.16), "Trim", 0.03), block((0, 0, h), (w + 0.26, d + 0.26, 0.09), "Trim", 0.03)]
+    if not quoins:
+        return out + [block((sx * (w / 2 - 0.05), sy * (d / 2 - 0.05), h / 2 + 0.15), (0.24, 0.24, h - 0.5), corner, 0.025) for sx in (-1, 1) for sy in (-1, 1)]
     for sx in (-1, 1):
-        for i in range(int(h / 0.42)):
-            out.append(block((sx * (w / 2), -d / 2, 0.55 + i * 0.42), (0.42 if i % 2 else 0.3, 0.42 if i % 2 else 0.3, 0.32), "Trim", 0.04))
+        for sy in (-1, 1):
+            for i in range(int((h - 0.5) / 0.4)):
+                k = 0.46 if i % 2 else 0.3
+                out.append(block((sx * (w / 2 - k / 2 + 0.05), sy * (d / 2 - (0.76 - k) / 2 + 0.05), 0.62 + i * 0.4), (k, 0.76 - k, 0.35), corner, 0.035))
     return out
+
+
+def ivy(x, y, z, w, h, count):
+    """Climbs a front wall on thin stems, thinner toward the top."""
+    out, pads = [], []
+    for i in range(count // 5):
+        px, pz, points = x + rng.uniform(-0.3, 0.3) * w, z, []
+        for _ in range(9):
+            points.append((px, y - 0.02, pz))
+            px, pz = px + rng.uniform(-0.17, 0.17) * w, pz + h / 8 * rng.uniform(0.5, 1.0)
+        out.append(tube(points, [0.02 - 0.0015 * k for k in range(9)], M("Bark"), 4))
+        for a, _, c in points:
+            k = rng.uniform(0.12, 0.28)
+            pads.append(solid([(a - k, y - 0.01, c - k), (a + k, y - 0.01, c - k), (a + k, y - 0.01, c + k), (a - k, y - 0.01, c + k)], [(0, 1, 2, 3)], "Leaf", smooth=False))
+    green = leaves(pads, count * 22, 0.13, ("Leaf", "LeafLight", "LeafDark"), 0.04)
+    for pad in pads:
+        bpy.data.objects.remove(pad)
+    return out + green
+
+
+
+def wonk(parts, wall, depth, wide=0.05, sag=0.16, lean=0.0):
+    """Walls that open toward the roof and a ridge that has settled: the whole house gets some character."""
+    house = join(parts)
+    pivot(house, (0, 0, 0))
+    select(house)
+    bpy.ops.object.transform_apply()
+    for v in house.data.vertices:
+        x, y, z = v.co
+        k = min(z / wall, 1.5)
+        v.co.x = x * (1 + wide * k) + lean * k
+        v.co.y = y * (1 + wide * 0.4 * k)
+        if z > wall:
+            v.co.z = z - sag * max(0.0, 1 - (2 * y / depth) ** 2) * min((z - wall) / 1.5, 1.0)
+    return [house]
+
+
+
+def balcony(x, y, z, w, d, rail="Iron", floor="Stone"):
+    """Slab with brackets and a railing."""
+    out = [block((x, y - d / 2, z), (w, d, 0.12), floor, 0.03), block((x, y - d + 0.05, z + 0.72), (w, 0.07, 0.06), rail, 0.02)] + [block((x + s * (w / 2 - 0.04), y - d / 2, z + 0.72), (0.07, d, 0.06), rail, 0.02) for s in (-1, 1)]
+    out += [block((x + s * w * 0.36, y - d * 0.3, z - 0.2), (0.1, d * 0.6, 0.3), floor, 0.05) for s in (-1, 1)]
+    bars = round(w / 0.16)
+    knob = [(0.018, 0), (0.018, 0.2), (0.045, 0.3), (0.018, 0.42), (0.018, 0.66)]
+    out += [lathe((x - w / 2 + 0.05 + (w - 0.1) * i / bars, y - d + 0.05, z + 0.04), knob, rail, 6) for i in range(bars + 1)]
+    return out + [lathe((x + s * (w / 2 - 0.04), y - d + 0.05 + (d - 0.1) * i / 4, z + 0.04), knob, rail, 6) for s in (-1, 1) for i in range(1, 4)]
+
+
+def dormer(s, w, z, height, y, wall, roof, along=0.45):
+    """Little window house on side `s` of a gable roof, looking out sideways."""
+    x, base = w / 2 * (1 - along), z + height * along
+    out = [block((x, 0, base + 0.35), (1.3, 1.25, 1.3), wall, 0.02)] + window(x + 0.65, 0, base + 0.45, 0.75, 0.75, box=False, side=1)
+    out += [block((x, e * 0.38, base + 1.2), (1.75, 1.0, 0.09), roof, 0.03, (e * -35, 0, 0)) for e in (-1, 1)]
+    obj = join(out)
+    pivot(obj, (0, 0, 0))
+    obj.rotation_euler.z = 0 if s > 0 else math.pi
+    obj.location.y = y
+    return [obj]
+
+
+def vane(x, y, z, topper):
+    """Weathervane; `topper` is a cut-out in x and z."""
+    return [drum((x, y, z), 0.03, 1.1, "Iron", 0.02, 8), ball((x, y, z + 0.5), 0.07, M("Gold"), detail=10), block((x, y, z + 0.72), (0.8, 0.03, 0.03), "Iron", 0), plate((x - 0.42, y, z + 0.72), [(0.08, 0.09), (-0.1, 0), (0.08, -0.09)], 0.03, "Gold"),
+            block((x, y, z + 0.6), (0.03, 0.6, 0.03), "Iron", 0), plate((x, y, z + 1.05), topper, 0.04, "Gold")]
+
+
+GOOSE_CUT = [(-0.5, 0.38), (-0.36, 0.44), (-0.28, 0.5), (-0.18, 0.44), (-0.16, 0.2), (0.0, 0.14), (0.3, 0.16), (0.46, 0.3), (0.42, 0.06), (0.24, -0.1), (-0.06, -0.12), (-0.25, 0.0), (-0.28, 0.32)]
+FISH_CUT = [(-0.4, 0.08), (-0.2, 0.2), (0.08, 0.18), (0.28, 0.06), (0.46, 0.22), (0.42, 0.02), (0.46, -0.14), (0.28, -0.02), (0.06, -0.12), (-0.24, -0.1)]
+HEN_CUT = [(-0.34, 0.26), (-0.24, 0.34), (-0.2, 0.44), (-0.1, 0.36), (-0.08, 0.2), (0.08, 0.1), (0.2, 0.36), (0.36, 0.42), (0.4, 0.2), (0.22, -0.06), (0, -0.14), (-0.18, -0.02), (-0.2, 0.18)]
 
 
 def cottage():
     w, d, h = 8.4, 6.4, 3.1
-    out = shell(w, d, h, "Cream") + gable(w, d, 2.9, h, "Cream", "RoofRed") + door(-d / 2, "Teal") + chimney(2.6, 0.8, h + 0.6, 2.6)
+    f = -d / 2
+    out = shell(w, d, h, "ClayCream") + gable(w, d, 3.3, h, "ClayCream", "ClayRoofRed") + door(f, "DoorTeal", pots="flowers") + chimney(2.4, 0.8, h + 0.9, 2.5) + vane(0, f + 0.6, h + 3.3, HEN_CUT)
     for x in (-2.7, 2.7):
-        out += window(x, -d / 2, 1.65, 1.35, 1.25, "Teal")
-    out += window(0, -d / 2, h + 1.25, 0.95, 0.95, "Teal")
+        out += window(x, f, 1.65, 1.35, 1.25, "Teal", curtain="CurtainRed")
+    out += window(0, f, h + 1.3, 0.9, 0.85, "Teal", curtain="CurtainRed")
     for s in (-1, 1):
-        out += window(s * w / 2, 0, 1.65, 1.2, 1.2, "Teal", side=s)
-    for s in (-1, 1):  # timber beams
-        out.append(block((s * 1.75, -d / 2 - 0.02, h + 0.75), (0.16, 0.1, 1.7), "Wood", 0.02, (0, s * 32, 0)))
-    out += [block((s * 1.15, -d / 2 - 1.15, 1.5), (0.16, 0.16, 2.5), "Wood", 0.03) for s in (-1, 1)]
-    out += [block((s * 0.72, -d / 2 - 0.72, 3.02), (1.62, 1.6, 0.12), "RoofRed", 0.03, (0, s * 27, 0)) for s in (-1, 1)]
-    return out
+        out += window(s * w / 2, 0, 1.65, 1.2, 1.2, "Teal", side=s, curtain="CurtainRed") + downpipe(s * w / 2, f + 0.1, h - 0.1, "Wood", 0.3)
+        # timber frame in the gable
+        out += [block((s * 1.5, f - 0.03, h + 0.62), (0.15, 0.1, 1.15), "Wood", 0.02), block((s * 2.35, f - 0.03, h + 0.55), (0.14, 0.1, 1.2), "Wood", 0.02, (0, s * 42, 0)), block((s * 0.8, f - 0.03, h + 1.95), (0.14, 0.1, 0.8), "Wood", 0.02, (0, s * -35, 0))]
+        out += [block((s * 1.15, f - 1.15, 1.55), (0.17, 0.17, 2.5), "Wood", 0.03), block((s * 1.15, f - 1.15, 0.36), (0.27, 0.27, 0.16), "Stone", 0.03), block((s * 1.15, f - 0.6, 2.72), (0.13, 1.2, 0.13), "Wood", 0.02), tube([(s * 1.15, f - 1.15, 2.2), (s * 0.98, f - 1.15, 2.5), (s * 0.7, f - 1.15, 2.76)], [0.05, 0.05, 0.05], M("Wood"), 8)]
+    out += [block((0, f - 0.03, h + 0.2), (w - 0.4, 0.1, 0.16), "Wood", 0.02), block((0, f - 0.03, h + 1.82), (2.9, 0.1, 0.14), "Wood", 0.02), block((0, f - 0.03, h + 2.3), (0.14, 0.1, 0.9), "Wood", 0.02)]
+    for cx, cz in ((-1.62, 0.8), (3.72, 2.3), (1.75, 0.65), (-3.6, 0.75)):  # bricks showing where the plaster fell off
+        out += [block((cx + (i % 3 - 1) * 0.25 + (i // 3 % 2) * 0.12, f - 0.005, cz + (i // 3) * 0.12), (0.22, 0.05, 0.1), "Brick", 0.012) for i in range(7)]
+    porch = shingles(2.5, 1.4, 0.72, 2.84, ("ClayRoofRed", "ClayRoofRed2"), f - 0.68, 0.18, 0.36) + [block((s * 0.62, f - 0.7, 3.16), (1.5, 1.7, 0.07), "Wood", 0.01, (0, s * 30, 0)) for s in (-1, 1)] + [ball((0, f - 0.7, 3.62), (0.12, 0.85, 0.09), M("ClayRoofRed2"), detail=10)]
+    return wonk(out + porch + ivy(-3.75, f, 0.3, 1.1, 3.0, 34) + ivy(3.95, f - 0.02, 0.2, 0.5, 1.6, 12), h, d + 0.8, 0.06, 0.24)
 
 
 def townhouse():
     w, d, h = 6.4, 6.2, 7.2
-    out = shell(w, d, h, "Pink", "Brick") + gable(w, d, 2.5, h, "Pink", "RoofBlue") + door(-d / 2, "Mustard") + chimney(-2.1, 1, h + 0.6, 2.3)
+    f = -d / 2
+    out = shell(w, d, h, "BrickPink", "Stone") + gable(w, d, 2.5, h, "BrickPink", "ClayRoofBlue") + door(f, "DoorMustard", pots="cone", pot="TrimWhite") + chimney(-1.9, 1.4, h + 0.9, 2.3, pots=2)
+    out += dormer(1, w, h, 2.5, -0.6, "BrickPink", "ClayRoofBlue2") + dormer(-1, w, h, 2.5, -1.0, "BrickPink", "ClayRoofBlue2")
     for x in (-2.05, 2.05):
-        out += window(x, -d / 2, 1.8, 1.0, 1.4, "White", box=True)
+        out += window(x, f, 1.8, 1.0, 1.4, "TrimWhite", curtain="CurtainBlue")
     for z in (4.5, 6.3):
         for x in (-2.05, 0, 2.05):
-            out += window(x, -d / 2, z, 0.95, 1.15, "White" if x else None, lit=(x + z) % 2 < 1.2, box=z < 5)
-    out += window(0, -d / 2, h + 1.05, 0.8, 0.8, None, box=False)
-    for i in range(9):  # striped awning
-        out.append(block((-1.44 + i * 0.36, -d / 2 - 0.62, 2.98), (0.36, 1.35, 0.08), "RedPaint" if i % 2 else "White", 0.02, (24, 0, 0)))
-        out.append(ball((-1.44 + i * 0.36, -d / 2 - 1.22, 2.68), (0.18, 0.03, 0.13), M("RedPaint" if i % 2 else "White"), detail=12))
-    out += [block((0, -d / 2 - 0.02, z), (w + 0.1, 0.14, 0.14), "White", 0.03) for z in (3.5, 5.4)]
+            if x or z > 5:
+                out += window(x, f, z, 0.95, 1.15, "TrimWhite" if x else None, lit=(x + z) % 2 < 1.2, box=z < 5, curtain="CurtainBlue" if z < 5 else "CurtainRed")
+    out += window(0, f, 4.55, 1.0, 1.45, None, box=False, curtain="CurtainRed") + balcony(0, f, 3.72, 1.9, 0.75) + pot_plant(-0.72, f - 0.45, 3.78, "ball", k=0.62) + pot_plant(0.7, f - 0.45, 3.78, "flowers", "Teal", 0.75)
+    out += window(0, f, h + 1.15, 0.75, 0.75, None, box=False)
+    n = 12
+    for i in range(n):  # striped awning with a scalloped edge
+        k = 2.88 / n
+        x, mat = -1.44 + (i + 0.5) * k, "RedPaint" if i % 2 else "TrimWhite"
+        verts = [(x - k / 2, f, 3.5), (x + k / 2, f, 3.5), (x + k / 2, f - 0.75, 3.27), (x - k / 2, f - 0.75, 3.27), (x + k / 2, f - 1.25, 2.92), (x - k / 2, f - 1.25, 2.92)] + [(x + k / 2 * math.cos(math.radians(a)), f - 1.27, 2.92 - 0.17 * math.sin(math.radians(a))) for a in range(0, 181, 30)]
+        faces = [(0, 3, 2, 1), (3, 5, 4, 2), tuple(range(12, 5, -1))]
+        out.append(solid(verts, faces + [q[::-1] for q in faces], mat, smooth=False))
+    out += [tube([(s * 1.4, f, 2.5), (s * 1.4, f - 1.2, 2.88)], [0.02, 0.02], M("Iron"), 6) for s in (-1, 1)]
+    out += [block((s * 2.15, f - 0.04, 3.55), (2.2, 0.2, 0.14), "TrimWhite", 0.03) for s in (-1, 1)] + [block((0, f - 0.04, 5.4), (w + 0.12, 0.2, 0.14), "TrimWhite", 0.03)] + [block((-2.9 + i * 0.645, f - 0.1, h - 0.3), (0.13, 0.22, 0.24), "TrimWhite", 0.05) for i in range(10)]
     for s in (-1, 1):
-        out += window(s * w / 2, 0, 4.5, 1.0, 1.2, "White", side=s) + window(s * w / 2, 0, 1.8, 1.0, 1.2, "White", side=s)
-    return out
-
-
-def goose_figure(x, y, z, k=1.0, mat="White"):
-    return [melt([ball((x, y + 0.1 * k, z + 0.35 * k), (0.2 * k, 0.32 * k, 0.21 * k)), ball((x, y + 0.42 * k, z + 0.45 * k), (0.08 * k, 0.14 * k, 0.08 * k)),
-                  tube([(x, y - 0.12 * k, z + 0.42 * k), (x, y - 0.22 * k, z + 0.7 * k), (x, y - 0.18 * k, z + 0.95 * k)], [0.1 * k, 0.065 * k, 0.07 * k]),
-                  ball((x, y - 0.2 * k, z + 0.99 * k), (0.085 * k, 0.11 * k, 0.085 * k))], M(mat), 0.022 * k, 4, 0.6),
-            ball((x, y - 0.35 * k, z + 0.97 * k), (0.045 * k, 0.1 * k, 0.032 * k), M("Orange"), detail=12), drum((x, y + 0.05 * k, z), 0.05 * k, 0.2 * k, "Orange", sides=10)] \
-        + [ball((x + s * 0.07 * k, y - 0.25 * k, z + 1.02 * k), 0.016 * k, M("Iron"), detail=8) for s in (-1, 1)]
+        out += window(s * w / 2, 0, 4.5, 1.0, 1.2, "TrimWhite", side=s) + window(s * w / 2, 0, 1.8, 1.0, 1.2, "TrimWhite", side=s) + downpipe(s * w / 2, f + 0.12, h, "Iron", 0.35)
+    # satellite dish
+    dish = lathe((0, 0, 0), [(0, 0), (0.2, 0.03), (0.38, 0.12), (0.4, 0.13), (0.38, 0.14), (0.2, 0.05), (0, 0.02)], "TrimWhite", 20)
+    dish.rotation_euler = (math.radians(62), 0, math.radians(35))
+    dish.location = (2.75, f - 0.3, h + 0.45)
+    out += [dish, tube([(2.7, f, h + 0.2), (2.72, f - 0.18, h + 0.3), (2.75, f - 0.3, h + 0.46)], [0.025] * 3, M("Iron"), 6), tube([(2.75, f - 0.3, h + 0.45), (2.62, f - 0.55, h + 0.6)], [0.015, 0.015], M("Iron"), 6), ball((2.62, f - 0.56, h + 0.61), 0.05, M("RedPaint"), detail=8)]
+    return wonk(out, h, d + 0.8, 0.07, 0.18, 0.06)
 
 
 def manor():
     w, d, h = 11.0, 6.6, 5.9
-    out = shell(w, d, h, "Mint") + gable(w, d, 2.6, h, "Mint", "RoofGreen") + door(-d / 2, "RedPaint") + chimney(-3.6, 1, h + 0.4, 2.7) + chimney(3.6, 1, h + 0.4, 2.7)
+    f = -d / 2
+    out = shell(w, d, h, "Mint", quoins=False) + gable(w, d, 2.6, h, "Mint", "ClayRoofGreen") + door(f, "DoorRed", pots="ball", pot="TrimWhite") + chimney(-3.6, 1, h + 0.7, 2.6) + chimney(3.6, 1, h + 0.7, 2.6) + vane(0, f + 0.5, h + 2.65, [(x * 1.5, z * 1.5) for x, z in GOOSE_CUT])
     for x in (-4.0, -2.15, 2.15, 4.0):
         for z in (1.75, 4.45):
-            out += window(x, -d / 2, z, 0.95, 1.4, "RoofGreen", lit=not (x == 4.0 and z > 2), box=z < 2)
-    out += window(0, -d / 2, 4.45, 1.2, 1.4, None, box=False)
+            out += window(x, f, z, 0.95, 1.4, "TrimGreen", lit=not (x == 4.0 and z > 2), box=z < 2, curtain="CurtainGreen")
+    out += window(0, f, 4.55, 1.2, 1.3, None, box=False, curtain="CurtainGreen")
+    # portico: columns with rings, a pediment with a gold goose
     for x in (-1.75, 1.75):
-        out += [drum((x, -d / 2 - 1.25, 0.3), 0.19, 2.75, "Trim", 0.16), block((x, -d / 2 - 1.25, 0.28), (0.55, 0.55, 0.3), "Trim", 0.04), block((x, -d / 2 - 1.25, 3.05), (0.5, 0.5, 0.16), "Trim", 0.04)]
-    out += [block((0, -d / 2 - 0.75, 3.28), (4.4, 1.6, 0.32), "Trim", 0.05)] + prism(4.3, 1.4, 0.95, 3.42, "Trim", -d / 2 - 0.75)
-    out += goose_figure(0, -d / 2 - 1.0, h + 0.15 - 1.55, 0.0001)[:0]
+        out += [lathe((x, f - 1.25, 0), [(0.3, 0), (0.3, 0.3), (0.24, 0.36), (0.25, 0.44), (0.19, 0.52), (0.2, 1.2), (0.16, 2.75), (0.2, 2.8), (0.17, 2.86), (0.27, 2.98), (0.27, 3.12)], "Trim", 20), block((x, f - 1.25, 0.12), (0.72, 0.72, 0.24), "Stone", 0.04), block((x, f - 0.1, 1.7), (0.34, 0.2, 2.9), "Trim", 0.03)]
+    out += [block((0, f - 0.75, 3.2), (4.3, 1.55, 0.2), "Trim", 0.04), block((0, f - 0.77, 3.34), (4.5, 1.7, 0.1), "Trim", 0.03)] + [block((-1.95 + i * 0.3, f - 1.54, 3.14), (0.13, 0.12, 0.13), "Trim", 0.02) for i in range(14)]
+    out += [plate((0, f - 0.8, 3.38), [(-2.2, 0), (2.2, 0), (0, 0.42)], 1.5, "ClayRoofGreen"), plate((0, f - 1.5, 3.4), [(-1.95, 0), (1.95, 0), (0, 0.86)], 0.16, "Trim"), plate((0, f - 1.59, 3.47), [(-1.4, 0), (1.4, 0), (0, 0.62)], 0.04, "Mint"), plate((0.04, f - 1.62, 3.55), [(x * 0.8, z * 0.8 + 0.06) for x, z in GOOSE_CUT], 0.05, "Gold")]
+    # round goose window in the big gable
+    out += [ring((0, f - 0.04, h + 1.15), 0.55, 0.08, M("Trim"), (90, 0, 0)), ball((0, f, h + 1.15), (0.52, 0.06, 0.52), M("WindowGlow")), plate((0.02, f - 0.08, h + 1.03), [(x * 0.8, z * 0.8) for x, z in GOOSE_CUT], 0.02, "Shadowy")]
+    out += [block((s * 3.9, f - 0.05, 3.1), (2.9, 0.2, 0.12), "Trim", 0.03) for s in (-1, 1)]
     for s in (-1, 1):
-        out += [block((s * 2.6, -d / 2 - 2.0, 0.4), (0.7, 0.7, 0.8), "Stone", 0.05)] + goose_figure(s * 2.6, -d / 2 - 2.0, 0.8, 0.95)
-        out += window(s * w / 2, 0, 1.75, 1.0, 1.4, "RoofGreen", side=s) + window(s * w / 2, 0, 4.45, 1.0, 1.4, "RoofGreen", side=s)
-    return out
+        out += [block((s * 2.6, f - 2.0, 0.12), (0.85, 0.85, 0.24), "Stone", 0.04), block((s * 2.6, f - 2.0, 0.42), (0.62, 0.62, 0.5), "Stone", 0.04), block((s * 2.6, f - 2.0, 0.72), (0.8, 0.8, 0.12), "Stone", 0.04)] + goose((s * 2.6, f - 2.0, 0.78), 0.95, "Stone", s * -18)
+        out += window(s * w / 2, 0, 1.75, 1.0, 1.4, "TrimGreen", side=s) + window(s * w / 2, 0, 4.45, 1.0, 1.4, "TrimGreen", side=s) + downpipe(s * w / 2, f + 0.12, h, "Trim", 0.35)
+    wreath = ring((0, f - 0.17, 1.72), 0.2, 0.035, M("LeafDark"), (90, 0, 0))  # with feathers
+    return wonk(out + [wreath] + leaves([wreath], 110, 0.05, ("LeafLight", "Leaf", "TrimWhite")) + ivy(5.0, f, 0.3, 1.0, 4.2, 36), h, d + 0.8, 0.035, 0.2)
 
 
 def lighthouse():
     w, d, h = 6.6, 5.6, 3.0
-    out = shell(w, d, h, "White") + gable(w, d, 2.0, h, "White", "RoofBlue") + door(-d / 2, "RoofBlue")
+    f = -d / 2
+    out = shell(w, d, h, "White", corner="TrimBlue", quoins=False) + gable(w, d, 2.0, h, "White", "ClayRoofBlue") + door(f, "DoorBlue", pots="flowers", pot="ClayRoofBlue2") + vane(-1.9, 0.6, h + 1.0, FISH_CUT)
     for x in (-2.1, 2.1):
-        out += window(x, -d / 2, 1.65, 1.0, 1.1, "RoofBlue")
+        out += window(x, f, 1.65, 1.0, 1.1, "TrimBlue", curtain="CurtainBlue")
     x0, y0 = 4.1, 0.9
+
+    def wide(z):
+        return 2.05 - 0.13 * z / 1.35
     for i in range(7):
-        r = 2.0 - i * 0.13
-        out.append(drum((x0, y0, i * 1.35), r, 1.35, "RedPaint" if i % 2 else "White", r - 0.13, 40))
-    out += [drum((x0, y0, 9.4), 1.6, 0.18, "Iron"), drum((x0, y0, 9.55), 0.72, 1.35, "LampGlow", sides=24), drum((x0, y0, 10.85), 1.05, 0.95, "RedPaint", 0.06, 32),
-            ball((x0, y0, 11.85), 0.14, M("Gold"), detail=12), ring((x0, y0, 10.25), 1.5, 0.035, M("Iron")), ring((x0, y0, 9.95), 1.5, 0.025, M("Iron"))]
-    for i in range(12):
-        a = math.tau * i / 12
-        out.append(block((x0 + math.cos(a) * 1.5, y0 + math.sin(a) * 1.5, 9.9), (0.05, 0.05, 0.75), "Iron", 0))
-        if i % 3 == 0:
-            out.append(block((x0 + math.cos(a) * 0.74, y0 + math.sin(a) * 0.74, 10.2), (0.08, 0.08, 1.35), "Iron", 0))
+        out += [drum((x0, y0, i * 1.35), wide(i * 1.35), 1.35, "TrimRed" if i % 2 else "TrimWhite", wide((i + 1) * 1.35), 44), ring((x0, y0, i * 1.35), wide(i * 1.35) - 0.01, 0.035, M("TrimWhite" if i else "Stone"))]
+    out += [lathe((x0, y0, 0), [(2.35, 0), (2.35, 0.3), (2.2, 0.42), (2.0, 0.5)], "Stone", 36), lathe((x0, y0, 8.9), [(1.15, 0), (1.3, 0.15), (1.62, 0.45), (1.68, 0.5), (1.68, 0.62), (0, 0.62)], "Iron", 36)]
+    for i in range(14):
+        a = math.tau * i / 14
+        out.append(block((x0 + math.cos(a) * 1.32, y0 + math.sin(a) * 1.32, 9.1), (0.34, 0.08, 0.3), "TrimWhite", 0.03, (0, 0, math.degrees(a))))
+    out += [drum((x0, y0, 9.5), 0.85, 0.3, "RedPaint", sides=16), drum((x0, y0, 9.8), 0.5, 0.95, "LampGlow", sides=16)] + [ring((x0, y0, z), 0.52, 0.03, M("Gold")) for z in (10.05, 10.3, 10.55)]
+    out += [lathe((x0, y0, 10.8), [(0.8, 0), (1.12, 0.02), (1.1, 0.1), (0.85, 0.42), (0.42, 0.74), (0.16, 0.86), (0.13, 1.0), (0.2, 1.06), (0.12, 1.16), (0, 1.2)], "RedPaint", 24), drum((x0, y0, 11.95), 0.02, 0.9, "Iron", sides=6), ball((x0, y0, 12.1), 0.1, M("Gold"), detail=12),
+            ring((x0, y0, 10.27), 1.58, 0.035, M("Iron")), ring((x0, y0, 9.95), 1.58, 0.02, M("Iron"))]
+    for i in range(16):
+        a = math.tau * i / 16
+        out.append(block((x0 + math.cos(a) * 1.58, y0 + math.sin(a) * 1.58, 9.9), (0.045, 0.045, 0.75), "Iron", 0))
+        if i % 2 == 0:
+            out.append(block((x0 + math.cos(a) * 0.82, y0 + math.sin(a) * 0.82, 10.3), (0.06, 0.06, 1.05), "Iron", 0))
     for z in (3.6, 6.3):
-        out += window(x0 - 0.02, y0 - 1.68 + (z - 3.6) * 0.1, z, 0.6, 0.85, None, box=False)
-    out += [ring((-2.95, -d / 2 - 0.12, 1.0), 0.33, 0.09, M("RedPaint"), (90, 0, 0)), ring((0, -d / 2 - 0.1, h + 1.0), 0.45, 0.1, M("Mustard"), (90, 0, 0)), ball((0, -d / 2 - 0.02, h + 1.0), (0.42, 0.05, 0.42), M("WindowGlow"))]
-    return out
+        out += window(x0, y0 - wide(z) + 0.05, z, 0.6, 0.85, None, box=False, curtain=None)
+    # ship's wheel window, crossed oars, lifebuoy, buoys on a string
+    c = h + 1.0
+    out += [ball((0, f - 0.02, c), (0.4, 0.05, 0.4), M("WindowGlow")), ring((0, f - 0.12, c), 0.42, 0.06, M("Wood"), (90, 0, 0)), ring((0, f - 0.12, c), 0.13, 0.05, M("Gold"), (90, 0, 0))]
+    for i in range(8):
+        a = math.tau * i / 8
+        out.append(tube([(math.cos(a) * r, f - 0.12, c + math.sin(a) * r) for r in (0.12, 0.42, 0.62)], [0.028, 0.026, 0.04], M("Wood"), 8))
+    out += window(-w / 2, -0.6, 1.65, 0.9, 1.0, "TrimBlue", side=-1, curtain="CurtainBlue") + downpipe(-w / 2, f + 0.12, h, "TrimBlue", 0.35)
+    for s in (-1, 1):
+        out += [block((s * 1.35, f - 0.08 - 0.03 * s, h + 0.42), (1.5, 0.05, 0.07), "Wood", 0.02, (0, 22 * s, 0)), block((s * 2.1, f - 0.08 - 0.03 * s, h + 0.12), (0.5, 0.04, 0.2), "RedPaint", 0.02, (0, 22 * s, 0))]
+    out += [ring((-2.98, f - 0.1, 0.95), 0.3, 0.085, M("RedPaint"), (90, 0, 0))] + [block((-2.98 + math.cos(math.radians(a)) * 0.3, f - 0.1, 0.95 + math.sin(math.radians(a)) * 0.3), (0.1, 0.19, 0.19), "TrimWhite", 0.05, (0, -a, 0)) for a in (45, 135, 225, 315)]
+    points = [(1.35 + 1.5 * i / 5, f - 0.12, 2.72 - 0.22 * math.sin(math.pi * i / 5)) for i in range(6)]
+    out += [tube(points, [0.018] * 6, M("Rope"), 6)] + [ball((p[0], f - 0.16, p[2] - 0.14), (0.085, 0.085, 0.13), M(("RedPaint", "Mustard", "Teal", "RedPaint")[i]), detail=12) for i, p in enumerate(points[1:5])]
+    return wonk(out, h, d + 0.8, 0.0, 0.2)
+
+
+def tower(x, y):
+    """Round corner tower with gold bands, a tiled cone and a flag."""
+    out = [drum((x, y, 0), 1.55, 8.2, "ClayLilac", sides=40), lathe((x, y, 0), [(1.78, 0), (1.78, 0.34), (1.68, 0.42), (1.55, 0.45)], "Stone", 40), lathe((x, y, 7.75), [(1.55, 0), (1.62, 0.06), (1.62, 0.14), (1.86, 0.42), (1.9, 0.46), (1.9, 0.6), (1.6, 0.62)], "Gold", 40)]
+    out += [ring((x, y, z), 1.55, 0.06, M("Gold")) for z in (3.15, 5.7)]
+    verts, faces, names, rows = [], [], [], 9
+    for i in range(rows):
+        count, end = max(8, 34 - i * 3), min((i + 1.35) / rows, 1.0)
+        r0, z0, r1, z1 = 2.05 * (1 - i / rows) ** 0.93 + 0.05, 8.28 + 3.5 * i / rows, 2.0 * (1 - end) ** 0.93 + 0.04, 8.28 + 3.5 * end
+        for j in range(count):
+            a0, a1, lift, n = math.tau * (j + i % 2 * 0.5) / count, math.tau * (j + 0.96 + i % 2 * 0.5) / count, rng.uniform(0, 0.02), len(verts)
+            m = (a0 + a1) / 2
+            points = [(a0, r0 - 0.03, z0 + 0.12), (m, r0 + 0.07 + lift, z0 - 0.02), (a1, r0 - 0.03, z0 + 0.12), (a1, r1, z1), (a0, r1, z1), (a0, r0 - 0.07, z0 + 0.1), (m, r0, z0 - 0.04), (a1, r0 - 0.07, z0 + 0.1)]
+            verts += [(x + math.cos(a) * r, y + math.sin(a) * r, z) for a, r, z in points]
+            faces += [(n, n + 1, n + 3, n + 4), (n + 1, n + 2, n + 3), (n + 5, n + 6, n + 1, n), (n + 6, n + 7, n + 2, n + 1)]
+            names += [rng.choice(("ClayRoofPurple", "ClayRoofPurple", "ClayRoofPurple2"))] * 4
+    out += [solid(verts, faces, names), drum((x, y, 8.25), 1.9, 3.5, "ClayRoofPurple", 0.03, 24), lathe((x, y, 11.6), [(0.14, 0), (0.09, 0.12), (0.2, 0.24), (0.2, 0.34), (0.06, 0.46), (0.03, 0.6), (0.02, 1.5), (0, 1.52)], "Gold", 12)]
+    flag = [(x + 0.02 + i * 0.14, y + 0.07 * math.sin(i * 1.1), 12.6 + (0.28 if e else -0.28) * (1 - i * 0.05)) for i in range(8) for e in (0, 1)]
+    sides = [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(7)]
+    return out + [solid(flag, sides + [q[::-1] for q in sides], "Mustard", smooth=False)]
 
 
 def mansion():
     w, d, h = 12.0, 7.0, 6.4
-    out = shell(w, d, h, "Lilac") + gable(5.4, d + 1.0, 2.7, h, "Lilac", "RoofPurple", y=-0.5) + [block((0, -0.55, h / 2), (5.4, d + 0.9, h), "Lilac", 0.04)]
     front = -d / 2 - 1.0
-    out += door(front, "RoofPurple") + [block((0, 0.3, h + 0.35), (w - 0.6, d - 0.8, 0.8), "RoofPurple", 0.2)]
+    out = shell(w, d, h, "ClayLilac", corner="StoneLight") + gable(5.4, d + 1.0, 2.7, h, "ClayLilac", "ClayRoofPurple", y=-0.5, trim="Gold") + [block((0, -0.55, h / 2), (5.4, d + 0.9, h), "ClayLilac", 0.02), block((0, -0.55, 0.2), (5.6, d + 1.08, 0.4), "Stone", 0.03)]
+    roof = join(shingles(d - 0.2, w - 0.4, 1.7, 0, ("ClayRoofPurple", "ClayRoofPurple2"), 0, 0.15, 0.46) + prism(d - 0.4, w - 0.5, 1.66, 0, "ClayRoofPurple") + [block((s * (d - 0.2) / 4, 0, 0.85), (math.hypot(d / 2 - 0.1, 1.7), w - 0.5, 0.05), "ClayRoofPurple", 0, (0, s * math.degrees(math.atan2(1.7, d / 2 - 0.1)), 0)) for s in (-1, 1)])  # over the wings
+    pivot(roof, (0, 0, 0))
+    roof.rotation_euler.z = math.pi / 2
+    roof.location = (0, 0, h + 0.05)
+    out += [roof] + chimney(-3.4, 1.4, h + 0.8, 2.4, "ClayLilac") + chimney(3.4, 1.4, h + 0.8, 2.4, "ClayLilac") + door(front, "DoorPurple", light="Gold", pots="cone", pot="Gold")
     for s in (-1, 1):
-        x = s * 6.0
-        out += [drum((x, front + 1.3, 0), 1.55, 8.2, "Lilac", sides=40), drum((x, front + 1.3, 0), 1.7, 0.4, "Stone", sides=40), drum((x, front + 1.3, 8.05), 1.75, 0.3, "Gold", sides=40),
-                drum((x, front + 1.3, 8.3), 1.95, 3.4, "RoofPurple", 0.05, 40), ball((x, front + 1.3, 11.8), 0.2, M("Gold"), detail=14),
-                block((x + 0.42, front + 1.3, 12.35), (0.85, 0.04, 0.45), "Mustard", 0.01), drum((x, front + 1.3, 11.7), 0.035, 1.0, "Iron", sides=8)]
-        for z in (1.9, 4.4, 6.9):
-            out += window(x, front - 0.22, z, 0.75, 1.25, None, lit=z != 4.4, box=False)
+        x, y = s * 6.0, front + 1.3
+        out += tower(x, y)
+        for z in (1.9, 4.4, 6.75):
+            out += window(x, y - 1.5, z, 0.75, 1.25, None, lit=z != 4.4, box=4 < z < 5, curtain="CurtainPurple")
         for z in (1.8, 4.6):
-            out += window(s * 3.6, -d / 2, z, 1.2, 1.6, None, box=z < 2)
-            out += window(s * 1.85, front, z, 0.85, 1.6, None, box=False)
-        out += [block((s * 1.15, front - 0.62, 2.0), (0.22, 0.22, 3.4), "Gold", 0.05)]
-    out += window(0, front, 4.75, 1.3, 1.7, None, box=False)
-    out += [ring((0, front - 0.06, h + 1.05), 0.55, 0.08, M("Gold"), (90, 0, 0)), ball((0, front, h + 1.05), (0.53, 0.06, 0.53), M("White")),
-            block((0, front - 0.09, h + 1.2), (0.05, 0.03, 0.34), "Iron", 0), block((0.12, front - 0.09, h + 1.05), (0.28, 0.03, 0.05), "Iron", 0), block((0, front - 0.75, 3.75), (3.0, 1.7, 0.22), "Gold", 0.06)]
-    return out
+            out += window(s * 3.6, -d / 2, z, 1.2, 1.6, None, box=z < 2, curtain="CurtainPurple") + window(s * 1.95, front, z, 0.85, 1.6, None, box=False, curtain="CurtainPurple")
+        out += [lathe((s * 1.25, front - 1.0, 0), [(0.26, 0), (0.26, 0.4), (0.17, 0.5), (0.19, 0.6), (0.13, 0.72), (0.15, 1.8), (0.12, 3.05), (0.16, 3.12), (0.13, 3.2), (0.24, 3.4), (0.24, 3.5)], "Gold", 18), block((s * 3.6, -d / 2 - 0.06, 3.25), (2.3, 0.2, 0.14), "Gold", 0.03)]
+        out += [block((s * 2.6, front - 0.03, h * 0.5 + 0.1), (0.26, 0.14, h - 0.5), "Trim", 0.03), block((s * 2.6, front - 0.05, h - 0.2), (0.4, 0.22, 0.2), "Gold", 0.04), block((s * 2.6, front - 0.05, 0.62), (0.36, 0.2, 0.24), "Gold", 0.04)]
+    out += window(0, front, 4.75, 1.3, 1.7, None, box=False, curtain="CurtainPurple") + balcony(0, front, 3.58, 3.0, 1.2, "Gold", "Gold")
+    # clock with a crown
+    c = h + 1.05
+    out += [ring((0, front - 0.03, c), 0.56, 0.08, M("Gold"), (90, 0, 0)), ball((0, front - 0.03, c), (0.53, 0.06, 0.53), M("ClothWhite")), block((0, front - 0.11, c + 0.15), (0.05, 0.03, 0.34), "Iron", 0), block((0.12, front - 0.11, c), (0.28, 0.03, 0.05), "Iron", 0), ball((0, front - 0.11, c), 0.05, M("Gold"), detail=8)]
+    out += [block((math.sin(math.tau * i / 12) * 0.44, front - 0.095, c + math.cos(math.tau * i / 12) * 0.44), (0.03, 0.02, 0.09), "Iron", 0, (0, 30 * i, 0)) for i in range(12)]
+    out += [plate((0, front - 0.06, h + 1.7), [(-0.36, 0), (0.36, 0), (0.44, 0.38), (0.2, 0.2), (0, 0.46), (-0.2, 0.2), (-0.44, 0.38)], 0.1, "Gold")] + [ball((x, front - 0.06, h + 1.7 + z), 0.055, M("RedPaint"), detail=8) for x, z in ((-0.44, 0.4), (0, 0.49), (0.44, 0.4))]
+    # red carpet down the steps
+    return wonk(out + [block((0, front - 1.0, 0.345), (0.9, 0.95, 0.02), "RedPaint", 0), block((0, front - 1.49, 0.24), (0.9, 0.02, 0.22), "RedPaint", 0), block((0, front - 1.72, 0.178), (0.9, 0.42, 0.02), "RedPaint", 0), block((0, front - 1.93, 0.09), (0.9, 0.02, 0.19), "RedPaint", 0)], h, d + 1.8, 0.03, 0.12)
 
 
 def lamp_post():
-    out = [drum((0, 0, 0), 0.2, 0.3, "Iron", 0.13), drum((0, 0, 0.3), 0.065, 2.7, "Iron", 0.05), ring((0, 0, 0.95), 0.07, 0.025, M("Iron")), ring((0, 0, 2.7), 0.075, 0.03, M("Iron")),
-           drum((0, 0, 2.98), 0.13, 0.08, "Iron", 0.19), drum((0, 0, 3.05), 0.16, 0.45, "LampGlow", 0.22, 6), drum((0, 0, 3.5), 0.31, 0.22, "Iron", 0.04, 6), ball((0, 0, 3.75), 0.05, M("Iron"), detail=10)]
-    return out + [block((math.cos(math.tau * i / 6) * 0.2, math.sin(math.tau * i / 6) * 0.2, 3.28), (0.03, 0.03, 0.48), "Iron", 0) for i in range(6)]
+    """Fluted post with a ladder bar and a six-sided lantern."""
+    out = [lathe((0, 0, 0), [(0.21, 0), (0.21, 0.07), (0.17, 0.1), (0.18, 0.2), (0.13, 0.28), (0.12, 0.42), (0.08, 0.5), (0.095, 0.55), (0.06, 0.6), (0.05, 2.66), (0.08, 2.7), (0.08, 2.76), (0.045, 2.8), (0.045, 2.9), (0.13, 2.99), (0.19, 3.04), (0.19, 3.07)], "Iron", 14)]
+    out += [drum((0, 0, 3.07), 0.14, 0.42, "LampGlow", 0.2, 6), lathe((0, 0, 3.48), [(0.3, 0), (0.32, 0.03), (0.2, 0.15), (0.09, 0.21), (0.09, 0.26), (0.05, 0.3), (0.06, 0.34), (0, 0.4)], "Iron", 6), tube([(-0.32, 0, 2.62), (0.32, 0, 2.62)], [0.018, 0.018], M("Iron"), 6)]
+    for s in (-1, 1):
+        out += [ball((s * 0.33, 0, 2.62), 0.035, M("Iron"), detail=8), tube([(s * 0.05, 0, 2.3), (s * 0.2, 0, 2.38), (s * 0.22, 0, 2.54), (s * 0.13, 0, 2.52)], [0.014] * 4, M("Iron"), 6)]
+    for i in range(6):
+        cos, sin = math.cos(math.tau * i / 6), math.sin(math.tau * i / 6)
+        out += [drum((cos * 0.052, sin * 0.052, 0.62), 0.014, 2.05, "Iron", 0.011, 5), tube([(cos * 0.17, sin * 0.17, 3.05), (cos * 0.235, sin * 0.235, 3.5)], [0.013, 0.013], M("Iron"), 4)]
+    return out
+
+
+def clump(at, size, count, leaf=0.2):
+    """Tuft of foliage: big leaves layered over a dark core, light on top and dark below."""
+    core = ball(at, [k * 0.86 for k in size], M("LeafDark"), detail=10)
+    verts, faces, names = [], [], []
+    for i in range(count):  # even spread over the ball
+        up = 1 - 2 * (i + 0.5) / count
+        a, flat = i * 2.39996, math.sqrt(1 - up * up)
+        normal = Vector((math.cos(a) * flat, math.sin(a) * flat, up))
+        base = Vector(at) + Vector([n * k * rng.uniform(0.84, 1.0) for n, k in zip(normal, size)])
+        down = (Vector((rng.uniform(-0.5, 0.5), rng.uniform(-0.5, 0.5), -1)) + normal * rng.uniform(0.7, 1.3)).normalized()
+        across, k, n = down.cross(normal).normalized(), leaf * rng.uniform(0.75, 1.25), len(verts)
+        lift = across.cross(down) * (1 if across.cross(down).dot(normal) > 0 else -1)
+        verts += [base, base + down * k * 0.4 + across * k * 0.33 + lift * k * 0.06, base + down * k * 0.75 + across * k * 0.2, base + down * k * 1.05 - lift * k * 0.12, base + down * k * 0.75 - across * k * 0.2, base + down * k * 0.4 - across * k * 0.33 + lift * k * 0.06]
+        faces.append((n, n + 1, n + 2, n + 3, n + 4, n + 5))
+        shade = up + rng.uniform(-0.45, 0.45)
+        names.append("LeafLight" if shade > 0.45 else "Leaf" if shade > -0.35 else "LeafDark")
+    return [core, solid(verts, faces, names, smooth=False)]
 
 
 def tree():
-    random.seed(4)
-    trunk = tube([(0, 0, 0), (0.06, 0, 0.9), (0, 0.04, 1.9)], [0.24, 0.16, 0.13], M("Bark"))
-    leaves = melt([ball((random.uniform(-0.75, 0.75), random.uniform(-0.75, 0.75), 2.7 + random.uniform(-0.5, 0.9)), random.uniform(0.6, 0.95), detail=16) for _ in range(11)], M("Leaf"), 0.09, 2, 0.6)
-    return [trunk, leaves]
+    """Crooked trunk with a hollow, four limbs, and tufts of foliage at their ends."""
+    rng.seed(4)
+    out = [tube([(0, 0, -0.05), (0.13, 0, 0.7), (-0.03, 0.05, 1.4), (0.05, 0.0, 2.3)], [0.26, 0.17, 0.15, 0.1], M("Bark"), 12), ring((0.05, -0.16, 0.95), 0.06, 0.03, M("Bark"), (78, 0, 10)), ball((0.05, -0.13, 0.95), (0.055, 0.04, 0.07), M("Soil"), detail=10)]
+    out += [tube([(0.02, 0, 0.36), (math.cos(a) * 0.26, math.sin(a) * 0.26, 0.09), (math.cos(a) * 0.52, math.sin(a) * 0.52, -0.05)], [0.14, 0.1, 0.05], M("Bark"), 8) for a in (0.4, 1.7, 3.0, 4.1, 5.3)]
+    ends = [(0.95, 0.2, 2.45, 0.62), (-0.9, -0.15, 2.3, 0.6), (0.1, -0.85, 2.35, 0.56), (-0.15, 0.9, 2.5, 0.6)]
+    out += [tube([(0.02, 0.02, 1.25 + 0.1 * i), (x * 0.45, y * 0.45, 1.75), (x * 0.9, y * 0.9, z)], [0.1, 0.075, 0.05], M("Bark"), 8) for i, (x, y, z, _) in enumerate(ends)]
+    for x, y, z, k in ends + [(0, 0, 3.05, 0.86), (0.5, -0.42, 3.0, 0.52), (-0.55, 0.42, 3.05, 0.55), (0.1, 0.1, 3.7, 0.55), (0.6, 0.55, 2.8, 0.45), (-0.55, -0.6, 2.8, 0.48)]:
+        out += clump((x, y, z), (k, k, k * 0.78), round(k * k * 620), 0.24)
+    return out
 
 
 def pine():
-    return [drum((0, 0, 0), 0.17, 0.8, "Bark")] + [melt([drum((0, 0, 0.55 + i * 0.75), 1.25 - i * 0.24, 1.25, "LeafDark", 0.1, 20)], M("LeafDark"), 0.06, 3, 0.6) for i in range(5)]
+    """Spruce: layered skirts of thick, drooping branches; no two layers alike."""
+    rng.seed(6)
+    out, layers = [tube([(0, 0, -0.05), (0.04, 0, 1.2), (0, 0, 5.0)], [0.2, 0.14, 0.02], M("Bark"), 10)], 9
+    for i in range(layers):
+        t = i / (layers - 1)
+        reach, z, count = 1.5 * (1 - t) ** 0.85 + 0.2, 0.95 + 3.95 * t, 11 - round(t * 5)
+        verts, faces, names, spin = [], [], [], rng.random() * 6
+        for sheet, (k, lift) in enumerate(((1.0, 0.0), (0.68, 0.2 * (1 - t * 0.5)))):
+            for j in range(count):
+                a = spin + math.tau * (j + 0.5 * sheet) / count + rng.uniform(-0.12, 0.12)
+                out_way, side = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0))
+                long, wide, n = reach * k * rng.uniform(0.86, 1.12), math.pi * reach * k / count * 1.15, len(verts)
+                at = Vector((0, 0, z + lift + 0.34 * reach * k))
+                droop = Vector((0, 0, -0.62 * long))
+                verts += [at, at + out_way * long * 0.45 + droop * 0.36 + side * wide * 0.62, at + out_way * long * 0.62 + droop * 0.66 + side * wide * 0.42, at + out_way * long * 0.72 + droop * 0.74 + side * wide * 0.6, at + out_way * long + droop,
+                          at + out_way * long * 0.72 + droop * 0.74 - side * wide * 0.6, at + out_way * long * 0.62 + droop * 0.66 - side * wide * 0.42, at + out_way * long * 0.45 + droop * 0.36 - side * wide * 0.62, at + out_way * long * 0.6 + droop * 0.42]
+                faces += [(n, n + 1, n + 8), (n + 1, n + 2, n + 8), (n + 2, n + 3, n + 8), (n + 3, n + 4, n + 8), (n + 4, n + 5, n + 8), (n + 5, n + 6, n + 8), (n + 6, n + 7, n + 8), (n + 7, n, n + 8)]
+                names += [rng.choice(("LeafDark", "PineLight") if sheet else ("LeafDark", "LeafDark", "PineLight"))] * 8
+        out.append(solid(verts, faces, names, smooth=False))
+    return out
 
 
 def hedge():
-    random.seed(2)
-    bush = melt([block((0, 0, 0.42), (2.0, 0.5, 0.8), "Leaf", 0.12)] + [ball((-0.9 + i * 0.2, random.uniform(-0.12, 0.12), random.uniform(0.55, 0.8)), 0.24, detail=12) for i in range(10)], M("Leaf"), 0.05, 3, 0.5)
-    return [bush] + [ball((random.uniform(-0.9, 0.9), -0.27, random.uniform(0.3, 0.8)), 0.045, M("Petal"), detail=8) for _ in range(9)]
+    """Clipped once upon a time: rows of overlapping leaves, roses, and shoots on top."""
+    rng.seed(2)
+    out = []
+    for i in range(5):
+        out += clump((-0.76 + i * 0.38, rng.uniform(-0.03, 0.03), 0.42 + rng.uniform(-0.02, 0.06)), (0.34, 0.31, 0.48 + rng.uniform(-0.03, 0.05)), 150, 0.16)
+    spots = [((-0.9 + i * 0.12 + rng.uniform(-0.04, 0.04), -0.33, rng.uniform(0.18, 0.72)), (rng.uniform(-0.3, 0.3), -1, 0.35)) for i in range(16)] + [((rng.uniform(-0.9, 0.9), rng.uniform(-0.2, 0.2), 0.93), (0, -0.4, 1)) for _ in range(9)]
+    return out + blossoms(spots, 0.085, ("Petal", "Petal", "Feather"))
+
 
 
 def mailbox():
-    return [block((0, 0, 0.5), (0.1, 0.1, 1.0), "Wood", 0.02), block((0, 0, 1.12), (0.28, 0.5, 0.2), "RedPaint", 0.04), tube([(0, -0.25, 1.2), (0, 0.25, 1.2)], [0.14, 0.14], M("RedPaint")),
-            block((0.17, 0.05, 1.32), (0.03, 0.05, 0.3), "Mustard", 0.01), block((0.17, 0, 1.44), (0.03, 0.15, 0.1), "Mustard", 0.01)]
+    """Barrel box on a post, with letters that do not quite fit."""
+    side = [(-0.15, 0), (0.15, 0)] + [(x * 0.15, 0.17 + z * 0.15) for x, z in arc(1, 0, 180, 10)]
+    lid = [(x * 1.06, z * 1.05) for x, z in side]
+    out = [block((0, 0, 0.5), (0.1, 0.1, 1.0), "Wood", 0.02), block((0, 0.02, 0.96), (0.14, 0.42, 0.08), "Wood", 0.02), tube([(0, 0.05, 0.62), (0, 0.17, 0.9)], [0.025, 0.025], M("Wood"), 6)]
+    out += [plate((0, 0, 1.0), side, 0.5, "RedPaint"), plate((0, -0.26, 0.995), lid, 0.03, "RedPaint"), plate((0, 0.25, 0.995), lid, 0.03, "RedPaint"), ball((0, -0.29, 1.27), 0.02, M("Gold"), detail=8)]
+    out += [block((0.17, 0.05, 1.24), (0.02, 0.05, 0.26), "Mustard", 0.008), block((0.17, 0, 1.35), (0.02, 0.15, 0.09), "Mustard", 0.008), block((-0.03, -0.29, 1.12), (0.2, 0.1, 0.012), "Feather", 0, (8, 0, 4)), block((0.02, -0.3, 1.095), (0.18, 0.14, 0.012), "Cardboard", 0, (12, 0, -6))]
+    return out + leaves([drum((0, 0, 0), 0.13, 0.1, "Leaf", 0.09, 10)], 45, 0.13)
 
 
 def fountain():
-    out = [drum((0, 0, 0), 2.5, 0.55, "Stone", 2.35, 48), drum((0, 0, 0.5), 2.12, 0.09, "Water", sides=48), ring((0, 0, 0.56), 2.32, 0.16, M("Stone")), drum((0, 0, 0.3), 0.6, 1.05, "Stone", 0.4),
-           drum((0, 0, 1.3), 0.35, 0.3, "Stone", 1.0), drum((0, 0, 1.56), 0.9, 0.05, "Water"), drum((0, 0, 1.4), 0.3, 0.5, "Stone", 0.24)]
-    out += goose_figure(0, 0.05, 1.88, 1.35, "Gold")
-    out += [drum((0, 0.05 - 0.26, 1.88 + 1.42), 0.2, 0.03, "Iron"), drum((0, 0.05 - 0.26, 1.88 + 1.42), 0.13, 0.28, "Iron")]
-    return out
+    """Gold goose in a top hat on a two-storey fountain. The moving water is added in Godot."""
+    rng.seed(3)
+    out = [lathe((0, 0, 0), [(2.55, 0), (2.55, 0.1), (2.42, 0.14), (2.36, 0.4), (2.46, 0.46), (2.5, 0.54), (2.46, 0.62), (2.2, 0.62), (2.14, 0.56), (2.12, 0.2), (0, 0.2)], "Stone", 48)]
+    out += [block((math.cos(math.tau * i / 12) * 2.4, math.sin(math.tau * i / 12) * 2.4, 0.28), (0.12, 0.22, 0.3), "Stone", 0.03, (0, 0, 30 * i)) for i in range(12)]
+    out += [lathe((0, 0, 0.2), [(0.66, 0), (0.66, 0.2), (0.5, 0.3), (0.3, 0.45), (0.27, 0.7), (0.34, 0.85), (0.26, 0.95), (0.4, 1.05), (0.8, 1.2), (1.05, 1.36), (1.1, 1.4), (1.05, 1.44), (0.97, 1.42), (0.85, 1.32), (0, 1.28)], "Stone", 36), lathe((0, 0, 1.45), [(0.4, 0), (0.3, 0.14), (0.26, 0.3), (0.34, 0.38), (0.34, 0.46), (0, 0.46)], "Stone", 24)]
+    out += [ball((math.cos(math.tau * i / 16) * 0.93, math.sin(math.tau * i / 16) * 0.93, 1.44), (0.12, 0.12, 0.13), M("Stone"), detail=8) for i in range(16)] + goose((0, 0.05, 1.9), 1.35, "Gold")
+    y, z = 0.05 - 0.27, 1.9 + 1.46
+    out += [drum((0, y, z), 0.21, 0.03, "Iron"), drum((0, y, z), 0.125, 0.3, "Iron", 0.14), drum((0, y, z + 0.03), 0.131, 0.06, "RedPaint", 0.133)]
+    # coins for good luck
+    return out + [drum((math.cos(a) * r, math.sin(a) * r, 0.21), 0.045, 0.012, "Gold", sides=10) for a, r in [(rng.random() * 6.28, rng.uniform(0.9, 2.0)) for _ in range(26)]]
 
 
 def padlock():
@@ -271,7 +541,7 @@ def padlock():
 
 
 PIECES = dict(cottage=cottage, townhouse=townhouse, manor=manor, lighthouse=lighthouse, mansion=mansion, lamp_post=lamp_post, tree=tree, pine=pine, hedge=hedge,
-              mailbox=mailbox, fountain=fountain, padlock=padlock)
+              mailbox=mailbox, fountain=fountain, padlock=padlock, **street_props.PIECES)
 folder, only = os.path.dirname(OUT), os.path.splitext(os.path.basename(OUT))[0]
 names = list(PIECES) if only == "all" else only.split("+")
 for name in names:

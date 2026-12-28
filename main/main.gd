@@ -292,7 +292,7 @@ func _single_page() -> Control:
 	var page := _page()
 	var numbers := _row(8)
 	page.add_child(numbers)
-	for number in [["Job", str(Career.round_number)], ["Money", "$%d" % Career.money], ["Houses", "%d / %d" % [Career.houses.size(), Houses.ALL.size()]]]:
+	for number in [["Job", str(Career.round_number)], ["Money", "$%d" % Career.money], ["Houses", "%d / %d" % [Career.houses.size(), Houses.ALL.size()]], ["Stars", "%d / %d" % [Career.star_count(), Houses.ALL.size() * 3]]]:
 		var stack := VBoxContainer.new()
 		stack.add_theme_constant_override("separation", -4)
 		stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL

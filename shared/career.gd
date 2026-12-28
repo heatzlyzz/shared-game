@@ -15,6 +15,8 @@ static var money := 0
 static var round_number := 1
 static var levels := {"camera": 1, "memory": 1, "watch": 1}
 static var houses: Array = ["cottage"]
+## Most stars earned in one night, for each house.
+static var stars := {}
 static var owned: Array = Wardrobe.FREE.duplicate()
 static var look := Wardrobe.DEFAULT_LOOK.duplicate()
 static var player_name := "Burglar"
@@ -27,6 +29,7 @@ static func reset() -> void:
 	round_number = 1
 	levels = {"camera": 1, "memory": 1, "watch": 1}
 	houses = ["cottage"]
+	stars = {}
 	owned = Wardrobe.FREE.duplicate()
 	look = Wardrobe.DEFAULT_LOOK.duplicate()
 	save()
@@ -34,7 +37,7 @@ static func reset() -> void:
 
 static func save() -> void:
 	var file := ConfigFile.new()
-	for key in ["money", "round_number", "levels", "houses", "owned", "look", "player_name", "volumes"]:
+	for key in ["money", "round_number", "levels", "houses", "stars", "owned", "look", "player_name", "volumes"]:
 		file.set_value(SECTION, key, _values()[key])
 	file.save(_path())
 
@@ -51,10 +54,21 @@ static func load_save() -> void:
 	for id in file.get_value(SECTION, "houses", []):
 		if Houses.ALL.has(id) and not houses.has(id):
 			houses.append(id)
+	var kept: Dictionary = file.get_value(SECTION, "stars", {})
+	for id in kept:
+		if Houses.ALL.has(id):
+			stars[id] = clampi(int(kept[id]), 0, 3)
 	for id in file.get_value(SECTION, "owned", []):
 		if not owned.has(id):
 			owned.append(id)
 	look = Wardrobe.clean(file.get_value(SECTION, "look", look))
+
+
+static func star_count() -> int:
+	var sum := 0
+	for id in stars:
+		sum += stars[id]
+	return sum
 
 
 static func photo_seconds() -> float:
@@ -118,7 +132,7 @@ static func downgrade() -> String:
 
 
 static func _values() -> Dictionary:
-	return {"money": money, "round_number": round_number, "levels": levels, "houses": houses, "owned": owned,
+	return {"money": money, "round_number": round_number, "levels": levels, "houses": houses, "stars": stars, "owned": owned,
 		"look": look, "player_name": player_name, "volumes": volumes}
 
 

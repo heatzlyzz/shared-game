@@ -8,6 +8,8 @@ const SHINING := ["glow", "shade"]
 const MeshKit := preload("res://world/lib/mesh_kit.gd")
 
 var room: Node3D
+## No electricity tonight.
+var is_dead := false
 
 var _lights: Array[Light3D] = []
 var _shining := []
@@ -49,11 +51,13 @@ func has_lights() -> bool:
 
 
 func prompt(_player: Player) -> String:
+	if is_dead:
+		return "Click. Nothing. The power is out."
 	return "[E] lights %s" % ("on" if state == 1 else "off")
 
 
 func wanted_state(_player_id: int) -> int:
-	return 1 - state
+	return -1 if is_dead else 1 - state
 
 
 func noise(_is_sneaking: bool) -> float:

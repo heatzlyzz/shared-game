@@ -1,10 +1,13 @@
 class_name StreetSet
 extends Node3D
-## The roundabout with its houses, lamps and trees. Looks only, plus walls to bump into.
+## The roundabout with its houses, lamps and trees, and the small town around it.
+## Looks only, plus walls to bump into. Props are in street_decor.gd, moving things in street_life.gd.
 
 const MODELS := "res://world/street/models/%s.glb"
 const HOUSE_DISTANCE := 19.8
 const EDGE := 28.0
+const Decor := preload("res://world/street/street_decor.gd")
+const Life := preload("res://world/street/street_life.gd")
 ## Width and depth of each house.
 const FOOTPRINTS := {"cottage": Vector2(8.6, 6.6), "townhouse": Vector2(6.6, 6.4), "manor": Vector2(11.2, 6.8), "lighthouse": Vector2(6.8, 5.8), "mansion": Vector2(14.8, 8.6)}
 ## Clockwise from the entrance, so the cheapest house is the first one on the right.
@@ -13,6 +16,8 @@ const ORDER := ["cottage", "lighthouse", "mansion", "manor", "townhouse"]
 ## House id -> spot in front of its door.
 var doors := {}
 var lighthouse_beam := SpotLight3D.new()
+
+static var _living := {}
 
 var _solid := StaticBody3D.new()
 
@@ -23,19 +28,21 @@ func _ready() -> void:
 	_add_ground()
 	for i in ORDER.size():
 		_add_house(ORDER[i], TAU / 6.0 * (i + 1))
-	_piece("fountain", Vector3.ZERO, 0.0)
-	_wall_cylinder(Vector3.ZERO, 2.5, 1.2)
+	piece("fountain", Vector3.ZERO, 0.0)
+	wall_cylinder(Vector3.ZERO, 2.5, 1.2)
 	var truck := Truck.new()
 	truck.position = Vector3(4.7, 0, 18.5)
 	add_child(truck)
-	_wall_box(truck.position + Vector3(0, 1.4, -0.2), Vector3(2.5, 2.8, 7.5), 0.0)
+	wall_box(truck.position + Vector3(0, 1.4, -0.2), Vector3(2.5, 2.8, 7.5), 0.0)
 	for i in 12:
 		if i != 0:
 			_add_lamp(TAU / 12.0 * i)
 	_add_greenery()
+	add_child(Decor.new())
+	add_child(Life.new())
 	for i in 28:
 		var angle := TAU / 28.0 * i
-		_wall_box(Vector3(sin(angle), 0, cos(angle)) * EDGE + Vector3.UP * 2.0, Vector3(6.6, 4.0, 0.5), angle)
+		wall_box(Vector3(sin(angle), 0, cos(angle)) * EDGE + Vector3.UP * 2.0, Vector3(6.6, 4.0, 0.5), angle)
 
 
 func _process(_delta: float) -> void:
@@ -51,26 +58,38 @@ func _add_sky() -> void:
 	settings.background_mode = Environment.BG_SKY
 	settings.sky = sky
 	settings.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	settings.ambient_light_color = Color(0.45, 0.5, 0.85)
-	settings.ambient_light_energy = 0.38
+	settings.ambient_light_color = Color(0.4, 0.5, 0.95)
+	settings.ambient_light_energy = 0.42
 	settings.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	settings.tonemap_white = 4.0
+	settings.tonemap_white = 5.0
 	settings.glow_enabled = true
 	settings.glow_intensity = 0.7
 	settings.glow_hdr_threshold = 1.0
 	settings.ssao_enabled = true
+	settings.ssao_intensity = 2.4
+	settings.ssr_enabled = true
+	settings.ssr_max_steps = 32
 	settings.fog_enabled = true
-	settings.fog_light_color = Color(0.13, 0.13, 0.28)
-	settings.fog_density = 0.006
+	settings.fog_light_color = Color(0.12, 0.16, 0.34)
+	settings.fog_density = 0.0045
+	settings.fog_sky_affect = 0.2
+	# light mist, so that lamps and the lighthouse beam show in the air
+	settings.volumetric_fog_enabled = true
+	settings.volumetric_fog_density = 0.011
+	settings.volumetric_fog_albedo = Color(0.75, 0.82, 1.0)
+	settings.volumetric_fog_ambient_inject = 0.25
+	settings.volumetric_fog_length = 60.0
+	settings.volumetric_fog_sky_affect = 0.0
 	settings.fog_sky_affect = 0.0
 	settings.adjustment_enabled = true
-	settings.adjustment_saturation = 1.12
+	settings.adjustment_saturation = 1.14
 	var world := WorldEnvironment.new()
 	world.environment = settings
 	add_child(world)
 	var moon := DirectionalLight3D.new()
 	moon.light_color = Color(0.62, 0.72, 1.0)
-	moon.light_energy = 0.75
+	moon.light_energy = 0.7
+	moon.light_volumetric_fog_energy = 0.15
 	moon.shadow_enabled = true
 	moon.directional_shadow_max_distance = 60.0
 	add_child(moon)
@@ -80,27 +99,32 @@ func _add_sky() -> void:
 func _add_ground() -> void:
 	var ground := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(160, 160)
+	plane.size = Vector2(320, 320)
 	ground.mesh = plane
 	ground.material_override = ShaderMaterial.new()
 	ground.material_override.shader = preload("res://world/street/ground.gdshader")
+	for picture in ["asphalt", "paving", "grass", "concrete"]:
+		ground.material_override.set_shader_parameter(picture + "_c", load(Textures.DIR % [picture, "c"]))
+		if picture != "concrete":
+			ground.material_override.set_shader_parameter(picture + "_n", load(Textures.DIR % [picture, "n"]))
 	add_child(ground)
-	_wall_box(Vector3(0, -0.5, 0), Vector3(160, 1, 160), 0.0)
+	wall_box(Vector3(0, -0.5, 0), Vector3(160, 1, 160), 0.0)
 
 
 func _add_house(id: String, angle: float) -> void:
 	var out := Vector3(sin(angle), 0, cos(angle))
 	var size: Vector2 = FOOTPRINTS[id]
 	var center := out * HOUSE_DISTANCE
-	_piece(id, center, angle + PI)
-	_wall_box(center + Vector3.UP * 3.0, Vector3(size.x, 6.0, size.y), angle)
+	piece(id, center, angle + PI)
+	wall_box(center + Vector3.UP * 3.0, Vector3(size.x, 6.0, size.y), angle)
 	if id == "lighthouse":
 		var tower := center + Basis(Vector3.UP, angle + PI) * Vector3(4.1, 0, -0.9)
-		_wall_cylinder(tower, 2.0, 6.0)
+		wall_cylinder(tower, 2.0, 6.0)
 		lighthouse_beam.position = tower + Vector3.UP * 10.2
 		lighthouse_beam.rotation.x = -0.12
 		lighthouse_beam.light_color = Color(1, 0.92, 0.7)
 		lighthouse_beam.light_energy = 10.0
+		lighthouse_beam.light_volumetric_fog_energy = 9.0
 		lighthouse_beam.spot_range = 45.0
 		lighthouse_beam.spot_angle = 9.0
 		add_child(lighthouse_beam)
@@ -112,23 +136,24 @@ func _add_house(id: String, angle: float) -> void:
 	glow.omni_range = 6.5
 	add_child(glow)
 	var side := out.cross(Vector3.UP)
-	_piece("mailbox", out * 13.3 + side * 1.7, angle + PI)
+	piece("mailbox", out * 13.3 + side * 1.7, angle + PI)
 	for way: float in [-1.0, 1.0]:
-		_piece("hedge", out * 14.1 + side * way * 3.0, angle + PI)
-		_wall_box(out * 14.1 + side * way * 3.0 + Vector3.UP * 0.45, Vector3(2.0, 0.9, 0.6), angle)
+		piece("hedge", out * 14.1 + side * way * 3.0, angle + PI)
+		wall_box(out * 14.1 + side * way * 3.0 + Vector3.UP * 0.45, Vector3(2.0, 0.9, 0.6), angle)
 
 
 func _add_lamp(angle: float) -> void:
 	# Odd posts stand between houses, even ones beside the paths.
 	var at := Vector3(sin(angle + 0.13), 0, cos(angle + 0.13)) * 12.2
-	_piece("lamp_post", at, 0.0)
-	_wall_cylinder(at, 0.16, 3.0)
+	piece("lamp_post", at, 0.0)
+	wall_cylinder(at, 0.16, 3.0)
 	var light := OmniLight3D.new()
 	light.position = at + Vector3.UP * 3.2
-	light.light_color = Color(1, 0.8, 0.5)
-	light.light_energy = 2.0
-	light.omni_range = 7.5
-	light.omni_attenuation = 1.2
+	light.light_color = Color(1, 0.74, 0.42)
+	light.light_energy = 3.0
+	light.omni_range = 8.5
+	light.omni_attenuation = 1.3
+	light.light_volumetric_fog_energy = 1.6
 	add_child(light)
 
 
@@ -138,32 +163,64 @@ func _add_greenery() -> void:
 	for i in 6:
 		var angle := TAU / 6.0 * (i + 0.5)
 		var at := Vector3(sin(angle), 0, cos(angle)) * 17.2
-		_piece("tree", at, random.randf() * TAU, random.randf_range(0.95, 1.25))
-		_wall_cylinder(at, 0.3, 3.0)
-	for i in 46:
-		var angle := TAU / 46.0 * i + random.randf_range(-0.04, 0.04)
-		var distance := random.randf_range(29.0, 37.0)
-		if absf(sin(angle)) * distance < 5.0 and cos(angle) > 0.0:
+		piece("tree", at, random.randf() * TAU, random.randf_range(0.95, 1.25))
+		wall_cylinder(at, 0.3, 3.0)
+	for i in 64:
+		var angle := TAU / 64.0 * i + random.randf_range(-0.04, 0.04)
+		var at := Vector3(sin(angle), 0, cos(angle)) * random.randf_range(27.5, 36.0)
+		if absf(at.x) < 16.0 and at.z > 0.0:
 			continue
-		_piece("pine", Vector3(sin(angle), 0, cos(angle)) * distance, random.randf() * TAU, random.randf_range(1.0, 1.9))
+		if random.randf() < 0.3:
+			piece("tree", at, random.randf() * TAU, random.randf_range(1.2, 1.7))
+		else:
+			piece("pine", at, random.randf() * TAU, random.randf_range(1.0, 1.9))
 
 
-func _piece(model: String, at: Vector3, yaw: float, size := 1.0) -> void:
-	var piece: Node3D = load(MODELS % model).instantiate()
-	Textures.dress(piece, true)
-	piece.position = at
-	piece.rotation.y = yaw
-	piece.scale = Vector3.ONE * size
-	add_child(piece)
+## Adds a model with its surfaces, and gives it back.
+func piece(model: String, at: Vector3, yaw: float, size := 1.0) -> Node3D:
+	var node: Node3D = load(MODELS % model).instantiate()
+	node.position = at
+	node.rotation.y = yaw
+	node.scale = Vector3.ONE * size
+	Textures.dress(node, true)
+	bring_to_life(node, 0.003 if FOOTPRINTS.has(model) else 0.014, 1.9 if model == "laundry" else 0.0)
+	add_child(node)
+	return node
 
 
-func _wall_box(at: Vector3, size: Vector3, yaw: float) -> void:
+## Leaves (and washing) that move in the wind, and rooms behind the windows.
+static func bring_to_life(node: Node, strength := 0.012, hang := 0.0) -> void:
+	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		for i in mesh.mesh.get_surface_count():
+			var old := mesh.get_active_material(i) as StandardMaterial3D
+			if old == null:
+				continue
+			var id := old.resource_name
+			if id == "WindowGlow" and strength < 0.01:
+				mesh.set_surface_override_material(i, living("room", preload("res://world/street/window.gdshader")))
+			elif id.begins_with("Leaf") or id.begins_with("Pine") or id.begins_with("Cloth") and hang > 0.0:
+				var material := living("%s %s %s" % [id, strength, hang], preload("res://world/street/foliage.gdshader"))
+				material.set_shader_parameter("color", old.albedo_color)
+				material.set_shader_parameter("strength", strength if hang == 0.0 else 0.09)
+				material.set_shader_parameter("hang", hang)
+				mesh.set_surface_override_material(i, material)
+
+
+## One shared shader material per key.
+static func living(key: String, shader: Shader) -> ShaderMaterial:
+	if not _living.has(key):
+		_living[key] = ShaderMaterial.new()
+		_living[key].shader = shader
+	return _living[key]
+
+
+func wall_box(at: Vector3, size: Vector3, yaw: float) -> void:
 	var shape := BoxShape3D.new()
 	shape.size = size
 	_add_shape(shape, at, yaw)
 
 
-func _wall_cylinder(at: Vector3, radius: float, height: float) -> void:
+func wall_cylinder(at: Vector3, radius: float, height: float) -> void:
 	var shape := CylinderShape3D.new()
 	shape.radius = radius
 	shape.height = height

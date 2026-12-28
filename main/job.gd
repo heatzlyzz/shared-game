@@ -22,6 +22,7 @@ const WALK_SECONDS := 45.0
 const REACH := 4.5
 const SYNCS_PER_SECOND := 20.0
 const PHOTO_SIZE := Vector2i(2304, 1296)
+const WIDEST_PHOTO := 68.0
 const ITEM := preload("res://shared/grabbable.tscn")
 
 var phase := Phase.PHOTO
@@ -41,6 +42,9 @@ var crew := Crew.new()
 var pc := TruckPc.new()
 var pause: PauseMenu
 var tools := HouseTools.new()
+var night := Night.new()
+## Seconds from the start of the work until sunrise.
+var night_length := 1.0
 
 var _round := 1
 var _round_seconds := 0.0
@@ -74,6 +78,9 @@ func _ready() -> void:
 	_round = Net.job_args.get("round", Career.round_number)
 	_round_seconds = Net.job_args.get("round_seconds", Career.round_seconds())
 	_random.seed = Net.job_args.get("seed", randi())
+	night.job = self
+	night.id = Net.job_args.get("twist", Night.pick(_random.seed, _round))
+	add_child(night)
 	_show_night_sky()
 	var place := Net.players.keys().find(Net.my_id())
 	player.global_position = yard.spawn_point(maxi(place, 0))
@@ -102,6 +109,7 @@ func _ready() -> void:
 	sounds.start_loop("night_ambience", -16.0)
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	hud.show_photo(photos[0], true)
+	_show_job_card()
 	Net.say_ready()
 
 
@@ -177,7 +185,7 @@ func finish(caught := false) -> void:
 		distances.append(item.global_position.distance_to(item.home))
 	if Net.is_online:
 		_send_items()
-	_end.rpc(distances, caught)
+	_end.rpc(distances, caught, not extras.homeowner.was_woken)
 
 
 func is_near_exit() -> bool:
@@ -218,13 +226,14 @@ func _start_work() -> void:
 	else:
 		_on_resumed()
 	sounds.start_loop("sneaky_music", -18.0)
+	night_length = time_left
 	tools.job = self
 	add_child(tools)
 	started.emit(items)
 
 
 @rpc("authority", "call_local", "reliable")
-func _end(distances: PackedFloat32Array, caught: bool) -> void:
+func _end(distances: PackedFloat32Array, caught: bool, was_quiet: bool) -> void:
 	if phase == Phase.RESULTS:
 		return
 	pc.close()
@@ -239,6 +248,7 @@ func _end(distances: PackedFloat32Array, caught: bool) -> void:
 		player.release()
 	hud.hide_photo()
 	sounds.stop_loop("sneaky_music")
+	sounds.stop_loop("rain")
 	var results := []
 	var pay := 0
 	var any_wrong := false
@@ -255,12 +265,14 @@ func _end(distances: PackedFloat32Array, caught: bool) -> void:
 		elif not any_wrong:
 			any_wrong = true
 			shown_room = i % rooms.size()
-		item_pay = roundi(item_pay * Houses.ALL[house_id]["pay"])
+		item_pay = roundi(item_pay * Houses.ALL[house_id]["pay"] * night.pay())
 		pay += item_pay
 		results.append({"name": items[i].item_name, "grade": grade, "pay": item_pay})
 	if caught:
 		pay = floori(pay / 2.0)
 	Career.money += pay
+	var stars: Array[bool] = [not any_wrong, results.all(func(result): return result["grade"] == "PERFECT"), was_quiet and not caught]
+	Career.stars[house_id] = maxi(Career.stars.get(house_id, 0), stars.count(true))
 	var lost := Career.downgrade() if any_wrong else ""
 	if Net.is_host():
 		Career.round_number += 1
@@ -276,7 +288,7 @@ func _end(distances: PackedFloat32Array, caught: bool) -> void:
 	elif results.any(func(result): return result["grade"] == "CLOSE"):
 		sound = "close"
 	sounds.play(sound)
-	hud.show_results(results, pay, any_wrong, lost, caught, photos[shown_room], after)
+	hud.show_results(results, pay, lost, caught, stars, photos[shown_room], after)
 
 
 @rpc("any_peer", "call_local", "reliable")
@@ -468,12 +480,21 @@ func _photo_phase(delta: float) -> void:
 		_start_work.rpc()
 
 
+## Under the photo: what was stolen from this room, and what is special about tonight.
+func _show_job_card() -> void:
+	var names: Array[String] = []
+	for i in range(photo_index, items.size(), rooms.size()):
+		names.append(items[i].item_name.capitalize())
+	hud.show_job_card(names, night.title(), night.info(), night.id != "calm")
+
+
 func _flip_photo(step: int) -> void:
 	if rooms.size() == 1:
 		return
 	photo_index = posmod(photo_index + step, rooms.size())
 	sounds.play("camera_shutter", -8.0)
 	hud.show_photo(photos[photo_index], true)
+	_show_job_card()
 
 
 ## Peeking shows the photo of the room you are standing in, or the closest one used this round.
@@ -506,6 +527,22 @@ func _on_noise_made(loudness: float, at: Vector3) -> void:
 	play_for_all("bump_hard" if loudness > 3.0 else "bump_soft", at)
 
 
+## Zooms in as far as it can with everything of this room still in the picture.
+func _aim_photo(camera: Camera3D, room: Node3D) -> void:
+	camera.look_at(room.get_node("PhotoTarget").global_position)
+	camera.fov = WIDEST_PHOTO
+	var corners := AABB()
+	for i in range(rooms.find(room), items.size(), rooms.size()):
+		var at := camera.to_local(items[i].home + Vector3.UP * 0.15)
+		var flat := Vector3(at.x / -at.z, at.y / -at.z, 0.0)
+		corners = AABB(flat, Vector3.ZERO) if i < rooms.size() else corners.expand(flat)
+	var middle := corners.get_center()
+	var half := maxf(corners.size.y / 2.0, corners.size.x / 2.0 * PHOTO_SIZE.y / PHOTO_SIZE.x) * 1.3 + 0.16
+	# A little lower, because the job card covers the bottom of the photo.
+	camera.look_at(camera.to_global(Vector3(middle.x, middle.y - half * 0.16, -1.0)))
+	camera.fov = clampf(rad_to_deg(atan(half)) * 2.0, 34.0, WIDEST_PHOTO)
+
+
 func _take_photo(room: Node3D) -> Texture2D:
 	var flashlight_was_on := player.flashlight.visible
 	player.flashlight.hide()
@@ -515,10 +552,9 @@ func _take_photo(room: Node3D) -> Texture2D:
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(viewport)
 	var camera := Camera3D.new()
-	camera.fov = 68.0
 	viewport.add_child(camera)
 	camera.global_position = room.get_node("PhotoCamera").global_position
-	camera.look_at(room.get_node("PhotoTarget").global_position)
+	_aim_photo(camera, room)
 	var flash := OmniLight3D.new()
 	flash.light_energy = 1.5
 	flash.omni_range = 14.0

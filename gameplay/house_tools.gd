@@ -36,6 +36,11 @@ func _ready() -> void:
 			elif HidingSpot.PLACES.has(node.scene_file_path.get_file().get_basename()) and node is StaticBody3D:
 				_add_hiding_spot(node, skip)
 	_add_boards(skip)
+	if job.night.id == "power_cut":
+		for thing in things:
+			if thing is LightSwitch:
+				thing.is_dead = true
+				thing.set_state(1)
 	for i in things.size():
 		things[i].index = i
 	for light in job.house.find_children("*", "Light3D", true, false) + job.yard.find_children("*", "Light3D", true, false):
@@ -227,8 +232,8 @@ func _add_boards(skip: Array[RID]) -> void:
 	query.shape = shape
 	query.exclude = skip
 	var rooms := job.house.get_node("Rooms").get_children().filter(func(room): return room.name in ["Hallway", "LivingRoom", "Study", "Bedroom"])
-	for attempt in 60:
-		if boards.size() >= BOARDS:
+	for attempt in 120:
+		if boards.size() >= BOARDS * (2 if job.night.id == "creaky" else 1):
 			break
 		var room: Node3D = rooms[attempt % rooms.size()]
 		var size: Vector2 = room.get_node("Shell").size

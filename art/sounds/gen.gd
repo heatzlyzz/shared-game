@@ -196,7 +196,7 @@ func save(nm: String, target_db: float, fin := 0.001, fout := 0.03) -> void:
 
 func _init() -> void:
 	var only := OS.get_cmdline_user_args()
-	for nm in ["camera_shutter", "pick_up", "put_down", "bump_soft", "bump_hard", "whoosh", "footsteps", "tick", "door", "perfect", "close", "wrong", "downgrade", "upgrade", "sunrise", "button", "night_ambience", "sneaky_music", "snore", "mumble", "alert", "caught", "slipper_step", "dog_growl", "dog_bark", "dog_happy", "treat_crunch", "hover", "unlock", "locked", "cash", "computer", "camera_switch", "truck_start", "menu_music", "street_music", "tension_music", "window", "switch", "rustle", "creak", "whistle"]:
+	for nm in ["camera_shutter", "pick_up", "put_down", "bump_soft", "bump_hard", "whoosh", "footsteps", "tick", "door", "perfect", "close", "wrong", "downgrade", "upgrade", "sunrise", "button", "night_ambience", "sneaky_music", "snore", "mumble", "alert", "caught", "slipper_step", "dog_growl", "dog_bark", "dog_happy", "treat_crunch", "hover", "unlock", "locked", "cash", "computer", "camera_switch", "truck_start", "menu_music", "street_music", "tension_music", "window", "switch", "rustle", "creak", "whistle", "rain", "thunder"]:
 		if only.is_empty() or nm in only:
 			rng.seed = hash(nm); call("mk_" + nm)
 	quit()
@@ -721,3 +721,15 @@ func mk_whistle() -> void: # "yoo-hoo"
 	mix(tone(0.26, 1250, 1720, [1.0, 0.06], 0.03, 3.0), 0.0, 0.8); mix(hiss(0.26, 2400, 3200, 1.0, 1, 0.03, 6), 0.0, 0.08)
 	mix(tone(0.4, 1500, 1120, [1.0, 0.06], 0.03, 3.0, 5.0, 0.01), 0.32, 0.8); mix(hiss(0.4, 2800, 2100, 1.0, 1, 0.03, 6), 0.32, 0.08)
 	room(0.2, 0.5); save("whistle", -18, 0.004, 0.08)
+
+
+func mk_rain() -> void: # soft and even, with drops on the window sill
+	begin_loop(32000 * 6)
+	for k in 6: mix(hiss(1.6, 2600, 2600, 0.5, 0, 0.5, 0.6, true), k, 0.5, 0.5 if k % 2 else -0.5)
+	for i in 170: mix(hiss(0.02, rng.randf_range(2200, 5200), 1800, 1.6, 1, 0.001, 150), rng.randf() * 6.0, rng.randf_range(0.1, 0.4), rng.randf_range(-0.9, 0.9))
+	save("rain", -25)
+func mk_thunder() -> void:
+	begin(4.4)
+	mix(hiss(0.5, 1600, 200, 0.6, 0, 0.004, 7), 0.0, 1.0)
+	for i in 14: mix(hiss(1.0, rng.randf_range(90, 190), 60, 0.8, 0, 0.12, 3.2), 0.1 + i * 0.23 + rng.randf() * 0.12, 1.5 * exp(-i * 0.13))
+	room(0.35, 0.7); save("thunder", -13, 0.002, 0.8)
