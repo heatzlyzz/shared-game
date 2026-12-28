@@ -20,6 +20,17 @@ For one player, or up to four on the same Wi-Fi. Godot 4.8 standard, not .NET (b
 - From the second job on, a night can be special: thunderstorm, power cut, midnight snack or creaky floor (`gameplay/night.gd`).
 - Three stars for each house: everything back, all perfect, nobody woke up.
 
+## Towns
+- `shared/towns.gd` lists the towns and the order of their houses; `shared/houses.gd` describes every house. The box truck on the street drives to the next town (E beside it, host only).
+- Snooze Circle: five houses. Mitten Peak opens at 4 stars: four houses with a layout of their own (`world/house/mountain/`), snow, and better pay.
+- Challenges on Mitten Peak: a cuckoo clock that hides all noise while it strikes, toy soldiers that see what is in front of them, ice to slip on, and moon lamps that light up when something moves.
+
+## Skill tree
+- Every job gives experience: 10 for a perfect item, 4 for a close one, 15 for each star, and more in houses that pay better. A new level gives one point.
+- Fifteen skills in three branches, Shadow, Brains and Hands (`shared/skills.gd`). Skills are never lost. The upgrades bought with money still are.
+- Ask `Skills.has("id")` for the player here, `Skills.knows(peer_id, "id")` for anybody, and `Skills.crew_knows("id")` when one person's skill helps everybody.
+
+## Who owns what
 ## Who owns what
 | Person | Folders | Job |
 |---|---|---|
@@ -42,6 +53,7 @@ For one player, or up to four on the same Wi-Fi. Godot 4.8 standard, not .NET (b
 | Scene curtain, checklist, first-job guide, trophies, golden goose, new pause, settings and computer screens | A | Done |
 | A challenge for each house: squeaky toys, guard geese, lighthouse beam, laser doors | A | Done |
 | Characters with faces, knees and gestures; intro movie; end-of-night scenes | A | Done |
+| Second town with four houses, skill tree, house map on the computer, new intro, fancy graphics switch | A | Done |
 
 ## How B's part plugs in
 `gameplay/extras.tscn` is loaded in every round and holds the noise meter, homeowner and dog. Make each gadget its own scene in `gameplay/` and add it there. From a script there:

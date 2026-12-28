@@ -47,7 +47,7 @@ func setup(job: Job) -> void:
 	var glass := StandardMaterial3D.new()
 	glass.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	glass.albedo_texture = _view.get_texture()
-	glass.albedo_color = Color(0.7, 1.4, 0.9)
+	glass.albedo_color = Color(0.7, 1.1, 0.85)
 	job.yard.screen.material_override = glass
 	_build()
 	_show_room(0)

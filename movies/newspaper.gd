@@ -49,10 +49,12 @@ func _init(look: Dictionary) -> void:
 func arrive() -> void:
 	pivot_offset = size / 2.0
 	var tween := create_tween().set_parallel()
-	scale = Vector2.ONE * 0.05
-	rotation = -TAU * 2.0
+	scale = Vector2.ONE * 0.2
+	rotation = -TAU * 0.75
 	tween.tween_property(self, "scale", Vector2.ONE * 0.88, 0.75).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tween.tween_property(self, "rotation", -0.05, 0.75).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	# then drifts closer, like somebody leaning in to read
+	tween.chain().tween_property(self, "scale", Vector2.ONE * 0.95, 4.5)
 
 
 func apologize() -> void:

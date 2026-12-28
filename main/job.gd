@@ -506,6 +506,11 @@ func _show_night_sky() -> void:
 	sky.radiance_size = Sky.RADIANCE_SIZE_32
 	settings.sky = sky
 	settings.background_mode = Environment.BG_SKY
+	settings.volumetric_fog_density = 0.012
+	settings.volumetric_fog_albedo = Color(0.85, 0.88, 1.0)
+	settings.volumetric_fog_ambient_inject = 0.0
+	settings.volumetric_fog_length = 32.0
+	settings.volumetric_fog_sky_affect = 0.0
 	settings.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 
 

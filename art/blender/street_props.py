@@ -306,14 +306,42 @@ def rocks():
 
 
 def daisies():
-    """A patch of wild flowers on stems."""
-    out, spots, stems, faces = [], [], [], []
-    for i in range(9):
-        x, y, z = rng.gauss(0, 0.2), rng.gauss(0, 0.2), rng.uniform(0.16, 0.36)
-        spots.append(((x, y, z), (rng.uniform(-0.4, 0.4), rng.uniform(-0.6, 0.1), 0.9)))
-        stems += [(x - 0.01, y, 0), (x + 0.01, y, 0), (x, y, z)]
-        faces.append((i * 3, i * 3 + 1, i * 3 + 2))
-    return [solid(stems, faces, "Leaf", smooth=False)] + blossoms(spots, 0.085, ("Feather", "Feather", "Mustard", "Violet", "Petal")) + tuft(0.24, 14)
+    """A patch of wild flowers: round petals in a saucer, a dome in the middle, bent stems and broad leaves."""
+    verts, faces, names, stems = [], [], [], []
+    for i in range(10):
+        x, y, z = rng.gauss(0, 0.19), rng.gauss(0, 0.19), rng.uniform(0.14, 0.36)
+        foot = Vector((x * 0.75, y * 0.75, 0))
+        head = Vector((x, y, z))
+        stems.append(tube([foot, (foot + head) / 2 + Vector((rng.uniform(-0.02, 0.02), 0, 0.02)), head], [0.007, 0.006, 0.006], M("Leaf"), 5))
+        out = Vector((rng.uniform(-0.35, 0.35), rng.uniform(-0.5, 0.15), 0.9)).normalized()
+        a = out.cross(Vector((0.3, 0.2, 1.0))).normalized()
+        b = out.cross(a)
+        mat = rng.choice(("Feather", "Feather", "Mustard", "Violet", "Petal"))
+        count, k = rng.choice((7, 8, 9)), rng.uniform(0.05, 0.068)
+        for p in range(count):
+            angle = math.tau * p / count
+            along, across = a * math.cos(angle) + b * math.sin(angle), b * math.cos(angle) - a * math.sin(angle)
+            wide = 1.25 * math.pi / count
+            n = len(verts)
+            lift = 0.006 * (p % 2)
+            for far, half, up in ((0.16, 0.35, 0.02), (0.55, 0.95, 0.16), (0.86, 0.85, 0.2), (1.0, 0.35, 0.17)):
+                for s in (-1, 1):
+                    verts.append(head + (along * far + across * s * half * wide * 0.8 + out * (up + (0.05 if s else 0))) * k + out * lift)
+                verts.append(head + (along * far + out * (up - 0.07)) * k + out * lift)
+            for r in range(3):
+                q = n + r * 3
+                faces += [(q, q + 2, q + 5, q + 3), (q + 2, q + 1, q + 4, q + 5)]
+                names += [mat, mat]
+        dome = ball(head + out * k * 0.1, (k * 0.3, k * 0.3, k * 0.22), M("Orange" if mat != "Mustard" else "Wood"), detail=8)
+        stems.append(dome)
+        for s in range(2):
+            turn = rng.uniform(0, math.tau)
+            n, way = len(verts), Vector((math.cos(turn), math.sin(turn), 0))
+            wide = Vector((-way.y, way.x, 0)) * 0.018
+            verts += [foot, foot + way * 0.05 + wide + Vector((0, 0, 0.05)), foot + way * 0.11 + Vector((0, 0, 0.07)), foot + way * 0.05 - wide + Vector((0, 0, 0.05))]
+            faces += [(n, n + 1, n + 2), (n, n + 2, n + 3)]
+            names += ["Leaf", "Leaf"]
+    return [solid(verts, faces, names, smooth=True)] + stems + tuft(0.24, 18)
 
 
 def tuft(spread=0.05, count=8):

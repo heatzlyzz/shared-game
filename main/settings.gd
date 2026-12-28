@@ -2,10 +2,15 @@ extends Node
 ## Loads the save, applies the settings, and looks after what every scene needs:
 ## button sounds, the curtain between scenes, and messages about new trophies.
 
+## Slower than this for a while, and the fancy graphics go off.
+const SLOW_FRAME := 1.0 / 35.0
+const PATIENCE := 6.0
+
 var curtain := Curtain.new()
 
 var _sounds := SoundBox.new()
 var _toasts := Toasts.new()
+var _slow := 0.0
 
 
 func _enter_tree() -> void:
@@ -28,6 +33,34 @@ func _ready() -> void:
 	add_child(_sounds)
 	add_child(curtain)
 	add_child(_toasts)
+
+
+func _process(delta: float) -> void:
+	if not Career.is_fancy or not get_window().has_focus() or curtain.visible or get_viewport().get_camera_3d() == null:
+		_slow = 0.0
+		return
+	_slow = maxf(0.0, _slow + (delta if delta > SLOW_FRAME else -delta))
+	if _slow > PATIENCE:
+		_slow = 0.0
+		set_fancy(false)
+		Career.save()
+
+
+func set_fancy(is_on: bool) -> void:
+	Career.is_fancy = is_on
+	for world in get_tree().get_nodes_in_group("worlds"):
+		_dress(world.environment)
+
+
+## Lights and air of a scene, nice or quick.
+func _dress(air: Environment) -> void:
+	var is_on := Career.is_fancy
+	air.ssil_enabled = is_on
+	air.ssil_radius = 4.0
+	air.ssil_intensity = 0.9
+	air.ssr_enabled = is_on
+	air.ssr_max_steps = 40
+	air.volumetric_fog_enabled = is_on
 
 
 func set_volume(bus: String, volume: float) -> void:
@@ -53,6 +86,9 @@ func win_trophy(id: String) -> void:
 
 
 func _on_node_added(node: Node) -> void:
+	if node is WorldEnvironment and node.get_viewport() == get_window():
+		node.add_to_group("worlds")
+		_dress(node.environment)
 	if node is BaseButton:
 		node.pressed.connect(_sounds.play.bind("button"))
 		node.mouse_entered.connect(func():

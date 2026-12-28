@@ -13,6 +13,7 @@ var yard: Yard
 
 var _kit := MeshKit.new(11)
 var _random := RandomNumberGenerator.new()
+var _slabs: Array[Vector3] = []
 
 
 func _init(the_yard: Yard) -> void:
@@ -28,6 +29,8 @@ func _ready() -> void:
 	_add_junk()
 	if yard.is_snowy:
 		_add_snow()
+	else:
+		_add_grass()
 	_kit.commit(self)
 	# Too small or too far away for anybody to miss their shadows, and it keeps the game quick.
 	for mesh: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
@@ -50,7 +53,7 @@ func _add_ground() -> void:
 		plane.size = strip[1]
 		lawn.mesh = plane
 		lawn.position = strip[0]
-		lawn.material_override = Textures.make("plaster", SNOW, true) if yard.is_snowy else Textures.make("grass", Color("5fa04a"), true)
+		lawn.material_override = Textures.make("plaster", SNOW, true) if yard.is_snowy else Textures.make("grass", Color("4c8a40"), true)
 		add_child(lawn)
 	_kit.box("paint", Vector3(90, 0.02, 7.0), Vector3(Yard.DOOR_X, 0.0, 21.6), Color("3d4156"), 0.0)
 	for i in 18:
@@ -74,6 +77,7 @@ func _add_path() -> void:
 
 
 func _slab(at: Vector3, size: Vector2) -> void:
+	_slabs.append(at)
 	_kit.box("stone", Vector3(size.x, 0.05, size.y), at, Color("b4b0c0").darkened(_random.randf() * 0.18), 0.018, Vector3(0, _random.randf_range(-12, 12), 0))
 
 
@@ -126,6 +130,44 @@ func _add_snow() -> void:
 		yard.piece(thing[0], thing[1], thing[2])
 		yard.box(thing[1] + Vector3.UP * 0.8, Vector3(0.8, 1.6, 0.8))
 	add_child(Snowfall.new(AABB(Vector3(LEFT - 4.0, 0, BACK - 4.0), Vector3(RIGHT - LEFT + 8.0, 10, FRONT - BACK + 12.0)), 2600, Rect2(-5.4, -11.6, 17.6, 16.6), 8.0))
+
+
+## Thousands of tufts on the lawn, and wild flowers here and there.
+func _add_grass() -> void:
+	var model: Node = load(StreetSet.MODELS % "tuft").instantiate()
+	var tuft: Mesh = model.find_children("*", "MeshInstance3D", true, false)[0].mesh
+	model.free()
+	var look := StreetSet.living("tuft", preload("res://world/street/foliage.gdshader"))
+	look.set_shader_parameter("color", Color(0.3, 0.56, 0.2))
+	look.set_shader_parameter("strength", 0.16)
+	# In a few pieces, so that what is behind you costs nothing.
+	var pieces := {}
+	for i in 9000:
+		var at := Vector3(_random.randf_range(-13.0, 19.0), 0, _random.randf_range(BACK - 2.0, FRONT + 0.4))
+		if not _is_lawn(at):
+			continue
+		var size := _random.randf_range(0.6, 1.35)
+		pieces.get_or_add(Vector2i(floori(at.x / 9.0), floori(at.z / 9.0)), []).append(Transform3D(Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3(size, size, size)), at))
+	for spots: Array in pieces.values():
+		var all := MultiMesh.new()
+		all.transform_format = MultiMesh.TRANSFORM_3D
+		all.mesh = tuft
+		all.instance_count = spots.size()
+		for i in spots.size():
+			all.set_instance_transform(i, spots[i])
+		var node := MultiMeshInstance3D.new()
+		node.multimesh = all
+		node.material_override = look
+		add_child(node)
+	for spot: Vector2 in [Vector2(-5.4, 8.8), Vector2(-2.6, 12.6), Vector2(-0.6, 9.6), Vector2(9.2, 8.4), Vector2(11.4, 14.4), Vector2(-7.6, 2.4), Vector2(14.2, 1.0), Vector2(13.9, -6.4), Vector2(8.0, -12.6), Vector2(-7.4, -6.0)]:
+		yard.piece("daisies", Vector3(spot.x, 0, spot.y), _random.randf() * TAU, 1.0, false)
+
+
+## Not under the house, the truck, the paths or the flower beds.
+func _is_lawn(at: Vector3) -> bool:
+	if Rect2(-5.0, -11.2, 17.0, 16.6).has_point(Vector2(at.x, at.z)) or absf(at.x - Yard.DOOR_X) < 1.95 and at.z > 5.0:
+		return false
+	return _slabs.all(func(slab: Vector3): return slab.distance_squared_to(at) > 0.12)
 
 
 func _flower_bed(bed: Rect2) -> void:

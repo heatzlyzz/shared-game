@@ -42,6 +42,7 @@ func _init() -> void:
 	add_child(_hint)
 	_hint.text = "[Enter] skip"
 	camera.attributes = CameraAttributesPractical.new()
+	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(camera)
 
 
@@ -100,11 +101,11 @@ func shoot(seconds: float, from: Vector3, to: Vector3, look_from: Vector3, look_
 	var passed := 0.0
 	while not is_skipped:
 		var part := clampf(passed / seconds, 0.0, 1.0)
-		var smooth := smoothstep(0.0, 1.0, part)
+		# Eases in and out a little, but never stands still in the middle of a movement.
+		var smooth := lerpf(part, smoothstep(0.0, 1.0, part), 0.6)
 		if each_frame.is_valid():
 			each_frame.call(part)
-		var sway := Vector3(sin(_time * 0.9), sin(_time * 1.3 + 1.0), 0.0) * 0.012
-		camera.look_at_from_position(from.lerp(to, smooth) + sway, look_from.lerp(look_to, smooth))
+		camera.look_at_from_position(from.lerp(to, smooth), look_from.lerp(look_to, smooth))
 		camera.fov = lerpf(fov, fov_to if fov_to > 0.0 else fov, smooth)
 		if passed >= seconds:
 			return
@@ -117,7 +118,6 @@ func wait(seconds: float) -> void:
 	while passed < seconds and not is_skipped:
 		await _next_frame()
 		passed += get_process_delta_time()
-
 
 
 func _next_frame() -> void:
@@ -145,3 +145,8 @@ func fade(to_black: bool, seconds := 0.35) -> void:
 	var tween := create_tween()
 	tween.tween_property(_black, "modulate:a", 1.0 if to_black else 0.0, seconds)
 	await wait(seconds)
+
+
+## Below the black, the bars and the lines.
+func put_behind(what: Control) -> void:
+	move_child(what, 0)

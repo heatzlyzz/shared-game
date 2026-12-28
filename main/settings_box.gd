@@ -24,6 +24,20 @@ func _init() -> void:
 		full.text = "Full screen" if is_on else "Window"
 		Career.save())
 	row.add_child(full)
+	var fancy := Button.new()
+	fancy.name = "Fancy"
+	fancy.toggle_mode = true
+	fancy.button_pressed = Career.is_fancy
+	fancy.theme_type_variation = "SmallTab"
+	fancy.focus_mode = Control.FOCUS_NONE
+	fancy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fancy.text = "Fancy" if Career.is_fancy else "Fast"
+	fancy.tooltip_text = "Fancy has reflections and light in the air. Fast is for slower computers."
+	fancy.toggled.connect(func(is_on):
+		Settings.set_fancy(is_on)
+		fancy.text = "Fancy" if is_on else "Fast"
+		Career.save())
+	row.add_child(fancy)
 
 
 func _slider(title: String, least: float, most: float, value: float, change: Callable) -> void:
