@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://chflxxi4ibbrm"
-path="res://.godot/imported/honk.wav-16ab8dbff4856ec3694325ff8871ccb6.sample"
+uid="uid://7mnjqg413xqt"
+path="res://.godot/imported/wrong_1.wav-29f75b2477433b7676141dac63929902.sample"
 
 [deps]
 
-source_file="res://world/sounds/honk.wav"
-dest_files=["res://.godot/imported/honk.wav-16ab8dbff4856ec3694325ff8871ccb6.sample"]
+source_file="res://world/sounds/wrong_1.wav"
+dest_files=["res://.godot/imported/wrong_1.wav-29f75b2477433b7676141dac63929902.sample"]
 
 [params]
 

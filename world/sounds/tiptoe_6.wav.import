@@ -2,13 +2,13 @@
 
 importer="wav"
 type="AudioStreamWAV"
-uid="uid://kxmoqusyjfk2"
-path="res://.godot/imported/slide.wav-b2c0a5b0aeae2d3bae3f4212269b0723.sample"
+uid="uid://crqit6yc1gn4h"
+path="res://.godot/imported/tiptoe_6.wav-e8311d1ef09f639e567ed71392855549.sample"
 
 [deps]
 
-source_file="res://world/sounds/slide.wav"
-dest_files=["res://.godot/imported/slide.wav-b2c0a5b0aeae2d3bae3f4212269b0723.sample"]
+source_file="res://world/sounds/tiptoe_6.wav"
+dest_files=["res://.godot/imported/tiptoe_6.wav-e8311d1ef09f639e567ed71392855549.sample"]
 
 [params]
 

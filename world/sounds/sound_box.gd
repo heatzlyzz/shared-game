@@ -2,19 +2,46 @@ class_name SoundBox
 extends Node
 ## Plays the game's sounds by name, for example play("camera_shutter").
 ## The name is the file name in res://world/sounds/ without ".wav".
+## When there are snore_1, snore_2 and so on, play("snore") picks one of them.
 ## Unknown names are ignored. Add this node to the scene before using it.
 
 const FOLDER := "res://world/sounds/"
 const FADE_SECONDS := 0.25
 const SILENT_DB := -60.0
+const TIPTOE_NOTES := 8
+## Stand still this long, and the tiptoe tune starts over.
+const TIPTOE_PAUSE_MSEC := 1800
+
+## How many numbered versions a sound has, by name.
+static var _versions: Dictionary[String, int] = {}
 
 var _loops: Dictionary[String, AudioStreamPlayer] = {}
 var _streams: Dictionary[String, AudioStream] = {}
+var _tiptoe := 0
+var _tiptoe_at := 0
+
+
+## One of the numbered versions of a sound, or just the name when there are none.
+static func variant(sound: String) -> String:
+	if not _versions.has(sound):
+		var count := 0
+		while ResourceLoader.exists("%s%s_%d.wav" % [FOLDER, sound, count + 1]):
+			count += 1
+		_versions[sound] = count
+	return "%s_%d" % [sound, randi_range(1, _versions[sound])] if _versions[sound] > 0 else sound
+
+
+## The next note of the tiptoe tune, one for every sneaking step.
+func tiptoe(volume_db := -14.0) -> void:
+	var now := Time.get_ticks_msec()
+	_tiptoe = 1 if now - _tiptoe_at > TIPTOE_PAUSE_MSEC else _tiptoe % TIPTOE_NOTES + 1
+	_tiptoe_at = now
+	play("tiptoe_%d" % _tiptoe, volume_db)
 
 
 ## Play a sound everywhere at once, for menus and jingles. Sounds may overlap.
 func play(sound: String, volume_db := 0.0, pitch_spread := 0.0) -> void:
-	var stream := _find(sound, false)
+	var stream := _find(variant(sound), false)
 	if stream == null:
 		return
 	var player := AudioStreamPlayer.new()
@@ -29,7 +56,7 @@ func play(sound: String, volume_db := 0.0, pitch_spread := 0.0) -> void:
 
 ## Play a sound at a place in the house, given as a global position.
 func play_at(sound: String, at: Vector3, volume_db := 0.0, pitch_spread := 0.05) -> void:
-	var stream := _find(sound, false)
+	var stream := _find(variant(sound), false)
 	if stream == null:
 		return
 	var player := AudioStreamPlayer3D.new()
