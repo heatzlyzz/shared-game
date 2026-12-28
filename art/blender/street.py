@@ -10,7 +10,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from street_kit import *
 import street_props
 import snow_town
+import street_shops
 
+VIEW = float(os.environ.get("VIEW", 24))  # which side the preview is taken from
 OUT, PICTURE = sys.argv[sys.argv.index("--") + 1:][:2]
 
 
@@ -113,7 +115,7 @@ def on_sill(w, h):
 
 def window(x, y, z, w=1.0, h=1.2, shutters=None, lit=True, box=True, side=0, curtain="CurtainCream", trim="Trim"):
     """side 0 is on the front wall; 1 and -1 are the right and left walls."""
-    out = [block((0, -0.055, 0), (w, 0.08, h), "WindowGlow" if lit else "WindowDark", 0.0), block((0, -0.13, 0), (0.045, 0.05, h), trim, 0.01), block((0, -0.13, h * 0.12), (w, 0.05, 0.045), trim, 0.01),
+    out = [pane(0, -0.0955, 0, w, h, kind=0 if lit else 2), block((0, -0.13, 0), (0.045, 0.05, h), trim, 0.01), block((0, -0.13, h * 0.12), (w, 0.05, 0.045), trim, 0.01),
            block((0, -0.16, -h / 2 - 0.1), (w + 0.36, 0.3, 0.09), trim, 0.03), block((0, -0.1, h / 2 + 0.09), (w + 0.26, 0.2, 0.15), trim, 0.03), block((0, -0.13, h / 2 + 0.19), (w + 0.38, 0.28, 0.06), trim, 0.02)]
     out += [block((s * (w / 2 + 0.06), -0.08, 0), (0.13, 0.18, h + 0.06), trim, 0.025) for s in (-1, 1)]
     if lit:
@@ -122,9 +124,15 @@ def window(x, y, z, w=1.0, h=1.2, shutters=None, lit=True, box=True, side=0, cur
         out += on_sill(w, h)
     if shutters:
         for s in (-1, 1):
-            cx = s * (w / 2 + 0.35)
+            cx, before = s * (w / 2 + 0.35), len(out)
             out += [block((cx, -0.04, 0), (0.4, 0.05, h + 0.1), shutters, 0.02)] + [block((cx + e * 0.17, -0.08, 0), (0.06, 0.06, h + 0.1), shutters, 0.015) for e in (-1, 1)] \
                 + [block((cx, -0.08, e * (h / 2 + 0.01)), (0.36, 0.06, 0.08), shutters, 0.015) for e in (-1, 0, 1)] + [block((cx, -0.078, -h / 2 + 0.12 + (i + 0.5) * (h - 0.2) / 9), (0.3, 0.05, 0.05), shutters, 0, (38, 0, 0)) for i in range(9)]
+            if rng.random() < 0.22:  # hangs from its last hinge
+                loose = join(out[before:])
+                del out[before:]
+                pivot(loose, (cx - s * 0.2, -0.06, h / 2))
+                loose.rotation_euler.y = math.radians(s * rng.uniform(4, 8))
+                out.append(loose)
     if box:
         out += [block((0, -0.31, -h / 2 - 0.05), (w + 0.04, 0.26, 0.2), "Wood", 0.03), block((0, -0.31, -h / 2 + 0.03), (w + 0.1, 0.3, 0.04), "Wood", 0.015)]
         out += [block((s * w * 0.36, -0.24, -h / 2 - 0.2), (0.06, 0.2, 0.14), "Iron", 0.02) for s in (-1, 1)] + flower_heap((0, -0.32, -h / 2 + 0.05), (w * 0.96, 0.24, 0.2), round(w * 11), 0.07)
@@ -542,13 +550,15 @@ def padlock():
 
 
 snow_town.use(globals())
+street_shops.use(globals())
 PIECES = dict(cottage=cottage, townhouse=townhouse, manor=manor, lighthouse=lighthouse, mansion=mansion, lamp_post=lamp_post, tree=tree, pine=pine, hedge=hedge,
-              mailbox=mailbox, fountain=fountain, padlock=padlock, **street_props.PIECES, **snow_town.PIECES)
+              mailbox=mailbox, fountain=fountain, padlock=padlock, **street_props.PIECES, **snow_town.PIECES, **street_shops.PIECES)
 folder, only = os.path.dirname(OUT), os.path.splitext(os.path.basename(OUT))[0]
 names = list(PIECES) if only == "all" else only.split("+")
 for name in names:
     reset()
+    rng.seed(name)
     pivot(join(PIECES[name](), name.title().replace("_", "")), (0, 0, 0))
     export(os.path.join(folder, name + ".glb"))
-    if name in ("cottage", "townhouse", "manor", "lighthouse", "mansion", *snow_town.HOUSES):
-        preview(PICTURE.replace(".png", "_" + name + ".png"), (0, 0, 3.6), {"cottage": 24, "townhouse": 24}.get(name, 32), 24, 2.5)
+    if name in ("cottage", "townhouse", "manor", "lighthouse", "mansion", *snow_town.HOUSES, *street_shops.PIECES) or len(names) == 1:
+        preview(PICTURE.replace(".png", "_" + name + ".png"), (0, 0, 3.6), {"cottage": 24, "townhouse": 24}.get(name, 32), VIEW, 2.5)

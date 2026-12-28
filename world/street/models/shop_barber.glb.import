@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dtp6p1oi274gh"
-path="res://.godot/imported/shop_a.glb-e85ad06438a1819ed382a5f4ca20d53c.scn"
+uid="uid://b7tfcktxvwqu8"
+path="res://.godot/imported/shop_barber.glb-f7751e573fb64979f1128d956352f459.scn"
 
 [deps]
 
-source_file="res://world/street/models/shop_a.glb"
-dest_files=["res://.godot/imported/shop_a.glb-e85ad06438a1819ed382a5f4ca20d53c.scn"]
+source_file="res://world/street/models/shop_barber.glb"
+dest_files=["res://.godot/imported/shop_barber.glb-f7751e573fb64979f1128d956352f459.scn"]
 
 [params]
 

@@ -18,7 +18,9 @@ const GARDENS := {
 }
 const MATS := {"cottage": "HOME SWEET ZZZ", "townhouse": "NO FLYERS", "manor": "HONK", "lighthouse": "AHOY", "mansion": "WIPE TWICE",
 	"chalet": "SKIS OFF", "toyworks": "WIND ME UP", "igloo": "STAY COOL", "observatory": "LOOK UP"}
-const SHOPS := [["shop_a", -1, 34.5, "THE DAILY LOAF"], ["shop_b", 1, 34.5, "LOST & FOUND"], ["shop_c", -1, 42.6, "SLOW CLOCKS"], ["shop_a", 1, 42.4, "PILLOW TALK"], ["shop_b", -1, 50.8, "SOCKS (LEFT ONES)"], ["shop_c", 1, 50.4, "GRANDPA'S BARBER"]]
+const SHOPS := [["shop_loaf", -1, 34.5, "THE DAILY LOAF"], ["shop_lost", 1, 34.5, "LOST & FOUND"], ["shop_clocks", -1, 42.4, "SLOW CLOCKS"], ["shop_pillow", 1, 42.4, "PILLOW TALK"], ["shop_socks", -1, 50.4, "SOCKS (LEFT ONES)"], ["shop_barber", 1, 50.4, "GRANDPA'S BARBER"]]
+## Adverts painted on the walls you see from the roundabout: words, height, metres toward town, size of the letters.
+const GHOST_SIGNS := [[-1, 34.5, [["LOAF", 5.05, 0.7, 0.0085], ["is all you knead", 4.4, 0.7, 0.0033]]], [1, 34.5, [["LOST:", 5.15, -0.55, 0.0062], ["ONE WALL.", 4.55, -0.55, 0.0062], ["(found it. never mind.)", 3.95, -0.55, 0.0025]]]]
 const POSTERS := [["LOST\nGARDEN GNOME\nLast seen: moving", Color("f3e2b0")], ["GOOSE CHOIR\nTuesday 5 a.m.\nSorry.", Color("bfdcc4")], ["TOTALLY\nNORMAL\nMOVERS", Color("f0b9a4")], ["NEIGHBOURHOOD\nWATCH\n(gone to bed)", Color("c3d3ee")]]
 const FLAGS := [Color("d8453e"), Color("e9b44c"), Color("3f8f8c"), Color("ece5d2"), Color("6b8fd6")]
 
@@ -160,7 +162,12 @@ func _add_high_street() -> void:
 	for shop in SHOPS:
 		var side: int = shop[1]
 		_set.piece(shop[0], Vector3(side * 8.4, 0, shop[2]), -side * PI / 2.0)
-		_text_on(shop[3], Vector3(side * 5.08, 3.15, shop[2]), -side * PI / 2.0, 0.0072, Color(1.0, 0.92, 0.72))
+		_text_on(shop[3], Vector3(side * 4.88, 3.15, shop[2]), -side * PI / 2.0, 0.0072, Color(1.0, 0.92, 0.72))
+		_lamp(Vector3(side * 3.9, 2.0, shop[2]), 1.3, 4.0)
+	for advert: Array in GHOST_SIGNS:
+		var wall: float = advert[1] - (3.3 if advert[0] < 0 else 3.45)
+		for line: Array in advert[2]:
+			_text_on(line[0], Vector3(advert[0] * 8.4 + line[2], line[1], wall - 0.03), PI, line[3], Color(0.32, 0.17, 0.2))
 	for z: float in [30.2, 38.5, 46.6]:
 		for side: float in [-1.0, 1.0]:
 			_set.piece("lamp_post", Vector3(side * 3.75, 0, z), 0.0)

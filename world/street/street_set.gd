@@ -221,7 +221,9 @@ static func bring_to_life(node: Node, strength := 0.012, hang := 0.0) -> void:
 			if old == null:
 				continue
 			var id := old.resource_name
-			if id == "WindowGlow" and strength < 0.01:
+			if id == "WindowRoom":
+				mesh.set_surface_override_material(i, living("window", preload("res://world/street/window_room.gdshader")))
+			elif id == "WindowGlow" and strength < 0.01:
 				mesh.set_surface_override_material(i, living("room", preload("res://world/street/window.gdshader")))
 			elif id.begins_with("Ice") and strength > 0.01:
 				var ice := living(id, preload("res://world/street/ice.gdshader"))
