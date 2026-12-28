@@ -1,33 +1,60 @@
 class_name ShopScreen
 extends CanvasLayer
-## The burglar shop: things to keep on one tab, burglars to hire on the other. Opens over the menu and over the street.
+## The burglar shop: a real room with things on the shelves to keep, and burglars in a line-up to hire.
+## Opens over the menu and over the street. ShopRoom is the room, this is everything written over it.
 
 signal closed
 ## Something was bought, or somebody else goes to work.
 signal bought
 
-const GAP := 10
-const LEFT := 660.0
-const TALL := 494.0
-const PREVIEW := Vector2(348, 286)
+const STAGE := Vector2(1152, 648)
+const CARD := Rect2(790, 84, 338, 546)
+const PREVIEW := Vector2(302, 232)
 const TABS := {"gear": "Gear", "burglars": "Burglars"}
-const CARDS := {"gear": Vector2(213, 158), "burglars": Vector2(213, 242)}
-const LADDER := preload("res://world/street/models/ladder.glb")
-const THINGS := preload("res://world/street/models/gear.glb")
+const AREAS := {"gear": Vector2(158, 146), "burglars": Vector2(123, 340)}
 const SOFT := Color("c3cdf2")
+const SHARPEST := 2.0
+## What Fingers says about everything.
+const TALK := {
+	"gear": "Welcome! Everything fell off a truck. Your truck, probably.",
+	"burglars": "Shoulders back, everybody! We have a customer.",
+	"ladder": "Eleven steps to success. Mind the third one.",
+	"oil_can": "One drop, and the noisiest floor keeps its mouth shut.",
+	"treats": "Ninety percent bacon. Ten percent dog happiness.",
+	"perfume": "Dogs adore it. Your friends will stand a bit further away.",
+	"claw": "Reaches the top shelf. Trust me, I am very short.",
+	"stethoscope": "Borrowed from a doctor. He will not hear of it.",
+	"goggles": "Real owl technology! No owls were asked.",
+	"music_box": "The sheep never misses a note. I checked. All night.",
+	"lampshade": "My best disguise. I once stood in a hallway for a week.",
+	"rookie": "New here? We all start with a stripy sweater.",
+	"cat": "Quiet as a whisker. Do not mention dogs.",
+	"muscle": "Carries a piano like a sandwich. Also stomps like one.",
+	"professor": "He forgets his keys, but never a photo.",
+	"acrobat": "Bring a net. Or do not, she never falls.",
+	"granny": "Sweet old lady. Count your spoons afterwards.",
+	"bought": ["Sold! No refunds, I do not know you.", "A fine choice! Now I can buy a door.", "Pleasure doing business. Which business? Exactly."],
+	"hired": ["Off you go! Bring back nothing!", "Great pick. The others are only a little hurt."],
+	"poor": ["Come back when your pockets jingle.", "I take money. That there is a button."],
+}
 
 var tab := ""
 var chosen := {"gear": "ladder", "burglars": ""}
 
 var _sounds := SoundBox.new()
-var _panel := VBoxContainer.new()
-var _money := UiLook.label(26, UiLook.MINT)
+var _room := ShopRoom.new()
+var _window := SubViewport.new()
+var _picture := TextureRect.new()
+var _stage := Control.new()
+var _bubble := SpeechBubble.new()
+var _money := UiLook.label(24, UiLook.INK)
+var _purse := PanelContainer.new()
 var _tabs := {}
-var _grids := {}
-## "gear/ladder" -> its button.
+## "gear/ladder" -> its tag.
 var _cards := {}
 var _view := _studio_view(PREVIEW)
 var _on_show: Node3D
+var _rays := Control.new()
 var _turn := 0.0
 var _cheer := 0.0
 var _name := UiLook.label(25, UiLook.SUN)
@@ -41,51 +68,66 @@ func _init() -> void:
 	layer = 6
 	add_to_group("covers_toasts")
 	chosen["burglars"] = Burglars.mine()
-	var shade := ColorRect.new()
-	shade.color = Color(UiLook.INK, 0.94)
-	add_child(shade)
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var center := CenterContainer.new()
-	add_child(center)
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_panel.add_theme_constant_override("separation", 12)
-	center.add_child(_panel)
-	_panel.add_child(_top())
-	var body := HBoxContainer.new()
-	body.add_theme_constant_override("separation", 16)
-	_panel.add_child(body)
-	var shelves := MarginContainer.new()
-	shelves.custom_minimum_size = Vector2(LEFT, TALL)
-	body.add_child(shelves)
+	_window.own_world_3d = true
+	_window.msaa_3d = Viewport.MSAA_4X
+	_window.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_window.add_child(_room)
+	add_child(_window)
+	_picture.texture = _window.get_texture()
+	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	add_child(_picture)
+	_picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_picture.mouse_filter = Control.MOUSE_FILTER_STOP
+	_stage.size = STAGE
+	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_stage)
 	for kind: String in TABS:
-		var grid := GridContainer.new()
-		grid.columns = 3
-		grid.add_theme_constant_override("h_separation", GAP)
-		grid.add_theme_constant_override("v_separation", GAP)
-		shelves.add_child(grid)
-		_grids[kind] = grid
 		for id: String in _all(kind):
-			_cards[kind + "/" + id] = _card(kind, id)
-			grid.add_child(_cards[kind + "/" + id])
-	body.add_child(_side())
+			var tag := PriceTag.new(_all(kind)[id]["name"], AREAS[kind])
+			tag.name = id
+			tag.pressed.connect(func():
+				_sounds.play("button", -6.0)
+				choose(id))
+			tag.mouse_entered.connect(func():
+				_room.hovered = kind + "/" + id
+				_sounds.play("hover", -12.0))
+			tag.mouse_exited.connect(func():
+				if _room.hovered == kind + "/" + id:
+					_room.hovered = "")
+			_stage.add_child(tag)
+			_cards[kind + "/" + id] = tag
+	_stage.add_child(_bubble)
+	_stage.add_child(_side())
+	_stage.add_child(_top())
 
 
 func _ready() -> void:
 	add_child(_sounds)
+	get_viewport().disable_3d = true # nobody can see the street from in here
+	tree_exiting.connect(func(): get_viewport().disable_3d = false)
+	get_viewport().size_changed.connect(_fit)
+	_fit()
 	open("gear")
-	UiLook.pop(_panel)
+	_stage.modulate.a = 0.0
+	_picture.modulate = Color(0.0, 0.0, 0.0)
+	var tween := create_tween().set_parallel()
+	tween.tween_property(_picture, "modulate", Color.WHITE, 0.35)
+	tween.tween_property(_stage, "modulate:a", 1.0, 0.3).set_delay(0.1)
+	_sounds.play("door", -6.0)
 
 
 func _process(delta: float) -> void:
 	_turn += delta
 	_cheer -= delta
+	_rays.queue_redraw()
+	_place_tags()
 	if _on_show is Avatar:
 		_on_show.rotation.y = 0.35 + sin(_turn * 0.8) * 0.55
 		_on_show.gesture = "cheer" if _cheer > 0.0 else ""
 		_on_show.face.mood = "happy" if _cheer > 0.0 else "calm"
 		_on_show.animate(delta, 0.0)
 	elif _on_show:
-		_on_show.rotation.y = _turn * 0.9
+		_on_show.rotation.y = 0.6 * sin(_turn * 0.9) if chosen["gear"] == "ladder" else _turn * 0.9
 		_on_show.position.y = sin(_turn * 1.8) * 0.02 + 0.12 * maxf(0.0, _cheer) * absf(sin(_turn * 9.0))
 
 
@@ -102,28 +144,36 @@ func close() -> void:
 
 ## Shows the "gear" or the "burglars".
 func open(kind: String) -> void:
-	if kind != tab and tab != "":
+	var is_first := tab == ""
+	if kind != tab and not is_first:
 		_sounds.play("whoosh", -10.0)
+	var is_new := kind != tab
 	tab = kind
 	for other: String in TABS:
-		_grids[other].visible = other == kind
 		_tabs[other].set_pressed_no_signal(other == kind)
-	choose(chosen[kind])
+	if is_new:
+		_room.look_at_part(kind, is_first)
+		_bubble.points_down = kind == "gear"
+		_bubble.position = Vector2(24, 92) if kind == "gear" else Vector2(226, 570)
+		_bubble.size = Vector2(214, 126) if kind == "gear" else Vector2(544, 58)
+	choose(chosen[kind], TALK[kind] if is_new else "")
 
 
-## Puts one thing or burglar in the shop window.
-func choose(id: String) -> void:
+## Puts one thing or burglar on the card.
+func choose(id: String, words := "") -> void:
 	chosen[tab] = id
+	_room.chosen = tab + "/" + id
 	if _on_show:
 		_on_show.queue_free()
-	_on_show = _model(tab, id)
+	_on_show = ShopRoom.model_of(tab, id)
 	_view.add_child(_on_show)
-	_frame(_view, tab, id, true)
+	_frame(_view, tab, id)
 	_turn = 0.0
+	_say(words if words != "" else TALK[id])
 	_refresh()
 
 
-## Buys what is in the window. A burglar you know already goes to work.
+## Buys what is on the card. A burglar you know already goes to work.
 func buy() -> void:
 	var id: String = chosen[tab]
 	var is_burglar := tab == "burglars"
@@ -136,14 +186,23 @@ func buy() -> void:
 		worked = true
 	if not worked:
 		_sounds.play("locked")
-		_shake(_money)
+		_shake(_purse)
+		if is_new:
+			_say(TALK["poor"].pick_random())
 		return
 	_sounds.play("cash" if is_new else "upgrade")
 	_cheer = 1.6
+	_room.cheering = 1.6
+	_say(TALK["hired" if is_burglar else "bought"].pick_random())
+	_burst()
 	if Net.players.has(Net.my_id()):
 		Net.share_kit()
 	bought.emit()
 	_refresh()
+
+
+func _say(text: String) -> void:
+	_room.talking = _bubble.say(text)
 
 
 func _all(kind: String) -> Dictionary:
@@ -152,6 +211,26 @@ func _all(kind: String) -> Dictionary:
 
 func _is_owned(kind: String, id: String) -> bool:
 	return Career.gear.has(id) if kind == "gear" else Career.burglars.has(id)
+
+
+## The room fills the whole window, as sharp as the screen. Everything written stays in the middle.
+func _fit() -> void:
+	var view := get_viewport().get_visible_rect().size
+	var sharp := clampf(get_viewport().get_screen_transform().get_scale().x, 1.0, SHARPEST)
+	_window.size = Vector2i(view * sharp)
+	_room.fit_to(view * sharp, sharp)
+	_stage.position = (view - STAGE) / 2.0
+	_stage.set_meta("sharp", sharp)
+
+
+func _place_tags() -> void:
+	var sharp: float = _stage.get_meta("sharp")
+	for key: String in _cards:
+		var tag: PriceTag = _cards[key]
+		var kind := key.get_slice("/", 0)
+		tag.visible = kind == tab and _room.has_arrived()
+		if tag.visible:
+			tag.position = _room.spot_of(key) / sharp - _stage.position + Vector2(-tag.size.x / 2.0, -tag.size.y + (29.0 if kind == "gear" else 58.0))
 
 
 func _refresh() -> void:
@@ -196,6 +275,7 @@ func _refresh() -> void:
 			_note.text = "%s brings one already." % Burglars.ALL[Burglars.mine()]["name"]
 		elif is_burglar:
 			_note.text = "Their clothes are yours too, for the wardrobe."
+	_note.visible = _note.text != ""
 
 
 func _line(sign_text: String, words: String, color: Color) -> void:
@@ -217,26 +297,29 @@ func _line(sign_text: String, words: String, color: Color) -> void:
 
 
 func _refresh_card(kind: String, id: String) -> void:
-	var card: Button = _cards[kind + "/" + id]
+	var tag: PriceTag = _cards[kind + "/" + id]
 	var cost: int = _all(kind)[id]["cost"]
 	var is_owned := _is_owned(kind, id)
-	var is_working := kind == "burglars" and Burglars.mine() == id
-	var is_poor := not is_owned and Career.money < cost
-	card.set_pressed_no_signal(kind == tab and chosen[kind] == id)
-	card.theme_type_variation = "CardWorn" if is_working else ("CardTooExpensive" if is_poor else "Card")
-	card.find_child("Picture", true, false).modulate = Color(0.85, 0.87, 0.95) if is_poor else Color.WHITE
-	var price: Label = card.find_child("Price", true, false)
-	price.text = "At work" if is_working else ("Yours" if is_owned else "$%d" % cost)
-	price.add_theme_color_override("font_color", UiLook.SUN if is_working else (SOFT if is_owned else (UiLook.CORAL if is_poor else UiLook.MINT)))
+	tag.is_poor = not is_owned and Career.money < cost
+	tag.set_pressed_no_signal(kind == tab and chosen[kind] == id)
+	tag.price = "$%d" % cost
+	tag.price_color = Color("b23a2e") if tag.is_poor else Color("1f7a48")
+	tag.stamp = "At work" if kind == "burglars" and Burglars.mine() == id else ("Yours" if is_owned else "")
 
 
 func _top() -> Control:
 	var bar := HBoxContainer.new()
-	bar.add_theme_constant_override("separation", 12)
-	var title := UiLook.label(32, UiLook.SUN)
+	bar.add_theme_constant_override("separation", 10)
+	bar.position = Vector2(24, 16)
+	bar.size = Vector2(STAGE.x - 48, 50)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var title := UiLook.label(30, UiLook.SUN)
 	title.text = "The Crooked Crowbar"
+	title.add_theme_constant_override("outline_size", 10)
+	title.add_theme_color_override("font_outline_color", UiLook.INK)
 	bar.add_child(title)
 	var gap := Control.new()
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(gap)
 	for kind: String in TABS:
@@ -246,11 +329,18 @@ func _top() -> Control:
 		button.custom_minimum_size = Vector2(124, 44)
 		bar.add_child(button)
 		_tabs[kind] = button
-	_money.custom_minimum_size.x = 110
-	bar.add_child(_money)
+	var chip := UiLook.panel(UiLook.MINT, 14, 3, UiLook.INK)
+	chip.set_content_margin_all(4)
+	chip.content_margin_left = 16
+	chip.content_margin_right = 16
+	_purse.add_theme_stylebox_override("panel", chip)
+	_money.add_theme_constant_override("outline_size", 0)
+	_money.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
+	_purse.add_child(_money)
+	bar.add_child(_purse)
 	var done := _button("Done", close, "Gold")
 	done.name = "Done"
-	done.custom_minimum_size = Vector2(120, 48)
+	done.custom_minimum_size = Vector2(112, 48)
 	UiLook.make_lively(done)
 	bar.add_child(done)
 	return bar
@@ -258,117 +348,92 @@ func _top() -> Control:
 
 func _side() -> Control:
 	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", UiLook.panel(UiLook.NIGHT, 22, 3, UiLook.SUN))
-	card.custom_minimum_size = Vector2(PREVIEW.x + 32, TALL)
+	card.add_theme_stylebox_override("panel", UiLook.panel(Color(UiLook.NIGHT, 0.97), 22, 3, UiLook.SUN))
+	card.position = CARD.position
+	card.size = CARD.size
+	card.custom_minimum_size = CARD.size
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 5)
 	card.add_child(column)
 	_view.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	card.add_child(_view)
+	_rays.custom_minimum_size = PREVIEW
+	_rays.clip_contents = true
+	_rays.draw.connect(_draw_rays)
+	column.add_child(_rays)
 	var picture := TextureRect.new()
 	picture.texture = _view.get_texture()
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	picture.custom_minimum_size = PREVIEW
-	column.add_child(picture)
+	_rays.add_child(picture)
+	picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	column.add_child(_name)
 	column.add_child(_job)
-	_lines.add_theme_constant_override("separation", 3)
+	_lines.add_theme_constant_override("separation", 4)
 	_lines.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_lines.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_child(_lines)
 	column.add_child(_note)
 	_buy.name = "Buy"
 	_buy.focus_mode = Control.FOCUS_NONE
-	_buy.custom_minimum_size.y = 52
+	_buy.custom_minimum_size.y = 54
 	_buy.pressed.connect(buy)
 	UiLook.make_lively(_buy)
 	column.add_child(_buy)
 	return card
 
 
-func _card(kind: String, id: String) -> Button:
-	var card := _button("", func():
-		_sounds.play("button", -6.0)
-		choose(id), "Card")
-	card.name = id
-	card.toggle_mode = true
-	card.custom_minimum_size = CARDS[kind]
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 0)
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	card.add_child(box)
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var room := Vector2(CARDS[kind].x - 24, CARDS[kind].y - 62)
-	var view := _studio_view(room)
-	view.render_target_update_mode = SubViewport.UPDATE_ONCE
-	var model := _model(kind, id)
-	model.rotation.y = 0.4
-	view.add_child(model)
-	_frame(view, kind, id, false)
-	card.add_child(view)
-	var picture := TextureRect.new()
-	picture.name = "Picture"
-	picture.texture = view.get_texture()
-	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	picture.custom_minimum_size = room
-	box.add_child(picture)
-	var title := UiLook.label(16)
-	title.text = _all(kind)[id]["name"]
-	box.add_child(title)
-	var price := UiLook.label(16)
-	price.name = "Price"
-	box.add_child(price)
-	for child in card.find_children("*", "Control", true, false):
-		child.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return card
+## Slow beams of light behind what is on the card.
+func _draw_rays() -> void:
+	var room := _rays.size
+	var middle := room * Vector2(0.5, 0.52)
+	var paper := StyleBoxFlat.new()
+	paper.bg_color = Color("4a2f7e")
+	paper.set_corner_radius_all(14)
+	_rays.draw_style_box(paper, Rect2(Vector2.ZERO, room))
+	for i in 12:
+		var way := i * TAU / 12.0 + _turn * 0.12
+		_rays.draw_colored_polygon(PackedVector2Array([middle, middle + Vector2.from_angle(way) * room.x, middle + Vector2.from_angle(way + TAU / 24.0) * room.x]), Color(1.0, 0.8, 0.45, 0.13))
+	for ring: Array in [[104.0, 0.1], [78.0, 0.13], [50.0, 0.16]]:
+		_rays.draw_circle(middle, ring[0], Color(1.0, 0.85, 0.55, ring[1]), true, -1.0, true)
+	for i in 9:
+		var glint := maxf(0.0, sin(_turn * 1.7 + i * 2.1))
+		StarRow.star(_rays, Vector2(fposmod(i * 71.0 + 20.0, room.x), fposmod(i * 47.0 + 24.0, room.y)), 5.0 * glint + 0.3, Color(1, 0.93, 0.7, glint * 0.85), i)
 
 
-## Burglars you hired are shown in the clothes they wear now.
-func _model(kind: String, id: String) -> Node3D:
-	if kind == "burglars":
-		var avatar := Avatar.new()
-		avatar.set_look(Career.look if Burglars.mine() == id else Career.looks.get(id, Burglars.first_look(id)))
-		return avatar
-	var holder := Node3D.new()
-	var model: Node3D
-	if id == "ladder":
-		model = LADDER.instantiate()
-		# Leaning, and only as large as everything else in the shop.
-		model.transform = Transform3D(Basis.from_euler(Vector3(0, 0, 0.16)).scaled(Vector3.ONE * 0.13), Vector3(0.04, 0, 0))
-	else:
-		var all := THINGS.instantiate()
-		model = all.find_child(id, true, false)
-		model.owner = null
-		model.get_parent().remove_child(model)
-		all.free()
-	Textures.dress(model, true)
-	holder.add_child(model)
-	return holder
+## Coins and stars fly off the card when something is sold.
+func _burst() -> void:
+	for i in 18:
+		var bit := Control.new()
+		bit.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var color: Color = [UiLook.SUN, UiLook.CREAM, UiLook.MINT][i % 3]
+		bit.draw.connect(func(): StarRow.star(bit, Vector2.ZERO, 11.0, color))
+		_stage.add_child(bit)
+		var from := CARD.position + Vector2(CARD.size.x / 2.0, 130)
+		bit.position = from
+		var way := Vector2.from_angle(TAU * i / 18.0) * randf_range(110, 210)
+		var tween := bit.create_tween().set_parallel()
+		tween.tween_property(bit, "position", from + way + Vector2(0, 50), 0.8).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tween.tween_property(bit, "rotation", randf_range(-5, 5), 0.8)
+		tween.tween_property(bit, "scale", Vector2.ZERO, 0.8).set_ease(Tween.EASE_IN)
+		tween.chain().tween_callback(bit.queue_free)
 
 
-## Points the camera so that everything of this kind fits.
-func _frame(view: SubViewport, kind: String, id: String, is_large: bool) -> void:
+## Points the camera of the card so that everything of this kind fits.
+func _frame(view: SubViewport, kind: String, id: String) -> void:
 	var camera := view.get_child(0) as Camera3D
 	camera.rotation = Vector3.ZERO
 	if kind == "burglars":
-		camera.position = Vector3(0, (1.12 if id == "acrobat" else 0.97) if is_large else 1.3, 4)
-		camera.size = (2.4 if id == "acrobat" else 2.08) if is_large else 1.36
+		camera.position = Vector3(0, 1.1 if id == "acrobat" else 0.97, 4)
+		camera.size = 2.45 if id == "acrobat" else 2.08
 		return
 	var box := AABB(Vector3(-0.2, 0, -0.2), Vector3(0.4, 0.1, 0.4))
 	for mesh: MeshInstance3D in (view.get_child(view.get_child_count() - 1) as Node3D).find_children("*", "MeshInstance3D", true, false):
-		box = box.merge(_place_of(mesh) * mesh.get_aabb())
+		var place: Transform3D = (mesh.get_parent() as Node3D).transform * mesh.transform if mesh.get_parent() != _on_show else mesh.transform
+		box = box.merge(place * mesh.get_aabb())
 	camera.rotation.x = -0.24
 	camera.position = Vector3(0, box.get_center().y, 0) + Vector3(0, sin(0.24), cos(0.24)) * 3.0
 	camera.size = maxf(box.size.y * 1.12, maxf(box.size.x, box.size.z) / view.size.x * view.size.y * 1.1) + 0.06
-	if id == "ladder" and not is_large:
-		# A whole one would be too thin to see on a small card.
-		camera.size *= 0.55
-
-
-static func _place_of(mesh: Node3D) -> Transform3D:
-	return (mesh.get_parent() as Node3D).transform * mesh.transform if mesh.get_parent().get_parent() is Node3D else mesh.transform
 
 
 ## A little photo studio. The camera is its first child.

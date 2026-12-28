@@ -12,6 +12,7 @@ OUT, PICTURE = sys.argv[sys.argv.index("--") + 1:][:2]
 street_kit.COLORS.update({
     "Rubber": ((0.09, 0.09, 0.11), 0.8), "Lime": ((0.45, 1.0, 0.4), 0.2, 0, 1.6), "Tin": ((0.78, 0.82, 0.86), 0.3, 0.5), "Plum": ((0.36, 0.17, 0.4), 0.7),
     "Rose": ((0.95, 0.5, 0.62), 0.4), "Bone": ((0.96, 0.9, 0.76), 0.7), "Velvet": ((0.6, 0.1, 0.2), 0.9),
+    "ShopGlow": ((1.0, 0.66, 0.3), 0.7, 0, 0.6), "NeonRed": ((1.0, 0.16, 0.14), 0.3, 0, 4.0), "NeonGold": ((1.0, 0.7, 0.2), 0.3, 0, 4.0), "NeonRose": ((1.0, 0.35, 0.65), 0.3, 0, 3.5),
 })
 
 
@@ -127,63 +128,113 @@ def lampshade():
     return out + [ring((0, 0, 0.05), 0.24, 0.011, M("Gold")), ring((0, 0, 0.33), 0.12, 0.011, M("Gold")), bar([(-0.12, 0, 0.33), (0, 0, 0.36), (0.12, 0, 0.33)], 0.007, "Gold"), ball((0, 0, 0.385), 0.022, M("Gold"), detail=14), bar([(0.1, -0.2, 0.05), (0.105, -0.215, -0.06)], 0.004, "Gold", 6), ball((0.105, -0.215, -0.07), 0.013, M("TrimRed"), detail=10)]
 
 
-def burglar_shop():
-    """A crooked little shop, 5.4 m wide. Its front faces -Y. The words on the sign are added in Godot at z = 2.98."""
-    w, d, h, f = 5.2, 4.2, 3.4, -2.1
-    out = [block((0, 0, 1.7), (w, d, h), "ClayLilac", 0.04), block((0, 0, 0.16), (w + 0.16, d + 0.16, 0.32), "Stone", 0.05), block((0, f - 0.35, 0.07), (1.7, 0.75, 0.14), "StoneLight", 0.04)]
-    out += [block((s * (w / 2 - 0.03), y, 1.75), (0.24, 0.24, 3.3), "TrimBrown", 0.04, (0, s * 1.2, 0)) for s in (-1, 1) for y in (f, -f)]
-    # sign board
-    out += [block((0, f - 0.12, 2.98), (4.6, 0.16, 0.66), "TrimBrown", 0.05, (0, -1.2, 0)), block((0, f - 0.21, 2.98), (4.36, 0.05, 0.47), "DoorPurple", 0.03, (0, -1.2, 0))]
-    out += [ball((-2.12 + i * 0.471, f - 0.235, 3.255 + 0.021 * (-2.12 + i * 0.471)), 0.034, M("LampGlow"), detail=10) for i in range(10)]
-    # door with a peephole flap
-    out += [block((0, f - 0.05, 1.27), (1.32, 0.16, 2.44), "TrimBrown", 0.04), block((0, f - 0.12, 1.24), (1.04, 0.1, 2.24), "DoorPurple", 0.03)]
-    out += [block((x, f - 0.175, z), (0.4, 0.03, 0.8), "Plum", 0.015) for x in (-0.25, 0.25) for z in (0.72,)] + [block((0, f - 0.18, 1.72), (0.62, 0.05, 0.2), "Iron", 0.02), block((0, f - 0.206, 1.72), (0.5, 0.02, 0.1), "WindowGlow", 0)]
-    out += [ball((s * 0.1, f - 0.215, 1.72), (0.042, 0.012, 0.042), M("Feather"), detail=12) for s in (-1, 1)] + [ball((s * 0.1 + 0.012, f - 0.226, 1.718), (0.019, 0.008, 0.019), M("Iron"), detail=8) for s in (-1, 1)]
-    out += [ball((0.42, f - 0.21, 1.16), 0.045, M("Gold"), detail=12), ring((0, f - 0.19, 1.42), 0.075, 0.014, M("Gold"), (90, 0, 0))]
-    for s in (-1, 1):  # windows full of tools of the trade
-        x = s * 1.62
-        out += [block((x, f - 0.02, 1.55), (1.62, 0.16, 1.5), "TrimBrown", 0.04), block((x, f - 0.075, 1.55), (1.4, 0.08, 1.28), "WindowGlow", 0), block((x, f - 0.27, 0.8), (1.78, 0.46, 0.12), "Wood", 0.03), block((x, f - 0.13, 1.55), (0.05, 0.05, 1.28), "TrimBrown", 0), block((x, f - 0.13, 1.93), (1.4, 0.05, 0.05), "TrimBrown", 0)]
-        k = 1.9 / 7
-        for i in range(7):
-            ax = x - 0.95 + (i + 0.5) * k
-            verts = [(ax - k / 2, f - 0.05, 2.62), (ax + k / 2, f - 0.05, 2.62), (ax + k / 2, f - 0.85, 2.3), (ax - k / 2, f - 0.85, 2.3), (ax + k / 2, f - 0.87, 2.14), (ax, f - 0.87, 2.07), (ax - k / 2, f - 0.87, 2.14)]
-            out.append(solid(verts, [(0, 3, 2, 1), (3, 6, 5, 4, 2), (0, 1, 2, 3)], "DoorMustard" if i % 2 else "Plum", smooth=False))
-    y = f - 0.118
-    out += [bar([(-2.1, y, 0.98), (-2.1, y, 1.62), (-2.02, y, 1.74), (-1.93, y, 1.68)], 0.028, "Shadowy"), block((-2.1, y, 0.98), (0.11, 0.03, 0.05), "Shadowy", 0.01)]  # crowbar
-    out += [ring((-1.32, y, 1.32), 0.13, 0.022, M("Shadowy"), (90, 0, 0)), bar([(-1.23, y, 1.22), (-1.1, y, 1.05)], 0.024, "Shadowy"), plate((-1.7, y, 0.9), [(-0.12, 0), (0.12, 0), (0.15, 0.16), (0.06, 0.3), (0.09, 0.36), (-0.09, 0.36), (-0.06, 0.3), (-0.15, 0.16)], 0.02, "CurtainRed")]
-    out += [ring((1.2, y, 1.4), 0.17, 0.03, M("Shadowy"), (90, 0, 0)), bar([(1.2, y, 1.23), (1.26, y, 1.06), (1.18, y, 0.92)], 0.016, "Shadowy"), plate((2.0, y, 0.88), [(-0.16, 0), (0.16, 0), (0.09, 0.32), (-0.09, 0.32)], 0.02, "CurtainRed"), bar([(2.0, y, 1.2), (2.0, y, 1.3)], 0.014, "Shadowy")]
-    out += [plate((1.62, y, 0.88), [(-0.11, 0), (0.11, 0), (0.11, 0.22), (0.05, 0.22), (0.05, 0.3), (-0.05, 0.3), (-0.05, 0.22), (-0.11, 0.22)], 0.02, "CurtainGreen")]
-    # crooked roof
-    rise, over, rows = 1.9, 0.42, 8
-    out.append(solid([(s * w / 2, yy, z) for s in (-1, 1) for yy, z in ((-d / 2, h), (d / 2, h), (0, h + rise))], [(0, 2, 1), (3, 4, 5)], "ClayLilac", smooth=False))
-    slope, angle = math.hypot(d / 2 + over, rise + 0.2), math.degrees(math.atan2(rise + 0.2, d / 2 + over))
-    count = 13
+def shingles(x0, x1, foot, ridge, rows, count, mats, sag=0.0):
+    """One slope of a crooked roof. foot and ridge are (y, z)."""
+    out = []
+    dy, dz = ridge[0] - foot[0], ridge[1] - foot[1]
+    slope, angle = math.hypot(dy, dz), math.degrees(math.atan2(dz, abs(dy)))
+    k = (x1 - x0) / count
+    for i in range(rows):
+        t = (i + 0.5) / rows
+        for j in range(count):
+            x = x0 + (j + 0.5 + (0.22 if i % 2 else -0.22)) * k
+            low = sag * (1 - (2 * (x - x0) / (x1 - x0) - 1) ** 2)
+            out.append(block((x, foot[0] + dy * t, foot[1] + dz * t + 0.07 - low), (k - 0.012, slope / rows + 0.1, 0.06), rng.choice(mats), 0.014, ((angle - 5) * (1 if dy > 0 else -1), 0, rng.uniform(-2.5, 2.5))))
+    return out
+
+
+def bay(x, f):
+    """A deep shop window without glass. What is on show in it is added in Godot."""
+    w, d, low, top = 1.62, 0.62, 0.92, 2.3
+    out = [block((x, f - d / 2, 0.42), (w + 0.1, d, 0.84), "DoorPurple", 0.03), block((x, f - d / 2 - 0.02, low - 0.04), (w + 0.26, d + 0.16, 0.12), "Wood", 0.03), block((x, f - d / 2, top + 0.08), (w + 0.2, d + 0.1, 0.16), "TrimBrown", 0.03), block((x, f - 0.03, (low + top) / 2), (w, 0.02, top - low), "ShopGlow", 0)]
+    out += [plate((x - 0.54 + i * 0.36, f - d - 0.005, 0.42), [(0, 0.2), (0.12, 0), (0, -0.2), (-0.12, 0)], 0.03, "Gold") for i in range(4)]
     for s in (-1, 1):
-        for i in range(rows):
-            t = (i + 0.5) / rows
-            for j in range(count):
-                x = -(w + 0.7) / 2 + (j + 0.5 + (0.25 if i % 2 else -0.25)) * (w + 0.7) / count
-                sag = 0.13 * math.cos(x / w * 2.4) - 0.07
-                out.append(block((x, s * (d / 2 + over) * (1 - t), h - 0.14 + (rise + 0.2) * t + 0.1 - sag * t), ((w + 0.7) / count - 0.012, slope / rows + 0.1, 0.055), rng.choice(("ClayRoofPurple", "ClayRoofPurple", "ClayRoofPurple2")), 0.014, (s * -(angle - 5), 0, rng.uniform(-2, 2))))
-    out += [block((-w / 2 - 0.3 + j * 0.45, 0, h + rise + 0.2 - (0.13 * math.cos((-w / 2 - 0.3 + j * 0.45) / w * 2.4) - 0.07)), (0.44, 0.24, 0.1), "ClayRoofPurple2", 0.03) for j in range(14)]
-    # little gable window with somebody in it
-    out += [ring((-w / 2 - 0.02, 0, h + 0.62), 0.33, 0.06, M("TrimBrown"), (0, 90, 0))]
-    # chimney that leans, a raccoon mask weather sign, a crowbar on the roof
+        out += [block((x + s * (w / 2 - 0.02), f - d + 0.03, (low + top) / 2), (0.1, 0.1, top - low), "TrimBrown", 0.02), block((x + s * (w / 2 - 0.02), f - 0.07, (low + top) / 2), (0.08, 0.1, top - low), "TrimBrown", 0.01), plate((x + s * (w / 2 - 0.07), f - d, top), [(0, 0), (-s * 0.3, 0), (-s * 0.16, -0.06), (-s * 0.06, -0.16), (0, -0.32)], 0.05, "Gold")]
+    out += [block((x, f - d + 0.02, top - 0.2), (w - 0.1, 0.035, 0.035), "TrimBrown", 0)] + [ball((x - 0.6 + i * 0.4, f - 0.3, top - 0.05), (0.045, 0.045, 0.03), M("LampGlow"), detail=10) for i in range(4)]
+    out += [block((x, f - 0.32, low + 0.05), (w - 0.14, 0.5, 0.05), "Velvet", 0.02)]
+    k = 2.06 / 9
+    for i in range(9):  # a striped awning with scallops
+        ax = x - 1.03 + (i + 0.5) * k
+        rim = [(ax + math.cos(a) * k / 2, f - 1.25, 2.33 + math.sin(a) * 0.14) for a in [math.pi + math.pi * n / 8 for n in range(9)]]
+        verts = [(ax - k / 2, f - 0.02, 2.86), (ax + k / 2, f - 0.02, 2.86), (ax + k / 2, f - 1.25, 2.4), (ax - k / 2, f - 1.25, 2.4)] + rim
+        out.append(solid(verts, [(0, 3, 2, 1), (0, 1, 2, 3), (3,) + tuple(range(4, 13)) + (2,), (2,) + tuple(range(12, 3, -1)) + (3,)], "DoorMustard" if i % 2 else "Plum", smooth=False))
+    return out + [bar([(x - 1.04, f - 1.25, 2.4), (x + 1.04, f - 1.25, 2.4)], 0.025, "Gold")]
+
+
+def burglar_shop():
+    """The Crooked Crowbar, 5.6 m wide and two crooked stories high. Its front faces -Y. The words on the sign are added in Godot at z = 3.12."""
+    w, d, h, f = 5.4, 4.2, 3.5, -2.1
+    roof = ("ClayRoofPurple", "ClayRoofPurple", "ClayRoofPurple2")
+    out = [block((0, 0, 1.75), (w, d, h), "ClayLilac", 0.04), block((0, 0, 0.16), (w + 0.18, d + 0.18, 0.32), "Stone", 0.05), block((0, f - 0.45, 0.07), (1.5, 0.95, 0.14), "StoneLight", 0.04)]
+    for i in range(16):  # rough corner stones
+        s, z = (-1 if i % 2 else 1), 0.45 + (i // 2) * 0.37
+        out.append(block((s * (w / 2 - 0.06), f, z), (rng.uniform(0.26, 0.42), 0.2, 0.33), rng.choice(("Stone", "StoneLight")), 0.04, (0, 0, rng.uniform(-3, 3))))
+    # the sign, with bulbs all around it
+    out += [block((0, f - 0.14, 3.12), (5.1, 0.18, 0.72), "TrimBrown", 0.05, (0, -1.2, 0)), block((0, f - 0.24, 3.12), (4.84, 0.05, 0.5), "DoorPurple", 0.03, (0, -1.2, 0)), block((0, f - 0.2, 3.5), (5.3, 0.34, 0.09), "Gold", 0.02, (0, -1.2, 0))]
+    for i in range(24):
+        x = -2.44 + i * 4.88 / 23
+        out += [ball((x, f - 0.27, 3.12 + s * 0.3 + 0.021 * x), 0.034, M("LampGlow" if (i + (s > 0)) % 2 else "NeonRose"), detail=10) for s in (-1, 1)]
+    # the door, and somebody looking out
+    out += [block((0, f - 0.06, 1.27), (1.4, 0.2, 2.5), "TrimBrown", 0.05), block((0, f - 0.15, 1.24), (1.08, 0.1, 2.24), "DoorRed", 0.03)]
+    out += [block((x, f - 0.205, 0.7), (0.4, 0.03, 0.78), "TrimBrown", 0.015) for x in (-0.26, 0.26)] + [block((x, f - 0.222, 0.7), (0.3, 0.02, 0.66), "DoorRed", 0.012) for x in (-0.26, 0.26)]
+    out += [block((0, f - 0.21, 1.78), (0.66, 0.05, 0.24), "Iron", 0.02), block((0, f - 0.236, 1.78), (0.54, 0.02, 0.13), "WindowGlow", 0)] + [block((x, f - 0.205, z), (0.14, 0.03, 0.07), "Gold", 0.012) for x in (-0.46,) for z in (0.45, 2.05)]
+    out += [ball((s * 0.11, f - 0.245, 1.78), (0.05, 0.012, 0.052), M("Feather"), detail=14) for s in (-1, 1)] + [ball((s * 0.11 + 0.014, f - 0.257, 1.775), (0.022, 0.008, 0.026), M("Iron"), detail=10) for s in (-1, 1)]
+    out += [ball((0.43, f - 0.24, 1.16), 0.05, M("Gold"), detail=14), ring((0, f - 0.23, 1.42), 0.08, 0.016, M("Gold"), (90, 0, 0)), ball((0, f - 0.235, 1.5), 0.03, M("Gold"), detail=10)]
+    out += bay(-1.72, f) + bay(1.72, f)
+    # the lower roof
+    out += shingles(-w / 2 - 0.4, w / 2 + 0.4, (f - 0.45, h + 0.08), (-0.2, h + 1.25), 5, 15, roof, 0.05) + shingles(-w / 2 - 0.4, w / 2 + 0.4, (-f + 0.45, h + 0.08), (0.2, h + 1.25), 5, 15, roof, 0.05)
+    out.append(solid([(s * w / 2, yy, z) for s in (-1, 1) for yy, z in ((-d / 2, h), (d / 2, h), (0, h + 1.15))], [(0, 2, 1), (3, 4, 5)], "ClayLilac", smooth=False))
+    # the upper room: it leans, and has a roof like a wizard's hat
+    top = [block((0, 0, 0.9), (2.5, 2.5, 1.9), "ClayCream", 0.04)] + [block((sx * 1.22, sy * 1.22, 0.9), (0.18, 0.18, 1.94), "TrimBrown", 0.03) for sx in (-1, 1) for sy in (-1, 1)]
+    top += [block((0, -1.25, z), (2.6, 0.12, 0.15), "TrimBrown", 0.03) for z in (0.06, 1.78)] + [block((s * 0.92, -1.25, 0.9), (0.11, 0.08, 1.75), "TrimBrown", 0.02, (0, s * 22, 0)) for s in (-1, 1)]
+    top += [ball((0, -1.25, 0.95), (0.5, 0.04, 0.5), M("ShopGlow"), detail=32), ring((0, -1.3, 0.95), 0.52, 0.075, M("TrimBrown"), (90, 0, 0)), block((0, -1.32, 0.95), (1.0, 0.045, 0.05), "TrimBrown", 0), block((0, -1.32, 0.95), (0.05, 0.045, 1.0), "TrimBrown", 0), block((0, -1.42, 0.36), (1.1, 0.26, 0.24), "Wood", 0.03)]
+    top += flower_heap((0, -1.42, 0.5), (1.0, 0.24, 0.24), 16)
+    for s in (-1, 1):
+        top.append(ball((s * 0.24, -1.29, 0.72), (0.075, 0.012, 0.09), M("Feather"), detail=12))
+    n, layers = 14, 8
+    for i in range(layers):
+        t, u = i / layers, (i + 1) / layers
+        r0, r1 = 2.02 * (1 - t) ** 1.25 + 0.05, 2.02 * (1 - u) ** 1.25 + 0.05
+        z0, z1 = 1.72 + 3.0 * t, 1.72 + 3.0 * u
+        bend = 0.75 * t * t
+        for j in range(n):
+            a, b = math.tau * (j + (0.5 if i % 2 else 0)) / n, math.tau * (j + 0.94 + (0.5 if i % 2 else 0)) / n
+            pts = [(math.cos(q) * r + bend_x, math.sin(q) * r, z) for q, r, z, bend_x in ((a, r0 + 0.09, z0 - 0.06, bend), (b, r0 + 0.09, z0 - 0.06, bend), (b, r1, z1, 0.75 * u * u), (a, r1, z1, 0.75 * u * u))]
+            low = [(math.cos(q) * r0 + bend, math.sin(q) * r0, z0 - 0.11) for q in (a, b)]
+            top.append(solid(pts + low, [(0, 1, 2, 3), (3, 2, 1, 0), (4, 5, 1, 0), (0, 1, 5, 4)], rng.choice(roof), smooth=False))
+    top += [ball((0.8, 0, 4.78), 0.1, M("Gold"), detail=16), bar([(0.8, 0, 4.8), (0.8, 0, 5.2)], 0.02, "Iron", 8), plate((0.8, 0, 5.2), [(-0.34, 0.03), (-0.1, 0.05), (-0.06, 0.2), (0, 0.06), (0.05, 0.2), (0.12, 0.06), (0.3, 0.12), (0.22, 0), (0.3, -0.1), (0, -0.05), (-0.34, -0.03)], 0.03, "Gold")]
+    tower = join(top)
+    pivot(tower, (0, 0, 0))
+    tower.rotation_euler = (0, math.radians(-3.5), 0)
+    tower.location = (-1.05, -0.45, h + 0.35)
+    select(tower)
+    bpy.ops.object.transform_apply()
+    out.append(tower)
+    # a crowbar in neon on the lower roof, and an arrow to the door
+    y = f - 0.12
+    frame = [bar([(x, y + 0.05, 3.55), (x, y + 0.05, z)], 0.028, "Iron", 8) for x, z in ((0.75, 4.35), (2.2, 5.0))] + [bar([(0.4, y + 0.06, 4.1), (2.45, y + 0.06, 4.72)], 0.022, "Iron", 8)]
+    path = [(0.35, 4.0), (0.62, 4.12), (2.05, 4.62), (2.42, 4.86), (2.44, 5.22), (2.14, 5.36), (1.9, 5.22)]
+    out += frame + [tube([(x, y, z) for x, z in path], [0.07] * 7, M("NeonRed"), 14), tube([(x + 0.06, y - 0.01, z - 0.17) for x, z in path[:3]], [0.022] * 3, M("NeonGold"), 8)]
+    out += [bar([(2.5 + i * 0.09, y, 4.95 + i * 0.12), (2.62 + i * 0.12, y, 5.0 + i * 0.17)], 0.02, "NeonGold", 8) for i in range(3)]
+    # the chimney leans the other way
     for i in range(6):
-        out.append(block((1.75 + i * 0.03, 0.75, h + 0.75 + i * 0.26), (0.56, 0.56, 0.245), "Brick", 0.03, (0, 2 + i, i * 3)))
-    out += [block((1.96, 0.75, h + 2.33), (0.7, 0.7, 0.12), "Stone", 0.03, (0, 7, 14)), drum((1.98, 0.75, h + 2.37), 0.13, 0.3, "ClayRoofRed2", 0.15)]
-    crow = [tube([(-1.15, f - 0.3, 3.5), (0.75, f - 0.3, 3.92), (1.12, f - 0.3, 4.06), (1.2, f - 0.3, 4.32), (1.02, f - 0.3, 4.44)], [0.075, 0.075, 0.075, 0.07, 0.05], M("TrimRed"), 14), block((-1.27, f - 0.3, 3.47), (0.34, 0.2, 0.06), "Tin", 0.02, (0, -12, 0)), ball((1.0, f - 0.3, 4.45), (0.09, 0.07, 0.04), M("Tin"), detail=12)]
-    out += crow + [bar([(x, f - 0.28, 3.33), (x, f - 0.29, z)], 0.024, "Iron", 8) for x, z in ((-0.7, 3.56), (0.6, 3.86))]
-    # hanging sign with a mask, on the corner
-    out += [bar([(w / 2 - 0.1, f - 0.05, 2.5), (w / 2 + 0.05, f - 0.5, 2.62), (w / 2 + 0.05, f - 0.95, 2.56)], 0.022, "Iron"), plate((w / 2 + 0.05, f - 0.62, 2.13), [(x * 0.3, z) for x, z in arc(1.0, 0, 345, 24)] and [(math.cos(a) * 0.31, math.sin(a) * 0.31) for a in [math.tau * i / 28 for i in range(28)]], 0.05, "Bone", (0, 0, 90)), ring((w / 2 + 0.05, f - 0.62, 2.13), 0.31, 0.03, M("Gold"), (0, 90, 0))]
+        out.append(block((2.05 + i * 0.035, 0.9, h + 0.6 + i * 0.26), (0.54, 0.54, 0.245), "Brick", 0.03, (0, 2 + i, i * 3)))
+    out += [block((2.3, 0.9, h + 2.18), (0.68, 0.68, 0.12), "Stone", 0.03, (0, 7, 14)), drum((2.32, 0.9, h + 2.22), 0.13, 0.3, "ClayRoofRed2", 0.15)]
+    # the hanging sign with a mask
+    e = w / 2 + 0.12
+    out += [bar([(w / 2 - 0.1, f - 0.05, 2.75), (e, f - 0.5, 2.9), (e, f - 1.35, 2.84)], 0.026, "Iron"), plate((e, f - 0.95, 2.4), [(math.cos(a) * 0.4, math.sin(a) * 0.4) for a in [math.tau * i / 32 for i in range(32)]], 0.06, "Bone", (0, 0, 90)), ring((e, f - 0.95, 2.4), 0.4, 0.035, M("NeonGold"), (0, 90, 0))]
     for side in (-1, 1):
-        mx = w / 2 + 0.05 + side * 0.03
-        out += [ball((mx, f - 0.62 + s * 0.1, 2.16), (0.012, 0.125, 0.085), M("Iron"), detail=16) for s in (-1, 1)] + [ball((mx + side * 0.012, f - 0.62 + s * 0.1, 2.16), (0.008, 0.045, 0.045), M("White"), detail=12) for s in (-1, 1)]
-    # outside: a crate, a bin of umbrellas and a mat
-    out += [block((-2.15, f - 0.75, 0.24), (0.62, 0.5, 0.46), "Wood", 0.02, (0, 0, 8)), block((-2.15, f - 1.01, 0.24), (0.6, 0.03, 0.08), "Trim", 0.01, (0, 0, 8)), drum((-2.2, f - 0.7, 0.47), 0.1, 0.2, "TrimRed", 0.09), ball((-1.98, f - 0.78, 0.55), 0.09, M("DoorMustard"), detail=14)]
-    out += [drum((0.98, f - 0.48, 0.02), 0.17, 0.42, "Teal", 0.19), ring((0.98, f - 0.48, 0.43), 0.185, 0.018, M("Gold"))] + [bar([(0.98 + a * 0.05, f - 0.48 + b * 0.05, 0.1), (0.98 + a * 0.13, f - 0.48 + b * 0.1, 0.95)], 0.017, m) for a, b, m in ((-1, 0, "TrimRed"), (1, 0.4, "Wood"), (0.1, -1, "Tin"))]
-    out += [block((x, f - y, 0.0), (1.1, 0.46, 0.09), "StoneLight", 0.04, (0, 0, a)) for x, y, a in ((0.06, 1.1, 3), (-0.08, 1.72, -4), (0.05, 2.34, 2))]
-    return out + [block((0, f - 0.55, 0.15), (0.95, 0.5, 0.025), "ClayRoofRed", 0.008)] + lantern(-0.95, f - 0.06, 2.08) + lantern(0.95, f - 0.06, 2.08)
+        mx = e + side * 0.035
+        out += [ball((mx, f - 0.95 + s * 0.13, 2.43), (0.014, 0.16, 0.11), M("Iron"), detail=18) for s in (-1, 1)] + [ball((mx + side * 0.013, f - 0.95 + s * 0.13, 2.43), (0.009, 0.06, 0.06), M("White"), detail=14) for s in (-1, 1)] + [ball((mx + side * 0.02, f - 0.94 + s * 0.13, 2.42), (0.006, 0.027, 0.032), M("Iron"), detail=10) for s in (-1, 1)]
+    # what did not fit inside
+    out += [block((-3.0, f - 0.5, 0.28), (0.7, 0.6, 0.54), "Wood", 0.02, (0, 0, 8)), block((-3.0, f - 0.82, 0.28), (0.68, 0.03, 0.09), "Trim", 0.01, (0, 0, 8)), block((-2.95, f - 0.45, 0.75), (0.5, 0.44, 0.38), "Cardboard", 0.015, (0, 0, -12)), drum((-3.12, f - 0.45, 0.94), 0.11, 0.22, "TrimRed", 0.1), ball((-2.86, f - 0.5, 1.04), 0.1, M("DoorMustard"), detail=14)]
+    out += [lathe((3.02, f - 0.6, 0), [(0, 0), (0.26, 0), (0.32, 0.2), (0.33, 0.4), (0.3, 0.62), (0.26, 0.76), (0.22, 0.76), (0.22, 0.6), (0, 0.6)], "Wood", 24)] + [ring((3.02, f - 0.6, z), r, 0.016, M("Iron")) for z, r in ((0.14, 0.305), (0.62, 0.302))]
+    out += [bar([(3.02 + a * 0.05, f - 0.6 + b * 0.05, 0.3), (3.02 + a * 0.2, f - 0.6 + b * 0.16, 1.35)], 0.02, m) for a, b, m in ((-1, 0, "TrimRed"), (1, 0.4, "Wood"), (0.1, -1, "Tin"), (-0.4, 0.9, "DoorTeal"))]
+    # a crooked path of slabs from the pavement
+    for i in range(5):
+        for s in (-1, 0, 1):
+            out.append(block((s * 0.62 + rng.uniform(-0.05, 0.05), f - 1.25 - i * 0.44, 0.0), (0.56, 0.4, 0.08), rng.choice(("StoneLight", "StoneLight", "Stone")), 0.05, (0, 0, rng.uniform(-6, 6))))
+    return out + [block((0, f - 0.62, 0.15), (1.0, 0.5, 0.03), "ClayRoofRed", 0.008)] + [block((0, f - 0.62, 0.17), (0.86, 0.38, 0.012), "DoorMustard", 0.004)] + lantern(-0.82, f - 0.1, 2.3) + lantern(0.82, f - 0.1, 2.3)
 
 
 def lantern(x, y, z, metal="Iron"):
@@ -206,4 +257,4 @@ if name == "gear":  # one file, with a part for each thing
 else:
     pivot(join(globals()[name](), name.title().replace("_", "")), (0, 0, 0))
     export(OUT)
-    preview(PICTURE, *(((0, 0, 1.8), 7.0, 30, 0.5) if name == "ladder" else ((0, 0, 2.3), 13.5, 24, 1.4)))
+    preview(PICTURE, *(((0, 0, 1.8), 7.0, 30, 0.5) if name == "ladder" else ((0, 0, 3.2), 18, 24, 1.0)))

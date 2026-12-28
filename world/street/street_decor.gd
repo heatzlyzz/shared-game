@@ -140,22 +140,19 @@ func _add_board(posters: Array) -> void:
 ## Open all night, beside the entrance. The way in is StreetSet.SHOP.
 func _add_burglar_shop() -> void:
 	var at := Vector3(9.4, 0, StreetSet.SHOP.z)
-	var shop := _set.piece("burglar_shop", at, -PI / 2.0)
-	if _set.is_snowy():
-		for mesh: MeshInstance3D in shop.find_children("*", "MeshInstance3D", true, false):
-			for i in mesh.mesh.get_surface_count():
-				var paint := mesh.mesh.surface_get_material(i).resource_name
-				if paint.begins_with("ClayRoofPurple"):
-					mesh.set_surface_override_material(i, _plain(Color("dfe8fa") if paint == "ClayRoofPurple" else Color("c9d6f2")))
-	_set.wall_box(at + Vector3.UP * 1.7, Vector3(4.3, 3.4, 5.4), 0.0)
-	for z: float in [-1.62, 1.62]:
-		_set.wall_box(at + Vector3(-2.4, 0.5, z), Vector3(0.6, 1.0, 1.8), 0.0)
-	_set.wall_cylinder(at + Vector3(-2.85, 0, -2.15), 0.4, 0.8)
-	_text_on("THE CROOKED CROWBAR", at + Vector3(-2.35, 2.98, 0), -PI / 2.0, 0.0056, Color(1.0, 0.86, 0.5))
-	_lamp(at + Vector3(-2.9, 2.3, 0), 2.2, 6.0)
+	var shop := ShopFront.new()
+	shop.is_snowy = _set.is_snowy()
+	shop.position = at
+	shop.rotation.y = -PI / 2.0
+	add_child(shop)
+	_set.wall_box(at + Vector3.UP * 1.7, Vector3(4.3, 3.4, 5.6), 0.0)
+	for z: float in [-1.72, 1.72]:
+		_set.wall_box(at + Vector3(-2.4, 1.2, z), Vector3(0.75, 2.4, 1.85), 0.0)
+	_set.wall_cylinder(at + Vector3(-2.6, 0, -3.0), 0.45, 0.9)
+	_set.wall_cylinder(at + Vector3(-2.7, 0, 3.02), 0.34, 0.8)
 	var ladder := LadderProp.new()
 	add_child(ladder)
-	ladder.lean(at + Vector3(-1.2, 0, -3.5), at + Vector3(-1.2, 3.35, -2.85))
+	ladder.lean(at + Vector3(0.6, 0, -3.6), at + Vector3(0.6, 3.35, -2.95))
 
 
 ## Shops, wires and lamps along the road out of town. Nobody can walk there.
