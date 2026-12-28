@@ -296,10 +296,6 @@ gizmo_extents = 0.15
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 0.81, 2.55)
 gizmo_extents = 0.15
 
-[node name="PoolTableB" type="Marker3D" parent="Spots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 0.81, 1.5)
-gizmo_extents = 0.15
-
 [node name="ArmchairA" type="Marker3D" parent="Spots"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.0763, 0.42, 3.155)
 gizmo_extents = 0.15

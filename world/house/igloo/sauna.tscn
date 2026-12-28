@@ -126,14 +126,6 @@ omni_attenuation = 1.2
 
 [node name="Spots" type="Node3D" parent="."]
 
-[node name="SaunaBenchA" type="Marker3D" parent="Spots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 0.86, 1.44)
-gizmo_extents = 0.15
-
-[node name="SaunaBenchB" type="Marker3D" parent="Spots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.86, 1.44)
-gizmo_extents = 0.15
-
 [node name="SaunaBenchC" type="Marker3D" parent="Spots"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0.46, 1.02)
 gizmo_extents = 0.15
