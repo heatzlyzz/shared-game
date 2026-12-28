@@ -17,6 +17,8 @@ var near: Usable
 var quirk: Quirk
 
 var _lights: Array[Light3D] = []
+## Room -> where somebody can walk.
+var _spots := {}
 var _held := 0.0
 var _is_spent := false
 var _hud := UseHud.new()
@@ -218,7 +220,7 @@ func _add_windows(room: Node3D, shell: Node3D, skip: Array[RID]) -> void:
 		if thing.window == null:
 			thing.queue_free()
 			continue
-		if thing.find_landings(skip):
+		if thing.find_landings(skip, _walkable(room, skip)):
 			things.append(thing)
 		else:
 			thing.queue_free()
@@ -299,7 +301,6 @@ func _add_boards(skip: Array[RID]) -> void:
 func _add_goose(skip: Array[RID]) -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = hash([job.night_seed(), "goose"])
-	var walkable := {}
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(0.5, 0.5, 0.5)
 	var query := PhysicsShapeQueryParameters3D.new()
@@ -320,9 +321,7 @@ func _add_goose(skip: Array[RID]) -> void:
 		# Not where somebody climbs in, or petting her gets in the way of climbing out.
 		if things.any(func(thing): return thing is ClimbWindow and thing.inside.distance_to(at) < 1.3):
 			continue
-		if not walkable.has(room):
-			walkable[room] = _walkable_spots(room, skip)
-		if not walkable[room].any(func(place): return place.distance_to(at) < 0.95):
+		if not _walkable(room, skip).any(func(place): return place.distance_to(at) < 0.95):
 			continue
 		var goose := GoldenGoose.new()
 		goose.position = at
@@ -338,6 +337,13 @@ func has_floor(at: Vector3, space_around := 0.55) -> bool:
 		if stairs["rect"].grow(space_around).has_point(Vector2(at.x, at.z)):
 			return false
 	return not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.1, at + Vector3.DOWN * 0.1)).is_empty()
+
+
+## The same as below, but only worked out once for each room.
+func _walkable(room: Node3D, skip: Array[RID]) -> Array[Vector3]:
+	if not _spots.has(room):
+		_spots[room] = _walkable_spots(room, skip)
+	return _spots[room]
 
 
 ## Where somebody can get to in this room from its doorways, around the furniture. The same on every computer.
