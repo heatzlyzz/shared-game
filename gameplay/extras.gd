@@ -87,7 +87,7 @@ func add_noise(amount: float, at: Vector3, is_house := false) -> void:
 	if noise >= MAX_NOISE and not _slept_on and homeowner.state == Homeowner.State.ASLEEP and Skills.crew_knows("sandman"):
 		_slept_on = true
 		noise = SLEPT_ON_NOISE
-		job.play_for_all("mumble", homeowner.bedroom, 2.0)
+		job.play_for_all(homeowner.voice("sleepy"), homeowner.bedroom, 2.0)
 		_say.rpc("%s: Mmmh... five more minutes...   That was close!" % homeowner.info["grandpa"])
 	elif noise >= MAX_NOISE:
 		homeowner.wake(_last_noise_at)
@@ -117,6 +117,8 @@ func _on_started(items: Array) -> void:
 		_say.rpc("Back to snoring. Phew!"))
 	dog.barked.connect(func(at): add_noise(BARK_NOISE, at))
 	job.player.stepped.connect(func(sneaking):
+		if sneaking and is_active:
+			job.sounds.tiptoe()
 		_step.rpc_id(1, sneaking))
 	for item in items:
 		item.noise_made.connect(func(loudness, at): add_noise(loudness * NOISE_PER_LOUDNESS * (0.5 if Skills.knows(job.last_holder(item), "gentle") else 1.0) * (Burglars.SOFT_HANDS if Burglars.of(job.last_holder(item)) == "muscle" else 1.0), at))
@@ -223,7 +225,7 @@ func _dream(delta: float) -> void:
 		return
 	_dream_timer = randf_range(DREAM_REST.x, DREAM_REST.y)
 	if homeowner.state == Homeowner.State.ASLEEP:
-		job.play_for_all("mumble", homeowner.bedroom, -7.0)
+		job.play_for_all(homeowner.voice("dreaming"), homeowner.bedroom, -6.0)
 		_say.rpc("%s, asleep: \"%s\"" % [homeowner.info["grandpa"], Dreams.LINES.pick_random()])
 
 

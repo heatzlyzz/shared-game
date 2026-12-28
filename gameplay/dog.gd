@@ -126,6 +126,8 @@ func _wander() -> void:
 	state = State.WANDERING
 	_timer = randf_range(3.0, 6.0)
 	walk_to(random_floor_point())
+	if randf() < 0.6:
+		job.play_for_all("dog_sniff", global_position, -4.0)
 
 
 func _follow_friend(delta: float) -> void:

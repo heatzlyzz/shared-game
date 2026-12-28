@@ -222,7 +222,7 @@ func _caught() -> void:
 		grandpa.scold(at)
 		var face := grandpa.global_position + Vector3.UP * 1.42
 		burglar.hide()
-		job.sounds.play("mumble", -2.0)
+		job.sounds.play(grandpa.voice("angry"), -2.0)
 		say("%s: Put that... back?!" % grandpa.info["grandpa"], SCOLD_SECONDS, UiLook.SKY)
 		await shoot(SCOLD_SECONDS, face + way * 1.7 + Vector3.UP * 0.05, face + way * 1.25, face, face + Vector3.UP * 0.02, 46, 40)
 		grandpa.hide()

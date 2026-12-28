@@ -64,4 +64,5 @@ func _bump() -> void:
 	var somebody := job.crew.find(Net.sender())
 	if Net.is_host() and somebody and job.phase == Job.Phase.WORK:
 		job.play_for_all("thud", somebody.global_position, 0.0)
+		job.play_for_all("bonk", somebody.global_position, -5.0)
 		job.extras.add_noise(BUMP_NOISE, somebody.global_position)

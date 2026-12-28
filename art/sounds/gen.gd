@@ -99,6 +99,15 @@ func reed(dur: float, fp: Array, cp: Array, q: float, ep: Array, vib := 0.0, vib
 		g[i] = v2 * e
 	return tail(g)
 
+## A pure whistle along a path.
+func toot(dur: float, fp: Array, ep: Array, vib := 0.0, vibd := 0.0) -> PackedFloat32Array:
+	var n := int(dur * SR); var g := PackedFloat32Array(); g.resize(n); var ph := 0.0
+	for i in n:
+		var t := float(i) / SR
+		ph += TAU * path(fp, t) * (1.0 + vibd * sin(TAU * vib * t)) / SR
+		g[i] = (sin(ph) + 0.07 * sin(2.0 * ph) + 0.03 * sin(3.0 * ph)) * path(ep, t)
+	return tail(g)
+
 func string_pluck(f: float, dur: float, bright: float, damp: float) -> PackedFloat32Array:
 	var n := int(dur * SR); var g := PackedFloat32Array(); g.resize(n)
 	# loop delay = whole samples + averaging filter (0.5) + linear interpolation
@@ -194,9 +203,12 @@ func save(nm: String, target_db: float, fin := 0.001, fout := 0.03) -> void:
 	f.store_buffer(d); f.close()
 	print("%s %.2fs%s  [%d ms]" % [nm, float(frames) / SR, " PEAK-LIMITED %.1f dB under target" % (target_db - linear_to_db(ld * gain)) if capped else "", Time.get_ticks_msec()])
 
+func names() -> Array: # funny.gd and music.gd have their own
+	return ["camera_shutter", "pick_up", "put_down", "bump_soft", "bump_hard", "whoosh", "footsteps", "tick", "door", "perfect", "close", "wrong", "downgrade", "upgrade", "sunrise", "button", "night_ambience", "snore", "mumble", "alert", "caught", "slipper_step", "dog_growl", "dog_bark", "dog_happy", "treat_crunch", "hover", "unlock", "locked", "cash", "computer", "camera_switch", "truck_start", "window", "switch", "rustle", "creak", "whistle", "honk", "squeak", "alarm", "rain", "thunder", "cuckoo", "toy_drum", "slide", "thud", "snow_step", "mountain_wind", "level_up", "music_box"]
+
 func _init() -> void:
 	var only := OS.get_cmdline_user_args()
-	for nm in ["camera_shutter", "pick_up", "put_down", "bump_soft", "bump_hard", "whoosh", "footsteps", "tick", "door", "perfect", "close", "wrong", "downgrade", "upgrade", "sunrise", "button", "night_ambience", "sneaky_music", "snore", "mumble", "alert", "caught", "slipper_step", "dog_growl", "dog_bark", "dog_happy", "treat_crunch", "hover", "unlock", "locked", "cash", "computer", "camera_switch", "truck_start", "menu_music", "street_music", "tension_music", "window", "switch", "rustle", "creak", "whistle", "honk", "squeak", "alarm", "rain", "thunder", "cuckoo", "toy_drum", "slide", "thud", "snow_step", "mountain_wind", "mitten_music", "level_up", "music_box"]:
+	for nm: String in names():
 		if only.is_empty() or nm in only:
 			rng.seed = hash(nm); call("mk_" + nm)
 	quit()
@@ -272,7 +284,7 @@ func mk_perfect() -> void:
 		mix(tone(0.3, hz(seq[i] - 12), hz(seq[i] - 12), [0.6, 0.2], 0.005, 9), i * 0.095, 0.5)
 	for m in [76, 79, 88]: mix(bell(hz(m), 1.1, 4.0), 0.38, 0.4)
 	for i in 6: mix(bell(hz([96, 100, 103, 108, 103, 108][i]), 0.35, 14), 0.5 + i * 0.07, 0.09)
-	room(0.4); save("perfect", -17, 0.001, 0.2)
+	room(0.4); save("perfect_3", -17, 0.001, 0.2)
 func mk_close() -> void:
 	begin(0.9)
 	mix(tone(0.22, hz(67), hz(67), [0.8, 0.1, 0.25, 0.03, 0.1], 0.008, 6), 0, 0.7)
@@ -286,7 +298,7 @@ func mk_wrong() -> void:
 	wah(0.0, 51, 51, 0.2, 0.5); wah(0.0, 57, 57, 0.2, 0.35)
 	wah(0.24, 50, 43, 0.75, 0.55, 0.01); wah(0.24, 56, 48, 0.75, 0.35, 0.01)
 	mix(tone(0.5, 190, 95, [0.7, 0.4, 0.2], 0.004, 5, 13, 0.16), 0.62, 0.35) # spring wobble
-	room(0.25, 0.6); save("wrong", -17, 0.002, 0.12)
+	room(0.25, 0.6); save("wrong_3", -17, 0.002, 0.12)
 func mk_downgrade() -> void:
 	begin(2.35)
 	for i in 3: wah(i * 0.33, 58 - i, 57.7 - i, 0.31, 0.6)
@@ -357,56 +369,6 @@ func mk_night_ambience() -> void:
 	room(0.35, 0.72)
 	save("night_ambience", -26)
 
-func mk_sneaky_music() -> void:
-	var beat := 14546; begin_loop(64 * beat); var B := beat / 32000.0
-	var bass := [[38,45,41,45],[36,45,41,45],[34,41,38,41],[33,40,37,40],[38,45,41,45],[36,45,41,45],[34,41,33,37],[38,45,38,0],
-		[31,38,34,38],[31,38,34,36],[38,45,41,45],[38,41,45,41],[40,44,47,44],[40,47,44,40],[33,37,40,43],[45,43,40,37]]
-	for b in 16:
-		for q in 4:
-			if bass[b][q] == 0: continue
-			var f := hz(bass[b][q]); var t: float = (b * 4 + q) * B + rng.randf_range(0, 0.006)
-			mix(string_pluck(f, 0.42, 0.3, 5.0), t, 0.85 if q % 2 == 0 else 0.68, -0.08)
-			mix(tone(0.36, f, f, [0.5, 0.22, 0.1], 0.006, 7), t, 0.5, -0.08)
-	var Dm := [62, 65, 69]; var Dc := [60, 65, 69]; var Bb := [62, 65, 68]; var A7 := [61, 64, 67]; var Gm := [62, 67, 70]; var E7 := [62, 64, 68]
-	var ch := [Dm, Dc, Bb, A7, Dm, Dc, Bb, Dm, Gm, Gm, Dm, Dm, E7, E7, A7, A7]
-	for b in 16:
-		for q in [1, 3]:
-			var c: Array = A7 if b == 6 and q == 3 else ch[b]
-			for m: int in c: mix(string_pluck(hz(m), 0.16, 0.45, 20.0), (b * 4 + q) * B + (m % 3) * 0.004, 0.36, 0.35)
-	var mel := [
-		[[0,74,.3],[1,77,.3],[1.67,76,.2],[2,74,.3],[3,69,.3]], [[.67,68,.2],[1,69,.3],[2.67,72,.2],[3,69,.3]],
-		[[0,70,.3],[1,74,.3],[1.67,72,.2],[2,70,.3],[3,65,.3]], [[.67,64,.2],[1,61,.3],[2.67,63,.2],[3,64,.6]],
-		[[0,74,.3],[1,77,.3],[1.67,76,.2],[2,74,.3],[3,69,.3]], [[.67,68,.2],[1,69,.2],[1.67,72,.2],[2,74,.2],[2.67,77,.2],[3,81,.4]],
-		[[0,80,.3],[.67,79,.2],[1,77,.4],[2,76,.3],[2.67,73,.2],[3,69,.3]], [[0,74,.5],[2,62,.2],[3,62,.2]],
-		[[0,70,.9],[1,74,.6],[2,79,1.3],[3.67,78,.25]], [[0,79,.6],[1,74,.6],[2,70,1.1]],
-		[[0,69,.9],[1,74,.6],[2,77,1.3],[3.67,76,.25]], [[0,77,.6],[1,74,.6],[2,69,1.1]],
-		[[0,68,.5],[1,71,.5],[2,74,.5],[3,76,.5]], [[0,80,1.2],[1.67,76,.25],[2,74,.4],[3,71,.4]],
-		[[0,73,.4],[.67,76,.2],[1,79,.4],[2,76,.4],[2.67,79,.2],[3,82,.5]], [[0,81,.4],[2,69,.2],[2.67,70,.2],[3,71,.2],[3.67,73,.2]]]
-	for b in 16:
-		for e: Array in mel[b]:
-			var t: float = (b * 4 + e[0]) * B; var f := hz(e[1])
-			if b < 8 or b >= 14: # tiptoe: pizzicato with a little wooden mallet
-				mix(string_pluck(f, 0.4, 0.55, 9.0), t, 0.85, 0.15)
-				mix(modal(0.3, [[f, 0.5, 14], [f * 3.93, 0.1, 45]]), t, 0.6, 0.15)
-			else: # slinky clarinet-like answer, sliding into each note
-				var d: float = e[2] * B + 0.05; var nn := int(d * SR); var g := PackedFloat32Array(); g.resize(nn); var ph := 0.0
-				for i in nn:
-					var s := float(i) / SR
-					ph += TAU * f * (1.0 - 0.045 * exp(-s * 38.0) + 0.006 * sin(TAU * 5.2 * s) * minf(1.0, s * 3.0)) / SR
-					g[i] = (sin(ph) + 0.28 * sin(3.0 * ph) + 0.1 * sin(5.0 * ph) + 0.05 * sin(2.0 * ph)) * minf(1.0, s / 0.025) * minf(1.0, (d - s) / 0.05) * (0.75 + 0.25 * exp(-s * 4.0))
-				mix(g, t, 0.155, 0.15)
-	# brushes: a soft swish each beat, a tap on 2 and 4, a swung skip before 1 and 3
-	for q in 64:
-		mix(hiss(B * 0.95, 2200, 4200, 0.8, 1, 0, 0, true), q * B - 0.05, 0.10, -0.3)
-		if q % 2 == 1:
-			mix(hiss(0.13, 3600, 2200, 0.7, 1, 0.003, 32), q * B, 0.34, -0.3)
-			mix(hiss(0.04, 5200, 5200, 0.8, 1, 0.002, 70), (q + 0.67) * B, 0.2, -0.3)
-	# finger snaps in the answer
-	for b in range(8, 14):
-		for q in [1, 3]: mix(hiss(0.06, 1900, 1700, 3.5, 1, 0.001, 65), (b * 4 + q) * B, 0.7, 0.5)
-	room(0.28, 0.62)
-	save("sneaky_music", -20)
-
 func shaky(p: Array, dur: float, amount: float) -> Array: # a pitch path with natural wobble
 	var out := []
 	for i in int(dur / 0.018) + 2: out.append([i * 0.018, path(p, i * 0.018) * rng.randf_range(1.0 - amount, 1.0 + amount)])
@@ -420,7 +382,7 @@ func mk_snore() -> void:
 	var w := tone(0.62, 980, 640, [1.0, 0.06], 0.12, 0.0, 6.5, 0.02)
 	for i in w.size(): w[i] *= sin(PI * i / w.size())
 	mix(w, 1.22, 0.2)
-	save("snore", -23, 0.01, 0.06)
+	save("snore_4", -23, 0.01, 0.06)
 func mk_mumble() -> void:
 	begin(0.8)
 	var f := shaky([[0, 118], [0.25, 104], [0.45, 112], [0.72, 172]], 0.76, 0.012)
@@ -602,111 +564,6 @@ func mk_music_box() -> void:
 		t += 0.24 + 0.02 * i
 	room(0.25, 0.7); save("music_box", -20, 0.001, 0.5)
 
-func mk_menu_music() -> void:
-	var beat := 18462; begin_loop(48 * beat); var B := beat / 32000.0 # 104 beats a minute, swung
-	# Dm7 Bm7b5 Bbmaj7 A7 | Dm7 G7 C7 Fmaj7 | Bbmaj7 Gm7 Em7b5 A7
-	var pcs := [[2,5,9,0],[11,2,5,9],[10,2,5,9],[9,1,4,7],[2,5,9,0],[7,11,2,5],[0,4,7,10],[5,9,0,4],[10,2,5,9],[7,10,2,5],[4,7,10,2],[9,1,4,7]]
-	var ch := [[60,65,69],[59,62,69],[58,62,69],[61,64,67],[60,65,69],[59,62,65],[58,64,67],[57,60,64],[58,62,69],[58,62,65],[58,62,67],[55,61,64]]
-
-	var bass := [[38,45,36],[35,41,35],[34,41,34],[33,40,37],[38,45,41],[43,38,35],[36,43,40],[41,45,36],[34,41,38],[43,38,41],[40,46,40],[45,40,37]]
-	for b in 12:
-		for k in 3:
-			var f := hz(bass[b][k]); var t: float = (b * 4 + [0, 2, 3][k]) * B + rng.randf_range(0, 0.008)
-			var d: float = [0.95, 0.5, 0.45][k]
-			mix(string_pluck(f, d, 0.3, 3.5), t, [0.85, 0.72, 0.58][k], -0.08)
-			mix(tone(d * 0.9, f, f, [0.5, 0.22, 0.1], 0.006, 5), t, 0.5, -0.08)
-	layer("bass")
-	for b in 12:
-		for q: float in [1.0, 2.67]: # lazy strum
-			for i in 3: mix(string_pluck(hz(ch[b][i]), 0.4, 0.4, 9.0), (b * 4 + q) * B + i * 0.013, 0.42 if q == 1.0 else 0.3, 0.35)
-		for i in 3: mix(vibes(hz(ch[b][i]), 2.0, 1.8), b * 4 * B + i * 0.02, 0.05, -0.4)
-	layer("chords")
-	var mel := [
-		[[0,69,1.4],[1.67,72,.3],[2,74,1.3],[3.67,73,.3]], [[0,74,.6],[.67,71,.3],[1,69,1.2],[2.67,65,.3],[3,69,.8]],
-		[[0,70,1.4],[1.67,69,.3],[2,65,1.5]], [[.67,64,.3],[1,67,.5],[1.67,69,.3],[2,73,.6],[3,76,.5]],
-		[[0,77,1.4],[1.67,76,.3],[2,74,1.3],[3.67,73,.3]], [[0,74,.6],[.67,71,.3],[1,67,1.2],[2.67,70,.3],[3,71,.9]],
-		[[0,72,1.4],[1.67,70,.3],[2,67,1.5]], [[.67,64,.3],[1,65,.5],[1.67,69,.3],[2,72,.6],[3,76,.5]],
-		[[0,77,.9],[1,74,.6],[1.67,72,.3],[2,70,1.4]], [[0,67,.6],[.67,70,.3],[1,74,.9],[2,77,1.5]],
-		[[0,76,1.4],[1.67,74,.3],[2,70,.9],[3,67,.7]], [[0,69,.4],[1,73,.3],[1.67,76,.3],[2,79,.6],[3,76,.3],[3.67,70,.3]]]
-	fit("menu_music", mel, pcs)
-	for b in 12:
-		for e: Array in mel[b]:
-			var t: float = (b * 4 + e[0]) * B; var f := hz(e[1])
-			if b in [3, 7, 11]: # tiptoe replies
-				mix(string_pluck(f, 0.5, 0.55, 7.0), t, 0.8, 0.2)
-				mix(modal(0.35, [[f, 0.5, 11], [f * 3.93, 0.09, 45]]), t, 0.55, 0.2)
-			else: mix(clarinet(f, e[2] * B + 0.04), t, 0.15, 0.1)
-	layer("melody")
-	for q in 48:
-		mix(hiss(B * 0.95, 1900, 3600, 0.8, 1, 0, 0, true), q * B - 0.05, 0.08, -0.3)
-		if q % 2 == 1:
-			mix(hiss(0.14, 3400, 2100, 0.7, 1, 0.004, 28), q * B, 0.24, -0.3)
-			mix(hiss(0.04, 4800, 4800, 0.8, 1, 0.002, 70), (q + 0.67) * B, 0.13, -0.3)
-			mix(hiss(0.06, 1900, 1700, 3.5, 1, 0.001, 65), q * B, 0.45, 0.5) # finger snap
-	layer("brushes")
-	room(0.3, 0.65); save("menu_music", -20)
-
-func mk_street_music() -> void:
-	var beat := 30000; begin_loop(32 * beat); var B := beat / 32000.0 # 64 beats a minute
-	# Dm7 Bbmaj7 Fmaj7 C7 | Gm7 Dm7 Bbmaj7 A7sus4
-	var pcs := [[2,5,9,0],[10,2,5,9],[5,9,0,4],[0,4,7,10],[7,10,2,5],[2,5,9,0],[10,2,5,9],[9,2,4,7]]
-	var ch := [[60,65],[62,65],[60,64],[58,64],[58,65],[57,65],[58,62],[62,67]]
-	var root := [38, 34, 41, 36, 43, 38, 34, 33]; var up := [45, 41, 36, 43, 38, 45, 41, 40]
-	for b in 8:
-		for p in [[0.0, root[b], 1.9, 1.0], [2.5, up[b], 1.2, 0.6]]:
-			var f := hz(p[1])
-			mix(string_pluck(f, p[2], 0.2, 2.2), (b * 4 + p[0]) * B, 0.6 * p[3], -0.05)
-			mix(tone(p[2], f, f, [0.5, 0.25, 0.1], 0.02, 2.2), (b * 4 + p[0]) * B, 0.55 * p[3], -0.05)
-	layer("bass")
-	for b in 8:
-		for i in 2: mix(vibes(hz(ch[b][i]), 3.0, 1.3), (b * 4 + 1.0 + i * 1.5) * B, 0.17, -0.35)
-	layer("chords")
-	var mel := [[[0,69],[1.5,72],[3,76]], [[0,74],[2,70]], [[0,72],[1.5,69],[3,65]], [[0,67],[2,64]],
-		[[0,70],[1.5,74],[3,77]], [[0,74],[2,69]], [[0,65],[1.5,70],[3,72]], [[0,74],[1.5,76],[3,67]]]
-	fit("street_music", mel, pcs)
-	for b in 8: for e: Array in mel[b]: mix(vibes(hz(e[1]), 3.0, 1.35), (b * 4 + e[0]) * B, 0.42, 0.15)
-	layer("melody")
-	room(0.45, 0.76); save("street_music", -23)
-
-func mk_tension_music() -> void:
-	var beat := 12000; begin_loop(48 * beat); var B := beat / 32000.0 # 160 beats a minute
-	# Dm Dm Eb Dm | Gm Gm Dm Dm | Bb7 Bb7 A7b9 A7b9
-	var Dm := [2, 5, 9]; var Eb := [3, 7, 10]; var Gm := [7, 10, 2]; var Bb := [10, 2, 5, 8]; var A := [9, 1, 4, 7, 10]
-	var pcs := [Dm, Dm, Eb, Dm, Gm, Gm, Dm, Dm, Bb, Bb, A, A]
-	var root := [38, 38, 39, 38, 43, 43, 38, 38, 34, 34, 33, 33]
-	for b in 12:
-		for q in 8: # low pulsing plucks in eighths, with a half-step twitch at the end
-			var f := hz(root[b] + [0, 0, 7, 0, 12, 7, 0, 1][q]); var a: float = [1.0, 0.6, 0.75, 0.6, 0.95, 0.65, 0.7, 0.7][q]
-			mix(string_pluck(f, 0.24, 0.4, 9.0), (b * 4 + q * 0.5) * B, 0.9 * a, -0.15)
-			mix(tone(0.2, f, f, [0.5, 0.3, 0.15], 0.004, 13), (b * 4 + q * 0.5) * B, 0.5 * a, -0.15)
-	layer("plucks")
-	for h in 24: # heartbeat: lub-dub every two beats
-		for p in [[0.0, 1.0], [0.24, 0.65]]:
-			mix(tone(0.2, 105, 52, [1.0, 0.45, 0.15], 0.004, 15), h * 2 * B + p[0], 0.6 * p[1])
-	layer("heartbeat")
-	var mel := [
-		[[2,81],[2.5,81],[3,80]], [[0,81],[2.5,77],[3,76],[3.5,77]], [[0,79],[2,79],[2.5,79],[3,82]], [[0,81],[2.5,74],[3,73],[3.5,74]],
-		[[0,82],[2,82],[2.5,82],[3,81]], [[0,82],[2.5,79],[3,78],[3.5,79]], [[0,77],[2,81],[2.5,81],[3,80]], [[0,81],[1.5,77],[2.5,74],[3,73],[3.5,74]],
-		[[0,80],[1,77],[2,80],[3,77]], [[0,82],[1,80],[2,77],[3,74]], [[0,73],[.5,76],[1,79],[1.5,82],[2,79],[2.5,76],[3,73],[3.5,76]], [[0,79],[.5,82],[1,85],[2,85],[3,85]]]
-	fit("tension_music", mel, pcs)
-	for b in 12:
-		for e: Array in mel[b]:
-			var f := hz(e[1]); var t: float = (b * 4 + e[0]) * B
-			mix(string_pluck(f, 0.3, 0.5, 10.0), t, 0.95, 0.25)
-			mix(modal(0.25, [[f, 0.5, 16], [f * 3.93, 0.07, 50]]), t, 0.62, 0.25)
-	layer("melody")
-	for b in 12: # a thin held string that shivers
-		var g := reed(4 * B, [[0, hz([69,69,70,69,70,70,69,69,68,68,67,67][b])]], [[0, 1100], [2 * B, 1900], [4 * B, 1100]], 0.8, [[0, 0], [0.12, 0.7], [2 * B, 1], [4 * B - 0.1, 0.6], [4 * B, 0]], 6.5, 0.006)
-		for i in g.size(): g[i] *= 0.7 + 0.3 * sin(TAU * 10.6667 * i / SR)
-		mix(g, b * 4 * B, 0.09, -0.4)
-	layer("string")
-	for q in 48:
-		mix(modal(0.05, [[1180, 0.6, 90], [1940, 0.3, 120], [590, 0.4, 80]]), q * B, 0.32 if q % 2 == 0 else 0.22, 0.45) # clock
-		mix(hiss(0.04, 4200, 3200, 0.8, 1, 0.002, 80), (q + 0.5) * B, 0.16, -0.35)
-	layer("ticks")
-	room(0.2, 0.55); save("tension_music", -19)
-
-
 func mk_window() -> void: # a wooden sash sliding up, and a knock at the top
 	begin(0.8)
 	for i in 5: mix(hiss(0.13, 700 + i * 120, 1000 + i * 150, 1.4, 1, 0.03, 14), i * 0.085, 0.5)
@@ -742,7 +599,7 @@ func mk_honk() -> void: # two short, nasal toots
 	for toot: Array in [[0.0, 330.0, 0.2, 1.0], [0.24, 300.0, 0.32, 0.85]]:
 		mix(tone(toot[2], toot[1] * 0.82, toot[1], [0.5, 0.9, 1.0, 0.8, 0.55, 0.35, 0.2], 0.012, 3.0, 24.0, 0.03), toot[0], toot[3])
 		mix(hiss(toot[2], 1400.0, 900.0, 2.0, 1, 0.01, 9.0), toot[0], 0.12)
-	room(0.12, 0.3); save("honk", -18, 0.004, 0.05)
+	room(0.12, 0.3); save("honk_4", -18, 0.004, 0.05)
 
 func mk_whistle() -> void: # "yoo-hoo"
 	begin(0.9)
@@ -777,7 +634,7 @@ func mk_toy_drum() -> void: # a tin drum roll and a squeaky toot
 func mk_slide() -> void: # shoes on ice
 	begin(0.9)
 	mix(hiss(0.85, 3200, 1500, 2.2, 1, 0.05, 3.2), 0.0, 0.8); mix(tone(0.5, 1300, 700, [1.0, 0.2], 0.05, 5.0, 14.0, 0.02), 0.05, 0.16)
-	save("slide", -22, 0.01, 0.15)
+	save("slide_3", -22, 0.01, 0.15)
 func mk_thud() -> void: # somebody against a cupboard
 	begin(0.6)
 	mix(modal(0.4, [[88, 1.0, 14], [172, 0.7, 20], [365, 0.35, 34]]), 0.0, 1.2); mix(hiss(0.08, 900, 300, 0.8, 0, 0.001, 45), 0.0, 0.7)
@@ -793,20 +650,6 @@ func mk_mountain_wind() -> void:
 	for k in 9: mix(hiss(2.4, 260, 620 + 260 * sin(k * 2.4), 1.6, 1, 0.5, 0.6, true), k, 0.7, sin(k * 1.9) * 0.6)
 	for k in 3: mix(hiss(3.4, 700, 1150, 7.0, 1, 0.5, 0.6, true), k * 3 + 0.8, 0.16, cos(k * 2.1) * 0.5)
 	save("mountain_wind", -27)
-func mk_mitten_music() -> void: # a slow music-box waltz with sleigh bells
-	var B := 0.5
-	begin_loop(int(32000 * B * 3 * 16))
-	var chords := [[48, 64, 67], [45, 60, 64], [41, 60, 65], [43, 59, 65], [48, 64, 67], [40, 59, 64], [41, 57, 60], [43, 59, 62], [45, 60, 64], [40, 59, 64], [41, 60, 65], [48, 60, 64], [38, 57, 65], [43, 59, 65], [48, 64, 67], [43, 59, 65]]
-	var tune := [[0, 79], [2, 76], [3, 72], [5, 74], [6, 77], [8, 76], [9, 74], [12, 79], [14, 84], [15, 83], [17, 79], [18, 81], [20, 77], [21, 74], [24, 72], [25, 76], [26, 81], [27, 79], [29, 76], [30, 77], [32, 81], [33, 79], [36, 77], [37, 74], [38, 69], [39, 71], [41, 74], [42, 72]]
-	for bar in 16:
-		var t := bar * 3 * B
-		mix(string_pluck(hz(chords[bar][0]), 1.4, 0.35, 5.0), t, 0.9, -0.15)
-		for k in 2:
-			for note in [1, 2]: mix(string_pluck(hz(chords[bar][note]), 0.8, 0.45, 8.0), t + (k + 1) * B, 0.34, 0.3 if note == 1 else -0.35)
-		for k in 6: mix(hiss(0.07, 7200, 6400, 3.0, 1, 0.002, 55), t + k * B / 2, 0.16 if k % 2 == 0 else 0.08, 0.5)
-	for note: Array in tune:
-		mix(bell(hz(note[1]), 2.2, 3.2), note[0] * B, 0.3, 0.12); mix(bell(hz(note[1] + 12), 1.0, 6.0), note[0] * B + 0.012, 0.07, -0.3)
-	room(0.24, 0.72); save("mitten_music", -20)
 func mk_level_up() -> void: # a rising run and a sparkle
 	begin(1.5)
 	for i in 5: mix(bell(hz([67, 72, 76, 79, 84][i]), 0.9, 5.0), i * 0.085, 0.6)
