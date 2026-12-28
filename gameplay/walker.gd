@@ -89,7 +89,7 @@ func _floor_height(at: Vector3, path_height: float, delta: float) -> float:
 		if hit.is_empty():
 			break
 		if hit["collider"] is StaticBody3D and hit["normal"].y > 0.5 and absf(hit["position"].y - at.y) < STEP:
-			return lerpf(at.y, hit["position"].y, minf(1.0, delta * 20.0))
+			return move_toward(at.y, hit["position"].y, speed * 1.5 * delta)
 		ray.exclude = ray.exclude + [hit["rid"]]
 	return move_toward(at.y, path_height, speed * delta)
 

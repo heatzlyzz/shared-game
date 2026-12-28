@@ -63,7 +63,7 @@ func open() -> void:
 	is_open = true
 	_job.player.can_act = false
 	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Pointer.borrow(self)
 	_job.sounds.play("computer")
 	show()
 	UiLook.pop(_panel)
@@ -76,9 +76,9 @@ func close() -> void:
 	_end_look()
 	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	hide()
+	Pointer.give_back(self)
 	if _job.phase == Job.Phase.WORK:
 		_job.player.can_act = true
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 func buy_look() -> bool:
