@@ -1,4 +1,8 @@
 extends SceneTree
+## Makes the game's sounds, without any recordings. gen.gd has the everyday ones, funny.gd the voices and
+## slapstick, music.gd the tunes. This folder is hidden from Godot, so copy it into a test project first, then:
+##   godot --headless --path . --script res://art/sounds/funny.gd -- voices snores
+## Without names it makes everything. The files land in world/sounds.
 var SR := 44100
 var L: PackedFloat32Array
 var R: PackedFloat32Array
