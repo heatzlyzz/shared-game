@@ -39,17 +39,22 @@ class GuardGoose extends Walker:
 	const HEAR_SNEAKING := 0.55
 	const NOISE := 24.0
 	const REST := 7.0
-	const MODEL := preload("res://world/street/models/goose_awake.glb")
+	const WALK := 0.55
+	const CHARGE := 1.45
+	## A charge ends here, right in front of the burglar. Geese are all talk.
+	const CLOSE := 0.75
+	const CHARGE_SECONDS := 2.6
 
 	var job: Job
 	var _rest := 0.0
 	var _wait := 2.0
-	var _body: Node3D
+	var _body := GooseModel.new(true)
+	var _was_loud := false
+	var _victim: Node3D
 	var _speech: Label3D
 
 	func _ready() -> void:
-		speed = 0.55
-		_body = MODEL.instantiate()
+		speed = WALK
 		_body.scale = Vector3.ONE * 0.85
 		add_child(_body)
 		_speech = _speech_label(1.15)
@@ -63,20 +68,28 @@ class GuardGoose extends Walker:
 			_follow_host(delta)
 		elif job.phase == Job.Phase.WORK:
 			_patrol(delta)
-		# Waddles from foot to foot.
-		_body.rotation.z = lerpf(_body.rotation.z, sin(walked * 14.0) * 0.1 if is_moving else 0.0, delta * 10.0)
-		_body.position.y = absf(sin(walked * 14.0)) * 0.025 if is_moving else 0.0
+		if not _speech.text.is_empty() and not _was_loud:
+			_body.honk()
+		_was_loud = not _speech.text.is_empty()
+		_body.pose = "charge" if _was_loud and is_moving else ("stare" if _was_loud else "calm")
+		_body.animate(delta, (CHARGE if _was_loud else WALK) if is_moving else 0.0)
 
 	func _patrol(delta: float) -> void:
 		_rest -= delta
-		if _rest < REST - 1.6:
+		if _rest < REST - CHARGE_SECONDS:
 			_speech.text = ""
+			speed = WALK
+		elif is_instance_valid(_victim) and is_moving and global_position.distance_to(_victim.global_position) < CLOSE:
+			stop()
+			_wait = CHARGE_SECONDS
 		var somebody := _hears()
 		if somebody and _rest <= 0.0:
 			_rest = REST
 			_speech.text = "HONK!"
 			job.play_for_all("honk", global_position, 3.0)
 			job.extras.add_noise(NOISE, global_position, true)
+			_victim = somebody
+			speed = CHARGE
 			walk_to(somebody.global_position)
 		if is_moving:
 			_follow_path(delta)
