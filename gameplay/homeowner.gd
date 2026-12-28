@@ -44,6 +44,8 @@ var _noise_at := Vector3.ZERO
 var _last_step := 0.0
 var _speech: Label3D
 var _excused := 0.0
+## In the movie he only stands there and scolds.
+var _scolds_at := Vector3.INF
 ## Peer ids of who has used up their excuse tonight.
 var _talked := {}
 
@@ -152,10 +154,17 @@ func scold(at: Vector3) -> void:
 	model.anger = 1.0
 	model.face.mood = "angry"
 	model.face.target = at + Vector3.UP * 1.4
+	_scolds_at = model.face.target
 	_speech.text = ""
 
 
 func _physics_process(delta: float) -> void:
+	if _scolds_at.is_finite():
+		model.face.mood = "angry"
+		model.face.target = _scolds_at
+		model.anger = 1.0
+		model.animate(delta, walked, false)
+		return
 	if is_puppet:
 		if visible:
 			_follow_host(delta)

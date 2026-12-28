@@ -223,6 +223,8 @@ func _caught() -> void:
 	lamp.light_energy = 2.2
 	lamp.spot_angle = 38.0
 	camera.add_child(lamp)
+	job.extras.set_process(false)
+	job.extras._zs.is_asleep = false
 	if grandpa.visible:
 		var face := grandpa.global_position + Vector3.UP * 1.42
 		var side := _clear_side(face, way, 1.7)
