@@ -45,6 +45,9 @@ func settle(furniture: Node3D, exclude: Array[RID]) -> bool:
 		ray.exclude = exclude
 		var hit := space.intersect_ray(ray)
 		var sight: float = 6.0 if hit.is_empty() else from.distance_to(hit["position"])
+		# Under a bed one looks out from the long side, unless there is no room.
+		if words.contains("bed") and side.x == 0.0:
+			sight *= 0.4
 		if sight <= best:
 			continue
 		for step in 5:
