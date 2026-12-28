@@ -294,6 +294,7 @@ func _add_boards(skip: Array[RID]) -> void:
 func _add_goose(skip: Array[RID]) -> void:
 	var random := RandomNumberGenerator.new()
 	random.seed = hash([job.night_seed(), "goose"])
+	var walkable := {}
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(0.5, 0.5, 0.5)
 	var query := PhysicsShapeQueryParameters3D.new()
@@ -314,6 +315,10 @@ func _add_goose(skip: Array[RID]) -> void:
 		# Not where somebody climbs in, or petting her gets in the way of climbing out.
 		if things.any(func(thing): return thing is ClimbWindow and thing.inside.distance_to(at) < 1.3):
 			continue
+		if not walkable.has(room):
+			walkable[room] = _walkable_spots(room, skip)
+		if not walkable[room].any(func(place): return place.distance_to(at) < 0.95):
+			continue
 		var goose := GoldenGoose.new()
 		goose.position = at
 		goose.rotation.y = random.randf() * TAU
@@ -328,6 +333,38 @@ func has_floor(at: Vector3, space_around := 0.55) -> bool:
 		if stairs["rect"].grow(space_around).has_point(Vector2(at.x, at.z)):
 			return false
 	return not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.1, at + Vector3.DOWN * 0.1)).is_empty()
+
+
+## Where somebody can get to in this room from its doorways, around the furniture. The same on every computer.
+func _walkable_spots(room: Node3D, skip: Array[RID]) -> Array[Vector3]:
+	const STEP := 0.3
+	var shape := CapsuleShape3D.new()
+	shape.radius = 0.36
+	shape.height = 1.5
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.exclude = skip
+	var shell: Node3D = room.get_node("Shell")
+	var half: Vector2 = shell.size / 2.0
+	var next: Array[Vector2i] = []
+	for door: Vector3 in shell.doorways:
+		var at: Vector3 = shell._point(int(door.x), door.y, 0.0, 0.45)
+		next.append(Vector2i(roundi(at.x / STEP), roundi(at.z / STEP)))
+	var seen := {}
+	var found: Array[Vector3] = []
+	while not next.is_empty():
+		var cell: Vector2i = next.pop_back()
+		if seen.has(cell) or absf(cell.x * STEP) > half.x or absf(cell.y * STEP) > half.y:
+			continue
+		seen[cell] = true
+		var place := shell.to_global(Vector3(cell.x * STEP, 0.0, cell.y * STEP))
+		query.transform = Transform3D(Basis.IDENTITY, place + Vector3.UP * 0.85)
+		if not get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
+			continue
+		found.append(place)
+		for way: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			next.append(cell + way)
+	return found
 
 
 func _blocks_doorway(room: Node3D, at: Vector3) -> bool:

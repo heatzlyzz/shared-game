@@ -12,6 +12,7 @@ const MOODS := {
 	"angry": [0.24, 0.42, -0.012, false],
 	"sleepy": [0.6, -0.08, -0.004, false],
 	"asleep": [1.0, -0.12, 0.0, false],
+	"snore": [1.0, -0.2, 0.006, true],
 }
 const BLINK_SECONDS := 0.17
 const MOST_YAW := 1.05
@@ -98,4 +99,4 @@ func _wanted_look(delta: float) -> Vector2:
 	if _until_glance < 0.0:
 		_until_glance = randf_range(1.0, 3.5)
 		_glance = Vector2(randf_range(-0.5, 0.5), randf_range(-0.08, 0.12)) if randf() < 0.6 else Vector2.ZERO
-	return Vector2.ZERO if mood == "asleep" else _glance
+	return Vector2.ZERO if mood in ["asleep", "snore"] else _glance

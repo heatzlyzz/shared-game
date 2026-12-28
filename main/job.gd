@@ -106,7 +106,7 @@ func _ready() -> void:
 	pause = PauseMenu.new(player, true)
 	add_child(pause)
 	pause.resumed.connect(_on_resumed)
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Pointer.play_with(Input.MOUSE_MODE_CAPTURED)
 	_connect_player()
 	_place_items_at_home()
 	for room in rooms:
@@ -119,7 +119,7 @@ func _ready() -> void:
 	_photos_ready = true
 	sounds.play("camera_shutter")
 	sounds.start_loop("night_ambience", -16.0)
-	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	Pointer.play_with(Input.MOUSE_MODE_HIDDEN)
 	hud.show_photo(photos[0], true)
 	_show_job_card()
 	Net.say_ready()
@@ -250,7 +250,7 @@ func is_loaded() -> bool:
 func _on_resumed() -> void:
 	player.can_act = phase == Phase.WORK
 	if player.can_act:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		Pointer.play_with(Input.MOUSE_MODE_CAPTURED)
 
 
 @rpc("authority", "call_local", "reliable")
@@ -335,7 +335,7 @@ func _end(distances: PackedFloat32Array, caught: bool, was_quiet: bool) -> void:
 	add_child(movie)
 	await movie.play(caught)
 	movie.queue_free()
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Pointer.play_with(Input.MOUSE_MODE_VISIBLE)
 	var sound := "perfect"
 	if lost != "":
 		sound = "downgrade"
