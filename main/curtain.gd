@@ -50,8 +50,6 @@ func _init() -> void:
 	note.content_margin_top = 24
 	note.tape = ["top"]
 	note.fold = 22.0
-	note.lines = 26.0
-	note.lines_from = 34.0
 	_tip.add_theme_stylebox_override("panel", note)
 	_tip.offset_transform_enabled = true
 	_tip.offset_transform_pivot_ratio = Vector2(0.5, 0.0)
@@ -59,7 +57,7 @@ func _init() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 20)
 	_tip.add_child(row)
-	var lamp := UiIcon.new("tip", 58, UiLook.INK, UiLook.SUN)
+	var lamp := UiIcon.new("tip", 74, UiLook.INK, UiLook.SUN)
 	lamp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(lamp)
 	var lines := VBoxContainer.new()

@@ -196,6 +196,8 @@ static func dress_theme(theme: Theme) -> void:
 				box.color = Color(look[1]).lerp(SUN, 0.55)
 				box.edge = INK
 				box.edge_width = 3.0
+				if look[0] == "CardWorn":
+					box.color = Color("b4e6bf")
 			theme.set_stylebox(state, look[0], box)
 	var purse := cardboard("SmallTab", "normal")
 	purse.color = MINT

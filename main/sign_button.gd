@@ -13,7 +13,10 @@ var badge := 0:
 			_dot.visible = value > 0
 			_dot.queue_redraw()
 
-var _icon: UiIcon
+## The picture on it.
+var icon_picture: UiIcon
+## Hangs on two strings from whatever is above it.
+var has_strings := false
 var _dot := Control.new()
 
 
@@ -22,21 +25,22 @@ func _init(words: String, picture: String, is_large := false, style := "SmallTab
 	theme_type_variation = style
 	focus_mode = Control.FOCUS_NONE
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_icon = UiIcon.new(picture, 40.0 if is_large else 31.0)
-	add_child(_icon)
+	icon_picture = UiIcon.new(picture, 40.0 if is_large else 31.0)
+	add_child(icon_picture)
 	if is_large:
 		custom_minimum_size.y = 58
-		_icon.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
-		_icon.position = Vector2(30, -23)
+		icon_picture.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
+		icon_picture.position = Vector2(30, -23)
 	else:
 		custom_minimum_size = Vector2(73, 70)
 		add_theme_font_size_override("font_size", 13)
-		_icon.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-		_icon.position += Vector2(0, 7)
+		icon_picture.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+		icon_picture.position += Vector2(0, 7)
 	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		var box := UiLook.cardboard(style, state)
 		if is_large:
-			box.pins = ["screws"]
+			if style == "BigTab":
+				box.pins = ["ends"]
 			box.content_margin_left = 56
 			box.content_margin_right = 30
 		else:
@@ -62,6 +66,15 @@ func _process(_delta: float) -> void:
 		# hops twice every few seconds
 		var time := fmod(Time.get_ticks_msec() / 1000.0 + position.x * 0.01, 4.0)
 		_dot.position.y = -5.0 * absf(sin(time * TAU)) if time < 1.0 else 0.0
+
+
+func _draw() -> void:
+	if not has_strings:
+		return
+	for x: float in [15.0, size.x - 15.0]:
+		var string := PackedVector2Array([Vector2(x - 2, 12), Vector2(x - 1.5, -3), Vector2(x + 0.5, -16)])
+		draw_polyline(string, Color("4a3018"), 4.4, true)
+		draw_polyline(string, Color("e8cf9c"), 2.2, true)
 
 
 func _draw_dot() -> void:

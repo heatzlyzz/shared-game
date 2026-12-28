@@ -29,7 +29,7 @@ var is_down := false
 var grain := 1.0
 ## Other sheets that stick out behind this one, as colors.
 var behind: Array[Color] = []
-## Thumbtacks or screws: "tl", "tr" or "top" for tacks, "screws" for one at each end.
+## Thumbtacks: "tl", "tr" or "top" for one, "ends" for a small one at each end.
 var pins: Array[String] = []
 ## The lower right corner is folded over this far.
 var fold := 0.0
@@ -162,11 +162,11 @@ func _grain(to: RID, face: Rect2) -> void:
 	var paints := PackedColorArray()
 	for i in clampi(int(face.size.x * face.size.y / (420.0 if is_board else 1500.0) * grain), 3, 170):
 		var at := face.position + Vector2(random.randf_range(0.03, 0.97), random.randf_range(0.08, 0.92)) * face.size
-		var long := random.randf_range(3.0, 13.0) if is_board else random.randf_range(1.0, 4.0)
+		var long := random.randf_range(1.5, 6.0) if is_board else random.randf_range(1.0, 4.0)
 		long = minf(long, face.end.x - corner - at.x)
 		if long < 1.0:
 			continue
-		points.append_array([at, at + Vector2(long, random.randf_range(-0.8, 0.8))])
+		points.append_array([at, at + Vector2(long, 0).rotated(random.randf_range(-0.9, 0.9) if is_board else 0.0)])
 		paints.append(Color(color.darkened(0.55), random.randf_range(0.07, 0.2)) if i % 3 else Color(1, 1, 1, random.randf_range(0.06, 0.2)))
 	if points.size() > 1:
 		RenderingServer.canvas_item_add_multiline(to, points, paints, 1.2, true)
@@ -201,14 +201,14 @@ func _stain(to: RID, at: Vector2) -> void:
 
 
 func _pin(to: RID, face: Rect2, place: String) -> void:
-	if place == "screws":
+	if place == "ends":
 		for s: float in [-1.0, 1.0]:
-			var at := Vector2(face.get_center().x + s * (face.size.x / 2.0 - 13.0), face.position.y + 13.0)
-			RenderingServer.canvas_item_add_circle(to, at + Vector2(0, 1.4), 5.4, Color(0.05, 0.03, 0.1, 0.35), true)
-			RenderingServer.canvas_item_add_circle(to, at, 4.9, Color("6a7089"), true)
-			RenderingServer.canvas_item_add_circle(to, at + Vector2(-0.7, -0.8), 3.7, Color("b9c1d6"), true)
-			var slot := Vector2.from_angle(0.6 + s * 0.9) * 3.4
-			RenderingServer.canvas_item_add_line(to, at - slot, at + slot, Color("3c4159"), 1.7, true)
+			var at := Vector2(face.get_center().x + s * (face.size.x / 2.0 - 15.0), face.position.y + 13.0 + s)
+			RenderingServer.canvas_item_add_circle(to, at + Vector2(2, 3.4), 5.4, Color(0.05, 0.03, 0.1, 0.3), true)
+			var paint := Color("e0523f") if s < 0.0 else Color("3f7fd0")
+			RenderingServer.canvas_item_add_circle(to, at, 5.6, paint.darkened(0.45), true)
+			RenderingServer.canvas_item_add_circle(to, at + Vector2(-0.4, -0.9), 4.5, paint, true)
+			RenderingServer.canvas_item_add_circle(to, at + Vector2(-1.4, -2.2), 1.7, Color(1, 1, 1, 0.65), true)
 		return
 	var tip := {"tl": face.position + Vector2(15, 12), "tr": Vector2(face.end.x - 15, face.position.y + 12), "top": Vector2(face.get_center().x, face.position.y + 9)}[place] as Vector2
 	RenderingServer.canvas_item_add_circle(to, tip + Vector2(3, 5), 6.6, Color(0.05, 0.03, 0.1, 0.3), true)

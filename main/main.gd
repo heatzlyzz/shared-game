@@ -18,7 +18,14 @@ const LIGHT := 5.0
 const SPLASH_SECONDS := 2.0
 const INTRO := "res://movies/intro.tscn"
 
+## What the burglar does while the mouse is on a sign: gesture and mood.
+const REACTIONS := {"play": ["cheer", "happy"], "single": ["cheer", "happy"], "multi": ["wave", "happy"], "trophies": ["cheer", "happy"], "skills": ["", "sly"], "shop": ["", "sly"], "settings": ["", "worried"], "quit": ["scared", "scared"]}
+## How far the camera looks aside on every page.
+const LEANS := {"single": 0.0, "multi": 0.03, "trophies": -0.03, "settings": -0.015}
+
 static var _splash_shown := false
+## The menu opens where you left to play.
+static var _last_tab := "single"
 
 var _time := 0.0
 var _is_dressing := false
@@ -29,6 +36,9 @@ var _look_size: float = CLOSE_UPS["hat"][1]
 var _turn := 0.0
 var _worn := {}
 var _wave := 0.0
+var _pointed_at := ""
+var _lean := 0.0
+var _lean_goal := 0.0
 ## What is moving right now -> its tween.
 var _moves := {}
 ## Holds the burglar and the lights on them.
@@ -69,7 +79,7 @@ func _ready() -> void:
 	_add_wardrobe()
 	_add_corner_logo()
 	Net.failed.connect(_on_failed)
-	show_tab("single")
+	show_tab(_last_tab)
 	if Net.message != "":
 		_on_failed(Net.message)
 		Net.message = ""
@@ -86,9 +96,11 @@ func _process(delta: float) -> void:
 	_place_camera()
 	var is_waving := not _is_dressing and (_touch.is_hovered() or fmod(_time, 11.0) > 9.4)
 	_wave = move_toward(_wave, float(is_waving), delta * 4.0)
-	_avatar.one_arm = true
-	_avatar.gesture = "wave" if _wave > 0.0 else ""
-	_avatar.face.mood = "happy" if _wave > 0.0 else "calm"
+	var reaction: Array = ["wave", "happy"] if _wave > 0.0 else REACTIONS.get(_pointed_at if not _is_dressing else "", ["", "calm"])
+	_avatar.one_arm = reaction[0] == "wave"
+	_avatar.gesture = reaction[0]
+	_avatar.face.mood = reaction[1]
+	_lean = lerpf(_lean, _lean_goal, 1.0 - exp(-4.0 * delta))
 	_avatar.face.target = _burglar_looks_at()
 	_avatar.animate(delta, 0.0)
 	_key_light.light_energy = move_toward(_key_light.light_energy, LIGHT * (1.7 if _touch.is_hovered() else 1.0), delta * 20.0)
@@ -119,6 +131,9 @@ func show_tab(id: String) -> void:
 	for other in _pages:
 		_pages[other].visible = other == id
 		_tabs[other].set_pressed_no_signal(other == id)
+	if id in ["single", "multi"]:
+		_last_tab = id
+	_lean_goal = LEANS[id]
 	_sheet.add_theme_stylebox_override("panel", _paper_for(id))
 	_sheet.custom_minimum_size.x = WIDE if id in WIDE_PAGES else SIGNS
 	_side.offset_right = EDGE + _sheet.custom_minimum_size.x
@@ -256,7 +271,7 @@ func _place_camera() -> void:
 	var aside := (0.5 - _wardrobe.position.x / 2.0 / size.x) * _look_size * size.x / size.y
 	var close := _stage.position + Vector3.UP * _look_height + _camera.basis * Vector3(aside, 0, distance)
 	_camera.position = _camera_home.lerp(close, _zoom)
-	_camera.rotation.y += SWAY * sin(_time * 0.35) * (1.0 - _zoom)
+	_camera.rotation.y += (_lean + SWAY * sin(_time * 0.35)) * (1.0 - _zoom)
 
 	var to_camera := _camera_home - _stage.position
 	_avatar.rotation.y = lerp_angle(atan2(to_camera.x, to_camera.z), LOOK_AWAY, _zoom) + _turn + 0.08 * sin(_time * 0.7)
@@ -336,6 +351,7 @@ func _add_left_side() -> void:
 	for tab in [["single", "Single Player", "one", -0.012], ["multi", "Multiplayer", "crew", 0.009]]:
 		var sign_post := _tab(tab[0], SignButton.new(tab[1], tab[2], true, "BigTab"))
 		sign_post.hang = tab[3]
+		sign_post.has_strings = tab[0] == "multi"
 		sign_post.custom_minimum_size.x = SIGNS
 		sign_post.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		_side.add_child(sign_post)
@@ -369,6 +385,16 @@ func _add_left_side() -> void:
 		small.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bottom.add_child(small)
 	_name_skills()
+	for named: Array in [[_skills_button, "skills"], [shop, "shop"], [quit, "quit"]]:
+		_react_to(named[0], named[1])
+
+
+## Your burglar notices what you point at.
+func _react_to(button: Button, what: String) -> void:
+	button.mouse_entered.connect(func(): _pointed_at = what)
+	button.mouse_exited.connect(func():
+		if _pointed_at == what:
+			_pointed_at = "")
 
 
 ## "THE BURGLARS", corrected by somebody in a hurry.
@@ -395,6 +421,9 @@ func _single_page() -> Control:
 	_mugshot.offset_transform_enabled = true
 	_mugshot.offset_transform_rotation = -0.05
 	_mugshot.take(Career.look)
+	var verdict := InkStamp.new("NOT GUILTY", UiLook.BLOOD, 14, -0.2)
+	verdict.position = Vector2(14, 84)
+	_mugshot.add_child(verdict)
 	var facts := VBoxContainer.new()
 	facts.add_theme_constant_override("separation", 1)
 	facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -412,6 +441,8 @@ func _single_page() -> Control:
 	var play := SignButton.new("Play" if Career.round_number == 1 else "Continue", "play", true, "Gold")
 	play.name = "Play"
 	play.pressed.connect(play_alone)
+	_react_to(play, "play")
+	play.icon_picture.paint(UiLook.INK, Color("ee5a45"))
 	play.custom_minimum_size.y = 64
 	play.add_theme_font_size_override("font_size", 27)
 	play.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -651,6 +682,7 @@ func _logo() -> TextureRect:
 func _tab(id: String, tab: SignButton) -> SignButton:
 	tab.pressed.connect(show_tab.bind(id))
 	tab.toggle_mode = true
+	_react_to(tab, id)
 	_tabs[id] = tab
 	return tab
 

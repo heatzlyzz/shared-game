@@ -265,12 +265,28 @@ func _draw_rails(grid: GridContainer) -> void:
 	for card: Control in grid.get_children():
 		if card.visible:
 			rows[card.position.y] = true
+	# An empty rail below fills up a short list.
+	var last: float = rows.keys().max() if not rows.is_empty() else 0.0
+	if rows.size() < 3:
+		rows[last + CARD.y + RAIL] = true
+		for x: float in [CARD.x * 0.5, CARD.x * 1.5 + GAP, CARD.x * 3.5 + GAP * 3]:
+			_draw_hanger(grid, Vector2(x, last + CARD.y + RAIL - 10.0))
 	for y: float in rows:
 		var rail := Rect2(-3, y - 14.0, COLUMNS * (CARD.x + GAP) - 2.0, 7.0)
 		grid.draw_rect(Rect2(rail.position + Vector2(0, 3), rail.size), Color(0.2, 0.12, 0.05, 0.25))
 		grid.draw_rect(rail, Color("5a3717"))
 		grid.draw_rect(rail.grow(-1.5), Color("b98250"))
 		grid.draw_rect(Rect2(rail.position + Vector2(2, 1.8), Vector2(rail.size.x - 4.0, 1.4)), Color(1, 1, 1, 0.35))
+
+
+## An empty clothes hanger, waiting for something nice.
+func _draw_hanger(on: Control, at: Vector2) -> void:
+	on.draw_arc(at, 5.2, -PI * 1.1, 0.9, 14, Color("5d6479"), 2.6, true)
+	on.draw_line(at + Vector2(3, 4), at + Vector2(0, 11), Color("5d6479"), 2.6, true)
+	var wood := PackedVector2Array([at + Vector2(-34, 31), at + Vector2(-30, 25), at + Vector2(0, 11), at + Vector2(30, 25), at + Vector2(34, 31)])
+	for layer: Array in [[8.0, Color("5a3717")], [4.6, Color("c98f58")]]:
+		on.draw_polyline(wood, layer[1], layer[0], true)
+	on.draw_line(at + Vector2(-32, 32), at + Vector2(32, 32), Color("5d6479"), 2.2, true)
 
 
 func _stamp_sold(card: Button) -> void:

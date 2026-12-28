@@ -153,11 +153,10 @@ func _draw() -> void:
 			draw_arc(Vector2(16, 17), 10.0, -0.9, PI * 1.35, 26, color, 4.0, true)
 			draw_colored_polygon(PackedVector2Array([Vector2(3.6, 11.6), Vector2(8.4, 1.6), Vector2(15.4, 10.4)]), color)
 		"tip":
-			_shape([Vector2(3, 12.6), Vector2(16, 12.6), Vector2(21.6, 8), Vector2(21.6, 24), Vector2(16, 19.4), Vector2(3, 19.4)])
-			draw_line(Vector2(17, 11.6), Vector2(17, 20.4), color, 2.4, true)
-			draw_line(Vector2(8, 13), Vector2(11, 13), color, 3.4, true)
-			for y: float in [9.0, 16.0, 23.0]:
-				draw_line(Vector2(24.6, y), Vector2(30, 16 + (y - 16) * 1.5), color, 2.6, true)
+			draw_colored_polygon(PackedVector2Array([Vector2(17, 10), Vector2(31.5, 1.5), Vector2(31.5, 30.5), Vector2(17, 22)]), Color(fill, 0.6))
+			_shape([Vector2(2, 12.4), Vector2(11, 12.4), Vector2(16, 8), Vector2(16, 24), Vector2(11, 19.6), Vector2(2, 19.6)], Color("d9503f"))
+			_shape([Vector2(16, 8), Vector2(19, 8), Vector2(19, 24), Vector2(16, 24)], Color.WHITE)
+			draw_line(Vector2(6, 12.6), Vector2(8.6, 12.6), color, 3.6, true)
 	draw_set_transform(Vector2.ZERO)
 
 

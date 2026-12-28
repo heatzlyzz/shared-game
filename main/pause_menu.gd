@@ -10,6 +10,7 @@ var _player: Player
 var _mouse_before := Input.MOUSE_MODE_CAPTURED
 var _panel := PanelContainer.new()
 var _mug := Control.new()
+var _tip := UiLook.ink_label("", 16, UiLook.INK, false)
 
 
 func _init(player: Player, can_leave_job := false) -> void:
@@ -57,6 +58,7 @@ func _init(player: Player, can_leave_job := false) -> void:
 	_button(box, "Main menu", func(): Net.quit_to_menu())
 	var settings := _sheet(columns, "Settings", 270)
 	settings.add_child(SettingsBox.new())
+	settings.add_child(_reminder())
 	var keys := _sheet(columns, "Keys", 0)
 	keys.add_child(ControlsList.new(15))
 
@@ -72,6 +74,7 @@ func open() -> void:
 	_player.can_act = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	show()
+	_tip.text = Curtain.TIPS.pick_random()
 	UiLook.pop(_panel)
 
 
@@ -89,6 +92,30 @@ func toggle() -> void:
 		close()
 	else:
 		open()
+
+
+## A sticky note with something useful, scribbled in a hurry.
+func _reminder() -> Control:
+	var note := PanelContainer.new()
+	var look := CutPaper.make(Color("ffe680"), 16, 8)
+	look.content_margin_top = 14
+	look.edge = Color("b08a2a")
+	look.edge_width = 1.4
+	look.corner = 3.0
+	look.shadow = 5.0
+	look.fold = 18.0
+	look.pins = ["top"]
+	note.add_theme_stylebox_override("panel", look)
+	note.offset_transform_enabled = true
+	note.offset_transform_rotation = -0.02
+	note.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
+	_tip.add_theme_font_override("font", UiLook.handwriting())
+	_tip.add_theme_constant_override("line_spacing", -4)
+	_tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tip.custom_minimum_size = Vector2(230, 78)
+	note.add_child(_tip)
+	return note
 
 
 ## A piece of paper on the clipboard with a title. Returns what to fill.
