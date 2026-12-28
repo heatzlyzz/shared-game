@@ -224,7 +224,7 @@ func is_near_computer(distance := COMPUTER_DISTANCE) -> bool:
 ## Plays a sound at a place in the house for everybody.
 func play_for_all(sound: String, at: Vector3, volume_db := 0.0) -> void:
 	if Net.is_host():
-		_play_at.rpc(sound, at, volume_db)
+		_play_at.rpc(SoundBox.variant(sound), at, volume_db)
 
 
 static func room_name(room: Node3D) -> String:
