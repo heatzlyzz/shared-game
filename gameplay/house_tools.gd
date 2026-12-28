@@ -116,7 +116,7 @@ func _physics_process(delta: float) -> void:
 func _find_near() -> void:
 	var player := job.player
 	near = null
-	if player.is_climbing or not player.can_act:
+	if player.is_climbing or not player.can_act or player.slip < 1.0:
 		return
 	var best := Usable.REACH
 	for thing in things:
@@ -136,9 +136,13 @@ func _find_near() -> void:
 
 
 func _use(delta: float) -> void:
-	if near == null or not near.can_use(job.player) or not Input.is_action_pressed("finish"):
+	# One press does one thing: whoever comes out of a wardrobe must let go of E before they can hide again.
+	if not Input.is_action_pressed("finish"):
 		_held = 0.0
 		_is_spent = false
+		return
+	if near == null or not near.can_use(job.player):
+		_held = 0.0
 		return
 	if _is_spent:
 		return
