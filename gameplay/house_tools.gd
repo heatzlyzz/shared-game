@@ -336,7 +336,7 @@ func has_floor(at: Vector3, space_around := 0.55) -> bool:
 func _walkable_spots(room: Node3D, skip: Array[RID]) -> Array[Vector3]:
 	const STEP := 0.3
 	var shape := CapsuleShape3D.new()
-	shape.radius = 0.28
+	shape.radius = 0.36
 	shape.height = 1.5
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = shape
