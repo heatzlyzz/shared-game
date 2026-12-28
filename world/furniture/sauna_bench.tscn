@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/furniture/parts/sauna_bench.gd" id="1"]
+
+[sub_resource type="BoxShape3D" id="Box0"]
+size = Vector3(1.9, 0.46, 0.84)
+
+[sub_resource type="BoxShape3D" id="Box1"]
+size = Vector3(1.9, 0.4, 0.44)
+
+[node name="SaunaBench" type="StaticBody3D"]
+
+[node name="Model" type="Node3D" parent="."]
+script = ExtResource("1")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.23, 0)
+shape = SubResource("Box0")
+
+[node name="Collision2" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.66, -0.22)
+shape = SubResource("Box1")

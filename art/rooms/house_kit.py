@@ -29,9 +29,12 @@ SPOTS = {
     "desk": [(-.55, .75, .03), (.55, .75, .03)], "filing_cabinet": [(0, 1.05, 0)], "pool_table": [(-.55, .81, 0), (.5, .81, 0)], "bath_stool": [(0, .48, .02)],
     "nightstand": [(0, .55, .05)], "toilet": [(0, .43, .15)], "washer": [(0, .86, 0)], "dresser": [(-.4, .9, 0), (.4, .9, 0)], "blanket_chest": [(0, .45, 0)],
     "tv_stand": [(-.66, .55, .05), (.66, .55, .05)], "settle": [(-.45, .46, .02), (.45, .46, .02)], "piano": [(-.4, 1.22, 0), (.4, 1.22, 0)],
+    "sewing_table": [(-.2, .76, .17), (.25, .76, .17)], "long_table": [(-1.05, .765, .3), (-.45, .765, -.32), (.45, .765, .32), (1.05, .765, -.3)], "workbench": [(-.4, .88, .1), (.25, .88, .1), (.7, .88, .16)],
+    "toy_shelf": [(-.45, .98, .06), (.35, .98, .06), (.45, .52, .08)], "shop_counter": [(-.6, .985, 0), (-.1, .985, 0)], "conveyor": [(-.45, .71, .02), (.8, .71, 0)], "chart_table": [(-.55, .872, .1), (.2, .872, .1)],
+    "sauna_bench": [(-.6, .86, -.2), (0, .86, -.2), (-.3, .46, .22), (.6, .46, .22)], "ice_table": [(-.35, .46, 0), (.35, .46, 0)], "planter": [], "stool": [(0, .5, 0)], "iron_stove": [], "indoor_parcels": [], "indoor_boat": [],
     "piano_stool": [], "loot_bench": [(-1.2, .5, 0), (0, .5, 0), (1.2, .5, 0)],
 }
-LIGHTS = {"floor_lamp": (0, 1.5, 0, 1.7, 5.5), "table_lamp_fixed": (0, .45, 0, 1.6, 4.5)}
+LIGHTS = {"floor_lamp": (0, 1.5, 0, 1.7, 5.5), "table_lamp_fixed": (0, .45, 0, 1.6, 4.5), "big_lens": (0, 1.3, 0, 2.6, 7.0), "sauna_stove": (0, .5, .5, 1.6, 4.0), "iron_stove": (0, .6, .55, 1.4, 4.5), "fireplace": (0, .45, .6, 1.8, 5.0)}
 FLAT = {"dog_bed": (.8, .6)}
 FLUSH = ("kitchen_counter", "kitchen_sink", "stove", "fridge")
 STREET = {}
@@ -116,7 +119,7 @@ class Room(Scene):
                 self.solids.append(Solid(full, x, z, yaw, box, y))
         for i, (px, py, pz) in enumerate(SPOTS.get(scene, [])):
             c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
-            self.spots.append((full + "ABC"[i], x + c * px + s * pz, y + py, z - s * px + c * pz, full))
+            self.spots.append((full + "ABCD"[i], x + c * px + s * pz, y + py, z - s * px + c * pz, full))
         if scene in LIGHTS:
             lx, ly, lz, energy, reach = LIGHTS[scene]
             self.shine(full, x + lx, y + ly, z + lz, energy, reach)
@@ -151,6 +154,10 @@ class Room(Scene):
                 yaw, box = YAW[head], span(scene)
                 gap = 0.0 if scene in FLUSH else .02
                 x, z = self.wall_at(head, along, options.get("+", 0) + gap - min(box[4], 0) if box[4] < 0 else options.get("+", 0) + gap)
+                turned = Solid(scene, x, z, yaw + options.get("a", 0), box)
+                into = {"N": (0, 1), "S": (0, -1), "W": (1, 0), "E": (-1, 0)}[head]  # a turned piece moves off the wall by itself
+                deep = options.get("+", 0) + max(.02 - (cx * into[0] + cz * into[1] + (self.deep if head in "NS" else self.wide) / 2) for cx, cz in turned.corners) if options.get("a") else 0
+                x, z = x + into[0] * deep, z + into[1] * deep
                 self.add(scene, x, z, yaw + options.get("a", 0), options.get("y", 0))
                 if scene in FLUSH:
                     self.bare.append((WALLS.index(head), along, box[1] - box[0] + .02))
@@ -186,11 +193,11 @@ class Room(Scene):
             half, low, high = sizes[0] / 2 + .04, y - sizes[1] / 2, y + sizes[1] / 2
             self.decor("Picture" + number, "picture_frame", x, y, z, YAW[wall], painting=int(kind[7:] or 0), size=sizes)
         else:
-            wide, y, half, low, high, extra = {"mirror": (0, 1.7, .32, 1.3, 2.1, {}), "coat_rail": (1.5, 1.75, .8, 1.0, 1.9, {}), "towel_rail": (.8, 1.4, .45, 1.0, 1.5, {"towel": color(self.look["curtain"])}), "food_bowl": (0, 0, .2, 0, .1, {}),
+            wide, y, half, low, high, extra = {"mirror": (0, 1.7, .32, 1.3, 2.1, {}), "coat_rail": (1.5, 1.75, .8, 1.2, 1.9, {}), "towel_rail": (.8, 1.4, .45, 1.0, 1.5, {"towel": color(self.look["curtain"])}), "food_bowl": (0, 0, .2, 0, .1, {}),
                 "ship_wheel": (0, 1.75, .48, 1.3, 2.2, {}), "life_ring": (0, 1.75, .4, 1.4, 2.1, {}), "chalkboard": (1.6, 1.6, .85, 1.1, 2.1, {}), "bunting": (2.4, 2.45, 0, 2.3, 2.5, {}), "shield": (0, 1.8, .35, 1.4, 2.2, {}),
                 "pegboard": (1.6, 1.55, .85, 1.1, 2.0, {}), "star_chart": (1.5, 1.65, .8, 1.15, 2.15, {}), "cuckoo": (0, 1.8, .2, 1.4, 2.1, {}), "net": (1.6, 1.8, .85, 1.2, 2.3, {})}[kind]
             if wide:
-                wide = sizes[0] if sizes else wide
+                wide = plain[1] if len(plain) > 1 else wide
                 half = 0 if kind == "bunting" else wide / 2 + .05
                 extra = dict(extra, width=wide)
             y = options.get("y", y)
@@ -236,7 +243,7 @@ class Room(Scene):
         for sx in (-1, 1):
             for sz in (-1, 1):
                 x, z = sx * (self.wide / 2 - .3), sz * (self.deep / 2 - .3)
-                if any(s.high > 1.9 and s.gap(x, z) < .25 for s in self.solids):
+                if any(s.high > 1.9 and s.gap(x, z) < (1.3 if s.name == "FrontDoor" else .25) for s in self.solids):
                     continue
                 tx, tz = -sx * self.wide * .12, -sz * self.deep * .12
                 way = math.atan2(tz - z, tx - x)
@@ -412,6 +419,10 @@ class House:
                 if n in free and n not in seen:
                     seen.add(n)
                     todo.append(n)
+        if os.environ.get("MAP") in self.rooms:  # look at one room: . reached, x not, blank blocked
+            r = self.rooms[os.environ["MAP"]]
+            for k in range(int(r.deep / CELL) + 1):
+                print("".join(" " if (r.name, i, k) not in free else "." if (r.name, i, k) in seen else "x" for i in range(int(r.wide / CELL) + 1)) + "|")
         for r in self.rooms.values():
             mine = [(-r.wide / 2 + c[1] * CELL, -r.deep / 2 + c[2] * CELL) for c in seen if c[0] == r.name]
             total = sum(1 for c in free if c[0] == r.name)
@@ -486,3 +497,39 @@ def papers(all):
     for name, (base, motif, gold, pattern) in all.items():
         flat = lambda text: ", ".join("%.3f" % (int(text[i:i + 2], 16) / 255) for i in (0, 2, 4)) + ", 1"
         open(PAPERS % name, "w", newline="\n").write('[gd_resource type="ShaderMaterial" load_steps=3 format=3]\n\n[ext_resource type="Shader" path="res://world/materials/wallpaper.gdshader" id="1"]\n[ext_resource type="Texture2D" path="res://world/materials/noise.tres" id="2"]\n\n[resource]\nshader = ExtResource("1")\nshader_parameter/noise_tex = ExtResource("2")\nshader_parameter/base_color = Color(%s)\nshader_parameter/motif_color = Color(%s)\nshader_parameter/gold_color = Color(%s)\nshader_parameter/pattern = %d\n' % (flat(base), flat(motif), flat(gold), pattern))
+
+
+def flat(text):
+    return ", ".join("%.3f" % (int(text[i:i + 2], 16) / 255) for i in (0, 2, 4)) + ", 1"
+
+
+def floors(planks, tiles):
+    """Name -> tint of the planks; name -> (colour, colour, size, chessboard, shift of every other row) of the tiles."""
+    base = open("world/materials/floor_oak.tres", encoding="utf-8").read()
+    head = lambda text: re.sub(r' uid="uid://[a-z0-9]+"', "", text, count=1)
+    for name, tint in planks.items():
+        text = re.sub(r"shader_parameter/tint = [^\n]*", "shader_parameter/tint = Color(%s, 1)" % ", ".join(num(v) for v in tint), head(base))
+        open("world/materials/planks_%s.tres" % name, "w", newline="\n").write(text)
+    for name, (one, two, size, checker, shift) in tiles.items():
+        size = size if isinstance(size, tuple) else (size, size)
+        grout = {"pine": "6e4526", "iceblocks": "8fbfd6", "icefloor": "e8f6fc", "star": "c9a55a"}.get(name, "a89f90")
+        rough = {"pine": .75, "iceblocks": .3, "icefloor": .12, "slate": .6}.get(name, .22)
+        open("world/materials/tiles_%s.tres" % name, "w", newline="\n").write(TILE % (flat(one), flat(two), flat(grout), num(size[0]), num(size[1]), checker, num(shift), num(rough)))
+
+
+TILE = """[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://world/materials/tiles.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://world/materials/noise.tres" id="2"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/noise_tex = ExtResource("2")
+shader_parameter/color_a = Color(%s)
+shader_parameter/color_b = Color(%s)
+shader_parameter/grout = Color(%s)
+shader_parameter/tile = Vector2(%s, %s)
+shader_parameter/checker = %s
+shader_parameter/brick_offset = %s
+shader_parameter/roughness = %s
+"""
