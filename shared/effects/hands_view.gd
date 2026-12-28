@@ -82,7 +82,7 @@ func _let_lamps_reach_hands() -> void:
 func _process(delta: float) -> void:
 	delta = minf(delta, 0.05)
 	_time += delta
-	visible = player.can_act
+	visible = player.can_act and not player.is_hidden
 	_raise = _ease_to(_raise, 1.0 if player.can_act else 0.0, 7.0, delta) if visible else 0.0
 	_update_sway(delta)
 	_update_item(delta)

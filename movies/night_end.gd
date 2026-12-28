@@ -13,8 +13,11 @@ const GAIN := 2.3
 const TOP_SPEED := 6.5
 const SCOLD_SECONDS := 1.7
 const SORRY_SECONDS := 1.8
+const READ_SECONDS := 4.6
 
 var job: Job
+## What MorningPaper wrote, or nothing.
+var news := {}
 
 var _crew: Array[Avatar] = []
 var _truck: Truck
@@ -42,11 +45,44 @@ func play(caught: bool) -> void:
 		await _caught()
 	else:
 		await _drive_off()
+	if not news.is_empty():
+		await _read_paper()
 	end()
 	_hide_players(false)
 	for burglar in _crew:
 		burglar.queue_free()
 	_crew.clear()
+
+
+## The front page of the next morning. Skipping the movie before does not skip this.
+func _read_paper() -> void:
+	is_skipped = false
+	_time = 0.0
+	_line_left = 0.0
+	var table := ColorRect.new()
+	table.color = Color("1b2147")
+	table.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(table)
+	table.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var holder := CenterContainer.new()
+	add_child(holder)
+	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	put_behind(holder)
+	put_behind(table)
+	var paper := Newspaper.new(Career.look, news)
+	holder.add_child(paper)
+	await _next_frame()
+	paper.arrive()
+	job.sounds.play("whoosh", -3.0)
+	fade(false, 0.15)
+	await wait(READ_SECONDS * 0.55)
+	if not is_skipped:
+		paper.apologize()
+		job.sounds.play("bump_hard", -4.0)
+	await wait(READ_SECONDS * 0.45)
+	_black.modulate.a = 1.0
+	holder.queue_free()
+	table.queue_free()
 
 
 func _drive_off() -> void:

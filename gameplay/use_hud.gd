@@ -4,6 +4,8 @@ extends CanvasLayer
 
 var light := 0.0
 var is_hidden := false
+## How far the eyes are shut while slipping in or out of a hiding place.
+var blink := 0.0
 
 var _prompt := PanelContainer.new()
 var _words := KeyHints.new(19)
@@ -42,7 +44,8 @@ func _process(delta: float) -> void:
 	var amount: float = _slats.material.get_shader_parameter("amount") if _slats.material.get_shader_parameter("amount") != null else 0.0
 	amount = move_toward(amount, 1.0 if is_hidden else 0.0, delta * 4.0)
 	_slats.material.set_shader_parameter("amount", amount)
-	_slats.visible = amount > 0.0
+	_slats.material.set_shader_parameter("blink", blink)
+	_slats.visible = amount > 0.0 or blink > 0.0
 
 
 ## Shut in the dark, wide open in the light. Also draws the ring in the middle of the screen while E is held.

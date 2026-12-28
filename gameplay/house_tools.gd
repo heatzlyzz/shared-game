@@ -103,6 +103,7 @@ func _physics_process(delta: float) -> void:
 	if Engine.get_physics_frames() % 6 == 0:
 		_hud.light = visibility(job.player)
 	_hud.is_hidden = job.player.is_hidden
+	_hud.blink = job.player.slip_dark()
 	_hud.show_prompt(near.prompt(job.player) if near else "", _held / maxf(0.01, near.hold_seconds(job.player)) if near and _held > 0.0 else 0.0)
 	if Net.is_host():
 		for board in boards:

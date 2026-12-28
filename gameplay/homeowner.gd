@@ -6,14 +6,18 @@ signal spoke(line: String)
 signal caught_somebody
 signal went_to_bed
 
-enum State { ASLEEP, WAKING, SEARCHING, LEAVING }
+enum State { ASLEEP, WAKING, SEARCHING, LEAVING, SLEEPWALKING }
 
 const WAKE_SECONDS := 3.0
 const SEARCH_STOPS := 4
 const LOOK_SECONDS := 2.2
 ## Seconds he looks the other way after a good excuse.
 const EXCUSED_SECONDS := 9.0
-const EXCUSES := ["Uh... I'm the plumber?", "You are dreaming...", "Free carpet inspection!", "I'm your new lamp."]
+const EXCUSES := ["Uh... I'm the plumber?", "You are dreaming...", "Free carpet inspection!", "I'm your new lamp.", "Wrong house! Lovely curtains, though.", "I am the ghost of laundry past.", "Sock delivery!"]
+## Closer than this, and a sleepwalker wakes up.
+const BUMP_DISTANCE := 0.62
+const SLEEPWALK_SPEED := 0.55
+const SLEEPWALK_STOPS := 7
 const VIEW_ANGLE := 32.0
 ## How far he sees somebody in the dark, and somebody in full light.
 const VIEW_DISTANCE := 2.6
@@ -57,6 +61,9 @@ func _ready() -> void:
 ## Something loud happened. Starts waking up, with a warning first.
 func wake(noise_at: Vector3) -> void:
 	_noise_at = noise_at
+	if state == State.SLEEPWALKING:
+		_wake_on_his_feet()
+		return
 	if state != State.ASLEEP:
 		return
 	state = State.WAKING
@@ -64,6 +71,75 @@ func wake(noise_at: Vector3) -> void:
 	_timer = WAKE_SECONDS
 	spoke.emit("%s: Mmmh? Is somebody there?   HIDE!" % info["grandpa"])
 	job.play_for_all("mumble", bedroom, 4.0)
+
+
+## Really up, and not just walking in a dream?
+func is_awake() -> bool:
+	return state in [State.WAKING, State.SEARCHING, State.LEAVING]
+
+
+## Gets out of bed without waking up. He sees nothing, but do not bump into him.
+func sleepwalk() -> void:
+	if state != State.ASLEEP:
+		return
+	state = State.SLEEPWALKING
+	global_position = bedroom
+	reset_physics_interpolation()
+	suspicion = 0.0
+	_stops_left = SLEEPWALK_STOPS
+	_timer = 0.0
+	show()
+	walk_to(random_floor_point())
+
+
+func _dream_on(delta: float) -> void:
+	for somebody: Node3D in job.crew.everyone():
+		var way := somebody.global_position - global_position
+		if not somebody.is_hidden and absf(way.y) < OTHER_FLOOR and Vector2(way.x, way.z).length() < BUMP_DISTANCE:
+			_wake_on_his_feet()
+			return
+	if is_moving:
+		var usual := speed
+		speed *= SLEEPWALK_SPEED
+		_follow_path(delta)
+		speed = usual
+		return
+	if _stops_left <= 0:
+		state = State.ASLEEP
+		_speech.text = ""
+		hide()
+		return
+	_timer -= delta
+	if _timer > 0.0:
+		return
+	_timer = randf_range(1.5, 3.0)
+	_stops_left -= 1
+	_speech.text = Dreams.WALKING.pick_random()
+	walk_to(bedroom if _stops_left == 0 else random_floor_point())
+
+
+func _wake_on_his_feet() -> void:
+	was_woken = true
+	state = State.SEARCHING
+	suspicion = 0.0
+	_stops_left = SEARCH_STOPS
+	_timer = LOOK_SECONDS
+	stop()
+	_excused = 1.4
+	_speech.text = "HUH?!"
+	job.play_for_all("mumble", global_position, 4.0)
+	spoke.emit("%s: %s   HIDE!" % [info["grandpa"], Dreams.WOKEN.pick_random() % _room_name()])
+
+
+func _room_name() -> String:
+	var best := "hallway"
+	var shortest := INF
+	for room: Node3D in job.house.get_node("Rooms").get_children():
+		var away := room.global_position.distance_to(global_position)
+		if away < shortest:
+			shortest = away
+			best = String(room.name).capitalize().to_lower()
+	return best
 
 
 func fall_silent() -> void:
@@ -100,6 +176,8 @@ func _physics_process(delta: float) -> void:
 				state = State.ASLEEP
 				hide()
 				went_to_bed.emit()
+		State.SLEEPWALKING:
+			_dream_on(delta)
 	if visible:
 		_animate(delta)
 
@@ -141,7 +219,7 @@ func _search(delta: float) -> void:
 	_timer = LOOK_SECONDS
 	_stops_left -= 1
 	if _stops_left > 0:
-		_speech.text = ["Hello?", "Must be the wind...", "%s? Is that you?" % info["dog"], "I heard that!"].pick_random()
+		_speech.text = ["Hello?", "Must be the wind...", "%s? Is that you?" % info["dog"], "I heard that!", "I have a slipper and I will use it!", "If you are a ghost, wipe your feet!", "Barbara?... No. Barbara has a key.", "My knees make less noise than that!"].pick_random()
 		walk_to(random_floor_point())
 	else:
 		_speech.text = "Hmph. Back to bed."
@@ -229,6 +307,7 @@ func _animate(delta: float) -> void:
 		face.mood = "sleepy" if state == State.LEAVING else "calm"
 	model.anger = move_toward(model.anger, 1.0 if suspicion > 0.35 else 0.0, delta * 4.0)
 	model.animate(delta, walked, is_moving)
+	model.dream(state == State.SLEEPWALKING, delta)
 	if walked - _last_step > 0.45:
 		_last_step = walked
 		job.sounds.play_at("slipper_step", global_position, -4.0)
@@ -252,7 +331,7 @@ func apply_sync(data: Array) -> void:
 	suspicion = data[3]
 	is_moving = data[4]
 	_speech.text = data[5]
-	var is_up := state in [State.SEARCHING, State.LEAVING]
+	var is_up := state in [State.SEARCHING, State.LEAVING, State.SLEEPWALKING]
 	if is_up and not visible:
 		global_position = _target_position
 		reset_physics_interpolation()
