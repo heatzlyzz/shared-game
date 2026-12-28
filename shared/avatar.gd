@@ -68,6 +68,9 @@ var _walk: Dictionary = WALKS["rookie"]
 var _who := "rookie"
 var _last := Transform3D.IDENTITY
 var _speed := 0.0
+## Where the hips are, and how far they may go up or down in this frame.
+var _height := 0.0
+var _step := 1.0
 ## Leaning forward and sideways, and things that follow late: angle and how fast it changes.
 var _lean := Vector2.ZERO
 var _late := Vector2.ZERO
@@ -159,6 +162,7 @@ func animate(delta: float, speed: float, sneaking := false, holding := false) ->
 	var turned: float = went[1] if speed > 0.15 or steps_to_turn else 0.0
 	_lean_along(delta, speed, turned)
 	_plan_steps(speed / build.z)
+	_step = 1.9 * delta
 	_gait.update(delta, went[0], turned)
 	var amount := _gait.amount
 	var angle := _gait.phase * TAU
@@ -195,11 +199,14 @@ func _plan_steps(speed: float) -> void:
 	_gait.behind = 0.1 * run
 	_gait.lift = lerpf(float(_walk["lift"]) * (1.0 + 0.5 * run), 0.17, _crouch)
 	_gait.strike = lerpf(0.42, 0.0, _crouch)
-	_gait.push = lerpf(0.75, 1.0, run)
-	_gait.tiptoe = lerpf(float(_walk["toes"]) * _gait.amount, 0.4, _crouch)
-	_gait.ball = 0.16
+	_gait.push = lerpf(0.5, 0.62, run)
+	_gait.tiptoe = lerpf(float(_walk["toes"]) * _gait.amount, 0.3, _crouch)
+	_gait.ball = 0.27
+	_gait.steepest = lerpf(0.55, 0.42, _crouch)
+	_gait.highest = lerpf(0.227, 0.2, _crouch)
 	_gait.heel = 0.09
 	_gait.ankle = ANKLE.y
+	_gait.longest = 0.3
 
 
 ## Hips sink when a foot lands and rise over the standing leg. Legs reach for their feet.
@@ -218,8 +225,11 @@ func _place_body(angle: float, amount: float) -> void:
 		var way := 1.0 if i == 0 else -1.0
 		var hip := Vector3(0.1 * way + sway, 0.0, -0.1 * way * sin(-twist * 0.7) - 0.05 * _crouch)
 		hips[side] = [hip, _gait.ankle_at(i)]
-		height = minf(height, Gait.highest_hip(hip, hips[side][1], THIGH + SHIN - 0.002))
+		height = minf(height, Gait.highest_hip(hip, hips[side][1], THIGH + SHIN - 0.01))
 		i += 1
+	if _height > 0.0:
+		height = clampf(height, _height - _step, _height + _step)
+	_height = height
 	i = 0
 	for side in ["L", "R"]:
 		var leg: Node3D = _parts["Leg" + side]
@@ -264,7 +274,9 @@ func _move_arm(side: String, pose: String, angle: float, amount: float, bored: f
 	elif bored > 0.0 and side == "L":
 		var idea: Array = FIDGETS[_who]
 		goal = goal.lerp(Vector4(idea[0], idea[1], idea[2] + 0.12 * sin(_time * 10.0), idea[3]), bored)
-	_arms[side] = _arms[side].lerp(goal, 1.0 - exp(-13.0 * delta))
+	var by: Vector4 = (goal - _arms[side]) * (1.0 - exp(-13.0 * delta))
+	# Quick, but never a snap.
+	_arms[side] += by * minf(1.0, 15.0 * delta / maxf(by.length(), 0.001))
 	var now: Vector4 = _arms[side]
 	_parts["Arm" + side].rotation = Vector3(now.x, 0.0, way * now.y)
 	_parts["Fore" + side].rotation = Vector3(now.z, 0.0, way * now.w)
