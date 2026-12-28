@@ -11,6 +11,8 @@ enum Phase { PHOTO, WORK, RESULTS }
 const PERFECT_DISTANCE := 0.25
 const STEADY_DISTANCE := 0.35
 const CLOSE_DISTANCE := 0.6
+## From this close, the skill "magnet" does the rest.
+const MAGNET_DISTANCE := 0.45
 const PERFECT_PAY := 20
 const CLOSE_PAY := 10
 const EXIT_DISTANCE := 1.7
@@ -178,7 +180,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif phase == Phase.WORK and not pc.is_open:
 		if event.is_action_pressed("peek") and peeks_left > 0 and peek_time <= 0.0:
 			peeks_left -= 1
-			peek_time = PEEK_SECONDS
+			peek_time = PEEK_SECONDS * (2.0 if Skills.has("recall") else 1.0)
 			sounds.play("camera_shutter", -6.0)
 			hud.show_photo(photos[_nearest_room_index()])
 		elif event.is_action_pressed("finish") and is_near_exit():
@@ -303,7 +305,7 @@ func _end(distances: PackedFloat32Array, caught: bool, was_quiet: bool) -> void:
 		pay += item_pay
 		results.append({"name": items[i].item_name, "grade": grade, "pay": item_pay})
 	if caught:
-		pay = floori(pay / 2.0)
+		pay = floori(pay * (0.9 if Skills.has("lawyer") else 0.5))
 	if Skills.has("tips"):
 		pay = roundi(pay * 1.2)
 	Career.money += pay
@@ -398,7 +400,11 @@ func _ask_let_go(index: int, place: bool, value: Vector3, yaw: float) -> void:
 	if not Net.is_host() or _holders.get(index, 0) != id:
 		return
 	_holders.erase(index)
+	var is_magic: bool = place and Skills.knows(id, "magnet") and value.distance_to(items[index].home) < MAGNET_DISTANCE
 	if id == Net.my_id():
+		if is_magic:
+			await get_tree().physics_frame
+			items[index].set_down(items[index].home - Vector3.UP * 0.005, yaw)
 		return
 	var friend := crew.find(id)
 	var item := items[index]
@@ -409,7 +415,7 @@ func _ask_let_go(index: int, place: bool, value: Vector3, yaw: float) -> void:
 		item.linear_velocity = value.limit_length(Player.THROW_SPEED)
 	elif value.distance_to(friend.eye_position()) < REACH:
 		await get_tree().physics_frame
-		item.set_down(value - Vector3.UP * 0.005, yaw)
+		item.set_down((item.home if is_magic else value) - Vector3.UP * 0.005, yaw)
 
 
 ## The host moves things that friends are carrying.

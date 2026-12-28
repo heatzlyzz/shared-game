@@ -27,7 +27,8 @@ For one player, or up to four on the same Wi-Fi. Godot 4.8 standard, not .NET (b
 
 ## Skill tree
 - Every job gives experience: 10 for a perfect item, 4 for a close one, 15 for each star, and more in houses that pay better. A new level gives one point.
-- Fifteen skills in three branches, Shadow, Brains and Hands (`shared/skills.gd`). Skills are never lost. The upgrades bought with money still are.
+- Thirty skills in five branches of six: Shadow, Brains, Hands, Charm and Business (`shared/skills.gd`). One skill leading to it is enough to reach the next, and the last of each branch is a big one. Skills are never lost. The upgrades bought with money still are.
+- To add one: a line in `Skills.ALL`, a drawing in `main/skill_icon.gd`, and `Skills.has/knows/crew_knows` where it works. The screen is `main/skill_tree.gd`, drawn by `main/skill_board.gd`.
 - Ask `Skills.has("id")` for the player here, `Skills.knows(peer_id, "id")` for anybody, and `Skills.crew_knows("id")` when one person's skill helps everybody.
 
 ## Who owns what

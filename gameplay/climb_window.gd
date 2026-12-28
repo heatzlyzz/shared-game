@@ -67,7 +67,7 @@ func used_by(player: Player) -> void:
 	Settings.win_trophy("window")
 	var target := outside if _is_inside(player) else inside
 	var sill := Vector3(global_position.x, SILL - 0.08, global_position.z)
-	player.climb(PackedVector3Array([player.global_position, sill + (player.global_position - sill).slide(Vector3.UP).limit_length(0.45), sill, sill + (target - sill).slide(Vector3.UP).limit_length(0.45), target]), CLIMB_SECONDS)
+	player.climb(PackedVector3Array([player.global_position, sill + (player.global_position - sill).slide(Vector3.UP).limit_length(0.45), sill, sill + (target - sill).slide(Vector3.UP).limit_length(0.45), target]), CLIMB_SECONDS * (0.5 if Skills.has("climber") else 1.0))
 
 
 func set_state(value: int) -> void:

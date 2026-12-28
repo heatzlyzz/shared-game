@@ -113,15 +113,15 @@ static func photo_seconds() -> float:
 
 
 static func peeks() -> int:
-	return levels["memory"] + int(Skills.has("memory"))
+	return levels["memory"] + int(Skills.has("memory")) + int(Skills.has("recall"))
 
 
 static func round_seconds() -> float:
-	return 75.0 + 15.0 * levels["watch"]
+	return 75.0 + 15.0 * levels["watch"] + (15.0 if Skills.crew_knows("early") else 0.0)
 
 
 static func cost(id: String) -> int:
-	return 50 * (levels[id] + 1)
+	return roundi(50 * (levels[id] + 1) * (0.8 if Skills.has("bargain") else 1.0))
 
 
 static func can_buy(id: String) -> bool:

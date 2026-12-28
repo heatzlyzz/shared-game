@@ -2,6 +2,8 @@ class_name JobHud
 extends CanvasLayer
 ## Photo, timer and results screens for a round.
 
+## A skill can change what the upgrades cost.
+signal skills_changed
 signal continue_pressed
 signal menu_pressed
 signal bought
@@ -146,7 +148,7 @@ func show_results(results: Array, pay: int, lost: String, caught: bool, stars: A
 	_results.add_child(column)
 
 	var title := UiLook.label(32, UiLook.CORAL if caught or any_wrong else UiLook.SUN)
-	title.text = "Caught! Only half pay." if caught else ("They noticed something..." if any_wrong else "Nobody will ever know!")
+	title.text = ("Caught! Your lawyer saved most of the pay." if Skills.has("lawyer") else "Caught! Only half pay.") if caught else ("They noticed something..." if any_wrong else "Nobody will ever know!")
 	column.add_child(title)
 	column.add_child(StarRow.new(stars, ["Everything back", "All perfect", "Nobody woke up"]))
 
@@ -210,6 +212,7 @@ func show_results(results: Array, pay: int, lost: String, caught: bool, stars: A
 		buttons[id] = button
 		shop.add_child(button)
 	_refresh_shop(buttons, money)
+	skills_changed.connect(func(): _refresh_shop(buttons, money))
 
 	var actions := _row(12)
 	column.add_child(actions)
@@ -249,6 +252,7 @@ func _level_row(xp: int) -> Control:
 	button.pressed.connect(func():
 		var tree := SkillTree.new()
 		tree.closed.connect(refresh)
+		tree.closed.connect(func(): skills_changed.emit())
 		add_sibling(tree))
 	row.add_child(button)
 	bar.level_reached.connect(func():
