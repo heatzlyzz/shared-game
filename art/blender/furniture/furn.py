@@ -37,7 +37,7 @@ PALETTE = {
     "enamel_dark": ((0.12, 0.13, 0.16), 0.35), "paper": ((0.94, 0.90, 0.80), 0.95), "paper_blue": ((0.45, 0.62, 0.72), 0.95), "ink": ((0.16, 0.14, 0.20), 0.9),
     "book_teal": ((0.16, 0.42, 0.45), 0.7), "book_night": ((0.15, 0.20, 0.36), 0.7), "book_mint": ((0.45, 0.68, 0.58), 0.7), "book_red": ((0.74, 0.22, 0.18), 0.7), "book_plum": ((0.44, 0.15, 0.27), 0.7),
     "book_gold": ((0.90, 0.64, 0.18), 0.7), "book_rust": ((0.70, 0.36, 0.16), 0.7), "book_cream": ((0.93, 0.85, 0.69), 0.75), "glaze_red": ((0.76, 0.22, 0.17), 0.2), "glaze_gold": ((0.92, 0.66, 0.2), 0.2),
-    "glaze_blue": ((0.30, 0.55, 0.74), 0.15), "rubber_duck": ((1.0, 0.80, 0.16), 0.35), "plastic_red": ((0.80, 0.24, 0.18), 0.4),
+    "pink_skin": ((0.93, 0.66, 0.58), 0.8), "glaze_blue": ((0.30, 0.55, 0.74), 0.15), "rubber": ((1.0, 0.80, 0.16), 0.35), "plastic_red": ((0.80, 0.24, 0.18), 0.4),
     "clay_brick": ((0.66, 0.31, 0.23), 0.9), "clay_brick_light": ((0.78, 0.45, 0.32), 0.9), "clay_brick_dark": ((0.48, 0.21, 0.18), 0.9),
 }
 
@@ -354,14 +354,16 @@ def book(x, y0, z, w, h, d, mat, lean=0):
     t = min(0.004, w * 0.16)
     spine = [(w / 2 * math.cos(a), -0.007 * math.sin(a)) for a in [math.pi * k / 6 for k in range(7)]]
     ring = [(cx + p, y0 + 0.007 + q) for p, q in spine] + [(x, y0 + 0.012), (x + w, y0 + 0.012)]
-    parts = [box(x, x + t, y0 + 0.009, y0 + d, z, z + h, mat, 0.0015), box(x + w - t, x + w, y0 + 0.009, y0 + d, z, z + h, mat, 0.0015),
+    def block(x0, x1, a, b, c, e, m):
+        return loft([[(x0, a, k), (x1, a, k), (x1, b, k), (x0, b, k)] for k in (c, e)], m)
+    parts = [block(x, x + t, y0 + 0.009, y0 + d, z, z + h, mat), block(x + w - t, x + w, y0 + 0.009, y0 + d, z, z + h, mat),
              loft([[(p, q, a) for p, q in ring] for a in (z, z + h)], mat),
-             box(x + t * 0.7, x + w - t * 0.7, y0 + 0.008, y0 + d - 0.006, z + 0.004, z + h - 0.005, "paper", 0.0015)]
+             block(x + t * 0.7, x + w - t * 0.7, y0 + 0.008, y0 + d - 0.006, z + 0.004, z + h - 0.005, "paper")]
     kind = int(x * 1733 + z * 77) % 4
     for p, tall in (((0.14, 0.006), (0.80, 0.006), (0.83, 0.003)) if kind < 2 else ((0.12, 0.03), (0.72, 0.004)) if kind == 2 else ((0.3, 0.003), (0.5, 0.003), (0.7, 0.003), (0.88, 0.003))):
         parts.append(loft([[(cx + (a - cx) * 1.02, b - 0.0009, c) for a, b in ring[:7]] + [(x, y0 + 0.010, c), (x + w, y0 + 0.010, c)] for c in (z + h * p, z + h * p + tall)], trim))
     if w > 0.036 and kind != 3:  # a title nobody can read
-        parts += [box(cx - w * 0.16 + k * 0.007, cx - w * 0.16 + k * 0.007 + 0.0035, y0 - 0.0012, y0 + 0.004, z + h * 0.42, z + h * (0.62 + 0.04 * k), trim, 0.0004) for k in range(2)]
+        parts += [block(cx - w * 0.16 + k * 0.007, cx - w * 0.16 + k * 0.007 + 0.0035, y0 - 0.0012, y0 + 0.004, z + h * 0.42, z + h * (0.62 + 0.04 * k), trim) for k in range(2)]
     if lean:
         for part in parts:
             turn = Euler((0, math.radians(lean), 0)).to_matrix()
