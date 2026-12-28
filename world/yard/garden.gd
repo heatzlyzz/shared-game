@@ -13,7 +13,7 @@ const SNOW := Color("dfe9fb")
 const LAWN := {
 	"cottage": [["gnome", Vector2(-3.6, 9.2), 30, 0.4], ["gnome_spy", Vector2(9.9, 13.6), -160, 0.4], ["logs", Vector2(-6.6, 7.6), 60, 1.3], ["sunflowers", Vector2(11.6, 9.6), -50, 0.0]],
 	"townhouse": [["bicycle", Vector2(9.7, 7.6), 75, 1.0], ["parcels", Vector2(8.7, 5.2), 10, 0.8], ["duck_pond", Vector2(-4.6, 10.4), 40, 2.2]],
-	"manor": [["topiary_goose", Vector2(-3.8, 9.0), 35, 0.7], ["topiary_goose", Vector2(10.4, 9.2), -35, 0.7], ["warning_sign", Vector2(-0.4, 14.6), 180, 0.4], ["duck_pond", Vector2(-5.4, 12.8), 60, 2.2], ["goose_asleep", Vector2(11.8, 7.4), 200, 0.5]],
+	"manor": [["topiary_goose", Vector2(-3.8, 9.0), 35, 0.7], ["topiary_goose", Vector2(10.4, 9.2), -35, 0.7], ["warning_sign", Vector2(-0.6, 13.4), 60, 0.4], ["duck_pond", Vector2(-5.4, 12.8), 60, 2.2], ["goose_asleep", Vector2(11.8, 7.4), 200, 0.5]],
 	"lighthouse": [["boat", Vector2(-5.2, 11.0), 60, 1.8], ["anchor", Vector2(9.4, 7.8), -20, 0.6], ["lobster_pot", Vector2(10.8, 8.8), 15, 0.7], ["rocks", Vector2(12.4, 7.4), 0, 0.9]],
 	"mansion": [["flamingo", Vector2(-3.4, 9.6), 30, 0.4], ["flamingo", Vector2(-4.1, 10.2), -25, 0.4], ["flamingo", Vector2(-3.2, 10.8), 95, 0.4], ["golden_toilet", Vector2(10.6, 9.6), -35, 0.7], ["bust", Vector2(9.4, 7.4), -20, 0.8]],
 	"chalet": [["skis", Vector2(8.6, 5.4), 0, 1.0], ["logs", Vector2(-6.4, 8.6), 60, 1.3], ["pine_lights", Vector2(-4.4, 12.6), 0, 1.6]],
@@ -131,6 +131,18 @@ func _add_plants() -> void:
 		if thing[3] > 0.0:
 			yard.box(at + Vector3.UP * 0.6, Vector3(thing[3], 1.2, thing[3]))
 			_slabs.append(at)
+		if thing[0] == "warning_sign":
+			for line: Array in [["BEWARE", 1.0, 0.0034, 3.0], ["OF THE GEESE", 0.7, 0.0019, -2.0]]:
+				var words := Label3D.new()
+				words.text = line[0]
+				words.font_size = 64
+				words.pixel_size = line[2]
+				words.modulate = Color(0.6, 0.1, 0.08)
+				words.outline_size = 0
+				words.shaded = true
+				words.position = at + Vector3(0, line[1], 0.03).rotated(Vector3.UP, deg_to_rad(thing[2]))
+				words.rotation = Vector3(0, deg_to_rad(thing[2]), deg_to_rad(line[3]))
+				add_child(words)
 	for x: float in [-7.4, -5.2, -3.0, 9.4, 11.6]:
 		yard.piece("snow_heap" if yard.is_snowy else "hedge", Vector3(x, 0, 16.4), 0.0)
 		yard.box(Vector3(x, 0.45, 16.4), Vector3(2.0, 0.9, 0.7))

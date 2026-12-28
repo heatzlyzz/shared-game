@@ -18,8 +18,8 @@ const GARDENS := {
 }
 ## Between the houses: [model, which gap, metres to the right, metres from the middle, turn in degrees, wall size].
 const GAPS := {
-	"snooze": [["duck_pond", 2, 0.6, 21.6, 0.0, Vector2(3.2, 2.5)], ["shed", 3, -1.8, 22.2, 12.0, Vector2(2.6, 2.2)], ["sunflowers", 0, -1.6, 21.0, 0.0, Vector2(2.4, 0.5)], ["sunflowers", 4, 0.4, 21.5, 8.0, Vector2(2.4, 0.5)], ["duck_pond", 5, 1.6, 21.8, 20.0, Vector2(3.2, 2.5)]],
-	"mitten": [["snow_fort", 5, -0.4, 21.0, 0.0, Vector2(3.4, 3.0)], ["sauna", 2, 2.2, 20.6, -15.0, Vector2(2.4, 3.6)], ["snow_fort", 3, 0.8, 21.6, 25.0, Vector2(3.4, 3.0)], ["shed", 1, 0.8, 22.2, -10.0, Vector2(2.6, 2.2)]],
+	"snooze": [["duck_pond", 2, -1.9, 20.0, 0.0, Vector2(3.2, 2.5)], ["shed", 3, -1.8, 22.2, 12.0, Vector2(2.6, 2.2)], ["sunflowers", 0, -1.6, 21.0, 0.0, Vector2(2.4, 0.5)], ["sunflowers", 4, 0.4, 21.5, 8.0, Vector2(2.4, 0.5)], ["duck_pond", 5, 1.6, 21.8, 20.0, Vector2(3.2, 2.5)]],
+	"mitten": [["snow_fort", 5, 2.6, 20.6, 0.0, Vector2(3.4, 3.0)], ["sauna", 2, 2.2, 20.6, -15.0, Vector2(2.4, 3.6)], ["snow_fort", 3, -2.8, 20.2, 15.0, Vector2(3.4, 3.0)], ["shed", 1, 0.8, 22.2, -10.0, Vector2(2.6, 2.2)]],
 }
 const MATS := {"cottage": "HOME SWEET ZZZ", "townhouse": "NO FLYERS", "manor": "HONK", "lighthouse": "AHOY", "mansion": "WIPE TWICE",
 	"chalet": "SKIS OFF", "toyworks": "WIND ME UP", "igloo": "STAY COOL", "observatory": "LOOK UP"}
