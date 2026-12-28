@@ -253,6 +253,7 @@ func _add_hiding_spot(furniture: Node3D, skip: Array[RID]) -> void:
 	var spot := HidingSpot.new()
 	spot.eyes = place[0]
 	spot.words = place[1]
+	spot.inside = place[2]
 	add_child(spot)
 	if spot.settle(furniture, skip):
 		things.append(spot)

@@ -3,6 +3,8 @@ extends HBoxContainer
 ## A line of help where keys look like keys: "[E] open the window   [Q] treat".
 
 var font_size := 18
+## Dark words, for on paper.
+var on_paper := false
 var text := "":
 	set(value):
 		if value != text:
@@ -26,7 +28,9 @@ func _rebuild() -> void:
 			_add_key(parts[0])
 		var words := parts[-1].strip_edges()
 		if words != "":
-			var label := UiLook.label(font_size, UiLook.CREAM, false)
+			var label := UiLook.label(font_size, UiLook.INK if on_paper else UiLook.CREAM, false)
+			if on_paper:
+				label.add_theme_constant_override("outline_size", 0)
 			label.text = words + ("  " if parts.size() == 2 else "")
 			add_child(label)
 

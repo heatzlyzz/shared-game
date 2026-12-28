@@ -6,6 +6,8 @@ const MODELS := {"grandpa": preload("res://gameplay/models/homeowner.glb"), "gra
 const HIP_HEIGHT := 0.62
 const THIGH := 0.25
 const SHIN := 0.37
+## How far the body bends to sit up in bed.
+const SIT_UP := 1.15
 
 var face: Face
 ## 1 leans in and shakes the free fist.
@@ -65,4 +67,23 @@ func animate(delta: float, walked: float, is_moving: bool) -> void:
 	arm.rotation.x = lerpf(-sin(step) * 0.45 * _amount, -1.5, anger)
 	arm.rotation.z = lerpf(0.0, 0.25, anger)
 	_parts["ForeL"].rotation.x = lerpf(-0.15 - 0.2 * _amount, -1.35 + 0.3 * sin(_time * 17.0), anger)
+	face.update(delta)
+
+
+## For lying in bed, on the back. Sleeper turns the whole model.
+func lie_down() -> void:
+	light.hide()
+	_parts["ArmR"].rotation = Vector3(1.25, 0.0, 0.1)
+	_parts["ArmL"].rotation = Vector3(0.12, 0.0, -0.12)
+	_parts["ForeL"].rotation.x = -0.1
+	face.mood = "asleep"
+
+
+## "up" is 0 flat on the pillow, 1 sitting up in alarm. "breath" goes from -1 to 1.
+func rest(delta: float, up: float, breath: float) -> void:
+	var bend := Basis(Vector3.RIGHT, up * SIT_UP)
+	_body.transform = Transform3D(bend, Vector3(0, HIP_HEIGHT, 0) - bend * Vector3(0, HIP_HEIGHT, 0))
+	_body.position.z += 0.006 * breath * (1.0 - up)
+	face.mood = "asleep" if up < 0.1 else ("sleepy" if up < 0.6 else "scared")
+	face.nod = lerpf(-0.12 + 0.03 * breath, 0.0, up)
 	face.update(delta)

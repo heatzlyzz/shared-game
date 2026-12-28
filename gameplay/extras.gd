@@ -39,6 +39,7 @@ var _whistle_rest := 0.0
 ## The Sandman helps once a night.
 var _slept_on := false
 var _zs: SleepZs
+var _sleeper: Sleeper
 var _heart: Heartbeat
 var _played_lullaby := false
 
@@ -100,7 +101,9 @@ func _on_started(items: Array) -> void:
 		actor.job = job
 		actor.is_puppet = not Net.is_host()
 		add_child(actor)
-	homeowner.bedroom = _marker("HallDoor", Vector3(-3.5, 0, 0))
+	_sleeper = Sleeper.new(job.house.get_node("Rooms/Bedroom/Furniture/Bed"), homeowner.info)
+	add_child(_sleeper)
+	homeowner.bedroom = _sleeper.head() * Vector3(1, 0, 1) + Vector3(0, _sleeper.bed.global_position.y, 0)
 	homeowner.global_position = homeowner.bedroom
 	dog.global_position = _marker("DogBed", Vector3(1, 0, -1))
 	homeowner.spoke.connect(func(line): _say.rpc(line))
@@ -115,9 +118,16 @@ func _on_started(items: Array) -> void:
 	for item in items:
 		item.noise_made.connect(func(loudness, at): add_noise(loudness * NOISE_PER_LOUDNESS * (0.5 if Skills.knows(job.last_holder(item), "gentle") else 1.0) * (Burglars.SOFT_HANDS if Burglars.of(job.last_holder(item)) == "muscle" else 1.0), at))
 	# Navigation needs a couple of physics steps before paths can be found.
-	_zs = Effects.zs(job, homeowner.bedroom + Vector3(0, 1.5, 0.1), 1.3)
+	_zs = Effects.zs(job, _sleeper.head(), 1.3)
 	for i in 3:
 		await get_tree().physics_frame
+	if Net.is_host():
+		for i in 120:
+			var side := _sleeper.bedside()
+			if side.is_finite():
+				homeowner.bedroom = side
+				break
+			await get_tree().physics_frame
 	if job.phase == Job.Phase.WORK:
 		is_active = true
 		hud.show()
@@ -129,6 +139,7 @@ func _process(delta: float) -> void:
 		return
 	if Net.is_host():
 		_run_house(delta)
+	_sleeper.follow(homeowner.state, noise / MAX_NOISE, delta)
 	_zs.is_asleep = homeowner.state == Homeowner.State.ASLEEP and noise < WARNING_LEVEL
 	job.player.grade.danger = 1.0 if homeowner.state in [Homeowner.State.WAKING, Homeowner.State.SEARCHING] else 0.0
 	hud.update(noise, WARNING_LEVEL, homeowner, dog, treats)

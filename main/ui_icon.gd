@@ -1,0 +1,144 @@
+class_name UiIcon
+extends Control
+## Small pictures for buttons, drawn with a thick ink outline. They are made on a field of 32 by 32.
+
+var id := ""
+var color := UiLook.INK
+var fill := UiLook.CREAM
+
+
+func _init(what: String, wide := 32.0, ink := UiLook.INK, inside := UiLook.CREAM) -> void:
+	id = what
+	color = ink
+	fill = inside
+	custom_minimum_size = Vector2(wide, wide)
+	size = custom_minimum_size
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func paint(ink: Color, inside: Color) -> void:
+	color = ink
+	fill = inside
+	queue_redraw()
+
+
+func _draw() -> void:
+	draw_set_transform(size / 2.0 - Vector2.ONE * size.x / 2.0, 0.0, Vector2.ONE * size.x / 32.0)
+	match id:
+		"one": _burglar(Vector2(16, 0), 1.0)
+		"crew":
+			_burglar(Vector2(8.5, 5), 0.74)
+			_burglar(Vector2(23.5, 5), 0.74)
+			_burglar(Vector2(16, 6), 0.86)
+		"trophy":
+			for s: float in [-1.0, 1.0]:
+				draw_arc(Vector2(16 + s * 8, 10), 5.0, 0, TAU, 20, color, 2.6, true)
+			_shape([Vector2(8, 4), Vector2(24, 4), Vector2(22.5, 14), Vector2(18, 19), Vector2(14, 19), Vector2(9.5, 14)])
+			_shape([Vector2(14.3, 19), Vector2(17.7, 19), Vector2(18.4, 24), Vector2(13.6, 24)])
+			_shape([Vector2(9.5, 24), Vector2(22.5, 24), Vector2(23.5, 29), Vector2(8.5, 29)])
+			_star(Vector2(16, 10.4), 4.2, color)
+		"skills":
+			for way: Array in [[Vector2(16, 17), Vector2(6, 25)], [Vector2(16, 17), Vector2(26, 25)], [Vector2(16, 17), Vector2(16, 6)]]:
+				draw_line(way[0], way[1], color, 3.0, true)
+			for at: Vector2 in [Vector2(6, 25), Vector2(26, 25), Vector2(16, 17.5)]:
+				_dot(at, 4.6)
+			_star(Vector2(16, 7), 8.4, color)
+			_star(Vector2(16, 7), 5.4, fill)
+		"shop":
+			draw_arc(Vector2(16, 10), 5.6, PI, TAU, 18, color, 3.0, true)
+			_shape([Vector2(6, 10), Vector2(26, 10), Vector2(28, 28.5), Vector2(4, 28.5)])
+			for s: float in [-1.0, 1.0]:
+				draw_circle(Vector2(16 + s * 4.6, 18), 3.5, color, true, -1.0, true)
+				draw_circle(Vector2(16 + s * 4.6, 18), 1.5, fill, true, -1.0, true)
+			draw_line(Vector2(12, 18), Vector2(20, 18), color, 2.4, true)
+		"settings":
+			for i in 8:
+				var way := Vector2.from_angle(TAU * i / 8.0)
+				draw_line(Vector2(16, 16) + way * 7.0, Vector2(16, 16) + way * 13.6, color, 7.0, true)
+			for i in 8:
+				var way := Vector2.from_angle(TAU * i / 8.0)
+				draw_line(Vector2(16, 16) + way * 7.0, Vector2(16, 16) + way * 11.8, fill, 3.4, true)
+			_dot(Vector2(16, 16), 9.4)
+			draw_circle(Vector2(16, 16), 3.7, color, true, -1.0, true)
+		"quit":
+			_shape([Vector2(6, 3.5), Vector2(21, 3.5), Vector2(21, 28.5), Vector2(6, 28.5)])
+			draw_circle(Vector2(17.4, 16.5), 1.7, color, true, -1.0, true)
+			draw_line(Vector2(19, 16.5), Vector2(29, 16.5), color, 3.2, true)
+			draw_polyline(PackedVector2Array([Vector2(25, 12), Vector2(29.4, 16.5), Vector2(25, 21)]), color, 3.2, true)
+		"movie":
+			_shape([Vector2(4, 13), Vector2(28, 13), Vector2(28, 28), Vector2(4, 28)])
+			_shape([Vector2(3.4, 8), Vector2(27, 3), Vector2(28.2, 8.2), Vector2(4.6, 13)])
+			for i in 3:
+				draw_line(Vector2(9.0 + i * 7, 7.4 - i * 1.4), Vector2(11.4 + i * 7, 11.0 - i * 1.4), color, 2.6, true)
+			_shape([Vector2(13.4, 16.6), Vector2(20, 20.5), Vector2(13.4, 24.4)], color)
+		"play": _shape([Vector2(8, 4), Vector2(27, 16), Vector2(8, 28)])
+		"house":
+			_shape([Vector2(6.5, 15), Vector2(25.5, 15), Vector2(25.5, 28.5), Vector2(6.5, 28.5)])
+			_shape([Vector2(3, 16), Vector2(16, 3.5), Vector2(29, 16)])
+			_shape([Vector2(13.2, 20), Vector2(18.8, 20), Vector2(18.8, 28.5), Vector2(13.2, 28.5)], color)
+		"star":
+			_star(Vector2(16, 17), 15.0, color)
+			_star(Vector2(16, 17), 10.8, fill)
+		"money":
+			for i in 3:
+				_oval(Vector2(16, 25 - i * 6.4), Vector2(12, 5.2))
+			_oval(Vector2(16, 9.6), Vector2(12, 5.6))
+			draw_line(Vector2(16, 6.8), Vector2(16, 12.4), color, 2.4, true)
+		"job":
+			_shape([Vector2(5.5, 5), Vector2(26.5, 5), Vector2(26.5, 29), Vector2(5.5, 29)])
+			_shape([Vector2(11, 2.6), Vector2(21, 2.6), Vector2(21, 7.8), Vector2(11, 7.8)], color)
+			for y: float in [13.0, 18.5, 24.0]:
+				draw_line(Vector2(10, y), Vector2(22, y), color, 2.3, true)
+		"photo":
+			_shape([Vector2(4, 4), Vector2(28, 4), Vector2(28, 28), Vector2(4, 28)])
+			_shape([Vector2(7.5, 7.5), Vector2(24.5, 7.5), Vector2(24.5, 21), Vector2(7.5, 21)], color)
+			draw_circle(Vector2(12.6, 12), 2.3, fill, true, -1.0, true)
+			_shape([Vector2(9.5, 20.3), Vector2(16, 13.6), Vector2(22.8, 20.3)], fill, false)
+	draw_set_transform(Vector2.ZERO)
+
+
+## A head with a beanie and a mask.
+func _burglar(at: Vector2, grow: float) -> void:
+	var p := func(x: float, y: float) -> Vector2: return at + Vector2(x, y) * grow
+	draw_circle(p.call(0, 17), 11.2 * grow, color, true, -1.0, true)
+	draw_circle(p.call(0, 17), 9.0 * grow, fill, true, -1.0, true)
+	var cap := PackedVector2Array()
+	for i in 13:
+		cap.append(p.call(cos(PI + PI * i / 12.0) * 11.4, 13.5 + sin(PI + PI * i / 12.0) * 9.6))
+	draw_colored_polygon(cap, color)
+	draw_circle(p.call(0, 3.6), 3.2 * grow, color, true, -1.0, true)
+	draw_circle(p.call(0, 3.6), 1.5 * grow, fill, true, -1.0, true)
+	draw_line(p.call(-9.6, 17.6), p.call(9.6, 17.6), color, 6.2 * grow, true)
+	for s: float in [-1.0, 1.0]:
+		draw_circle(p.call(s * 4.1, 17.6), 2.2 * grow, fill, true, -1.0, true)
+	draw_arc(p.call(0, 20.4), 3.4 * grow, 0.45, PI - 0.45, 10, color, 1.7 * grow, true)
+
+
+func _shape(points: Array, inside: Variant = null, has_edge := true) -> void:
+	var shape := PackedVector2Array(points)
+	draw_colored_polygon(shape, fill if inside == null else inside)
+	if has_edge:
+		shape.append(shape[0])
+		draw_polyline(shape, color, 2.4, true)
+		for at: Vector2 in points:
+			draw_circle(at, 1.2, color, true, -1.0, true)
+
+
+func _dot(at: Vector2, radius: float) -> void:
+	draw_circle(at, radius, color, true, -1.0, true)
+	draw_circle(at, radius - 2.3, fill, true, -1.0, true)
+
+
+func _oval(at: Vector2, half: Vector2) -> void:
+	for layer: Array in [[half, color], [half - Vector2(2.3, 2.1), fill]]:
+		var points := PackedVector2Array()
+		for i in 24:
+			points.append(at + Vector2.from_angle(TAU * i / 24.0) * layer[0])
+		draw_colored_polygon(points, layer[1])
+
+
+func _star(at: Vector2, radius: float, paint_color: Color) -> void:
+	var points := PackedVector2Array()
+	for i in 10:
+		points.append(at + Vector2.from_angle(-PI / 2.0 + TAU * i / 10.0) * radius * (1.0 if i % 2 == 0 else 0.5))
+	draw_colored_polygon(points, paint_color)

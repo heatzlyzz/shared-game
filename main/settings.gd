@@ -22,6 +22,7 @@ func _enter_tree() -> void:
 	# Keeps many sounds at once from crackling.
 	AudioServer.add_bus_effect(0, AudioEffectHardLimiter.new())
 	Career.load_save()
+	UiLook.dress_theme(ThemeDB.get_project_theme())
 	for bus in Career.volumes:
 		set_volume(bus, Career.volumes[bus])
 	if Career.is_fullscreen:

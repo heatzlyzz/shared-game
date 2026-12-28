@@ -2,14 +2,22 @@ class_name HidingSpot
 extends Usable
 ## A wardrobe, bed or desk to disappear in. Its state is the id of whoever is inside, 0 when free.
 
-## Model name -> eye height inside, and what to call it.
-const PLACES := {"wardrobe": [1.3, "in the wardrobe"], "bed": [0.24, "under the bed"], "desk": [0.42, "under the desk"]}
+## Model name -> eye height inside, what to call it, and what it looks like from in there.
+const PLACES := {
+	"wardrobe": [1.3, "in the wardrobe", preload("res://world/furniture/models/hide_wardrobe.glb")],
+	"bed": [0.24, "under the bed", preload("res://world/furniture/models/hide_bed.glb")],
+	"desk": [0.42, "under the desk", preload("res://world/furniture/models/hide_desk.glb")],
+}
 
 var words := ""
 var eyes := 1.0
+## The inside, as only the one who hides here sees it.
+var inside: PackedScene
 ## Where the player lies or stands, looking at -Z, and where they come out again.
 var view := Transform3D.IDENTITY
 var way_out := Vector3.ZERO
+
+var _around: Node3D
 
 
 ## Picks the side of the furniture with room in front of it. Returns false if there is none.
@@ -80,5 +88,19 @@ func set_state(value: int) -> void:
 		if job.extras.homeowner.state != Homeowner.State.ASLEEP:
 			Settings.win_trophy("hide")
 		job.player.hide_in(view, eyes)
+		_show_inside()
 	elif before == Net.my_id():
 		job.player.come_out(way_out)
+		if _around:
+			_around.queue_free()
+			_around = null
+
+
+func _show_inside() -> void:
+	_around = inside.instantiate()
+	Textures.dress(_around)
+	for part: MeshInstance3D in _around.find_children("*", "MeshInstance3D", true, false):
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_around)
+	# The model looks the other way.
+	_around.global_transform = view * Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)

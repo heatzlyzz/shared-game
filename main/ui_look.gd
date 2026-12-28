@@ -11,6 +11,14 @@ const CORAL := Color("ff6a55")
 const SKY := Color("86c8ff")
 const PINK := Color("ff9cc0")
 
+## Text on paper.
+const PAPER := Color("f7ead0")
+const RUST := Color("b2481f")
+const LEAF := Color("257548")
+const BLOOD := Color("b92f22")
+const PLUM := Color("7b3fa0")
+const FADED := Color("6d5d4c")
+
 static var _heading: Font
 
 
@@ -49,6 +57,78 @@ static func label(font_size: int, color := CREAM, fat := true) -> Label:
 	if fat:
 		made.add_theme_font_override("font", heading())
 	return made
+
+
+## A sheet of paper for a panel. "sheet" is ruled like a notebook, "note" is a small plain piece, "pad" has rings along the top,
+## "board" is dark cardboard and "tag" is yellow.
+static func paper(kind := "note") -> CutPaper:
+	match kind:
+		"sheet":
+			var sheet := CutPaper.make(PAPER, 20, 16)
+			sheet.lines = 25.0
+			sheet.tape = ["tl", "tr"]
+			return sheet
+		"pad":
+			var pad := CutPaper.make(PAPER, 14, 8)
+			pad.content_margin_top = 18
+			pad.is_notepad = true
+			pad.lines = 21.0
+			pad.lines_from = 38.0
+			return pad
+		"board":
+			var board := CutPaper.make(Color("2a2f5e"), 16, 10)
+			board.edge = CREAM
+			board.edge_width = 2.4
+			return board
+		"tag":
+			var tag := CutPaper.make(SUN, 14, 5)
+			tag.edge = Color("7a4a10")
+			tag.edge_width = 2.0
+			return tag
+	return CutPaper.make(PAPER, 14, 6)
+
+
+## Makes the text of everything inside readable on paper. Call it when the panel is filled.
+static func on_paper(root: Node) -> void:
+	for label in root.find_children("*", "Label", true, false):
+		label.add_theme_color_override("font_color", ink(label.get_theme_color("font_color")))
+		label.add_theme_constant_override("outline_size", 0)
+		label.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
+
+
+## The color on paper for one of the colors used on dark panels.
+static func ink(color: Color) -> Color:
+	for pair: Array in [[SUN, RUST], [MINT, LEAF], [CORAL, BLOOD], [PINK, PLUM], [SKY, Color("2f62a8")], [Color("c3cdf2"), FADED], [CREAM, INK], [Color.WHITE, INK]]:
+		if color.is_equal_approx(pair[0]):
+			return pair[1]
+	return color
+
+
+## Turns the buttons of the whole game into cardboard. Settings calls this once at the start.
+static func dress_theme(theme: Theme) -> void:
+	var blue := Color("3a4a92")
+	for look: Array in [["Button", blue, 5.0], ["SmallTab", blue, 4.0], ["BigTab", Color("2f3a78"), 7.0], ["Gold", SUN, 6.0]]:
+		var paint: Color = look[1]
+		var is_gold: bool = look[0] == "Gold"
+		for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+			var box := CutPaper.make(paint, 14, 5)
+			box.lip = look[2]
+			box.content_margin_bottom += look[2]
+			box.edge = Color("7a4a10") if is_gold else Color("141a38")
+			box.edge_width = 2.0
+			box.shadow = 4.0
+			if state == "hover":
+				box.color = paint.lightened(0.16)
+				box.edge = CREAM
+			elif state.ends_with("pressed"):
+				box.color = paint.darkened(0.12) if is_gold else SUN
+				box.edge = Color("7a4a10")
+				box.is_down = is_gold
+			elif state == "disabled":
+				box.color = Color("8d8a94") if is_gold else Color("555a78")
+				box.lip = 2.0
+			theme.set_stylebox(state, look[0], box)
+		theme.set_color("font_disabled_color", look[0], Color("2b2b38") if is_gold else Color("b9bdd0"))
 
 
 ## Buttons grow a little under the mouse and give way when pressed.

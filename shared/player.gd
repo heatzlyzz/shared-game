@@ -15,6 +15,9 @@ const Highlight := preload("res://shared/effects/highlight.gd")
 
 const WALK_SPEED := 3.2
 const SNEAK_SPEED := 1.4
+## How far the head turns while hiding.
+const HIDDEN_TURN := 0.75
+const HIDDEN_NOD := 0.38
 const RUN_SPEED := 5.0
 ## What the skills "tiptoe" and "quick" do.
 const TIPTOE := 1.35
@@ -53,6 +56,7 @@ var is_sneaking := false
 var is_climbing := false
 ## In a wardrobe, or under a bed.
 var is_hidden := false
+var _hidden_yaw := 0.0
 ## How well the feet hold on the floor. Ice makes it small.
 var grip := 1.0
 ## Steps taken so far, with the part of the next one.
@@ -140,6 +144,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		rotate_y(-event.relative.x * MOUSE_SENSITIVITY * Career.mouse_speed)
 		camera.rotation.x = clampf(camera.rotation.x - event.relative.y * MOUSE_SENSITIVITY * Career.mouse_speed, -1.1 if third_person else -1.5, 0.5 if third_person else 1.5)
+		if is_hidden:
+			# There is no room to turn around in here.
+			rotation.y = _hidden_yaw + clampf(angle_difference(_hidden_yaw, rotation.y), -HIDDEN_TURN, HIDDEN_TURN)
+			camera.rotation.x = clampf(camera.rotation.x, -HIDDEN_NOD, HIDDEN_NOD)
 	elif event.is_action_pressed("grab"):
 		if held_item:
 			put_down()
@@ -225,6 +233,7 @@ func hide_in(view: Transform3D, eyes: float) -> void:
 		hands.hide()
 	global_position = view.origin
 	rotation.y = view.basis.get_euler().y
+	_hidden_yaw = rotation.y
 	camera.rotation.x = 0.0
 	_eyes = eyes
 	camera.position = Vector3(0, eyes, 0)

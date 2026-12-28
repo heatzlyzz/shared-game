@@ -183,6 +183,9 @@ def burglar_shop():
     out += bay(-1.72, f) + bay(1.72, f)
     # the lower roof
     out += shingles(-w / 2 - 0.4, w / 2 + 0.4, (f - 0.45, h + 0.08), (-0.2, h + 1.25), 5, 15, roof, 0.05) + shingles(-w / 2 - 0.4, w / 2 + 0.4, (-f + 0.45, h + 0.08), (0.2, h + 1.25), 5, 15, roof, 0.05)
+    for s in (-1, 1):  # boards under the shingles
+        slope = math.degrees(math.atan2(1.17, 2.35))
+        out.append(block((0, s * 1.375, h + 0.62), (w + 0.76, 2.68, 0.07), "TrimBrown", 0.01, (-s * slope, 0, 0)))
     out.append(solid([(s * w / 2, yy, z) for s in (-1, 1) for yy, z in ((-d / 2, h), (d / 2, h), (0, h + 1.15))], [(0, 2, 1), (3, 4, 5)], "ClayLilac", smooth=False))
     # the upper room: it leans, and has a roof like a wizard's hat
     top = [block((0, 0, 0.9), (2.5, 2.5, 1.9), "ClayCream", 0.04)] + [block((sx * 1.22, sy * 1.22, 0.9), (0.18, 0.18, 1.94), "TrimBrown", 0.03) for sx in (-1, 1) for sy in (-1, 1)]
@@ -202,6 +205,9 @@ def burglar_shop():
             pts = [(math.cos(q) * r + bend_x, math.sin(q) * r, z) for q, r, z, bend_x in ((a, r0 + 0.09, z0 - 0.06, bend), (b, r0 + 0.09, z0 - 0.06, bend), (b, r1, z1, 0.75 * u * u), (a, r1, z1, 0.75 * u * u))]
             low = [(math.cos(q) * r0 + bend, math.sin(q) * r0, z0 - 0.11) for q in (a, b)]
             top.append(solid(pts + low, [(0, 1, 2, 3), (3, 2, 1, 0), (4, 5, 1, 0), (0, 1, 5, 4)], rng.choice(roof), smooth=False))
+    eaves = [(math.cos(math.tau * j / 28) * 2.05, math.sin(math.tau * j / 28) * 2.05) for j in range(28)]
+    top.append(solid([(x, y, 1.66) for x, y in eaves] + [(x * 0.5, y * 0.5, 1.95) for x, y in eaves] + [(0, 0, 1.95)], [(j, j + 28, (j + 1) % 28 + 28, (j + 1) % 28) for j in range(28)] + [(j, (j + 1) % 28, (j + 1) % 28 + 28, j + 28) for j in range(28)], "TrimBrown", smooth=False))
+    top += [block((math.cos(math.tau * j / 14) * 1.62, math.sin(math.tau * j / 14) * 1.62, 1.7), (0.85, 0.09, 0.1), "Wood", 0.015, (0, 0, 360 * j / 14)) for j in range(14)]
     top += [ball((0.8, 0, 4.78), 0.1, M("Gold"), detail=16), bar([(0.8, 0, 4.8), (0.8, 0, 5.2)], 0.02, "Iron", 8), plate((0.8, 0, 5.2), [(-0.34, 0.03), (-0.1, 0.05), (-0.06, 0.2), (0, 0.06), (0.05, 0.2), (0.12, 0.06), (0.3, 0.12), (0.22, 0), (0.3, -0.1), (0, -0.05), (-0.34, -0.03)], 0.03, "Gold")]
     tower = join(top)
     pivot(tower, (0, 0, 0))
@@ -222,7 +228,7 @@ def burglar_shop():
     out += [block((2.3, 0.9, h + 2.18), (0.68, 0.68, 0.12), "Stone", 0.03, (0, 7, 14)), drum((2.32, 0.9, h + 2.22), 0.13, 0.3, "ClayRoofRed2", 0.15)]
     # the hanging sign with a mask
     e = w / 2 + 0.12
-    out += [bar([(w / 2 - 0.1, f - 0.05, 2.75), (e, f - 0.5, 2.9), (e, f - 1.35, 2.84)], 0.026, "Iron"), plate((e, f - 0.95, 2.4), [(math.cos(a) * 0.4, math.sin(a) * 0.4) for a in [math.tau * i / 32 for i in range(32)]], 0.06, "Bone", (0, 0, 90)), ring((e, f - 0.95, 2.4), 0.4, 0.035, M("NeonGold"), (0, 90, 0))]
+    out += [bar([(w / 2 - 0.1, f - 0.05, 2.75), (e, f - 0.5, 2.9), (e, f - 1.35, 2.84)], 0.026, "Iron"), plate((e, f - 0.95, 2.4), [(math.cos(a) * 0.4, math.sin(a) * 0.4) for a in [math.tau * i / 32 for i in range(32)]], 0.06, "Bone", (0, 0, 90)), ring((e, f - 0.95, 2.4), 0.4, 0.035, M("Gold"), (0, 90, 0))] + [ball((e, f - 0.95 + math.cos(math.tau * i / 10) * 0.4, 2.4 + math.sin(math.tau * i / 10) * 0.4), 0.032, M("LampGlow"), detail=8) for i in range(10)]
     for side in (-1, 1):
         mx = e + side * 0.035
         out += [ball((mx, f - 0.95 + s * 0.13, 2.43), (0.014, 0.16, 0.11), M("Iron"), detail=18) for s in (-1, 1)] + [ball((mx + side * 0.013, f - 0.95 + s * 0.13, 2.43), (0.009, 0.06, 0.06), M("White"), detail=14) for s in (-1, 1)] + [ball((mx + side * 0.02, f - 0.94 + s * 0.13, 2.42), (0.006, 0.027, 0.032), M("Iron"), detail=10) for s in (-1, 1)]
