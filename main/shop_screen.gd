@@ -230,7 +230,7 @@ func _place_tags() -> void:
 		var kind := key.get_slice("/", 0)
 		tag.visible = kind == tab and _room.has_arrived()
 		if tag.visible:
-			tag.position = _room.spot_of(key) / sharp - _stage.position + Vector2(-tag.size.x / 2.0, -tag.size.y + (29.0 if kind == "gear" else 58.0))
+			tag.position = _room.spot_of(key) / sharp - _stage.position + Vector2(-tag.size.x / 2.0, -tag.size.y + (29.0 if kind == "gear" else 58.0 + 40.0 * (Burglars.ALL.keys().find(key.get_slice("/", 1)) % 2)))
 
 
 func _refresh() -> void:
