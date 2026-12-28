@@ -81,8 +81,8 @@ func show_photo(texture: Texture2D, can_magnify := false) -> void:
 	_photo.show()
 
 
-## Names of the things to look for, and tonight's twist.
-func show_job_card(names: Array[String], title: String, info: String, is_special: bool) -> void:
+## Names of the things to look for, and pairs of a title and a line about tonight.
+func show_job_card(names: Array[String], notes: Array) -> void:
 	for old in _card.get_children():
 		old.queue_free()
 	var column := VBoxContainer.new()
@@ -101,14 +101,14 @@ func show_job_card(names: Array[String], title: String, info: String, is_special
 		words.text = thing
 		chip.add_child(words)
 		row.add_child(chip)
-	if is_special:
+	for note in notes:
 		var twist := _row(10)
 		column.add_child(twist)
 		var tonight := UiLook.label(16, UiLook.PINK)
-		tonight.text = "Tonight: %s" % title
+		tonight.text = note[0]
 		twist.add_child(tonight)
 		var about := UiLook.label(15, UiLook.CREAM, false)
-		about.text = info
+		about.text = note[1]
 		twist.add_child(about)
 	_card.size = Vector2.ZERO
 	_card.show()

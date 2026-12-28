@@ -13,6 +13,8 @@ var things: Array[Usable] = []
 var boards: Array[CreakyBoard] = []
 ## What E would work on now, or null.
 var near: Usable
+## What is special about this house, or null.
+var quirk: Quirk
 
 var _lights: Array[Light3D] = []
 var _held := 0.0
@@ -47,6 +49,19 @@ func _ready() -> void:
 	for light in job.house.find_children("*", "Light3D", true, false) + job.yard.find_children("*", "Light3D", true, false):
 		if not light is DirectionalLight3D:
 			_lights.append(light)
+	quirk = Quirk.make(job.house_id)
+	if quirk:
+		quirk.name = "Quirk"
+		quirk.job = job
+		quirk.tools = self
+		quirk.random.seed = hash([job.night_seed(), "quirk"])
+		add_child(quirk)
+		quirk.begin(skip)
+
+
+## New lights that burglars can be seen in.
+func add_lights(more: Array[SpotLight3D]) -> void:
+	_lights.append_array(more)
 
 
 ## 0 is hidden in the dark, 1 is in full light.

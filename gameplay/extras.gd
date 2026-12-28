@@ -128,12 +128,18 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Grandpa gets up all by himself. That is nobody's fault, so the star for not waking him stays.
 func get_snack() -> void:
+	get_up("Kitchen", "%s wants a midnight snack. Hide!")
+
+
+## He goes to look at one room. The line has a %s for his name.
+func get_up(room: String, line: String) -> void:
 	if not is_active or homeowner.state != Homeowner.State.ASLEEP:
 		return
 	var woke_before := homeowner.was_woken
-	homeowner.wake(_marker("Kitchen", Vector3(7.0, 0, 1.5)))
+	var target := job.house.get_node("Rooms").get_node(room) as Node3D
+	homeowner.wake(target.global_position)
 	homeowner.was_woken = woke_before
-	_say.rpc("%s wants a midnight snack. Hide!" % homeowner.info["grandpa"])
+	_say.rpc(line % homeowner.info["grandpa"])
 
 
 ## Is grandpa staring at this burglar?

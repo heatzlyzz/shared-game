@@ -196,7 +196,7 @@ func save(nm: String, target_db: float, fin := 0.001, fout := 0.03) -> void:
 
 func _init() -> void:
 	var only := OS.get_cmdline_user_args()
-	for nm in ["camera_shutter", "pick_up", "put_down", "bump_soft", "bump_hard", "whoosh", "footsteps", "tick", "door", "perfect", "close", "wrong", "downgrade", "upgrade", "sunrise", "button", "night_ambience", "sneaky_music", "snore", "mumble", "alert", "caught", "slipper_step", "dog_growl", "dog_bark", "dog_happy", "treat_crunch", "hover", "unlock", "locked", "cash", "computer", "camera_switch", "truck_start", "menu_music", "street_music", "tension_music", "window", "switch", "rustle", "creak", "whistle", "honk", "rain", "thunder"]:
+	for nm in ["camera_shutter", "pick_up", "put_down", "bump_soft", "bump_hard", "whoosh", "footsteps", "tick", "door", "perfect", "close", "wrong", "downgrade", "upgrade", "sunrise", "button", "night_ambience", "sneaky_music", "snore", "mumble", "alert", "caught", "slipper_step", "dog_growl", "dog_bark", "dog_happy", "treat_crunch", "hover", "unlock", "locked", "cash", "computer", "camera_switch", "truck_start", "menu_music", "street_music", "tension_music", "window", "switch", "rustle", "creak", "whistle", "honk", "squeak", "alarm", "rain", "thunder"]:
 		if only.is_empty() or nm in only:
 			rng.seed = hash(nm); call("mk_" + nm)
 	quit()
@@ -716,6 +716,15 @@ func mk_creak() -> void: # an old floorboard
 	mix(reed(0.5, [[0.0, 95.0], [0.2, 150.0], [0.5, 118.0]], [[0.0, 700.0], [0.25, 1500.0], [0.5, 900.0]], 5.0, [[0.0, 0.0], [0.05, 0.9], [0.3, 0.6], [0.5, 0.0]], 31.0, 0.12, 0.6), 0.0, 1.0)
 	mix(modal(0.2, [[170, 0.8, 24], [350, 0.4, 40]]), 0.02, 0.5)
 	save("creak", -18, 0.004, 0.05)
+func mk_squeak() -> void: # rubber toy: in and out
+	begin(0.42)
+	mix(tone(0.13, 900, 1750, [1.0, 0.35, 0.2], 0.008, 4.0, 40.0, 0.02), 0.0, 1.0)
+	mix(tone(0.17, 1500, 1000, [1.0, 0.3, 0.12], 0.01, 7.0, 36.0, 0.02), 0.16, 0.6)
+	save("squeak", -19, 0.003, 0.05)
+func mk_alarm() -> void: # a toy-like two-note alarm
+	begin(1.3)
+	for i in 6: mix(tone(0.17, hz(76 if i % 2 == 0 else 81), hz(76 if i % 2 == 0 else 81), [1.0, 0.0, 0.33, 0.0, 0.18], 0.005, 2.0), i * 0.2, 0.9)
+	room(0.12, 0.3); save("alarm", -18, 0.003, 0.08)
 func mk_honk() -> void: # two short, nasal toots
 	begin(0.75)
 	for toot: Array in [[0.0, 330.0, 0.2, 1.0], [0.24, 300.0, 0.32, 0.85]]:

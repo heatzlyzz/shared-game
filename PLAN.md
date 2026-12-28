@@ -40,6 +40,7 @@ For one player, or up to four on the same Wi-Fi. Godot 4.8 standard, not .NET (b
 | Windows, hiding, light switches, creaky floor, whistle | A | Done |
 | Stars, special nights, closer photo, new town and characters | A | Done |
 | Scene curtain, checklist, first-job guide, trophies, golden goose, new pause, settings and computer screens | A | Done |
+| A challenge for each house: squeaky toys, guard geese, lighthouse beam, laser doors | A | Done |
 
 ## How B's part plugs in
 `gameplay/extras.tscn` is loaded in every round and holds the noise meter, homeowner and dog. Make each gadget its own scene in `gameplay/` and add it there. From a script there:
@@ -51,6 +52,8 @@ For one player, or up to four on the same Wi-Fi. Godot 4.8 standard, not .NET (b
 - Each item (group `grabbable`) has the signal `noise_made(loudness, at)`. In testing, a throw gave 1.4 to 7.3, and careful carrying gave none.
 - `job.sounds.play("name")` and `job.play_for_all("name", position)` (host only, everybody hears it) play files from `world/sounds/`.
 - Anything else E should work on: extend `Usable` (`gameplay/usable.gd`) and add it to `job.tools.things`, in the same order on every computer.
+- Each house can have a challenge of its own: extend `Quirk` (`gameplay/quirks/quirk.gd`) and add it to `Quirk.make()` and to the house in `shared/houses.gd`.
+- Anything with `@rpc` functions needs a fixed `name` before it is added, or messages between players get lost.
 - Move physics items only right after `await get_tree().physics_frame`, or the move is undone.
 
 Controls: WASD move, Shift sneak, F flashlight, left click pick up or put down, right click throw, Tab peek, Q give the dog a treat, V whistle, E doors, windows, light switches, hiding, computer and driving off, Esc menu.

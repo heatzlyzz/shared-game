@@ -1,0 +1,111 @@
+class_name GuardGeese
+extends Quirk
+## Two geese patrol the manor. Walk near one and it honks the house down. Sneak past and it does not care.
+
+const COUNT := 2
+const SENDS_PER_SECOND := 12.0
+
+var geese: Array[GuardGoose] = []
+var _send_timer := 0.0
+
+
+func begin(skip: Array[RID]) -> void:
+	var rooms := job.house.get_node("Rooms")
+	for i in COUNT:
+		var goose := GuardGoose.new()
+		goose.job = job
+		goose.is_puppet = not Net.is_host()
+		var spot: Variant = free_floor(rooms.get_node(["Hallway", "Study"][i]), Vector3(0.5, 0.8, 0.5), skip)
+		add_child(goose)
+		goose.place(spot if spot != null else rooms.get_node("Hallway").global_position)
+		geese.append(goose)
+
+
+func _physics_process(delta: float) -> void:
+	_send_timer -= delta
+	if job.phase == Job.Phase.WORK and Net.is_online and Net.is_host() and _send_timer <= 0.0:
+		_send_timer = 1.0 / SENDS_PER_SECOND
+		_receive.rpc(geese.map(func(goose): return goose.get_sync()))
+
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func _receive(data: Array) -> void:
+	for i in mini(data.size(), geese.size()):
+		geese[i].apply_sync(data[i])
+
+
+class GuardGoose extends Walker:
+	const HEAR_WALKING := 2.0
+	const HEAR_SNEAKING := 0.55
+	const NOISE := 24.0
+	const REST := 7.0
+	const MODEL := preload("res://world/street/models/goose_awake.glb")
+
+	var job: Job
+	var _rest := 0.0
+	var _wait := 2.0
+	var _body: Node3D
+	var _speech: Label3D
+
+	func _ready() -> void:
+		speed = 0.55
+		_body = MODEL.instantiate()
+		_body.scale = Vector3.ONE * 0.85
+		add_child(_body)
+		_speech = _speech_label(1.15)
+
+	func place(at: Vector3) -> void:
+		global_position = at
+		_target_position = at
+
+	func _physics_process(delta: float) -> void:
+		if is_puppet:
+			_follow_host(delta)
+		elif job.phase == Job.Phase.WORK:
+			_patrol(delta)
+		# Waddles from foot to foot.
+		_body.rotation.z = lerpf(_body.rotation.z, sin(walked * 14.0) * 0.1 if is_moving else 0.0, delta * 10.0)
+		_body.position.y = absf(sin(walked * 14.0)) * 0.025 if is_moving else 0.0
+
+	func _patrol(delta: float) -> void:
+		_rest -= delta
+		if _rest < REST - 1.6:
+			_speech.text = ""
+		var somebody := _hears()
+		if somebody and _rest <= 0.0:
+			_rest = REST
+			_speech.text = "HONK!"
+			job.play_for_all("honk", global_position, 3.0)
+			job.extras.add_noise(NOISE, global_position, true)
+			walk_to(somebody.global_position)
+		if is_moving:
+			_follow_path(delta)
+			_wait = randf_range(1.5, 4.0)
+		else:
+			_wait -= delta
+			if _wait <= 0.0:
+				walk_to(random_floor_point())
+
+	func _hears() -> Node3D:
+		for somebody in job.crew.everyone():
+			if somebody.is_hidden:
+				continue
+			var reach := HEAR_SNEAKING if somebody.is_sneaking else HEAR_WALKING
+			if global_position.distance_to(somebody.global_position) < reach and not _is_wall_between(somebody):
+				return somebody
+		return null
+
+	func _is_wall_between(somebody: Node3D) -> bool:
+		var ray := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 1.3, somebody.global_position + Vector3.UP * 1.3)
+		ray.exclude = [job.player.get_rid()]
+		var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+		return not hit.is_empty() and hit["collider"] is StaticBody3D
+
+	func get_sync() -> Array:
+		return [global_position, rotation.y, is_moving, _speech.text]
+
+	func apply_sync(data: Array) -> void:
+		_target_position = data[0]
+		_target_yaw = data[1]
+		is_moving = data[2]
+		_speech.text = data[3]

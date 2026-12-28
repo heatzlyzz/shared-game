@@ -79,6 +79,9 @@ func _ready() -> void:
 	_round = Net.job_args.get("round", Career.round_number)
 	_round_seconds = Net.job_args.get("round_seconds", Career.round_seconds())
 	_random.seed = Net.job_args.get("seed", randi())
+	# Friends reach these by name, so the names must be the same on every computer.
+	night.name = "Night"
+	tools.name = "Tools"
 	night.job = self
 	night.id = Net.job_args.get("twist", Night.pick(_random.seed, _round))
 	add_child(night)
@@ -499,7 +502,12 @@ func _show_job_card() -> void:
 	var names: Array[String] = []
 	for i in range(photo_index, items.size(), rooms.size()):
 		names.append(items[i].item_name.capitalize())
-	hud.show_job_card(names, night.title(), night.info(), night.id != "calm")
+	var notes := []
+	if Houses.ALL[house_id].has("quirk"):
+		notes.append([Houses.ALL[house_id]["name"], Houses.ALL[house_id]["quirk"]])
+	if night.id != "calm":
+		notes.append(["Tonight: %s" % night.title(), night.info()])
+	hud.show_job_card(names, notes)
 
 
 func _flip_photo(step: int) -> void:
