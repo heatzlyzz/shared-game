@@ -263,7 +263,7 @@ TEXT = {
     "mansion": {
         "LivingRoom": (
             "E fireplace -1.6; E chimney -1.6 y1.2; @ sofa -.4 -1.6 a90; @ coffee_table .75 -1.6 a90; "
-            "rug .5 -1.6 3.4x3.4; @ armchair 1.0 -3.1 a10; W bookshelf -3.2; W grandfather_clock .5; S piano -1.2; "
+            "rug .5 -1.6 3.4x3.4; @ armchair .95 -3.45 a-15; W bookshelf -3.2; W grandfather_clock .5; S piano -1.2; "
             "@ piano_stool -1.2 3.7; S:picture -1.2 1.2x.7; S indoor_bust 1.85; S:lamp .2; S side_table .3; "
             "N low_bookcase 1.3; N:picture1 1.3 1.0x.7; chandelier .3 -1.5; W console_table 3.6; W:mirror 3.6; "
             "E:lamp .3; N plant_large -1.6; E:lamp -3.4; rug -.9 2.3 2.0x1.6; E half_cabinet 3.75; E blanket_chest .4; "
@@ -371,7 +371,7 @@ TEXT = {
             "rug -.1 .1 1.6x.9; S bath_stool 1.8; S:lamp 0; "
         ),
         "Bedroom": (
-            "E bed -2.2; E nightstand -3.45; E nightstand -.95; E:lamp -3.45; E:lamp -.95; E:picture1 -2.2 1.0x.7; "
+            "E bed -2.2; E floor_lamp -3.45; E nightstand -.95; E:lamp -.95; E:picture1 -2.2 1.0x.7; "
             "rug .3 -2.2 2.4x2.8; W wardrobe .1; W low_bookcase 1.4; W:picture 1.4 .7x.5; E dresser 1.85; "
             "E:mirror 1.85; E blanket_chest 3.1; E:lamp 1.25; W:bunting 1.0 1.8; N plant_large -1.4; "
             "W:picture2 -3.0 .8x.6; rug .2 1.6 1.6x1.4; "

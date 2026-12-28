@@ -58,7 +58,7 @@ static func build(id: String) -> Node3D:
 		# These houses chose the colors of their rooms themselves. Only the furniture everybody has gets another color.
 		var done := {}
 		for model in house.find_children("Model", "Node3D", true, false):
-			if model.scene_file_path.begins_with("res://world/furniture/"):
+			if model.scene_file_path.begins_with("res://world/furniture/") and not (model.scene_file_path.contains("plant") or model.scene_file_path.contains("tub") or model.scene_file_path.contains("goose")):
 				_repaint(model, hue, done))
 	return house
 

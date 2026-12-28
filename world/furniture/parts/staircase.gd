@@ -38,6 +38,14 @@ func _ready() -> void:
 
 
 func _railing(kit: MeshKit, x: float, count: int, deep: float) -> void:
+	# the side: a wooden string along the steps, upright boards below it and a skirting board
+	var face := x + signf(x) * 0.037
+	var slope := atan2(RISE, run)
+	kit.box("wood", Vector3(0.024, 0.2, Vector2(run, RISE).length() - 0.3), Vector3(face, RISE / 2.0 - 0.02, -run / 2.0 - 0.03), wood, 0.008, Vector3(rad_to_deg(slope), 0, 0))
+	kit.box("wood", Vector3(0.022, 0.13, run - 0.32), Vector3(face, 0.065, -run / 2.0 - 0.16), wood, 0.008)
+	for i in range(2, count):
+		var high := RISE * i / count - 0.12
+		kit.box("paint", Vector3(0.012, high - 0.13, deep * 0.86), Vector3(face, 0.13 + (high - 0.13) / 2.0, -(i + 0.5) * deep), paint.darkened(0.05 if i % 2 else 0.12), 0.005)
 	for i in range(1, count, 1):
 		var top := RISE * (i + 1) / count
 		var z := -(i + 0.5) * deep
