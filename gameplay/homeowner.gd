@@ -42,6 +42,10 @@ var _excused := 0.0
 var _talked := {}
 
 
+## Burglar -> where they were, and for how long they have not moved.
+var _still := {}
+
+
 func _ready() -> void:
 	speed = info["speed"]
 	_build()
@@ -149,14 +153,14 @@ func _look_for_player(delta: float) -> void:
 		return
 	var seen: Node3D = null
 	for somebody in job.crew.everyone():
-		if can_see(somebody):
+		if can_see(somebody) and not _is_lamp(somebody, delta):
 			seen = somebody
 	if seen:
 		watched = seen
 		if suspicion == 0.0:
 			job.play_for_all("alert", watched.eye_position(), 2.0)
 		var who := job.crew.id_of(seen)
-		suspicion += delta / info["spot"] * (0.5 if Skills.knows(who, "pajamas") else 1.0)
+		suspicion += delta / info["spot"] * (0.5 if Skills.knows(who, "pajamas") else 1.0) * Burglars.suspicion(who)
 		_speech.text = "!"
 		if suspicion >= 1.0 and Skills.knows(who, "talker") and not _talked.has(who):
 			_talked[who] = true
@@ -166,6 +170,20 @@ func _look_for_player(delta: float) -> void:
 			caught_somebody.emit()
 	else:
 		suspicion = maxf(0.0, suspicion - delta)
+
+
+## Somebody with a lampshade on who does not move is just a lamp, unless he bumps into it.
+func _is_lamp(somebody: Node3D, delta: float) -> bool:
+	if not Gear.knows(job.crew.id_of(somebody), "lampshade"):
+		return false
+	var still: Array = _still.get(somebody, [somebody.global_position, 0.0])
+	var moved: bool = somebody.global_position.distance_to(still[0]) > 0.2 * delta
+	_still[somebody] = [somebody.global_position, 0.0 if moved else still[1] + delta]
+	if _still[somebody][1] < Gear.LAMP_SECONDS or global_position.distance_to(somebody.global_position) < Gear.LAMP_DISTANCE:
+		return false
+	if suspicion == 0.0:
+		_speech.text = "Nice lamp."
+	return true
 
 
 ## Falls for an excuse, and shuffles off to bed.

@@ -6,6 +6,8 @@ const DOOR_DISTANCE := 2.6
 const TRUCK_SPOT := Vector3(2.5, 0, 18.6)
 const TRUCK_DISTANCE := 2.4
 const TRUCK := "truck"
+const SHOP := "shop"
+const SHOP_DISTANCE := 2.3
 
 var sounds := SoundBox.new()
 
@@ -21,6 +23,7 @@ var _prompt: PanelContainer
 var _crew := Crew.new()
 var _time := 0.0
 var _pause: PauseMenu
+var _shop: ShopScreen
 
 @onready var street: StreetSet = $StreetSet
 @onready var player: Player = $Player
@@ -67,6 +70,8 @@ func _process(delta: float) -> void:
 			near = id
 	if near == "" and player.global_position.distance_to(TRUCK_SPOT) < TRUCK_DISTANCE:
 		near = TRUCK
+	if near == "" and player.global_position.distance_to(StreetSet.SHOP) < SHOP_DISTANCE:
+		near = SHOP
 	if near != _near:
 		_near = near
 		_refresh()
@@ -75,11 +80,31 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		_pause.toggle()
-	elif event.is_action_pressed("finish") and not _pause.is_open and _near != "":
+	elif event.is_action_pressed("finish") and not _pause.is_open and _shop == null and _near != "":
+		if _near == SHOP:
+			open_shop()
+			return
 		if _near == TRUCK:
 			drive()
 		else:
 			use_door(_near)
+
+
+## Everybody shops for themselves, while the others walk on.
+func open_shop() -> void:
+	sounds.play("door")
+	player.can_act = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_shop = ShopScreen.new()
+	_shop.bought.connect(func():
+		player.change_clothes()
+		_refresh())
+	_shop.closed.connect(func():
+		_shop = null
+		player.can_act = true
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		_refresh())
+	add_child(_shop)
 
 
 ## Takes everybody to the next town, once there are enough stars.
@@ -161,6 +186,12 @@ func _refresh() -> void:
 	if _near == TRUCK:
 		_describe_truck()
 		return
+	if _near == SHOP:
+		_title.text = "The Crooked Crowbar"
+		_info.text = "Ladders, gadgets and burglars. Fairly priced, mostly ours."
+		_stars.visible = false
+		_action.text = "[E] go shopping"
+		return
 	var house: Dictionary = Houses.ALL[_near]
 	_title.text = house["name"]
 	_stars.earned = Career.stars.get(_near, 0)
@@ -205,7 +236,7 @@ func _build_hud() -> void:
 	top.add_child(_facts)
 	_facts.add_theme_constant_override("separation", 7)
 	var help := KeyHints.new(16)
-	help.text = "[WASD] walk [Shift] sneak [E] use a door or the truck [Esc] pause"
+	help.text = "[WASD] walk [Shift] sneak [E] use a door, the shop or the truck [Esc] pause"
 	hud.add_child(help)
 	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 14)
 	_prompt = PanelContainer.new()

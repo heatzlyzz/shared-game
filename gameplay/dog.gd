@@ -98,8 +98,8 @@ func _is_bothered() -> bool:
 		if somebody.is_hidden:
 			continue
 		var limit := SNEAK_GROWL_DISTANCE if somebody.is_sneaking else GROWL_DISTANCE
-		if Skills.knows(job.crew.id_of(somebody), "animal"):
-			limit *= 0.6
+		var who := job.crew.id_of(somebody)
+		limit *= (0.6 if Skills.knows(who, "animal") else 1.0) * (0.5 if Gear.knows(who, "perfume") else 1.0) * (Burglars.DOG if Burglars.of(who) == "cat" else 1.0)
 		if global_position.distance_to(somebody.global_position) < limit:
 			friend = somebody
 			return true

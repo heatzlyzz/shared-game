@@ -21,6 +21,10 @@ const TIPTOE := 1.35
 const QUICK := 1.15
 ## What "arms" does to how far the hands reach.
 const LONG_ARMS := 1.35
+## The grabby arm from the shop reaches this much further.
+const CLAW := 1.6
+## Both together: long, but not across the whole room.
+const BOTH_ARMS := 1.8
 const MOUSE_SENSITIVITY := 0.0025
 const THROW_SPEED := 6.0
 const HOLD_STRENGTH := 14.0
@@ -56,6 +60,8 @@ var stride := 0.0
 ## The picture finish. Set grade.danger when somebody is awake.
 var grade := ScreenGrade.new()
 var hands: HandsView
+## Only for whoever bought them.
+var goggles: NightGoggles
 
 var _walked := 0.0
 ## Eye height, and where the last physics step began and ended. The picture glides between those.
@@ -90,16 +96,27 @@ func _ready() -> void:
 		_avatar = Avatar.new()
 		_avatar.rotation.y = PI
 		add_child(_avatar)
-		_avatar.set_look(Career.look)
+		change_clothes()
 		flashlight.hide()
 		crosshair.hide()
 		return
-	if Skills.has("arms"):
-		ray.target_position *= LONG_ARMS
 	hands = HandsView.new()
 	hands.player = self
 	camera.add_child(hands)
 	placed.connect(_show_puff)
+	if Gear.has("claw"):
+		ray.target_position *= BOTH_ARMS if Skills.has("arms") else CLAW
+	elif Skills.has("arms"):
+		ray.target_position *= LONG_ARMS
+	if Gear.has("goggles"):
+		goggles = NightGoggles.new(grade)
+		camera.add_child(goggles)
+
+
+## After visiting the wardrobe or the shop.
+func change_clothes() -> void:
+	if _avatar:
+		_avatar.set_look(Career.look)
 
 
 func _process(delta: float) -> void:
@@ -129,6 +146,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		release(-camera.global_basis.z * THROW_SPEED)
 	elif event.is_action_pressed("flashlight") and not third_person and not is_hidden:
 		flashlight.visible = not flashlight.visible
+	elif event.is_action_pressed("goggles") and goggles:
+		goggles.is_on = not goggles.is_on
+		if goggles.is_on:
+			flashlight.hide()
 
 
 ## From where the body is to where it should be seen between two physics steps.
@@ -160,9 +181,9 @@ func _move(delta: float) -> void:
 	is_sneaking = can_act and Input.is_action_pressed("sneak")
 	var speed := RUN_SPEED
 	if is_sneaking:
-		speed = SNEAK_SPEED * (TIPTOE if Skills.has("tiptoe") else 1.0)
+		speed = SNEAK_SPEED * (TIPTOE if Skills.has("tiptoe") else 1.0) * (Burglars.SNEAK if Burglars.mine() == "cat" else 1.0)
 	elif not third_person:
-		speed = WALK_SPEED * (QUICK if Skills.has("quick") else 1.0)
+		speed = WALK_SPEED * (QUICK if Skills.has("quick") else 1.0) * Burglars.WALK.get(Burglars.mine(), 1.0)
 	var flat := Vector2(velocity.x, velocity.z)
 	# On ice it is easy to get going, and hard to stop or turn.
 	var hold := maxf(grip, 0.35) if input != Vector2.ZERO and flat.length() < 1.8 else grip

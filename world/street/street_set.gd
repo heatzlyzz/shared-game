@@ -15,6 +15,9 @@ const FOOTPRINTS := {"cottage": Vector2(8.6, 6.6), "townhouse": Vector2(6.6, 6.4
 	"chalet": Vector2(8.4, 6.4), "toyworks": Vector2(9.6, 6.4), "igloo": Vector2(6.8, 8.6), "observatory": Vector2(8.6, 6.6)}
 
 ## Which town this is (see Towns). Set it before the street enters the scene.
+## In front of the door of the burglar shop.
+const SHOP := Vector3(6.2, 0, 24.5)
+
 var town := "snooze"
 ## House id -> spot in front of its door.
 var doors := {}

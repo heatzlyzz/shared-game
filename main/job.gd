@@ -314,6 +314,8 @@ func _end(distances: PackedFloat32Array, caught: bool, was_quiet: bool) -> void:
 	var is_insured := any_wrong and Skills.has("insured") and randf() < 0.5
 	var lost := Career.downgrade() if any_wrong and not is_insured else ""
 	var xp := Skills.earned(results, stars, Houses.ALL[house_id]["pay"])
+	if Burglars.mine() == Burglars.ROOKIE:
+		xp = roundi(xp * Burglars.LEARNER)
 	Career.xp += xp
 	if Net.is_host():
 		Career.round_number += 1

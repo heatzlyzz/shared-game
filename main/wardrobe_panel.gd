@@ -9,6 +9,8 @@ signal too_expensive
 signal closed
 
 const COLUMNS := 4
+## Two and a half, so it is clear that there is more below.
+const ROWS := 2.5
 const CARD := Vector2(112, 146)
 const PICTURE := Vector2(100, 84)
 const GAP := 8
@@ -39,9 +41,12 @@ func _ready() -> void:
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", GAP)
 	box.add_child(tabs)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size = Vector2(COLUMNS * (CARD.x + GAP) + 6, ROWS * (CARD.y + GAP) - GAP)
+	box.add_child(scroll)
 	var shelf := MarginContainer.new()
-	box.add_child(shelf)
-	var rows := 0
+	scroll.add_child(shelf)
 	for slot: String in Wardrobe.ITEMS:
 		var tab := _button(open.bind(slot), "SmallTab")
 		tab.text = Wardrobe.SLOT_NAMES[slot]
@@ -59,8 +64,6 @@ func _ready() -> void:
 		for id: String in Wardrobe.ITEMS[slot]:
 			_cards[slot + "/" + id] = _card(slot, id)
 			grid.add_child(_cards[slot + "/" + id])
-		rows = maxi(rows, ceili(Wardrobe.ITEMS[slot].size() / float(COLUMNS)))
-	shelf.custom_minimum_size.y = rows * (CARD.y + GAP) - GAP
 	box.add_child(_bottom_row())
 	_refresh()
 
@@ -84,7 +87,7 @@ func put_back() -> void:
 func browse(slot: String, step: int) -> void:
 	if slot != _slot:
 		open(slot)
-	var ids: Array = Wardrobe.ITEMS[slot].keys()
+	var ids: Array = Wardrobe.ITEMS[slot].keys().filter(func(id): return _cards[slot + "/" + id].visible)
 	try_on(slot, ids[posmod(ids.find(_tried[slot]) + step, ids.size())])
 
 
@@ -146,6 +149,8 @@ func _refresh_card(slot: String, id: String) -> void:
 	var is_worn: bool = Career.look[slot] == id
 	var is_owned := _is_owned(slot, id)
 	var is_too_expensive := not is_owned and Career.money < cost
+	# What comes with a burglar is not for sale here.
+	card.visible = is_owned or not Wardrobe.ITEMS[slot][id].has("from")
 	card.set_pressed_no_signal(_tried[slot] == id)
 	card.theme_type_variation = "CardWorn" if is_worn else ("CardTooExpensive" if is_too_expensive else "Card")
 	card.find_child("Picture", true, false).modulate = Color(0.5, 0.52, 0.66, 0.8) if is_too_expensive else Color.WHITE

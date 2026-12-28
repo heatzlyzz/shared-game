@@ -196,7 +196,7 @@ func save(nm: String, target_db: float, fin := 0.001, fout := 0.03) -> void:
 
 func _init() -> void:
 	var only := OS.get_cmdline_user_args()
-	for nm in ["camera_shutter", "pick_up", "put_down", "bump_soft", "bump_hard", "whoosh", "footsteps", "tick", "door", "perfect", "close", "wrong", "downgrade", "upgrade", "sunrise", "button", "night_ambience", "sneaky_music", "snore", "mumble", "alert", "caught", "slipper_step", "dog_growl", "dog_bark", "dog_happy", "treat_crunch", "hover", "unlock", "locked", "cash", "computer", "camera_switch", "truck_start", "menu_music", "street_music", "tension_music", "window", "switch", "rustle", "creak", "whistle", "honk", "squeak", "alarm", "rain", "thunder", "cuckoo", "toy_drum", "slide", "thud", "snow_step", "mountain_wind", "mitten_music", "level_up"]:
+	for nm in ["camera_shutter", "pick_up", "put_down", "bump_soft", "bump_hard", "whoosh", "footsteps", "tick", "door", "perfect", "close", "wrong", "downgrade", "upgrade", "sunrise", "button", "night_ambience", "sneaky_music", "snore", "mumble", "alert", "caught", "slipper_step", "dog_growl", "dog_bark", "dog_happy", "treat_crunch", "hover", "unlock", "locked", "cash", "computer", "camera_switch", "truck_start", "menu_music", "street_music", "tension_music", "window", "switch", "rustle", "creak", "whistle", "honk", "squeak", "alarm", "rain", "thunder", "cuckoo", "toy_drum", "slide", "thud", "snow_step", "mountain_wind", "mitten_music", "level_up", "music_box"]:
 		if only.is_empty() or nm in only:
 			rng.seed = hash(nm); call("mk_" + nm)
 	quit()
@@ -589,6 +589,18 @@ func mk_truck_start() -> void:
 	mix(hiss(0.3, 700, 350, 0.8, 1, 0.01, 12), 0.76, 0.7) # puff of exhaust
 	mix(hiss(1.45, 300, 750, 0.9, 1, 0, 0, true), 1.0, 0.3) # tyres and air
 	room(0.15, 0.5); save("truck_start", -18, 0.003, 0.25)
+
+func mk_music_box() -> void:
+	begin(3.6)
+	# a slow waltz that runs down
+	var tune := [79, 76, 72, 74, 77, 71, 72, 67, 72]
+	var t := 0.05
+	for i in tune.size():
+		mix(bell(hz(tune[i]), 1.4, 4.0), t, 0.6)
+		if i % 3 == 0: mix(bell(hz([48, 43, 48][i / 3] + 12), 1.6, 3.0), t, 0.35)
+		mix(modal(0.03, [[3100, 1.0, 160]]), t, 0.06)
+		t += 0.24 + 0.02 * i
+	room(0.25, 0.7); save("music_box", -20, 0.001, 0.5)
 
 func mk_menu_music() -> void:
 	var beat := 18462; begin_loop(48 * beat); var B := beat / 32000.0 # 104 beats a minute, swung

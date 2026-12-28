@@ -31,6 +31,14 @@ For one player, or up to four on the same Wi-Fi. Godot 4.8 standard, not .NET (b
 - To add one: a line in `Skills.ALL`, a drawing in `main/skill_icon.gd`, and `Skills.has/knows/crew_knows` where it works. The screen is `main/skill_tree.gd`, drawn by `main/skill_board.gd`.
 - Ask `Skills.has("id")` for the player here, `Skills.knows(peer_id, "id")` for anybody, and `Skills.crew_knows("id")` when one person's skill helps everybody.
 
+## Burglar shop
+- "The Crooked Crowbar" stands beside the entrance of both towns, and the menu has a Shop button. Both open `main/shop_screen.gd`.
+- Gear (`shared/gear.gd`) is bought once and kept. Ask `Gear.has("id")` for the player here, `Gear.knows(peer_id, "id")` for anybody, and `Gear.crew_knows("id")` when one person's thing helps everybody.
+- Burglars (`shared/burglars.gd`) are who you are: a body, a perk and mostly a drawback. Who somebody is travels in their look as `look["who"]`. Everybody keeps their own clothes in `Career.looks`.
+- Olga brings her own ladder, so `Gear.has("ladder")` is true for her too. `LadderProp` (`gameplay/ladder_prop.gd`) is the ladder: 3.6 m, its foot at the origin, with `lean(foot, top)`.
+- After buying something on the street, `Net.share_kit()` tells the others.
+- Models: `art/blender/burglar_shop.py` (shop, ladder, gear) and `art/blender/burglar_more.py` (clothes).
+
 ## Who owns what
 | Person | Folders | Job |
 |---|---|---|

@@ -106,7 +106,7 @@ func _physics_process(delta: float) -> void:
 	_hud.show_prompt(near.prompt(job.player) if near else "", _held / maxf(0.01, near.hold_seconds(job.player)) if near and _held > 0.0 else 0.0)
 	if Net.is_host():
 		for board in boards:
-			var loudness := board.step_noise(job.crew.everyone())
+			var loudness := board.step_noise(job.crew.everyone().filter(func(somebody): return not Gear.knows(job.crew.id_of(somebody), "oil_can")))
 			if loudness > 0.0:
 				job.play_for_all("creak", board.global_position, -2.0 if loudness > 5.0 else -16.0)
 				_make_noise(loudness, board.global_position)
