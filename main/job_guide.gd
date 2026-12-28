@@ -57,7 +57,7 @@ func _refresh() -> void:
 	for i in _rows.size():
 		var item := job.items[i]
 		var is_mine := job.player.held_item == item
-		var is_in := Yard.is_indoors(item.global_position)
+		var is_in := HousePlan.is_indoors(job.house_id, item.global_position)
 		_rows[i].show_state(is_in and not is_mine, is_mine)
 		inside += int(is_in and not is_mine)
 	_title.text = "Brought inside  %d / %d" % [inside, _rows.size()]
@@ -76,7 +76,7 @@ func _next_step(inside: int) -> String:
 	var held := job.player.held_item
 	_has_lifted = _has_lifted or held != null
 	if held:
-		if not Yard.is_indoors(job.player.global_position):
+		if not HousePlan.is_indoors(job.house_id, job.player.global_position):
 			return "Carry it into the house. [Shift] sneaks"
 		return "Put it where the photo showed it. [Click] put down [Tab] peek"
 	if inside == _rows.size():

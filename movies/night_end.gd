@@ -174,7 +174,7 @@ func _play_cues(part: float) -> void:
 func _caught() -> void:
 	var grandpa := job.extras.homeowner
 	var who := _culprit()
-	var at := Vector3(who.global_position.x, 0.0, who.global_position.z)
+	var at := who.global_position
 	var id: int = who.id if who is RemotePlayer else Net.my_id()
 	var from_grandpa := at - grandpa.global_position
 	from_grandpa.y = 0.0

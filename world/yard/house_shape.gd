@@ -20,7 +20,7 @@ func _init(house: String, story := 0) -> void:
 	for room: Array in HousePlan.of(house)["rooms"].values():
 		if room[1] == story:
 			rooms.append(room[0].grow(HousePlan.WALL))
-	if story < 0 or rooms.is_empty():
+	if rooms.is_empty():
 		return
 	bounds = HousePlan.bounds(house, story)
 	_xs = _lines(rooms, 0)

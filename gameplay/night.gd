@@ -94,7 +94,7 @@ func _add_rain() -> void:
 	_flash.look_at_from_position(Vector3(0.8, 1.0, -0.5) * 10.0, Vector3.ZERO)
 	if job.yard.is_snowy:
 		# up in the mountains a storm brings more snow
-		add_child(Snowfall.new(AABB(Vector3(-13, 0, -19), Vector3(33, 8, 42)), 3400, Rect2(-5.4, -11.6, 17.6, 16.6), 8.0))
+		add_child(Snowfall.new(AABB(Vector3(-13, 0, -19), Vector3(33, 8, 42)), 3400, HousePlan.bounds(job.house_id).grow(0.9), 8.0))
 		return
 	var drop := QuadMesh.new()
 	drop.size = Vector2(0.014, 0.55)
@@ -105,13 +105,16 @@ func _add_rain() -> void:
 	look.albedo_color = Color(0.72, 0.82, 1.0, 0.3)
 	drop.material = look
 	# Falls all around the house and never inside it.
-	for area in [[Vector3(3.3, 7, 11.2), Vector3(12.0, 0.1, 6.0)], [Vector3(-7.0, 7, -3.2), Vector3(1.7, 0.1, 8.2)], [Vector3(13.7, 7, -3.2), Vector3(1.6, 0.1, 8.2)], [Vector3(3.3, 7, -13.4), Vector3(8.6, 0.1, 1.9)]]:
+	var home := HousePlan.bounds(job.house_id).grow(0.9)
+	var garden := Rect2(-8.7, -15.3, 24.0, 32.5)
+	for area: Rect2 in [Rect2(garden.position.x, home.end.y, garden.size.x, garden.end.y - home.end.y), Rect2(garden.position.x, home.position.y, home.position.x - garden.position.x, home.size.y),
+			Rect2(home.end.x, home.position.y, garden.end.x - home.end.x, home.size.y), Rect2(garden.position, Vector2(garden.size.x, home.position.y - garden.position.y))]:
 		var rain := CPUParticles3D.new()
 		rain.mesh = drop
-		rain.position = area[0]
+		rain.position = Vector3(area.get_center().x, 7, area.get_center().y)
 		rain.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-		rain.emission_box_extents = area[1]
-		rain.amount = int(area[1].x * area[1].z * 7.0)
+		rain.emission_box_extents = Vector3(area.size.x / 2.0, 0.1, area.size.y / 2.0)
+		rain.amount = maxi(1, int(area.get_area() * 1.75))
 		rain.lifetime = 0.55
 		rain.preprocess = 0.6
 		rain.direction = Vector3.DOWN

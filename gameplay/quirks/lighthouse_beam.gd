@@ -30,8 +30,8 @@ func begin(_skip: Array[RID]) -> void:
 		beam.global_position = thing.global_position + thing.inward * 0.2 + Vector3.UP * 0.35
 		beams.append(beam)
 		_add_shaft(beam)
-		var middle := Vector3(3.4, 0, -3.3)
-		var way: Vector3 = thing.global_position - middle
+		var middle := HousePlan.bounds(job.house_id).get_center()
+		var way: Vector3 = thing.global_position - Vector3(middle.x, 0, middle.y)
 		_directions.append(atan2(way.x, way.z))
 		beam.set_meta("inward", thing.inward)
 	# From now on it counts as light like any lamp.

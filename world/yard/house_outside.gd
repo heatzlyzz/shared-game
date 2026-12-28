@@ -287,20 +287,28 @@ func turrets() -> Array[Vector2]:
 	var found: Array[Vector2] = []
 	if house_id not in ["lighthouse", "mansion"]:
 		return found
-	var story := shapes.size() - 1
 	var corners: Array[Vector2] = []
-	for wall in shapes[story].walls:
+	for wall in shapes[0].walls:
 		if wall["is_start_outer"]:
 			corners.append(wall["from"])
-	# From the front to the back, and only where the tower can stand on the ground.
+	# From the front to the back.
 	corners.sort_custom(func(a, b): return a.y > b.y + 0.1 or absf(a.y - b.y) <= 0.1 and a.x < b.x)
 	for corner in corners:
-		var is_free := not has_window_near(corner, turret_radius() + 0.75) and corner.distance_to(HousePlan.DOOR) > turret_radius() + 2.2
-		if is_free and shapes[0].walls.any(func(wall): return wall["is_start_outer"] and wall["from"].distance_to(corner) < 0.05):
+		var is_free := not has_window_near(corner, turret_radius() + 0.2) and corner.distance_to(HousePlan.DOOR) > turret_radius() + 2.2
+		# Either the rooms upstairs have the same corner, or they stay away from the tower.
+		if is_free and (story_at(corner) == shapes.size() - 1 or not shapes[-1].has(corner, turret_radius() + 0.3)):
 			found.append(corner)
 		if found.size() == (1 if house_id == "lighthouse" else 2):
 			break
 	return found
+
+
+## The highest story that has a wall corner here.
+func story_at(corner: Vector2) -> int:
+	for story in range(shapes.size() - 1, -1, -1):
+		if shapes[story].walls.any(func(wall): return wall["is_start_outer"] and wall["from"].distance_to(corner) < 0.05):
+			return story
+	return 0
 
 
 func turret_radius() -> float:
@@ -310,7 +318,7 @@ func turret_radius() -> float:
 ## Which way the house lies from an outer corner: -1 or 1 along x and z.
 func inward(corner: Vector2) -> Vector2:
 	for way: Vector2 in [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]:
-		if shapes[-1].has(corner + way * 0.3):
+		if shapes[0].has(corner + way * 0.3):
 			return way
 	return Vector2.ONE
 

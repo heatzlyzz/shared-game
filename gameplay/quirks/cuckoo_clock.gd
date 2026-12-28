@@ -24,7 +24,7 @@ func begin(_skip: Array[RID]) -> void:
 	_big = [_clock, twin]
 	_place(twin, "LivingRoom")
 	job.player.placed.connect(func(item):
-		if is_striking and Yard.is_indoors(item.global_position):
+		if is_striking and HousePlan.is_indoors(job.house_id, item.global_position):
 			Settings.win_trophy("clock"))
 
 

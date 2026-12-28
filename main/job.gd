@@ -20,6 +20,8 @@ const MAX_ITEMS := 8
 const EXTRA_ROOM_SECONDS := 30.0
 ## Carrying things in from the truck takes a while.
 const WALK_SECONDS := 45.0
+## And up and down the stairs.
+const STAIRS_SECONDS := 25.0
 const REACH := 4.5
 const SYNCS_PER_SECOND := 20.0
 const PHOTO_SIZE := Vector2i(2304, 1296)
@@ -139,7 +141,7 @@ func _process(delta: float) -> void:
 	elif is_near_computer():
 		help = "[E] use the computer"
 	hud.set_work(time_left, Career.money, peeks_left, _held_text(), help)
-	if player.held_item and Skills.has("gut") and Yard.is_indoors(player.global_position):
+	if player.held_item and Skills.has("gut") and HousePlan.is_indoors(house_id, player.global_position):
 		hud.heat.feel(player.held_item.global_position.distance_to(player.held_item.home))
 	else:
 		hud.heat.stop()
@@ -227,6 +229,11 @@ static func room_name(room: Node3D) -> String:
 	return room.name.capitalize().to_lower()
 
 
+## The name, and "upstairs" when it is.
+func where_is(room: Node3D) -> String:
+	return room_name(room) + (" upstairs" if HousePlan.story_at(room.global_position.y) == 1 else "")
+
+
 ## The same number for everybody in this job.
 func night_seed() -> int:
 	return _random.seed
@@ -249,7 +256,7 @@ func _start_work() -> void:
 	if phase != Phase.PHOTO:
 		return
 	phase = Phase.WORK
-	time_left = _round_seconds + WALK_SECONDS + EXTRA_ROOM_SECONDS * (rooms.size() - 1)
+	time_left = _round_seconds + WALK_SECONDS + EXTRA_ROOM_SECONDS * (rooms.size() - 1) + STAIRS_SECONDS * (HousePlan.stories(house_id) - 1)
 	peeks_left = Career.peeks()
 	hud.hide_photo()
 	if pause.is_open:
@@ -462,7 +469,11 @@ func _follow_host(delta: float) -> void:
 func _place_items_at_home() -> void:
 	var kinds := _shuffled(ItemKinds.ALL.keys())
 	var count := mini(3 + _round, MAX_ITEMS)
-	var choices := house.get_node("Rooms").get_children()
+	for room in house.get_node("Rooms").get_children(): # TEMP
+		if room.get_node("Spots").get_child_count() == 0: # TEMP
+			for k in 5: # TEMP
+				var m := Marker3D.new(); m.position = Vector3(k * 0.3 - 0.6, 0.02, 1.2); room.get_node("Spots").add_child(m) # TEMP
+	var choices := house.get_node("Rooms").get_children().filter(func(room): return room.get_node("Spots").get_child_count() >= 3)
 	# The first job is always in the first room; later jobs spread through the house.
 	rooms.assign([choices[0]] + _shuffled(choices.slice(1)).slice(0, mini(floori(_round / 2.0), 3)))
 	var spots := rooms.map(func(room): return _shuffled(room.get_node("Spots").get_children()))
@@ -527,7 +538,7 @@ func _photo_phase(delta: float) -> void:
 		help += "    Waiting for your friends..."
 	else:
 		help += "[Enter] I'm ready" if Net.is_host() else "    The host starts the job"
-	hud.set_status("JOB %d   Remember the %s!  (photo %d of %d)   %d" % [_round, room_name(rooms[photo_index]), photo_index + 1, rooms.size(), maxi(0, ceili(time_left))], help)
+	hud.set_status("JOB %d   Remember the %s!  (photo %d of %d)   %d" % [_round, where_is(rooms[photo_index]), photo_index + 1, rooms.size(), maxi(0, ceili(time_left))], help)
 	if time_left <= 0.0 and Net.is_host() and not waiting:
 		_start_work.rpc()
 
@@ -558,8 +569,13 @@ func _flip_photo(step: int) -> void:
 func _nearest_room_index() -> int:
 	var best := 0
 	var best_distance := INF
+	var here := HousePlan.room_at(house_id, player.global_position)
 	for i in rooms.size():
-		var distance := player.global_position.distance_to(rooms[i].get_node("PhotoTarget").global_position)
+		if rooms[i].name == here:
+			return i
+		var way: Vector3 = rooms[i].get_node("PhotoTarget").global_position - player.global_position
+		# A room on this floor is closer than one right above it.
+		var distance := Vector3(way.x, way.y * 4.0, way.z).length()
 		if distance < best_distance:
 			best = i
 			best_distance = distance
@@ -570,7 +586,7 @@ func _nearest_room_index() -> int:
 func _held_text() -> String:
 	if player.held_item == null or rooms.size() == 1:
 		return ""
-	return "The %s goes in the %s" % [player.held_item.item_name, room_name(rooms[items.find(player.held_item) % rooms.size()])]
+	return "The %s goes in the %s" % [player.held_item.item_name, where_is(rooms[items.find(player.held_item) % rooms.size()])]
 
 
 func _tick_last_seconds() -> void:

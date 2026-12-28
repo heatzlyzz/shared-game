@@ -29,7 +29,8 @@ var _money := UiLook.label(19, UiLook.SUN)
 var _tabs: Array[Button] = []
 var _buy: Button
 var _map := HouseMap.new()
-var _map_tab: Button
+## One for each floor.
+var _map_tabs: Array[Button] = []
 var _magnifier := Magnifier.new()
 
 
@@ -157,11 +158,11 @@ func _show_room(index: int) -> void:
 	_camera.look_at_from_position(room.get_node("PhotoCamera").global_position, room.get_node("PhotoTarget").global_position)
 
 
-## Looks down into the whole house, just below the ceiling.
-func show_map() -> void:
+## Looks down into one floor of the house, just below the ceiling.
+func show_map(story := 0) -> void:
 	_end_look()
 	_job.sounds.play("camera_switch")
-	_map.aim(_camera)
+	_map.aim(_camera, story)
 	_map.show()
 	_update_text()
 
@@ -171,18 +172,24 @@ func _update_text() -> void:
 	if looking:
 		_name.text = "Photo: %s  %d" % [Job.room_name(_job.rooms[_photo_index]), ceili(_look_left)]
 	else:
-		_name.text = "House map" if _map.visible else "Camera %d: %s" % [_index + 1, Job.room_name(_job.house.get_node("Rooms").get_child(_index))]
+		_name.text = _map_name(_map.story) if _map.visible else "Camera %d: %s" % [_index + 1, Job.room_name(_job.house.get_node("Rooms").get_child(_index))]
 	_live.visible = not looking and fmod(Time.get_ticks_msec() / 1000.0, 1.2) < 0.8
 	for i in _tabs.size():
 		_tabs[i].set_pressed_no_signal(i == _index and not looking and not _map.visible)
-	if _map_tab:
-		_map_tab.set_pressed_no_signal(_map.visible and not looking)
+	for i in _map_tabs.size():
+		_map_tabs[i].set_pressed_no_signal(_map.visible and _map.story == i and not looking)
 	var left := maxi(0, ceili(_job.time_left))
 	_clock.text = "Sunrise in %d:%02d" % [floori(left / 60.0), left % 60]
 	_money.text = "  $%d" % Career.money
 	var missing := look_cost() - Career.money
 	_buy.text = "See the photos\nagain  $%d" % look_cost() if missing <= 0 or looking else "Photos: $%d\nYou need $%d more" % [look_cost(), missing]
 	_buy.disabled = looking or missing > 0
+
+
+func _map_name(story: int) -> String:
+	if HousePlan.stories(_job.house_id) == 1:
+		return "House map"
+	return ["Map downstairs", "Map upstairs"][story]
 
 
 func _build() -> void:
@@ -242,15 +249,25 @@ func _build() -> void:
 	right.custom_minimum_size.x = 230
 	right.add_theme_constant_override("separation", 8)
 	row.add_child(right)
-	for i in _job.house.get_node("Rooms").get_child_count():
-		var tab := _button(right, "%d  %s" % [i + 1, Job.room_name(_job.house.get_node("Rooms").get_child(i)).capitalize()], pick_room.bind(i), "SmallTab")
+	var count := _job.house.get_node("Rooms").get_child_count()
+	var tabs := GridContainer.new()
+	tabs.add_theme_constant_override("h_separation", 8)
+	tabs.add_theme_constant_override("v_separation", 8 if count <= 6 else 5)
+	# More than six rooms go into two columns.
+	tabs.columns = 1 if count <= 6 else 2
+	right.add_child(tabs)
+	for i in count:
+		var tab := _button(tabs, "%d  %s" % [i + 1, Job.room_name(_job.house.get_node("Rooms").get_child(i)).capitalize()], pick_room.bind(i), "SmallTab")
 		tab.toggle_mode = true
 		tab.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_tabs.append(tab)
 	if Skills.has("map"):
-		_map_tab = _button(right, "House map", show_map, "SmallTab")
-		_map_tab.toggle_mode = true
-		_map_tab.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		for story in HousePlan.stories(_job.house_id):
+			var map_tab := _button(right, _map_name(story), show_map.bind(story), "SmallTab")
+			map_tab.toggle_mode = true
+			map_tab.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			_map_tabs.append(map_tab)
 	var space := Control.new()
 	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right.add_child(space)

@@ -395,6 +395,7 @@ func _turret(corner: Vector2) -> void:
 func _lighthouse(corner: Vector2) -> void:
 	var r := o.turret_radius()
 	var high := _base + 5.4
+	var walls := HouseOutside.TOP * (1 + o.story_at(corner))
 	var middle := Vector3(corner.x, 0, corner.y)
 	var way := o.inward(corner)
 	var away := atan2(-way.y, -way.x)
@@ -406,9 +407,9 @@ func _lighthouse(corner: Vector2) -> void:
 		var y1 := lerpf(0.4, high, float(i + 1) / bands)
 		var r0 := lerpf(r, r * 0.72, y0 / high)
 		var r1 := lerpf(r, r * 0.72, y1 / high)
-		_round_wall(corner, y0, y1, r0, r1, red if i % 2 == 0 else Color("fbf6ec"), "plaster", y0 >= _base - 0.1)
-		if y0 < _base - 0.1 and y1 > _base: # the part above the eaves goes all the way round
-			_round_wall(corner, _base - 0.1, y1, lerpf(r, r * 0.72, (_base - 0.1) / high), r1, red if i % 2 == 0 else Color("fbf6ec"), "plaster", true)
+		_round_wall(corner, y0, y1, r0, r1, red if i % 2 == 0 else Color("fbf6ec"), "plaster", y0 >= walls - 0.1)
+		if y0 < walls - 0.1 and y1 > walls: # the part above the eaves goes all the way round
+			_round_wall(corner, walls - 0.1, y1, lerpf(r, r * 0.72, (walls - 0.1) / high), r1, red if i % 2 == 0 else Color("fbf6ec"), "plaster", true)
 	for i in 3:
 		_tower_window(corner, 1.7 + i * 3.1, lerpf(r, r * 0.72, (1.7 + i * 3.1) / high), away + [0.5, -0.4, 0.3][i])
 	var deck := middle + Vector3.UP * high

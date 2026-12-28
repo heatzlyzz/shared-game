@@ -24,12 +24,13 @@ func settle(furniture: Node3D, exclude: Array[RID]) -> bool:
 	query.exclude = exclude
 	var space := get_world_3d().direct_space_state
 	var best := 0.0
+	var floor_y := HousePlan.UPSTAIRS * HousePlan.story_at(furniture.global_position.y)
 	for side: Vector3 in [Vector3.BACK, Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD]:
 		if words.contains("wardrobe") and side != Vector3.BACK:
 			continue
 		var out := (furniture.global_basis * side).normalized()
 		var edge := collision.global_position + out * (absf(side.x) * half.x + absf(side.z) * half.z)
-		edge.y = 0.03
+		edge.y = floor_y + 0.03
 		var from := edge + out * 0.05 + Vector3.UP * eyes
 		var ray := PhysicsRayQueryParameters3D.create(from, from + out * 6.0)
 		ray.exclude = exclude
@@ -55,6 +56,10 @@ func prompt(player: Player) -> String:
 	if state != 0 or player.is_hidden:
 		return ""
 	return "[E] hide %s" % words if player.held_item == null else "Your hands are full. Put it down to hide."
+
+
+func can_use(player: Player) -> bool:
+	return player.is_hidden or player.held_item == null
 
 
 func wanted_state(player_id: int) -> int:

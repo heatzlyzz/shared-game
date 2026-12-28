@@ -119,6 +119,8 @@ class Soldier extends Walker:
 			if somebody.is_hidden:
 				continue
 			var way: Vector3 = somebody.global_position - global_position
+			if absf(way.y) > 1.5:
+				continue
 			way.y = 0.0
 			if way.length() > (SEES_SNEAKING if somebody.is_sneaking else SEES) or rad_to_deg(global_basis.z.angle_to(way)) > VIEW:
 				continue
