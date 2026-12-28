@@ -13,7 +13,7 @@ def fireplace():
     p += [box(-0.45, 0.45, -0.13, 0.35, 0.76, 1.06, "stone", 0.01), box(-0.45, 0.45, 0.24, 0.35, 0.06, 0.78, "soot", 0.004),
           box(-0.45, 0.45, -0.12, 0.25, 0.066, 0.074, "soot", 0.003), box(-0.45, 0.45, -0.115, 0.25, 0.752, 0.764, "soot", 0.003)]
     p += [box(s * 0.434, s * 0.446, -0.115, 0.25, 0.07, 0.76, "soot", 0.003) for s in (-1, 1)]
-    mats = ["brick", "brick", "brick_light", "brick_dark"]
+    mats = ["clay_brick", "clay_brick", "clay_brick_light", "clay_brick_dark"]
     rows, tall, wide = 10, 0.0985, 0.23
     for row in range(rows):
         z0, z1 = 0.072 + row * tall, 0.072 + (row + 1) * tall - 0.010
@@ -35,7 +35,7 @@ def fireplace():
     for k in range(11):
         x = -0.475 + 0.95 / 11 * k
         if k != 5:
-            p.append(tile(x + 0.004, x + 0.95 / 11 - 0.004, 0.745, 0.905, -0.128, "brick_light" if k % 2 else "brick", 0.034, 0.01))
+            p.append(tile(x + 0.004, x + 0.95 / 11 - 0.004, 0.745, 0.905, -0.128, "clay_brick_light" if k % 2 else "clay_brick", 0.034, 0.01))
     p.append(box(-0.055, 0.055, -0.18, -0.12, 0.735, 0.925, "cream", 0.012, shape=lambda x, y, z: (x * (1 + 1.6 * z), y, z)))
     p += [box(-0.95, 0.95, -0.21, 0.35, 1.05, 1.09, "wood_dark", 0.012), box(-0.97, 0.97, -0.25, 0.35, 1.08, 1.13, "wood", 0.016), box(-1.0, 1.0, -0.30, 0.35, 1.12, 1.2, "wood", 0.018, 2)]
     for s in (-1, 1):

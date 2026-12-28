@@ -24,6 +24,8 @@ FINE = 1.5
 
 
 def ball(at, size, mat=None, rotation=(0, 0, 0), detail=22):
+    if max(size if hasattr(size, "__len__") else (size,)) < 0.0028:  # Seeds and warts: too small to see corners on.
+        return clay.ball(at, size, mat, rotation, 6)
     return clay.ball(at, size, mat, rotation, 2 * round(max(detail, 8) * FINE / 2))
 
 
@@ -444,6 +446,41 @@ def _shade(obj):
     for i, (open_air, sharp) in enumerate(values):
         colors.data[i].color = (open_air, sharp, 0, 1)
     mesh.color_attributes.active_color = colors
+
+
+def dye(obj, mat, inside):
+    """Paints where inside(x, y, z) is above 0, with a clean edge: the faces are cut along the line."""
+    import bmesh
+    if mat.name not in [m.name for m in obj.data.materials]:
+        obj.data.materials.append(mat)
+    number = [m.name for m in obj.data.materials].index(mat.name)
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    world = obj.matrix_world
+    value = {v: inside(*(world @ v.co)) for v in bm.verts}
+    new = set()
+    for e in [e for e in bm.edges if value[e.verts[0]] * value[e.verts[1]] < 0]:
+        a, b = e.verts
+        if value[a] * value[b] >= 0:  # A corner that was moved onto the line just now.
+            continue
+        t = value[a] / (value[a] - value[b])
+        if t < 0.12 or t > 0.88:  # Close to a corner: that corner moves onto the line instead.
+            corner = a if t < 0.12 else b
+            value[corner] = 0.0
+            new.add(corner)
+            continue
+        v = bmesh.utils.edge_split(e, a, t)[1]
+        value[v] = 0.0
+        new.add(v)
+    for f in list(bm.faces):
+        ends = [v for v in f.verts if value[v] == 0.0 and v in new]
+        if len(ends) == 2 and not any(e.other_vert(ends[0]) == ends[1] for e in ends[0].link_edges):
+            bmesh.utils.face_split(f, ends[0], ends[1])
+    for f in bm.faces:
+        if sum(value[v] for v in f.verts) > 0:
+            f.material_index = number
+    bm.to_mesh(obj.data)
+    bm.free()
 
 
 def ease(low, high, value):

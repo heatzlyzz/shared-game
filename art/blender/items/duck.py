@@ -18,15 +18,15 @@ parts = []
 
 # He lies along the shelf, carved from one block and looking over his shoulder.
 body = loft([(0.158, 0.105, 0.006, 0.006), (0.13, 0.095, 0.034, 0.022), (0.08, 0.075, 0.058, 0.052), (0.01, 0.066, 0.069, 0.065), (-0.06, 0.068, 0.066, 0.067), (-0.115, 0.078, 0.049, 0.054), (-0.142, 0.09, 0.024, 0.029), (-0.149, 0.095, 0.004, 0.005)], flank, 44, 8, 2.2)
-paint(body, breast, lambda x, y, z: y < -0.062 + 0.16 * (z - 0.07))
-paint(body, black, lambda x, y, z: y > 0.1 - 0.25 * (z - 0.08))
+dye(body, breast, lambda x, y, z: -0.062 + 0.16 * (z - 0.07) + 0.0025 * math.sin(z * 180) - y)
+dye(body, black, lambda x, y, z: y - 0.1 + 0.25 * (z - 0.08) + 0.0025 * math.sin(x * 220))
 parts.append(body)
 neck = loft([(-0.088, 0.1, 0.034, 0.036), (-0.103, 0.138, 0.0285, 0.031), (-0.106, 0.17, 0.0265, 0.0285), (-0.108, 0.196, 0.0285, 0.032), (-0.112, 0.222, 0.0285, 0.0325), (-0.115, 0.241, 0.0175, 0.02), (-0.116, 0.247, 0.002, 0.002)], head_green, 32, 6)
 cheeks = [neck, ball((0, -0.128, 0.212), (0.026, 0.031, 0.0245))]
 skull = fuse(cheeks, head_green, 1500, 0.0026, 3)
 skull.data.materials.append(breast)
-paint(skull, white, lambda x, y, z: 0.1385 < z + 0.12 * (y + 0.1) < 0.148)
-paint(skull, breast, lambda x, y, z: z + 0.12 * (y + 0.1) <= 0.1385)
+dye(skull, white, lambda x, y, z: 0.1485 + 0.0015 * math.sin(x * 260) - z - 0.12 * (y + 0.1))
+dye(skull, breast, lambda x, y, z: 0.1385 - z - 0.12 * (y + 0.1))
 beak = [loft([(-0.146, 0.211, 0.0145, 0.0125, ), (-0.166, 0.205, 0.0125, 0.0068), (-0.186, 0.201, 0.0148, 0.0042), (-0.2, 0.2, 0.0125, 0.0032), (-0.205, 0.2, 0.004, 0.0015)], bill, 22, 6)]
 beak += [rope([(s * 0.0145, -0.156, 0.2045), (s * 0.0128, -0.17, 0.2005), (s * 0.0146, -0.188, 0.1985)], [0.0008] * 3, black, 5, 4) for s in (-1, 1)]
 beak += [ball((s * 0.0062, -0.1625, 0.2108), (0.0014, 0.003, 0.001), black, detail=8) for s in (-1, 1)]
@@ -34,6 +34,8 @@ eyes = []
 for s in (-1, 1):
     eyes.append(ball((s * 0.0226, -0.1335, 0.2215), (0.0045, 0.0078, 0.0078), gloss("Amber", (0.4, 0.2, 0.05)), detail=12))
     eyes.append(ball((s * 0.0262, -0.1342, 0.2215), (0.0026, 0.0048, 0.0048), gloss("Ink", INK), detail=8))
+# Sleepy lids. He saw everything and will say nothing.
+eyes += [ball((s * 0.0222, -0.1335, 0.226), (0.0062, 0.0092, 0.0052), head_green, (6, 0, 0), 14) for s in (-1, 1)]
 turned(join([skull] + beak + eyes), (0, 0, 0), (0, 0, 0))
 top = bpy.context.object
 pivot(top, (0, -0.103, 0.15))

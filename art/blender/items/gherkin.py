@@ -81,7 +81,7 @@ for i in range(120):
     a = random.uniform(0, math.tau)
     out = Vector((math.cos(a), math.sin(a), 0))
     size = random.uniform(0.0011, 0.0026)
-    ball(Vector((p[0], p[1], p[2] + Z)) + out * p[3] * 1.0, (size, size, size * 1.2), wart, detail=8)
+    ball(Vector((p[0], p[1], p[2] + Z)) + out * p[3] * 0.94, (size, size, size * 1.2), wart, detail=8)
 rope([(0.019, 0, Z + 0.198), (0.024, 0.002, Z + 0.2065), (0.031, 0.003, Z + 0.2085)], [0.0036, 0.0026, 0.0032], dill, 10, 3)
 # Dill, garlic and mustard seeds.
 for x, y, turn in ((0.052, 0.012, 14), (-0.052, -0.02, -10), (-0.03, 0.05, 6)):
@@ -97,6 +97,13 @@ for x, y, turn in ((0.045, -0.035, 30), (-0.045, 0.025, 200), (0.03, 0.05, 110))
 for i in range(70):
     a, r = i * 2.4, 0.0085 * math.sqrt(i)
     ball((math.sin(a) * min(r, 0.066), math.cos(a) * min(r, 0.066), Z + 0.0115 + (i % 3) * 0.0012), 0.0021, seed, detail=8)
+
+
+# Somebody stuck eyes on the glass and drew the rest with a marker.
+for x, r in ((-0.021, 0.0145), (0.017, 0.0118)):
+    googly((x, -math.sqrt(0.0795 ** 2 - x * x) - 0.0008, Z + 0.148), r, x * 700)
+mouth = [(a, 0.106 + 0.0125 * (a / 0.42) ** 2 + 0.003 * a) for a in (-0.42 + 0.07 * i for i in range(13))]
+rope([(math.sin(a) * 0.0802, -math.cos(a) * 0.0802, Z + z) for a, z in mouth], [0.0009] + [0.0018] * 11 + [0.0009], ink, 6, 2)
 
 
 def bend(p):
