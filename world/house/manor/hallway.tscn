@@ -204,20 +204,12 @@ omni_attenuation = 1.2
 
 [node name="Spots" type="Node3D" parent="."]
 
-[node name="ConsoleTableA" type="Marker3D" parent="Spots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 0.82, -0.62)
-gizmo_extents = 0.15
-
 [node name="ConsoleTableB" type="Marker3D" parent="Spots"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 0.82, 0.22)
 gizmo_extents = 0.15
 
 [node name="SettleA" type="Marker3D" parent="Spots"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.135, 0.46, 4.5)
-gizmo_extents = 0.15
-
-[node name="SettleB" type="Marker3D" parent="Spots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.135, 0.46, 3.6)
 gizmo_extents = 0.15
 
 [node name="BlanketChestA" type="Marker3D" parent="Spots"]
@@ -233,7 +225,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.191, 0.95, 4.4)
 gizmo_extents = 0.15
 
 [node name="PhotoCamera" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.16, 2.5, -0.621)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.375, 2.5, -4.76)
 
 [node name="PhotoTarget" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.915, 0.727, 3.41)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.591, 0.305, -1.767)

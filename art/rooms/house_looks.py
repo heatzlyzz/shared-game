@@ -169,8 +169,8 @@ TEXT = {
         "LivingRoom": (
             "S fireplace -.4; S chimney -.4 y1.2; @ sofa -.4 .7; @ coffee_table -.4 1.75; rug -.4 1.4 3.4x2.4; "
             "@ armchair -1.95 1.9 a75; N bookshelf .7; E grandfather_clock -1.6; W indoor_topiary_goose -2.3; "
-            "N floor_lamp 2.0; W half_cabinet 1.7; W:picture1 1.7 .9x.7; S:shield 1.2; S:shield -2.0; "
-            "E low_bookcase 2.3; E:picture 2.3 .8x.6; E:lamp -.8; W:lamp -1.25; S side_table 2.1; rug .6 -1.7 1.9x1.0; "
+            "N floor_lamp 2.0; W half_cabinet 1.7; S:shield 1.2; S:shield -2.0; E low_bookcase 2.3; "
+            "E:picture 2.3 .8x.6; E:lamp -.8; W:lamp -1.25; S side_table 2.1; rug .6 -1.7 1.9x1.0; "
             "E blanket_chest -2.5; "
         ),
         "Hallway": (

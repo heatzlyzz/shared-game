@@ -31,7 +31,7 @@ func _run() -> void:
 		if not wanted.is_empty() and not id in wanted:
 			continue
 		var before := wrong
-		var house: Node3D = load(load("res://shared/house_plan.gd").of(id)["scene"]).instantiate()
+		var house: Node3D = load("res://shared/houses.gd").build(id)
 		root.add_child(house)
 		await process_frame
 		for mesh: MeshInstance3D in house.find_children("*", "MeshInstance3D", true, false):
@@ -43,7 +43,13 @@ func _run() -> void:
 		space = house.get_world_3d().direct_space_state
 		for room: Node3D in house.get_node("Rooms").get_children():
 			if is_aiming:
-				found.get_or_add(id, {})[str(room.name)] = _aim(room, load("res://shared/house_plan.gd").of(id)["stairs"].map(func(one): return one["rect"]))
+				# places that were left out before stay on the list, because houses.py makes them again
+				var known: Dictionary = found.get_or_add(id, {})
+				var view := _aim(room, load("res://shared/house_plan.gd").of(id)["stairs"].map(func(one): return one["rect"]))
+				for place: String in known.get(str(room.name), {}).get("hidden", []):
+					if view.has("hidden") and not place in view["hidden"]:
+						view["hidden"].append(place)
+				known[str(room.name)] = view
 			else:
 				_check_camera(id, room)
 				_check_gaps(id, room)
