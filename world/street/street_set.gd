@@ -190,15 +190,41 @@ func _add_greenery() -> void:
 		var at := Vector3(sin(angle), 0, cos(angle)) * 17.2
 		piece(tree, at, random.randf() * TAU, random.randf_range(0.95, 1.25))
 		wall_cylinder(at, 0.3, 3.0)
+	var wood := {}
 	for i in 64:
 		var angle := TAU / 64.0 * i + random.randf_range(-0.04, 0.04)
 		var at := Vector3(sin(angle), 0, cos(angle)) * random.randf_range(27.5, 36.0)
 		if absf(at.x) < 16.0 and at.z > 0.0:
 			continue
-		if random.randf() < 0.3:
-			piece(tree, at, random.randf() * TAU, random.randf_range(1.2, 1.7))
-		else:
-			piece(pine, at, random.randf() * TAU, random.randf_range(1.0, 1.9))
+		var is_tree := random.randf() < 0.3
+		var size := random.randf_range(1.2, 1.7) if is_tree else random.randf_range(1.0, 1.9)
+		# Thin ones and stout ones, and nobody stands quite straight.
+		var shape := Vector3(random.randf_range(0.8, 1.2), random.randf_range(0.85, 1.2), 1.0) * size
+		shape.z = shape.x
+		var turned := Basis.from_euler(Vector3(random.randf_range(-0.05, 0.05), random.randf() * TAU, random.randf_range(-0.05, 0.05)))
+		wood.get_or_add([tree if is_tree else pine, i / 11], []).append(Transform3D(turned.scaled_local(shape), at))
+	for key: Array in wood:
+		crowd(key[0], wood[key])
+
+
+## Many copies of one model, drawn in one go.
+func crowd(model: String, spots: Array) -> void:
+	var source: Node3D = load(MODELS % model).instantiate()
+	Textures.dress(source, true)
+	bring_to_life(source, 0.014)
+	for part: MeshInstance3D in source.find_children("*", "MeshInstance3D", true, false):
+		var all := MultiMesh.new()
+		all.transform_format = MultiMesh.TRANSFORM_3D
+		all.mesh = part.mesh.duplicate()
+		for i in all.mesh.get_surface_count():
+			all.mesh.surface_set_material(i, part.get_active_material(i))
+		all.instance_count = spots.size()
+		for i in spots.size():
+			all.set_instance_transform(i, spots[i] * part.transform)
+		var node := MultiMeshInstance3D.new()
+		node.multimesh = all
+		add_child(node)
+	source.free()
 
 
 ## Adds a model with its surfaces, and gives it back.

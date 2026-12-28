@@ -116,6 +116,8 @@ func lamp(at: Vector3, color: Color, energy: float, reach: float) -> OmniLight3D
 func piece(model: String, at: Vector3, yaw: float, size := 1.0, has_shadow := true) -> void:
 	var model_node: Node3D = load(StreetSet.MODELS % model).instantiate()
 	Textures.dress(model_node, true)
+	if StreetSet.FOOTPRINTS.has(model):
+		StreetSet.bring_to_life(model_node, 0.003)
 	model_node.position = at
 	model_node.rotation.y = yaw
 	model_node.scale = Vector3.ONE * size

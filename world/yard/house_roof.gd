@@ -75,7 +75,7 @@ func _gables(rects: Array[Rect2]) -> void:
 			_chimney(Vector2(_main.get_center().x - 3.8, _main.get_center().y + 2.1))
 			_weather_vane(Vector2(_main.position.x + 0.6, _main.get_center().y))
 		"townhouse":
-			_attic_window(Color(0.66, 0.42, 0.2))
+			_attic_window()
 			_balcony(2.6)
 			_chimney(Vector2(_main.get_center().x + 2.0, _main.get_center().y - 1.0))
 		"manor":
@@ -96,7 +96,7 @@ func _gables(rects: Array[Rect2]) -> void:
 			for x: float in [_main.position.x + 1.6, _main.end.x - 1.6]:
 				_chimney(Vector2(x, _main.get_center().y - 1.6))
 		"chalet":
-			_attic_window(Color(0.66, 0.42, 0.2))
+			_attic_window()
 			_balcony(6.4)
 			_chimney(Vector2(_main.get_center().x + 3.2, _main.get_center().y))
 
@@ -213,7 +213,7 @@ func _dormer(x: float) -> void:
 	var y := _height(Vector2(x, z)) + 0.05
 	_kit.box("siding", Vector3(1.7, 1.9, 2.2), Vector3(x, y + 0.05, z - 0.9), o.wall_color, 0.0)
 	_kit.box("paint", Vector3(1.2, 1.1, 0.08), Vector3(x, y + 0.25, z + 0.22), o.trim, 0.03)
-	_kit.box("glow", Vector3(0.98, 0.88, 0.04), Vector3(x, y + 0.25, z + 0.26), Color(0.62, 0.4, 0.2), 0.0)
+	o.add_pane(Vector3(x, y + 0.25, z + 0.281), Vector2(0.98, 0.88), 0.0)
 	_kit.box("paint", Vector3(0.05, 0.9, 0.04), Vector3(x, y + 0.25, z + 0.29), o.trim, 0.01)
 	_kit.box("paint", Vector3(0.98, 0.05, 0.04), Vector3(x, y + 0.25, z + 0.29), o.trim, 0.01)
 	for side: float in [-1.0, 1.0]:
@@ -248,10 +248,10 @@ func _weather_vane(at: Vector2) -> void:
 
 
 ## A lit window high up under the point of the roof.
-func _attic_window(glow: Color) -> void:
+func _attic_window() -> void:
 	var at := Vector3(_main.get_center().x, _base + _rise * 0.36, _front_z() + HouseOutside.THICK)
 	_kit.box("paint", Vector3(1.4, 1.4, 0.09), at + Vector3(0, 0, 0.04), o.trim, 0.03)
-	_kit.box("glow", Vector3(1.14, 1.14, 0.03), at + Vector3(0, 0, 0.08), glow, 0.0)
+	o.add_pane(at + Vector3(0, 0, 0.096), Vector2(1.14, 1.14), 0.0)
 	_kit.box("paint", Vector3(0.05, 1.14, 0.04), at + Vector3(0, 0, 0.11), o.trim, 0.01)
 	_kit.box("paint", Vector3(1.14, 0.05, 0.04), at + Vector3(0, 0, 0.11), o.trim, 0.01)
 	for side: float in [-1.0, 1.0]:
@@ -357,7 +357,7 @@ func _tower_window(corner: Vector2, y: float, r: float, turned: float) -> void:
 	var at := Vector3(corner.x, y, corner.y) + out * r
 	var yaw := 90.0 - rad_to_deg(turned)
 	_kit.box("paint", Vector3(0.86, 1.26, 0.16), at, o.trim, 0.03, Vector3(0, yaw, 0))
-	_kit.box("glow", Vector3(0.64, 1.04, 0.03), at + out * 0.085, Color(0.66, 0.42, 0.2), 0.0, Vector3(0, yaw, 0))
+	o.add_pane(at + out * 0.101, Vector2(0.64, 1.04), deg_to_rad(yaw))
 	_kit.box("paint", Vector3(0.05, 1.04, 0.04), at + out * 0.11, o.trim, 0.01, Vector3(0, yaw, 0))
 	_kit.box("paint", Vector3(0.64, 0.05, 0.04), at + out * 0.11, o.trim, 0.01, Vector3(0, yaw, 0))
 	_kit.box("paint", Vector3(1.0, 0.1, 0.26), at + out * 0.05 + Vector3.DOWN * 0.66, o.trim, 0.03, Vector3(0, yaw, 0))
