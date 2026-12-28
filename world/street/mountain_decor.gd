@@ -44,6 +44,7 @@ func _add_corner() -> void:
 		_text_on("MITTEN PEAK", Vector3(4.45, 2.28, 12.2) + Vector3(0.6, 0, 0.05 if back == 0.0 else -0.05).rotated(Vector3.UP, 0.12), 0.12 + back, 0.0019, Color(0.1, 0.25, 0.18))
 	for at in [Vector3(3.15, 0, 16.4), Vector3(3.25, 0, 14.9), Vector3(6.4, 0, 14.6)]:
 		_set.piece("cone", at, at.x)
+		_set.wall_cylinder(at, 0.2, 0.7)
 	for thing: Array in [["nutcracker", Vector3(-5.2, 0, 18.6), 1.2, 1.0], ["logs", Vector3(-5.6, 0, 20.6), 1.5, 1.0]]:
 		_set.piece(thing[0], thing[1], thing[2], thing[3])
 		_set.wall_cylinder(thing[1], 0.6, 1.5)
@@ -77,6 +78,7 @@ func _add_neighbours() -> void:
 		var foot: Vector3 = CABLE[i] - Vector3.UP * 9.12
 		var way: Vector3 = CABLE[i + 1] - CABLE[i - 1]
 		_set.piece("pylon", foot, atan2(way.x, way.z))
+		_set.wall_cylinder(foot, 0.8, 4.0)
 	for side: float in [-1.0, 1.0]:
 		for i in CABLE.size() - 1:
 			_wire(cable_point(i, side), cable_point(i + 1, side), 0.0)
@@ -105,7 +107,7 @@ func _add_hills() -> void:
 			var a := TAU * (i % steps) / steps
 			var up := j / float(rows)
 			var ridge := 0.45 + 0.3 * absf(sin(a * 4.5 + layer * 1.3)) + 0.2 * absf(sin(a * 11.0 + layer * 2.0)) + 0.1 * absf(sin(a * 23.0 + 1.0))
-			var rough := sin(i * 12.9898 + j * 78.233 + layer * 37.0) * 43758.5453
+			var rough := sin(i % steps * 12.9898 + j * 78.233 + layer * 37.0) * 43758.5453
 			rough = (rough - floorf(rough) - 0.5) * (1.0 if j > 0 and j < rows else 0.0)
 			var out := radius + up * tall * 0.75 + rough * 5.0
 			return Vector3(sin(a) * out, pow(up, 1.25) * tall * ridge + rough * 3.0 - 1.0, cos(a) * out)

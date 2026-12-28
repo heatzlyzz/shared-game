@@ -6,10 +6,10 @@ const FENCES := {"cottage": "fence_picket", "townhouse": "fence_iron", "manor": 
 	"chalet": "fence_log", "toyworks": "fence_log", "igloo": "fence_log", "observatory": "fence_log"}
 ## [model, metres to the right of the door as seen from the road's middle, metres from the middle, turn in degrees, wall radius]
 const GARDENS := {
-	"cottage": [["gnome", -1.75, 14.7, 15.0, 0.0], ["gnome_spy", 4.75, 13.8, 20.0, 0.0], ["logs", -5.6, 17.6, 25.0, 0.7], ["daisies", 5.4, 14.9, 0.0, 0.0], ["daisies", -4.9, 14.6, 90.0, 0.0]],
+	"cottage": [["gnome", -1.75, 14.7, 15.0, 0.2], ["gnome_spy", 4.75, 13.8, 20.0, 0.2], ["logs", -5.6, 17.6, 25.0, 0.7], ["daisies", 5.4, 14.9, 0.0, 0.0], ["daisies", -4.9, 14.6, 90.0, 0.0]],
 	"lighthouse": [["boat", -5.0, 15.1, 65.0, 0.9], ["anchor", 1.95, 15.0, -20.0, 0.3], ["lobster_pot", -1.95, 15.3, 15.0, 0.4], ["rocks", 6.1, 15.2, 0.0, 0.5], ["daisies", 4.9, 14.6, 0.0, 0.0]],
-	"mansion": [["flamingo", -4.75, 13.7, 30.0, 0.0], ["flamingo", -5.35, 14.0, -15.0, 0.0], ["flamingo", -5.0, 14.4, 80.0, 0.0], ["bust", 5.0, 13.9, -12.0, 0.45], ["urn", -1.55, 13.3, 0.0, 0.25], ["urn", 1.35, 13.0, 0.0, 0.25], ["golden_toilet", 6.6, 13.5, -25.0, 0.35]],
-	"manor": [["warning_sign", -1.8, 13.4, 12.0, 0.0], ["topiary_goose", 5.2, 14.4, 35.0, 0.35], ["topiary_goose", -5.4, 15.3, -35.0, 0.35], ["daisies", 6.2, 15.2, 0.0, 0.0]],
+	"mansion": [["flamingo", -4.75, 13.7, 30.0, 0.25], ["flamingo", -5.35, 14.0, -15.0, 0.25], ["flamingo", -5.0, 14.4, 80.0, 0.25], ["bust", 5.0, 13.9, -12.0, 0.45], ["urn", -1.55, 13.3, 0.0, 0.25], ["urn", 1.35, 13.0, 0.0, 0.25], ["golden_toilet", 6.6, 13.5, -25.0, 0.35]],
+	"manor": [["warning_sign", -1.8, 13.4, 12.0, 0.35], ["topiary_goose", 5.2, 14.4, 35.0, 0.35], ["topiary_goose", -5.4, 15.3, -35.0, 0.35], ["daisies", 6.2, 15.2, 0.0, 0.0]],
 	"townhouse": [["bicycle", 4.2, 16.1, 78.0, 0.5], ["parcels", -1.8, 15.7, 10.0, 0.45], ["laundry", -5.7, 17.4, 20.0, 0.0], ["daisies", 5.0, 14.5, 0.0, 0.0]],
 	"chalet": [["skis", -1.9, 15.6, 8.0, 0.6], ["snowman", 4.8, 14.4, -15.0, 0.5], ["logs", -5.4, 17.3, 25.0, 0.7], ["sled", 5.6, 15.8, 60.0, 0.4]],
 	"toyworks": [["parcels", 5.2, 15.0, 15.0, 0.45], ["sled", -5.6, 14.6, 30.0, 0.4]],
@@ -56,6 +56,11 @@ func _add_garden(id: String, angle: float) -> void:
 		_set.piece(thing[0], at, angle + PI + deg_to_rad(thing[3]))
 		if thing[4] > 0.0:
 			_set.wall_cylinder(at, thing[4], 1.2)
+		var turn := angle + PI + deg_to_rad(thing[3])
+		if thing[0] == "boat":
+			_set.wall_box(at + Vector3.UP * 0.5, Vector3(1.3, 1.0, 3.2), turn)
+		elif thing[0] == "laundry":
+			_set.wall_box(at + Vector3.UP, Vector3(3.9, 2.0, 0.25), turn)
 	for side: float in [-1.0, 1.0]:
 		for i in 3:
 			var turn := angle + side * (2.6 + i * 1.02) / 13.05
@@ -116,6 +121,7 @@ func _add_corner() -> void:
 	_set.piece("round_sign", Vector3(-4.0, 0, 3.0), 0.5)
 	for at in [Vector3(3.15, 0, 16.4), Vector3(3.25, 0, 14.9), Vector3(6.4, 0, 14.6)]:
 		_set.piece("cone", at, at.x)
+		_set.wall_cylinder(at, 0.2, 0.7)
 	var bin := Vector3(sin(TAU * 0.758), 0, cos(TAU * 0.758)) * 13.3
 	_set.piece("bin_can", bin, TAU * 0.758 + PI)
 	_set.wall_cylinder(bin, 0.4, 0.9)

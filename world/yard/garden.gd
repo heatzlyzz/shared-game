@@ -102,16 +102,20 @@ func _add_fence() -> void:
 			_kit.box("paint" if is_low else "wood", Vector3(0.16, high, 0.03), Vector3(at.x, high / 2.0, at.y), color, 0.012, Vector3(0, yaw, _random.randf_range(-1.8, 1.8)))
 		for y: float in [tall * 0.25, tall * 0.75]:
 			var middle := from + way / 2.0
+			if is_low:
+				yard.box(Vector3(middle.x, 1.0, middle.y), Vector3(way.length(), 2.0, 0.2))
 			_kit.box("wood", Vector3(way.length(), 0.09, 0.05), Vector3(middle.x, y, middle.y) + Vector3(0, 0, -0.04).rotated(Vector3.UP, deg_to_rad(yaw)), Color("a8703f"), 0.012, Vector3(0, yaw, 0))
 
 
 func _add_plants() -> void:
 	for tree in [[Vector3(-6.6, 0, 11.8), 0.4, 1.0], [Vector3(12.4, 0, 12.6), 2.0, 1.15], [Vector3(-7.0, 0, -13.2), 1.2, 1.1], [Vector3(13.6, 0, -13.0), 3.0, 1.0]]:
 		yard.piece("pine_snow" if yard.is_snowy else "tree", tree[0], tree[1], tree[2])
-		yard.box(tree[0] + Vector3.UP * 1.5, Vector3(0.5, 3, 0.5))
+		yard.box(tree[0] + Vector3.UP * 1.5, Vector3(1.8, 3, 1.8) if yard.is_snowy else Vector3(0.5, 3, 0.5))
 	for x: float in [-7.4, -5.2, -3.0, 9.4, 11.6]:
 		yard.piece("snow_heap" if yard.is_snowy else "hedge", Vector3(x, 0, 16.4), 0.0)
+		yard.box(Vector3(x, 0.45, 16.4), Vector3(2.0, 0.9, 0.7))
 	yard.piece("mailbox", Vector3(1.1, 0, 16.6), PI)
+	yard.box(Vector3(1.1, 0.65, 16.6), Vector3(0.35, 1.3, 0.45))
 	for x: float in [0.4, 7.6]:
 		yard.piece("lamp_post", Vector3(x, 0, 8.6), 0.0)
 		yard.box(Vector3(x, 1.5, 8.6), Vector3(0.3, 3, 0.3))

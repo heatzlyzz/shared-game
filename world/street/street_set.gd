@@ -10,14 +10,17 @@ const Decor := preload("res://world/street/street_decor.gd")
 const Life := preload("res://world/street/street_life.gd")
 const MountainDecor := preload("res://world/street/mountain_decor.gd")
 const MountainLife := preload("res://world/street/mountain_life.gd")
+## In front of the door of the burglar shop.
+const SHOP := Vector3(6.2, 0, 24.5)
 ## Width and depth of each house.
 const FOOTPRINTS := {"cottage": Vector2(8.6, 6.6), "townhouse": Vector2(6.6, 6.4), "manor": Vector2(11.2, 6.8), "lighthouse": Vector2(6.8, 5.8), "mansion": Vector2(14.8, 8.6),
 	"chalet": Vector2(8.4, 6.4), "toyworks": Vector2(9.6, 6.4), "igloo": Vector2(6.8, 8.6), "observatory": Vector2(8.6, 6.6)}
 
-## Which town this is (see Towns). Set it before the street enters the scene.
-## In front of the door of the burglar shop.
-const SHOP := Vector3(6.2, 0, 24.5)
+## Posts, columns and statues beside each front door: right of the door, metres before the middle, width and depth.
+const PORCHES := {"cottage": [[0.95, 4.2, 0.6, 1.0]], "townhouse": [[0.85, 4.1, 0.5, 0.8]], "manor": [[1.35, 4.2, 1.3, 1.0], [2.6, 4.9, 0.8, 0.8]], "lighthouse": [[0.9, 3.8, 0.5, 0.9]], "mansion": [[1.15, 5.3, 1.0, 1.2]],
+	"chalet": [[0.8, 4.05, 0.5, 0.9]], "toyworks": [[1.15, 3.9, 1.2, 1.0]], "igloo": [[0.85, 5.2, 0.5, 0.9]], "observatory": [[0.85, 4.1, 0.5, 0.9]]}
 
+## Which town this is (see Towns). Set it before the street enters the scene.
 var town := "snooze"
 ## House id -> spot in front of its door.
 var doors := {}
@@ -45,7 +48,7 @@ func _ready() -> void:
 	wall_cylinder(Vector3.ZERO, 4.0 if is_snowy() else 2.5, 1.2)
 	truck.position = Vector3(4.7, 0, 18.5)
 	add_child(truck)
-	wall_box(truck.position + Vector3(0, 1.4, -0.2), Vector3(2.5, 2.8, 7.5), 0.0)
+	wall_box(truck.position + Vector3(0, 1.4, 0.15), Vector3(2.5, 2.8, 8.2), 0.0)
 	for i in 12:
 		if i != 0:
 			_add_lamp(TAU / 12.0 * i)
@@ -139,7 +142,10 @@ func _add_house(id: String, angle: float) -> void:
 	var size: Vector2 = FOOTPRINTS[id]
 	var center := out * HOUSE_DISTANCE
 	piece(id, center, angle + PI)
-	wall_box(center + Vector3.UP * 3.0, Vector3(size.x, 6.0, size.y), angle)
+	wall_box(center + Vector3.UP * 3.0, Vector3(size.x + 0.6, 6.0, size.y + 0.6), angle)
+	for post: Array in PORCHES[id]:
+		for way: float in [-1.0, 1.0]:
+			wall_box(center + Basis(Vector3.UP, angle + PI) * Vector3(way * post[0], 1.2, post[1]), Vector3(post[2], 2.4, post[3]), angle)
 	if id == "lighthouse":
 		var tower := center + Basis(Vector3.UP, angle + PI) * Vector3(4.1, 0, -0.9)
 		wall_cylinder(tower, 2.0, 6.0)
@@ -160,6 +166,7 @@ func _add_house(id: String, angle: float) -> void:
 	add_child(glow)
 	var side := out.cross(Vector3.UP)
 	piece("mailbox", out * 13.3 + side * 1.7, angle + PI)
+	wall_cylinder(out * 13.3 + side * 1.7, 0.22, 1.3)
 	for way: float in [-1.0, 1.0]:
 		piece("snow_heap" if is_snowy() else "hedge", out * 14.1 + side * way * 3.0, angle + PI)
 		wall_box(out * 14.1 + side * way * 3.0 + Vector3.UP * 0.45, Vector3(2.0, 0.9, 0.6), angle)
@@ -189,7 +196,7 @@ func _add_greenery() -> void:
 		var angle := TAU / 6.0 * (i + 0.5)
 		var at := Vector3(sin(angle), 0, cos(angle)) * 17.2
 		piece(tree, at, random.randf() * TAU, random.randf_range(0.95, 1.25))
-		wall_cylinder(at, 0.3, 3.0)
+		wall_cylinder(at, 1.15 if is_snowy() else 0.3, 3.0)
 	var wood := {}
 	for i in 64:
 		var angle := TAU / 64.0 * i + random.randf_range(-0.04, 0.04)
