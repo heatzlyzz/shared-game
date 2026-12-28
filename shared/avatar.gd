@@ -174,6 +174,8 @@ func _plan_steps(speed: float) -> void:
 	var run := smoothstep(1.6, 3.4, speed) * (1.0 - _crouch)
 	_gait.stride = lerpf(clampf(0.55 + 0.34 * speed, 0.6, 2.2) * float(_walk["step"]), clampf(0.4 + 0.36 * speed, 0.5, 1.2), _crouch)
 	_gait.duty = lerpf(lerpf(0.62, 0.36, run), 0.66, _crouch)
+	# Never further than the legs can reach.
+	_gait.stride = minf(_gait.stride, lerpf(0.61, 0.5, _crouch) / _gait.duty)
 	_gait.behind = 0.1 * run
 	_gait.lift = lerpf(float(_walk["lift"]) * (1.0 + 0.5 * run), 0.17, _crouch)
 	_gait.strike = lerpf(0.42, 0.0, _crouch)

@@ -65,7 +65,7 @@ func animate(delta: float, walked: float, _is_moving: bool, is_lying: bool, wag 
 	_gait.delays[0] = lerpf(0.25, 0.5, trot)
 	_gait.delays[1] = lerpf(0.75, 1.0, trot)
 	_gait.duty = lerpf(0.64, 0.46, trot)
-	_gait.stride = lerpf(0.32, 0.46, trot)
+	_gait.stride = lerpf(0.31, 0.4, trot)
 	_gait.lift = lerpf(0.05, 0.07, trot)
 	_gait.update(delta, went[0], went[1])
 	var amount := _gait.amount
