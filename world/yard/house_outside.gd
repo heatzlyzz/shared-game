@@ -20,6 +20,8 @@ const LOOKS := {
 	"igloo": {"wall": Color("cfe8f6"), "roof": Color("cfe8f6"), "accent": Color("3b62b0"), "door": "arch", "boards": "ice"},
 	"observatory": {"wall": Color("5a62ae"), "roof": Color("e9ddc6"), "accent": Color("d9a742"), "door": "star", "quoins": Color("f1e6d2")},
 }
+## The board over the porch.
+const SIGNS := {"cottage": "GUS & PICKLES", "manor": "GOOSE MANOR", "lighthouse": "THE BRIGHT SIDE", "mansion": "ALL MINE", "chalet": "CUCKOO INN"}
 ## Mitten Peak is always white: snow on the roof, the sills and the porch.
 const SNOW := Color("eef5ff")
 const STONE := Color("a9a7b5")
@@ -41,6 +43,8 @@ var kit := MeshKit.new(5)
 var _solid := StaticBody3D.new()
 ## Curtained windows, one kit for each way they face.
 var _facing := {}
+## Windows you can look into: place, size and turn. See window_room.gdshader.
+var _panes := []
 
 
 func _ready() -> void:
@@ -64,6 +68,36 @@ func _ready() -> void:
 		side.rotation.y = yaw
 		add_child(side)
 		_facing[yaw].commit(side)
+	_commit_panes()
+
+
+## A window pane with a room behind it. The turn is in radians; 0 looks at the street.
+func add_pane(at: Vector3, size: Vector2, yaw: float) -> void:
+	_panes.append([at, size, yaw])
+
+
+func _commit_panes() -> void:
+	if _panes.is_empty():
+		return
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var random := RandomNumberGenerator.new()
+	random.seed = hash(house_id)
+	for pane: Array in _panes:
+		var turned := Basis(Vector3.UP, pane[2])
+		# Now and then somebody has the light off already.
+		var room := Vector2(random.randf(), 2.0 if random.randf() < 0.14 else 0.0)
+		for c: Vector2 in [Vector2(-1, -1), Vector2(-1, 1), Vector2(1, 1), Vector2(-1, -1), Vector2(1, 1), Vector2(1, -1)]:
+			var spot: Vector2 = c * pane[1] / 2.0
+			tool.set_uv(spot)
+			tool.set_uv2(room)
+			tool.set_normal(turned.z)
+			tool.add_vertex(pane[0] + turned * Vector3(spot.x, spot.y, 0))
+	var node := MeshInstance3D.new()
+	node.mesh = tool.commit()
+	node.material_override = StreetSet.living("window", preload("res://world/street/window_room.gdshader"))
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
 
 
 ## Finds the real windows in the rooms.
@@ -254,15 +288,18 @@ func _closed_window(where: Vector3, out: Vector3) -> void:
 	var on: MeshKit = _facing.get_or_add(yaw, MeshKit.new(6))
 	var at := where.rotated(Vector3.UP, -yaw) + Vector3(0, 0, 0.1 if look.has("boards") else 0.0)
 	on.box("paint", Vector3(1.64, 1.54, 0.08), at + Vector3(0, 0, 0.03), trim, 0.03)
-	on.box("glow", Vector3(1.36, 1.26, 0.03), at + Vector3(0, 0, 0.065), Color(0.66, 0.42, 0.2), 0.0)
+	add_pane((at + Vector3(0, 0, 0.082)).rotated(Vector3.UP, yaw), Vector2(1.36, 1.26), yaw)
 	var shutter := accent
 	for side: float in [-1.0, 1.0]:
 		var hang := func(u: float, v: float) -> Vector3:
 			return at + Vector3(side * (0.66 - u * (0.34 + 0.22 * pow(v - 0.5, 2.0))), 0.62 - v * 1.24, 0.085 + 0.008 * sin(u * 26.0))
 		on.sheet("fabric", 16, 6, hang, accent if accent.s > 0.2 else roof_color.lightened(0.3))
-		on.box("paint", Vector3(0.42, 1.36, 0.06), at + Vector3(side * 1.06, 0, 0.03), shutter, 0.02)
+		# One in four hangs from its last hinge.
+		var tilt := side * 5.0 if hash([roundi(where.x * 10.0), roundi(where.z * 10.0), side]) % 4 == 0 else 0.0
+		on.box("paint", Vector3(0.42, 1.36, 0.06), at + Vector3(side * 1.06, 0, 0.03), shutter, 0.02, Vector3(0, 0, tilt))
 		for i in 9:
-			on.box("paint", Vector3(0.32, 0.08, 0.03), at + Vector3(side * 1.06, -0.52 + i * 0.13, 0.07), shutter.lightened(0.08), 0.01, Vector3(-14, 0, 0))
+			var slat := Vector3(0, -0.52 + i * 0.13, 0.07).rotated(Vector3.BACK, deg_to_rad(tilt))
+			on.box("paint", Vector3(0.32, 0.08, 0.03), at + Vector3(side * 1.06, 0, 0) + slat, shutter.lightened(0.08), 0.01, Vector3(-14, 0, tilt))
 	on.box("paint", Vector3(0.05, 1.26, 0.04), at + Vector3(0, 0, 0.1), trim, 0.01)
 	on.box("paint", Vector3(1.36, 0.05, 0.04), at + Vector3(0, 0.1, 0.1), trim, 0.01)
 	on.box("paint", Vector3(1.9, 0.13, 0.16), at + Vector3(0, 0.82, 0.07), trim, 0.03)
@@ -401,7 +438,20 @@ func _small_roof(x: float, z: float, wide: float, sign_color: Color) -> void:
 		kit.box("paint", Vector3(wide + 0.03, 0.14, 0.08), Vector3(x + side * wide * 0.4, 2.84, z + 1.56), trim, 0.02, Vector3(0, 0, -side * 30.0))
 		if is_snowy:
 			kit.box("paint", Vector3(wide, 0.16, 1.7), Vector3(x + side * wide * 0.4, 2.97, z + 0.72), SNOW, 0.07, Vector3(0, 0, -side * 30.0))
-	kit.box("paint", Vector3(0.62, 0.3, 0.05), Vector3(x, 2.72, z + 1.5), sign_color, 0.03, Vector3(0, 0, -4))
+	kit.box("paint", Vector3(1.24, 0.34, 0.05), Vector3(x, 2.7, z + 1.52), sign_color, 0.03, Vector3(0, 0, -3))
+	kit.box("paint", Vector3(1.14, 0.24, 0.05), Vector3(x, 2.7, z + 1.53), trim, 0.02, Vector3(0, 0, -3))
+	for side: float in [-1.0, 1.0]:
+		kit.ball("metal", 0.018, Vector3(x + side * 0.52, 2.7 - side * 0.027, z + 1.56), Color("3a3540"), Vector3.ONE, 8)
+	var words := Label3D.new()
+	words.text = SIGNS.get(house_id, "")
+	words.font_size = 64
+	words.pixel_size = minf(0.0026, 0.95 / (words.text.length() * 40.0))
+	words.modulate = Color(0.25, 0.14, 0.1)
+	words.outline_size = 0
+	words.shaded = true
+	words.position = Vector3(x, 2.7, z + 1.56)
+	words.rotation.z = deg_to_rad(-3)
+	add_child(words)
 
 
 ## Two rings of ice blocks to walk through.

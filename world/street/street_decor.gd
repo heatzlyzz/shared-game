@@ -6,24 +6,33 @@ const FENCES := {"cottage": "fence_picket", "townhouse": "fence_iron", "manor": 
 	"chalet": "fence_log", "toyworks": "fence_log", "igloo": "fence_log", "observatory": "fence_log"}
 ## [model, metres to the right of the door as seen from the road's middle, metres from the middle, turn in degrees, wall radius]
 const GARDENS := {
-	"cottage": [["gnome", -1.75, 14.7, 15.0, 0.0], ["gnome_spy", 4.75, 13.8, 20.0, 0.0], ["logs", -5.6, 17.6, 25.0, 0.7], ["daisies", 5.4, 14.9, 0.0, 0.0], ["daisies", -4.9, 14.6, 90.0, 0.0]],
+	"cottage": [["gnome", -1.75, 14.7, 15.0, 0.2], ["gnome_spy", 4.75, 13.8, 20.0, 0.2], ["logs", -5.6, 17.6, 25.0, 0.7], ["daisies", 5.4, 14.9, 0.0, 0.0], ["daisies", -4.9, 14.6, 90.0, 0.0]],
 	"lighthouse": [["boat", -5.0, 15.1, 65.0, 0.9], ["anchor", 1.95, 15.0, -20.0, 0.3], ["lobster_pot", -1.95, 15.3, 15.0, 0.4], ["rocks", 6.1, 15.2, 0.0, 0.5], ["daisies", 4.9, 14.6, 0.0, 0.0]],
-	"mansion": [["flamingo", -4.75, 13.7, 30.0, 0.0], ["flamingo", -5.35, 14.0, -15.0, 0.0], ["flamingo", -5.0, 14.4, 80.0, 0.0], ["bust", 5.0, 13.9, -12.0, 0.45], ["urn", -1.55, 13.3, 0.0, 0.25], ["urn", 1.35, 13.0, 0.0, 0.25], ["golden_toilet", 6.6, 13.5, -25.0, 0.35]],
-	"manor": [["warning_sign", -1.8, 13.4, 12.0, 0.0], ["topiary_goose", 5.2, 14.4, 35.0, 0.35], ["topiary_goose", -5.4, 15.3, -35.0, 0.35], ["daisies", 6.2, 15.2, 0.0, 0.0]],
+	"mansion": [["flamingo", -4.75, 13.7, 30.0, 0.25], ["flamingo", -5.35, 14.0, -15.0, 0.25], ["flamingo", -5.0, 14.4, 80.0, 0.25], ["bust", 5.0, 13.9, -12.0, 0.45], ["urn", -1.55, 13.3, 0.0, 0.25], ["urn", 1.35, 13.0, 0.0, 0.25], ["golden_toilet", 6.6, 13.5, -25.0, 0.35]],
+	"manor": [["warning_sign", -1.8, 13.4, 12.0, 0.35], ["topiary_goose", 5.2, 14.4, 35.0, 0.35], ["topiary_goose", -5.4, 15.3, -35.0, 0.35], ["daisies", 6.2, 15.2, 0.0, 0.0]],
 	"townhouse": [["bicycle", 4.2, 16.1, 78.0, 0.5], ["parcels", -1.8, 15.7, 10.0, 0.45], ["laundry", -5.7, 17.4, 20.0, 0.0], ["daisies", 5.0, 14.5, 0.0, 0.0]],
 	"chalet": [["skis", -1.9, 15.6, 8.0, 0.6], ["snowman", 4.8, 14.4, -15.0, 0.5], ["logs", -5.4, 17.3, 25.0, 0.7], ["sled", 5.6, 15.8, 60.0, 0.4]],
 	"toyworks": [["parcels", 5.2, 15.0, 15.0, 0.45], ["sled", -5.6, 14.6, 30.0, 0.4]],
 	"igloo": [["snowman_spy", 4.3, 13.9, 25.0, 0.5], ["lobster_pot", -2.0, 14.6, 15.0, 0.4], ["boat", -5.4, 15.4, 75.0, 0.9], ["snowman", 5.6, 15.4, -30.0, 0.5]],
 	"observatory": [["bust", -4.6, 13.9, 14.0, 0.45], ["snowman", 4.8, 14.2, -20.0, 0.5], ["urn", -1.55, 14.2, 0.0, 0.25], ["urn", 1.55, 14.2, 0.0, 0.25]],
 }
+## Between the houses: [model, which gap, metres to the right, metres from the middle, turn in degrees, wall size].
+const GAPS := {
+	"snooze": [["duck_pond", 2, -1.9, 20.0, 0.0, Vector2(3.2, 2.5)], ["shed", 3, -1.8, 22.2, 12.0, Vector2(2.6, 2.2)], ["sunflowers", 0, -1.6, 21.0, 0.0, Vector2(2.4, 0.5)], ["sunflowers", 4, 0.4, 21.5, 8.0, Vector2(2.4, 0.5)], ["duck_pond", 5, 1.6, 21.8, 20.0, Vector2(3.2, 2.5)]],
+	"mitten": [["snow_fort", 5, 2.6, 20.6, 0.0, Vector2(3.4, 3.0)], ["sauna", 2, 2.2, 20.6, -15.0, Vector2(2.4, 3.6)], ["snow_fort", 3, -2.8, 20.2, 15.0, Vector2(3.4, 3.0)], ["shed", 1, 0.8, 22.2, -10.0, Vector2(2.6, 2.2)]],
+}
 const MATS := {"cottage": "HOME SWEET ZZZ", "townhouse": "NO FLYERS", "manor": "HONK", "lighthouse": "AHOY", "mansion": "WIPE TWICE",
 	"chalet": "SKIS OFF", "toyworks": "WIND ME UP", "igloo": "STAY COOL", "observatory": "LOOK UP"}
-const SHOPS := [["shop_a", -1, 34.5, "THE DAILY LOAF"], ["shop_b", 1, 34.5, "LOST & FOUND"], ["shop_c", -1, 42.6, "SLOW CLOCKS"], ["shop_a", 1, 42.4, "PILLOW TALK"], ["shop_b", -1, 50.8, "SOCKS (LEFT ONES)"], ["shop_c", 1, 50.4, "GRANDPA'S BARBER"]]
+const SHOPS := [["shop_loaf", -1, 34.5, "THE DAILY LOAF"], ["shop_lost", 1, 34.5, "LOST & FOUND"], ["shop_clocks", -1, 42.4, "SLOW CLOCKS"], ["shop_pillow", 1, 42.4, "PILLOW TALK"], ["shop_socks", -1, 50.4, "SOCKS (LEFT ONES)"], ["shop_barber", 1, 50.4, "GRANDPA'S BARBER"]]
+## Adverts painted on the walls you see from the roundabout: words, height, metres toward town, size of the letters.
+const GHOST_SIGNS := [[-1, 34.5, [["LOAF", 5.05, 0.7, 0.0085], ["is all you knead", 4.4, 0.7, 0.0033]]], [1, 34.5, [["LOST:", 5.15, 0.55, 0.0062], ["ONE WALL.", 4.55, 0.55, 0.0062], ["(found it. never mind.)", 3.95, 0.55, 0.0025]]]]
 const POSTERS := [["LOST\nGARDEN GNOME\nLast seen: moving", Color("f3e2b0")], ["GOOSE CHOIR\nTuesday 5 a.m.\nSorry.", Color("bfdcc4")], ["TOTALLY\nNORMAL\nMOVERS", Color("f0b9a4")], ["NEIGHBOURHOOD\nWATCH\n(gone to bed)", Color("c3d3ee")]]
 const FLAGS := [Color("d8453e"), Color("e9b44c"), Color("3f8f8c"), Color("ece5d2"), Color("6b8fd6")]
 
 var _set: StreetSet
 var _random := RandomNumberGenerator.new()
+## No grass here: x and z of the middle, and the radius in y.
+var _covered: Array[Vector3] = [Vector3(4.7, 1.4, 14.0), Vector3(4.7, 1.4, 16.2), Vector3(4.7, 1.4, 18.4), Vector3(4.7, 1.4, 20.6)]
 
 
 func _ready() -> void:
@@ -34,6 +43,7 @@ func _ready() -> void:
 	for i in houses.size():
 		if houses[i] != "":
 			_add_garden(houses[i], TAU / 6.0 * (i + 1))
+	_add_gaps()
 	_add_green()
 	_add_corner()
 	_add_burglar_shop()
@@ -54,6 +64,11 @@ func _add_garden(id: String, angle: float) -> void:
 		_set.piece(thing[0], at, angle + PI + deg_to_rad(thing[3]))
 		if thing[4] > 0.0:
 			_set.wall_cylinder(at, thing[4], 1.2)
+		var turn := angle + PI + deg_to_rad(thing[3])
+		if thing[0] == "boat":
+			_set.wall_box(at + Vector3.UP * 0.5, Vector3(1.3, 1.0, 3.2), turn)
+		elif thing[0] == "laundry":
+			_set.wall_box(at + Vector3.UP, Vector3(3.9, 2.0, 0.25), turn)
 	for side: float in [-1.0, 1.0]:
 		for i in 3:
 			var turn := angle + side * (2.6 + i * 1.02) / 13.05
@@ -70,6 +85,27 @@ func _add_garden(id: String, angle: float) -> void:
 			var turn := angle + PI + deg_to_rad(12.0)
 			words.position = spot(angle, -1.8, 13.4) + Vector3.UP * line[1] + Vector3(sin(turn), 0, cos(turn)) * 0.03
 			words.rotation = Vector3(0, turn, deg_to_rad(line[2]))
+
+
+func _add_gaps() -> void:
+	for thing: Array in GAPS[_set.town]:
+		var angle: float = TAU / 6.0 * (thing[1] + 0.5)
+		var turn := angle + PI + deg_to_rad(thing[4])
+		var at := spot(angle, thing[2], thing[3])
+		_set.piece(thing[0], at, turn)
+		_set.wall_box(at + Vector3.UP * 0.6, Vector3(thing[5].x, 1.2 if thing[0] != "shed" else 4.0, thing[5].y), turn)
+		_covered.append(Vector3(at.x, thing[5].length() / 2.0, at.z))
+		if thing[0] == "duck_pond":
+			_board("NO FISHING", at, turn, Vector3(1.35, 0.95, -0.74), 0.0012, -4.0)
+	if not _set.is_snowy():
+		_board("NO GRANDPAS", spot(TAU / 4.0, 0.0, 17.2), TAU / 4.0 + PI, Vector3(0, 2.52, 1.195), 0.0031, 3.0)
+
+
+## Words on a board of a model that stands at a place with a turn.
+func _board(text: String, at: Vector3, turn: float, where: Vector3, size: float, tilt: float) -> void:
+	var words := _label(text, size, Color(0.25, 0.12, 0.08))
+	words.position = at + where.rotated(Vector3.UP, turn)
+	words.rotation = Vector3(0, turn, deg_to_rad(tilt))
 
 
 ## Benches and flower beds round the fountain, benches and rubbish between the houses.
@@ -114,6 +150,7 @@ func _add_corner() -> void:
 	_set.piece("round_sign", Vector3(-4.0, 0, 3.0), 0.5)
 	for at in [Vector3(3.15, 0, 16.4), Vector3(3.25, 0, 14.9), Vector3(6.4, 0, 14.6)]:
 		_set.piece("cone", at, at.x)
+		_set.wall_cylinder(at, 0.2, 0.7)
 	var bin := Vector3(sin(TAU * 0.758), 0, cos(TAU * 0.758)) * 13.3
 	_set.piece("bin_can", bin, TAU * 0.758 + PI)
 	_set.wall_cylinder(bin, 0.4, 0.9)
@@ -160,7 +197,12 @@ func _add_high_street() -> void:
 	for shop in SHOPS:
 		var side: int = shop[1]
 		_set.piece(shop[0], Vector3(side * 8.4, 0, shop[2]), -side * PI / 2.0)
-		_text_on(shop[3], Vector3(side * 5.08, 3.15, shop[2]), -side * PI / 2.0, 0.0072, Color(1.0, 0.92, 0.72))
+		_text_on(shop[3], Vector3(side * 4.88, 3.15, shop[2]), -side * PI / 2.0, 0.0072, Color(1.0, 0.92, 0.72))
+		_lamp(Vector3(side * 3.9, 2.0, shop[2]), 1.3, 4.0)
+	for advert: Array in GHOST_SIGNS:
+		var wall: float = advert[1] - (3.3 if advert[0] < 0 else 3.45)
+		for line: Array in advert[2]:
+			_text_on(line[0], Vector3(advert[0] * 8.4 + line[2], line[1], wall - 0.03), PI, line[3], Color(0.32, 0.17, 0.2))
 	for z: float in [30.2, 38.5, 46.6]:
 		for side: float in [-1.0, 1.0]:
 			_set.piece("lamp_post", Vector3(side * 3.75, 0, z), 0.0)
@@ -270,6 +312,8 @@ func _add_grass() -> void:
 
 
 func _is_lawn(at: Vector3) -> bool:
+	if _covered.any(func(c): return Vector2(at.x - c.x, at.z - c.z).length() < c.y):
+		return false
 	if at.z > 10.0 and absf(at.x) < 4.35:
 		return false
 	var r := Vector2(at.x, at.z).length()

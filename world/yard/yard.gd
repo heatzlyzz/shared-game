@@ -100,7 +100,7 @@ func _add_garden() -> void:
 		box(edge[0], edge[1])
 	var others := Towns.houses(Towns.of(house_id)).filter(func(id): return id != house_id)
 	for i in 3:
-		piece(others[i], Vector3(-13.0 + i * 16.0, 0, 30.5), PI, 1.0, false)
+		piece(others[i], Vector3(-13.0 + i * 16.0, 0, 33.0), PI, 1.0, false)
 
 
 func lamp(at: Vector3, color: Color, energy: float, reach: float) -> OmniLight3D:
@@ -116,6 +116,8 @@ func lamp(at: Vector3, color: Color, energy: float, reach: float) -> OmniLight3D
 func piece(model: String, at: Vector3, yaw: float, size := 1.0, has_shadow := true) -> void:
 	var model_node: Node3D = load(StreetSet.MODELS % model).instantiate()
 	Textures.dress(model_node, true)
+	if StreetSet.FOOTPRINTS.has(model):
+		StreetSet.bring_to_life(model_node, 0.003)
 	model_node.position = at
 	model_node.rotation.y = yaw
 	model_node.scale = Vector3.ONE * size
