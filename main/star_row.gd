@@ -7,7 +7,7 @@ const POINTS := 5
 var earned: Array[bool] = [false, false, false]
 var words: Array[String] = ["", "", ""]
 var radius := 27.0
-var gap := 142.0
+var gap := 128.0
 
 var _shown := 0.0
 

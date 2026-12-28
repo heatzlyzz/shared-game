@@ -115,7 +115,9 @@ func _sky(face: Rect2) -> void:
 		for i in 24:
 			disc.append(sun + Vector2.from_angle(TAU * i / 24.0) * ring[0])
 		for piece in Geometry2D.intersect_polygons(disc, frame):
-			draw_colored_polygon(piece, ring[1])
+			# A sliver at the edge of the sky cannot be painted.
+			if not Geometry2D.triangulate_polygon(piece).is_empty():
+				draw_colored_polygon(piece, ring[1])
 	var hill := PackedVector2Array()
 	for i in 12:
 		var x := face.position.x + face.size.x * i / 11.0

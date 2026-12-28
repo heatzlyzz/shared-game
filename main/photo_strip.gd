@@ -72,9 +72,12 @@ class Thumb extends Button:
 		var picture := Rect2(4, 4, size.x - 8, size.y - 22)
 		draw_texture_rect(_photo, picture, false, Color(0.45, 0.45, 0.55) if _left == 0.0 else Color.WHITE)
 		draw_rect(picture, Color(UiLook.INK, 0.6), false, 1.5)
-		var font_size := 13
-		var font := UiLook.heading() if UiLook.heading().get_string_size(_name, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x < size.x - 6 else get_theme_default_font()
-		draw_string(font, Vector2(3, size.y - 5), _name, HORIZONTAL_ALIGNMENT_CENTER, size.x - 6, font_size, UiLook.INK)
+		# A long name is squeezed a little.
+		var long := UiLook.heading().get_string_size(_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		var squeeze := minf(1.0, (size.x - 6.0) / long)
+		draw_set_transform(Vector2((size.x - long * squeeze) / 2.0, size.y - 5), 0.0, Vector2(squeeze, 1.0))
+		draw_string(UiLook.heading(), Vector2.ZERO, _name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiLook.INK)
+		draw_set_transform(Vector2.ZERO)
 		if _left >= 0.0:
 			var bar := Rect2(8, picture.end.y - 9, size.x - 16, 5)
 			draw_rect(bar.grow(1.6), UiLook.INK)

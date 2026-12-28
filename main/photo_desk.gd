@@ -98,7 +98,7 @@ func show_photo(index: int, is_on_table: bool) -> void:
 	picture = _photo.picture
 	_stage.add_child(_photo)
 	_stage.move_child(_photo, 0)
-	var there := Vector2(14, 10) if is_on_table else Vector2(62, 118)
+	var there := Vector2(14, 10) if is_on_table else Vector2(62, 124)
 	_photo.position = there + (Vector2(60.0 if is_forward else -60.0, 0.0) if was_open else Vector2(0, 300))
 	_photo.create_tween().tween_property(_photo, "position", there, 0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	show()
@@ -141,7 +141,7 @@ func _lay_out() -> void:
 	_button.position = Vector2(side, 580)
 	_strip.visible = _photos.size() > 1
 	_strip.set_rooms(_names, _photos, frame)
-	_strip.position = Vector2((14.0 if _is_on_table else 62.0) + (frame - _strip.size.x) / 2.0, 566.0 if _is_on_table else 572.0)
+	_strip.position = Vector2((14.0 if _is_on_table else 62.0) + (frame - _strip.size.x) / 2.0, 566.0 if _is_on_table else 575.0)
 
 
 ## The job note: a number, the room, what was stolen from it, and pairs of a title and a line about tonight.

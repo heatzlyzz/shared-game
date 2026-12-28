@@ -56,7 +56,7 @@ func _show_next() -> void:
 	card.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	card.offset_right = 460
-	card.offset_top = 120
+	card.offset_top = 178 # below the tip
 	_tween = card.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_tween.tween_property(card, "offset_right", -20.0, 0.45)
 	_tween.tween_interval(SHOW_SECONDS)

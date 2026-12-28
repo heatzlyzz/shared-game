@@ -52,18 +52,18 @@ func _draw() -> void:
 	paper.edge = UiLook.BLOOD if is_alarmed else Color("8a6a3c")
 	paper.edge_width = 2.6 if is_alarmed else 1.6
 	draw_style_box(paper, Rect2(30, 12, ROOM.x - 30, 60))
-	var room := ROOM.x - 88.0
-	_text(mood, Vector2(82, 35), room, 17, UiLook.BLOOD if is_alarmed else UiLook.INK)
+	var room := ROOM.x - 92.0
+	_text(mood, Vector2(86, 35), room, 17, UiLook.BLOOD if is_alarmed else UiLook.INK)
 	if amount >= 0.0:
-		_text(words, Vector2(82, 61), 42.0, 13, UiLook.INK)
-		_meter(Vector2(127, 62))
+		_text(words, Vector2(86, 61), 42.0, 13, UiLook.INK)
+		_meter(Vector2(130, 62))
 	elif bones >= 0:
 		_bone(Vector2(93, 56))
 		_text("x%d" % bones, Vector2(108, 61), 26.0, 14, UiLook.INK)
 		_text(words, Vector2(134, 61), room - 52.0, 13, UiLook.RUST)
 	else:
-		_text(words, Vector2(82, 61), room, 13, UiLook.INK)
-	_window(1.0 + 0.2 * sin(_pop * PI) + 0.05 * beat)
+		_text(words, Vector2(86, 61), room, 13, UiLook.INK)
+	_window(1.0 + 0.2 * sin(_pop * PI) + 0.02 * beat)
 
 
 func _window(grow: float) -> void:

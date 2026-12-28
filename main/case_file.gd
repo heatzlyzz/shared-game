@@ -187,8 +187,8 @@ func _add_shop(lost: String, end: float) -> void:
 		_stage.add_child(card)
 		_cards[id] = card
 		if id == lost:
-			var stamp := InkStamp.new("LOST 1 LEVEL", UiLook.BLOOD, 17, -0.16)
-			stamp.position = Vector2(card.size.x - stamp.size.x + 6, -14)
+			var stamp := InkStamp.new("-1 LEVEL", UiLook.BLOOD, 16, -0.14)
+			stamp.position = Vector2(card.size.x - stamp.size.x + 8, 45)
 			card.add_child(stamp)
 			_slam(stamp, end + 0.35, -3.0)
 			card.pressed.connect(stamp.hide)
