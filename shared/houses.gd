@@ -23,8 +23,10 @@ static func build(id: String) -> Node3D:
 	var house: Node3D = SCENE.instantiate()
 	house.name = "House"
 	var hue: float = ALL[id]["hue"]
-	if hue != 0.0:
-		house.ready.connect(func(): _repaint(house, hue, {}))
+	house.ready.connect(func():
+		Textures.dress(house)
+		if hue != 0.0:
+			_repaint(house, hue, {}))
 	return house
 
 

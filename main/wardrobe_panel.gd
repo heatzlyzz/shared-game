@@ -14,10 +14,10 @@ const PICTURE := Vector2(100, 84)
 const GAP := 8
 ## How each kind of clothing is photographed: height to look at, how much fits, which way to turn.
 const PICTURES := {"hat": [1.56, 0.74, 0.4], "face": [1.38, 0.5, 0.3], "outfit": [0.79, 0.84, 0.35], "back": [0.7, 1.0, PI - 0.5]}
-const GOLD := Color(0.89, 0.71, 0.4)
-const GREEN := Color(0.6, 0.95, 0.65)
-const RED := Color(0.95, 0.56, 0.52)
-const SOFT := Color(0.79, 0.76, 0.7)
+const GOLD := UiLook.SUN
+const GREEN := UiLook.MINT
+const RED := UiLook.CORAL
+const SOFT := Color("c3cdf2")
 
 var _slot := "hat"
 var _tried := Career.look.duplicate()

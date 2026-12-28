@@ -61,8 +61,18 @@ def png(path, a):
     chunk = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
     open(path, "wb").write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw, 4)) + chunk(b"IEND", b""))
 
+def paint(colour, height):
+    """Turns a colour picture into a hand-painted one: soft patches, light upper edges, dark hollows, and an
+    average brightness of 0.7, so that the game can give it any colour."""
+    c = np.stack([0.72 * blur(colour[..., i], 3.0) + 0.28 * colour[..., i] for i in range(3)], -1)
+    h = blur(height, 2.5); lit = blur(h - np.roll(h, 5, 0), 1.5); lit = np.clip(lit / (lit.std() * 3 + 1e-6), -1, 1)
+    hollow = np.clip((h - blur(h, 12)) / (h.std() * 1.6 + 1e-6), -1, 1)
+    c = c / c.mean((0, 1)); c = 1 + (c - 1) * 0.8
+    return shade(c * 0.7, 1 + 0.16 * lit + 0.12 * hollow)
+
 def save(name, metres, colour, height, depth, rough, metal=0.0, ao=1.0):
     """height 0 to 1 is depth metres high on a picture that covers metres."""
+    colour = paint(colour, height); height = 0.8 * blur(height, 1.8) + 0.2 * height
     s = depth * N / metres
     dx = (np.roll(height, -1, 1) - np.roll(height, 1, 1)) / 2 * s; dy = (np.roll(height, -1, 0) - np.roll(height, 1, 0)) / 2 * s
     n = np.stack([-dx, dy, np.ones_like(dx)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True)
@@ -100,11 +110,11 @@ def boards(rows, joints_per_row, gap):
     return idx, edge, fx, fy, step(gap * 0.4, gap * 1.6, edge)
 
 def floor():
-    t, p = grain(5); rows = 12; idx, edge, fx, fy, solid = boards(rows, 2, 1.6)
+    t, p = grain(5); rows = 9; idx, edge, fx, fy, solid = boards(rows, 2, 1.6)
     k = rng.random((rows * 2, 4)).astype(np.float32); ox, oy = k[idx, 0] * N, k[idx, 1] * N
     t, p = at(t, X + ox, Y + oy), at(p, X + ox, Y + oy)
     c = ramp([(0, "35200f"), (0.4, "5a381d"), (0.7, "7c532e"), (1, "9b7146")], np.clip(1 - t + (k[idx, 2] - 0.5) * 0.35, 0, 1))
-    wear = noise(2, 9, 1.3); scr = scratches(90, 160, 0.7)
+    wear = noise(2, 9, 1.3); scr = scratches(14, 160, 0.9)
     c = shade(c, (0.86 + 0.24 * k[idx, 3]) * (1 - 0.3 * p)); c = mix(c, rgb("a58a68"), scr * 0.25)
     c = mix(rgb("120a05"), c, 0.12 + 0.88 * solid); c = shade(c, 0.85 + 0.25 * wear)
     bow = 1 - np.abs(fy - 0.5) ** 4 * 3
@@ -115,34 +125,34 @@ def floor():
 
 def siding():
     """Painted boards that overlap. White, to be tinted."""
-    t, p = grain(2); rows = 8; f = (V * rows) % 1; r = (V * rows).astype(int) % rows; k = rng.random((rows, 3)).astype(np.float32)
+    t, p = grain(2); rows = 6; f = (V * rows) % 1; r = (V * rows).astype(int) % rows; k = rng.random((rows, 3)).astype(np.float32)
     t = at(t, X + k[r, 0] * N, Y * 1.0); lap = f ** 1.0; lip = step(0.965, 0.99, f)
     joint = 1 - step(0.8, 2.2, np.abs(((U + k[r, 1]) % 1 - 0.5) * N))
-    chips = step(0.71, 0.76, 0.75 * noise(3, 60, 1.0, 2.5) + 0.25 * noise(1, 4) + 0.1 * step(0.8, 1, f))
+    chips = step(0.84, 0.88, 0.75 * noise(3, 60, 1.0, 2.5) + 0.25 * noise(1, 4) + 0.1 * step(0.8, 1, f))
     c = shade(rgb("e9e5dc") * np.ones((N, N, 1), np.float32), 0.9 + 0.1 * k[r, 2] + 0.06 * (t - 0.5))
     grime = step(0.25, 0, f) * 0.35 + 0.25 * step(0.55, 0.85, noise(2, 30, 1.2, 0.25))
-    c = mix(c, rgb("8a7f6c"), np.clip(grime, 0, 0.6)); c = mix(c, shade(ramp([(0, "4c4239"), (1, "8d8172")], 1 - t), 1.0), chips)
+    c = mix(c, rgb("8a7f6c"), np.clip(grime * 0.35, 0, 0.6)); c = mix(c, shade(ramp([(0, "4c4239"), (1, "8d8172")], 1 - t), 1.0), chips)
     c = mix(c, rgb("2b2722"), np.clip(joint + lip * 0.55, 0, 0.9))
     save("siding", 1.2, c, lap * (1 - lip) * 0.85 + 0.05 * (1 - t) - 0.06 * chips - 0.1 * joint + 0.1, 0.014, 0.55 + 0.3 * chips + 0.15 * grime)
 
 def brick():
-    rows, cols = 12, 4; wob = 2.2
+    rows, cols = 10, 4; wob = 2.6
     x, y = X + (noise(4, 40) - 0.5) * wob * 4, Y + (noise(4, 40) - 0.5) * wob * 4
     r = np.floor(y / N * rows).astype(int); cx = x / N * cols + (r % 2) * 0.5; ci = np.floor(cx).astype(int); idx = (r % rows) * cols + ci % cols
     fx, fy = cx % 1, (y / N * rows) % 1; edge = np.minimum(np.minimum(fx, 1 - fx) * N / cols, np.minimum(fy, 1 - fy) * N / rows)
     k = rng.random((rows * cols, 4)).astype(np.float32); m = noise(20, 300, 0.4); rough = noise(3, 40)
     body = step(4.5, 9, edge + (rough - 0.5) * 6)
     c = ramp([(0, "4a2a22"), (0.3, "6d3a2b"), (0.6, "8a4b36"), (0.85, "9c6146"), (1, "7a6a5c")], np.clip(k[idx, 0] + (rough - 0.5) * 0.5, 0, 1))
-    c = shade(c, 0.75 + 0.5 * m); pits = step(0.72, 0.8, noise(50, 200, 0.2)); c = shade(c, 1 - 0.35 * pits)
-    lime = step(0.62, 0.85, noise(2, 25, 1.1)); c = mix(c, rgb("b7aa9a"), lime * 0.3)
+    c = shade(c, 0.75 + 0.5 * m); pits = step(0.82, 0.9, noise(50, 200, 0.2)); c = shade(c, 1 - 0.35 * pits)
+    lime = step(0.62, 0.85, noise(2, 25, 1.1)); c = mix(c, rgb("b7aa9a"), lime * 0.1)
     mortar = shade(rgb("8f877a") * np.ones((N, N, 1), np.float32), 0.7 + 0.5 * noise(40, 400, 0.2))
-    save("brick", 0.92, mix(mortar, c, body), body * (0.8 + 0.12 * k[idx, 1]) + 0.12 * m - 0.12 * pits, 0.009, 0.82 + 0.14 * m)
+    save("brick", 1.1, mix(mortar, c, body), body * (0.8 + 0.12 * k[idx, 1]) + 0.12 * m - 0.12 * pits, 0.009, 0.82 + 0.14 * m)
 
 def plaster():
     trowel = noise(3, 40, 1.4, 2.2, 1); fine = noise(60, 400, 0.5); stain = noise(1, 6, 1.4)
     crack = step(0.012, 0.003, np.abs(noise(2, 30, 1.5) - 0.5)) * step(0.55, 0.75, noise(1, 4))
-    c = shade(rgb("e6e0d4") * np.ones((N, N, 1), np.float32), 0.9 + 0.09 * trowel + 0.05 * fine); c = mix(c, rgb("b9ab93"), step(0.5, 0.95, stain) * 0.35); c = mix(c, rgb("5d5548"), crack * 0.45)
-    save("plaster", 2.0, c, 0.6 * trowel + 0.2 * fine - 0.25 * crack + 0.2, 0.004, 0.8 + 0.12 * fine)
+    c = shade(rgb("e6e0d4") * np.ones((N, N, 1), np.float32), 0.9 + 0.09 * trowel + 0.05 * fine); c = mix(c, rgb("b9ab93"), step(0.5, 0.95, stain) * 0.1); c = mix(c, rgb("5d5548"), crack * 0.0)
+    save("plaster", 2.0, c, 0.6 * trowel + 0.2 * fine + 0.2, 0.0012, 0.8 + 0.12 * fine)
 
 def shingles():
     rows, cols = 6, 6; r = (V * rows).astype(int) % rows; f = (V * rows) % 1; shift = (r % 2) * 0.5 + rng.random(rows)[r] * 0.2
@@ -160,9 +170,9 @@ def asphalt():
     save("asphalt", 2.0, c, 0.45 * stone * (0.5 + 0.5 * k) + 0.2 * fine + 0.3 - 0.3 * crack, 0.006, 0.86 - 0.35 * oil + 0.08 * fine)
 
 def concrete():
-    fine = noise(60, 500, 0.3); mid = noise(4, 60, 1.0); big = noise(1, 6, 1.4); d1, _, k = cells(46, 46); hole = step(0.13, 0.05, d1) * (k > 0.7)
+    fine = noise(60, 500, 0.3); mid = noise(4, 60, 1.0); big = noise(1, 6, 1.4); d1, _, k = cells(46, 46); hole = step(0.13, 0.05, d1) * (k > 0.95)
     drip = step(0.55, 0.9, noise(3, 60, 1.0, 0.12, 1.0).T if False else noise(3, 60, 1.0, 0.2))
-    c = shade(rgb("8e8a82") * np.ones((N, N, 1), np.float32), 0.72 + 0.25 * mid + 0.2 * big + 0.14 * fine); c = mix(c, rgb("4b463e"), drip * 0.3); c = shade(c, 1 - 0.55 * hole)
+    c = shade(rgb("8e8a82") * np.ones((N, N, 1), np.float32), 0.72 + 0.25 * mid + 0.2 * big + 0.14 * fine); c = mix(c, rgb("4b463e"), drip * 0.08); c = shade(c, 1 - 0.4 * hole)
     save("concrete", 2.0, c, 0.35 * fine + 0.4 * mid - 0.5 * hole + 0.3, 0.004, 0.84 + 0.1 * fine)
 
 def paving():
@@ -171,9 +181,9 @@ def paving():
     soil = ramp([(0, "1d1812"), (0.6, "3a3020"), (1, "46502c")], noise(20, 200, 0.5)); save("paving", 2.0, mix(soil, c, slab), slab * (0.75 + 0.15 * k[idx, 1]) + 0.12 * m, 0.012, 0.85 + 0.1 * fine)
 
 def fabric():
-    T = 128; a, b = U * T, V * T; over = ((np.floor(a) + np.floor(b)) % 2); wa, wb = np.sin(np.pi * (a % 1)), np.sin(np.pi * (b % 1)); h = np.where(over > 0, wa * (0.55 + 0.45 * wb), wb * (0.55 + 0.45 * wa))
+    T = 72; a, b = U * T, V * T; over = ((np.floor(a) + np.floor(b)) % 2); wa, wb = np.sin(np.pi * (a % 1)), np.sin(np.pi * (b % 1)); h = np.where(over > 0, wa * (0.55 + 0.45 * wb), wb * (0.55 + 0.45 * wa))
     thread = np.where(over > 0, rng.random(T)[a.astype(int) % T], rng.random(T)[b.astype(int) % T]).astype(np.float32); fuzz = noise(150, 500, 0.0); wear = noise(1, 9, 1.3)
-    c = shade(rgb("d9d4ca") * np.ones((N, N, 1), np.float32), (0.52 + 0.4 * h) * (0.86 + 0.2 * thread) * (0.88 + 0.2 * wear) + 0.07 * (fuzz - 0.5)); save("fabric", 0.35, c, h * 0.85 + 0.15 * fuzz, 0.0011, 0.93)
+    c = shade(rgb("d9d4ca") * np.ones((N, N, 1), np.float32), (0.52 + 0.4 * h) * (0.86 + 0.2 * thread) * (0.88 + 0.2 * wear) + 0.07 * (fuzz - 0.5)); save("fabric", 0.6, c, h * 0.85 + 0.15 * fuzz, 0.0011, 0.93)
 
 def knit():
     cols, rows = 32, 40; a, b = (U * cols) % 1, V * rows; side = np.where(a < 0.5, 1.0, -1.0); s = np.abs(a - 0.5) * 2; loop = (b + s * 0.9) % 1
@@ -182,7 +192,7 @@ def knit():
 
 def carpet():
     d1, _, k = cells(150, 150); fuzz = noise(100, 500, 0.0); wear = noise(1, 10, 1.3); h = step(0.75, 0.0, d1)
-    c = shade(rgb("d2ccc0") * np.ones((N, N, 1), np.float32), (0.45 + 0.42 * h) * (0.85 + 0.25 * k) * (0.85 + 0.25 * wear) + 0.1 * (fuzz - 0.5)); save("carpet", 0.8, c, 0.75 * h + 0.25 * fuzz, 0.005, 0.97)
+    c = shade(rgb("d2ccc0") * np.ones((N, N, 1), np.float32), (0.45 + 0.42 * h) * (0.85 + 0.25 * k) * (0.85 + 0.25 * wear) + 0.1 * (fuzz - 0.5)); save("carpet", 1.2, c, 0.75 * h + 0.25 * fuzz, 0.005, 0.97)
 
 def leather():
     x = noise(3, 20); d1, d2, k = cells(64, 64); d3, d4, _ = cells(150, 150); crease = step(0.22, 0.02, d2 - d1); fine = step(0.25, 0.02, d4 - d3); wear = noise(1, 10, 1.3); fold = step(0.02, 0.004, np.abs(noise(1, 16, 1.6) - 0.5))
@@ -190,19 +200,19 @@ def leather():
 
 def metal():
     """Painted metal, chipped to rust at worn spots. White paint, to be tinted."""
-    n = 0.7 * noise(3, 80, 1.1) + 0.3 * noise(1, 5); chip = step(0.655, 0.675, n); halo = step(0.6, 0.66, n); scr = scratches(160, 260, 0.7); rust = noise(10, 250, 0.7); drip = step(0.5, 0.8, noise(2, 40, 1.0, 0.12) if False else noise(3, 30, 1.0, 0.3)) * halo
+    n = 0.7 * noise(3, 80, 1.1) + 0.3 * noise(1, 5); chip = step(0.8, 0.82, n); halo = step(0.77, 0.8, n); scr = scratches(18, 260, 0.7); rust = noise(10, 250, 0.7); drip = step(0.5, 0.8, noise(2, 40, 1.0, 0.12) if False else noise(3, 30, 1.0, 0.3)) * halo
     peel = noise(80, 300, 0.4); c = shade(rgb("e4e1da") * np.ones((N, N, 1), np.float32), 0.9 + 0.1 * noise(1, 10)); c = mix(c, rgb("8e6a48"), np.clip(halo * 0.4 + drip * 0.3, 0, 0.7)); c = mix(c, rgb("77746e"), scr * 0.55)
     c = mix(c, ramp([(0, "2e1a12"), (0.5, "61361f"), (1, "8f5a33")], rust), chip); save("metal", 1.2, c, 0.8 - 0.35 * chip + 0.25 * chip * rust - 0.12 * scr + 0.04 * peel, 0.0018, 0.34 + 0.5 * chip + 0.2 * halo + 0.2 * scr, 0.0)
 
 def steel():
     """Bare brushed metal. Neutral, to be tinted brass, steel or copper."""
-    b = noise(100, 500, 0.2, 60); wear = noise(2, 30, 1.2); scr = scratches(220, 220, 0.6); c = shade(rgb("cfcdc8") * np.ones((N, N, 1), np.float32), 0.78 + 0.16 * b + 0.12 * wear); c = mix(c, rgb("4a4338"), step(0.62, 0.85, wear) * 0.45)
+    b = noise(100, 500, 0.2, 60); wear = noise(2, 30, 1.2); scr = scratches(20, 220, 0.8); c = shade(rgb("cfcdc8") * np.ones((N, N, 1), np.float32), 0.78 + 0.16 * b + 0.12 * wear); c = mix(c, rgb("4a4338"), step(0.62, 0.95, wear) * 0.1)
     save("steel", 0.6, c, 0.5 + 0.3 * b - 0.3 * scr, 0.0003, 0.26 + 0.16 * b + 0.3 * step(0.5, 0.85, wear) + 0.15 * scr, 1.0)
 
 def tiles():
     n = 5; r, q = (V * n).astype(int) % n, (U * n).astype(int) % n; fx, fy = (U * n) % 1, (V * n) % 1; k = rng.random((n * n, 3)).astype(np.float32)[r * n + q]; dx, dy = np.abs(fx - 0.5), np.abs(fy - 0.5)
     edge = (0.5 - np.maximum(dx, dy)) * N / n; tile = step(3, 7.5, edge); wavy = noise(2, 14, 1.4); craze = step(0.03, 0.008, np.abs(noise(6, 70, 1.4) - 0.5)) * (k[..., 0] > 0.7)
-    c = shade(rgb("e8e4da") * np.ones((N, N, 1), np.float32), 0.86 + 0.12 * k[..., 1] + 0.05 * wavy); c = mix(c, rgb("a89c86"), craze * 0.35); grout = shade(rgb("8d857a") * np.ones((N, N, 1), np.float32), 0.65 + 0.5 * noise(30, 300, 0.4))
+    c = shade(rgb("e8e4da") * np.ones((N, N, 1), np.float32), 0.86 + 0.12 * k[..., 1] + 0.05 * wavy); c = mix(c, rgb("a89c86"), craze * 0.0); grout = shade(rgb("8d857a") * np.ones((N, N, 1), np.float32), 0.65 + 0.5 * noise(30, 300, 0.4))
     save("tiles", 0.75, mix(grout, c, tile), tile * 0.85 + 0.08 * wavy + 0.04 * k[..., 2], 0.0025, 0.88 * (1 - tile) + tile * (0.12 + 0.12 * wavy + 0.2 * craze))
 
 def bark():
@@ -210,7 +220,7 @@ def bark():
     c = ramp([(0, "15100b"), (0.4, "3b2d20"), (0.8, "65513b"), (1, "807258")], np.clip(hh * 0.9 + 0.1 * k, 0, 1)); c = mix(c, rgb("55613a"), step(0.6, 0.8, noise(2, 25)) * 0.35 * plate); save("bark", 0.8, c, hh, 0.02, 0.95)
 
 def grass():
-    h = np.zeros((N, N), np.float32); col = ramp([(0, "17130c"), (1, "33291a")], noise(10, 200, 0.6)); tone = noise(1, 9, 1.2); L = 34
+    h = np.zeros((N, N), np.float32); col = ramp([(0, "17130c"), (1, "33291a")], noise(10, 200, 0.6)); tone = noise(1, 9, 1.2); L = 46
     for layer in range(5):
         n = 5200; x, y = rng.random(n) * N, rng.random(n) * N; a = rng.random(n) * 6.28; b = rng.normal(0, 0.02, n); w = rng.uniform(0.5, 1.0, n); hue = rng.random(n)
         for t in range(L):
@@ -218,12 +228,17 @@ def grass():
             for o in ((0, 0), (1, 0), (0, 1))[: 3 if t < L * 0.65 else 1]:
                 iy, ix = (y + o[1]).astype(int) % N, (x + o[0]).astype(int) % N; h[iy, ix] = np.maximum(h[iy, ix], top)
                 g = np.clip(0.12 + 0.13 * layer + 0.25 * t / L + 0.3 * (hue - 0.5) + 0.35 * (tone[iy, ix] - 0.5), 0, 1); col[iy, ix] = ramp([(0, "1c2712"), (0.35, "344520"), (0.7, "56692f"), (0.92, "7d8446"), (1, "9a905a")], g)
-    save("grass", 1.2, col, h, 0.03, 0.92)
+    save("grass", 2.0, col, h, 0.03, 0.92)
 
 def soil():
     d1, _, k = cells(40, 40); clod = step(0.6, 0.1, d1) * k; m = noise(6, 200, 0.8); c = ramp([(0, "17110b"), (0.5, "352819"), (1, "5c4932")], np.clip(0.5 * m + 0.4 * clod, 0, 1)); save("soil", 1.0, c, 0.5 * m + 0.5 * clod, 0.02, 0.96)
 
-ALL = [wood, floor, siding, brick, plaster, shingles, asphalt, concrete, paving, fabric, knit, carpet, leather, metal, steel, tiles, bark, grass, soil]
+def painted():
+    """Painted wood: brush strokes and a hint of grain. White, to be tinted."""
+    t, p = grain(2); brush = noise(8, 300, 0.5, 14); soft = noise(1, 8, 1.3)
+    save("painted", 1.0, shade(rgb("e8e6e0") * np.ones((N, N, 1), np.float32), 0.86 + 0.08 * brush + 0.08 * soft + 0.03 * (1 - t)), 0.5 * brush + 0.3 * (1 - t), 0.0006, 0.5 + 0.12 * brush)
+
+ALL = [wood, floor, siding, brick, plaster, shingles, asphalt, concrete, paving, fabric, knit, carpet, leather, metal, steel, tiles, bark, grass, soil, painted]
 os.makedirs(OUT, exist_ok=True)
 for i, make in enumerate(ALL):
     if ONLY and make.__name__ not in ONLY: continue

@@ -1,0 +1,77 @@
+class_name HidingSpot
+extends Usable
+## A wardrobe, bed or desk to disappear in. Its state is the id of whoever is inside, 0 when free.
+
+## Model name -> eye height inside, and what to call it.
+const PLACES := {"wardrobe": [1.3, "in the wardrobe"], "bed": [0.24, "under the bed"], "desk": [0.42, "under the desk"]}
+
+var words := ""
+var eyes := 1.0
+## Where the player lies or stands, looking at -Z, and where they come out again.
+var view := Transform3D.IDENTITY
+var way_out := Vector3.ZERO
+
+
+## Picks the side of the furniture with room in front of it. Returns false if there is none.
+func settle(furniture: Node3D, exclude: Array[RID]) -> bool:
+	var collision: CollisionShape3D = furniture.find_children("*", "CollisionShape3D", true, false)[0]
+	var half: Vector3 = (collision.shape as BoxShape3D).size / 2.0 if collision.shape is BoxShape3D else Vector3(0.8, 0.5, 0.5)
+	var shape := CapsuleShape3D.new()
+	shape.radius = 0.3
+	shape.height = 1.5
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.exclude = exclude
+	var space := get_world_3d().direct_space_state
+	var best := 0.0
+	for side: Vector3 in [Vector3.BACK, Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD]:
+		if words.contains("wardrobe") and side != Vector3.BACK:
+			continue
+		var out := (furniture.global_basis * side).normalized()
+		var edge := collision.global_position + out * (absf(side.x) * half.x + absf(side.z) * half.z)
+		edge.y = 0.03
+		var from := edge + out * 0.05 + Vector3.UP * eyes
+		var ray := PhysicsRayQueryParameters3D.create(from, from + out * 6.0)
+		ray.exclude = exclude
+		var hit := space.intersect_ray(ray)
+		var sight: float = 6.0 if hit.is_empty() else from.distance_to(hit["position"])
+		if sight <= best:
+			continue
+		for step in 5:
+			var at := edge + out * (0.4 + 0.12 * step)
+			query.transform = Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.82)
+			if space.intersect_shape(query, 1).is_empty():
+				best = sight
+				way_out = at
+				view = Transform3D(Basis.looking_at(out), edge + out * 0.04)
+				global_position = edge
+				break
+	return best > 0.0
+
+
+func prompt(player: Player) -> String:
+	if state == Net.my_id():
+		return "[E] come out"
+	if state != 0 or player.is_hidden:
+		return ""
+	return "[E] hide %s" % words if player.held_item == null else "Your hands are full. Put it down to hide."
+
+
+func wanted_state(player_id: int) -> int:
+	return player_id if state == 0 else (0 if state == player_id else -1)
+
+
+func noise(is_sneaking: bool) -> float:
+	return 1.0 if is_sneaking else 4.0
+
+
+func set_state(value: int) -> void:
+	var before := state
+	super(value)
+	var job := get_tree().get_first_node_in_group("job") as Job
+	if job == null:
+		return
+	if value == Net.my_id():
+		job.player.hide_in(view, eyes)
+	elif before == Net.my_id():
+		job.player.come_out(way_out)

@@ -266,47 +266,17 @@ def fountain():
     return out
 
 
-def truck():
-    """The un-burglars' box truck. The open back faces +Y; shelves along both sides, a computer desk at the front end.
-
-    Cargo floor is at 0.5, shelf tops at 1.05, desk top at 1.25. The inside is 2.3 wide, from y = -1.9 to 3.0.
-    """
-    out = [block((0, 0.55, 0.43), (2.46, 4.9, 0.14), "Wood", 0.02), block((0, 0.55, 2.86), (2.5, 5.0, 0.12), "Mustard", 0.05), block((0, -1.93, 1.65), (2.46, 0.08, 2.4), "Mustard", 0.02)]
-    for s in (-1, 1):
-        out += [block((s * 1.2, 0.55, 1.65), (0.1, 4.95, 2.42), "Mustard", 0.03), block((s * 1.265, 0.55, 1.75), (0.03, 3.6, 0.95), "Trim", 0.01), block((s * 1.285, 0.55, 1.75), (0.02, 3.2, 0.14), "RedPaint", 0.005),
-                block((s * 1.285, 0.55, 1.45), (0.02, 2.2, 0.08), "Teal", 0.005), block((s * 1.285, 0.55, 2.03), (0.02, 2.2, 0.08), "Teal", 0.005),
-                block((s * 0.93, 1.0, 1.02), (0.46, 3.3, 0.06), "Wood", 0.015), block((s * 0.715, 1.0, 1.0), (0.03, 3.3, 0.09), "Trim", 0.01),
-                block((s * 1.2, 3.02, 1.65), (0.16, 0.08, 2.5), "Iron", 0.02), block((s * 0.85, 3.07, 0.62), (0.22, 0.05, 0.12), "RedPaint", 0.02)]
-        out += [block((s * 0.93, y, 0.75), (0.42, 0.06, 0.5), "Wood", 0.01) for y in (-0.55, 1.0, 2.55)]
-        out += [block((s * 0.93, y, 0.68), (0.36, 0.55, 0.34), m, 0.03) for y, m in ((0.2, "Cream"), (1.75, "Teal"))]
-        out += [block((s * 1.02, -2.32, 1.5), (0.04, 0.55, 0.5), "WindowDark", 0.01), ball((s * 0.72, -3.42, 0.86), (0.17, 0.07, 0.17), M("LampGlow"), detail=16), block((s * 1.16, -2.75, 1.45), (0.16, 0.06, 0.34), "Iron", 0.02)]
-        for y in (-2.55, 1.75):
-            out += [tube([(s * 0.86, y, 0.4), (s * 1.12, y, 0.4)], [0.38, 0.38], M("Rubber"), 24), ball((s * 1.14, y, 0.4), (0.03, 0.18, 0.18), M("Trim"), detail=14)]
-    out += [block((0, -2.72, 0.85), (2.08, 1.45, 0.95), "RedPaint", 0.18), block((0, -2.42, 1.55), (2.0, 0.95, 0.75), "RedPaint", 0.16), block((0, -2.915, 1.55), (1.74, 0.04, 0.52), "WindowDark", 0.02),
-            block((0, -3.46, 0.5), (2.1, 0.14, 0.24), "Trim", 0.05), block((0, -3.44, 0.92), (0.9, 0.05, 0.24), "Iron", 0.02), block((0, 3.02, 2.82), (2.5, 0.1, 0.2), "Iron", 0.03)]
-    # ramp down to the ground behind the truck
-    out.append(block((0, 3.88, 0.225), (1.3, 1.86, 0.06), "Iron", 0.01, (-15.6, 0, 0)))
-    # desk, computer, keyboard, mug and a cork board
-    out += [block((0, -1.62, 1.22), (1.5, 0.54, 0.06), "Trim", 0.015), block((-0.68, -1.62, 0.85), (0.06, 0.5, 0.7), "Wood", 0.01), block((0.68, -1.62, 0.85), (0.06, 0.5, 0.7), "Wood", 0.01),
-            block((0, -1.74, 1.56), (0.78, 0.07, 0.5), "Iron", 0.03), block((0, -1.74, 1.29), (0.08, 0.06, 0.14), "Iron", 0), block((0, -1.7, 1.26), (0.3, 0.18, 0.025), "Iron", 0.01),
-            block((0, -1.47, 1.262), (0.46, 0.15, 0.02), "Iron", 0.008), block((0.34, -1.48, 1.262), (0.06, 0.1, 0.025), "Iron", 0.01), drum((-0.5, -1.5, 1.25), 0.045, 0.1, "RedPaint"),
-            block((0.62, -1.7, 1.45), (0.2, 0.34, 0.4), "Iron", 0.02), block((0, -1.87, 2.25), (1.7, 0.03, 0.6), "Mustard", 0.01)]
-    out += [block((x, -1.845, z), (0.24, 0.01, 0.18), m, 0, (0, t, 0)) for x, z, m, t in ((-0.55, 2.32, "White", 6), (-0.2, 2.2, "Mint", -5), (0.2, 2.33, "White", 3), (0.56, 2.2, "Pink", -8))]
-    out += [ball((0, 0.5, 2.78), (0.16, 0.5, 0.04), M("LampGlow"), detail=14)]
-    return out
-
-
 def padlock():
     return [block((0, 0, 0.32), (0.62, 0.22, 0.52), "Gold", 0.09), ring((0, 0, 0.6), 0.2, 0.05, M("Stone"), (90, 0, 0), (1, 1, 1)), ball((0, -0.12, 0.36), (0.07, 0.03, 0.07), M("Iron"), detail=12), block((0, -0.12, 0.25), (0.05, 0.05, 0.16), "Iron", 0.01)]
 
 
 PIECES = dict(cottage=cottage, townhouse=townhouse, manor=manor, lighthouse=lighthouse, mansion=mansion, lamp_post=lamp_post, tree=tree, pine=pine, hedge=hedge,
-              mailbox=mailbox, fountain=fountain, truck=truck, padlock=padlock)
+              mailbox=mailbox, fountain=fountain, padlock=padlock)
 folder, only = os.path.dirname(OUT), os.path.splitext(os.path.basename(OUT))[0]
 names = list(PIECES) if only == "all" else only.split("+")
 for name in names:
     reset()
     pivot(join(PIECES[name](), name.title().replace("_", "")), (0, 0, 0))
     export(os.path.join(folder, name + ".glb"))
-    if name in ("cottage", "townhouse", "manor", "lighthouse", "mansion", "truck"):
-        preview(PICTURE.replace(".png", "_" + name + ".png"), (0, 0, 3.6 if name != "truck" else 1.3), {"truck": 13, "cottage": 24, "townhouse": 24}.get(name, 32), 24 if name != "truck" else 155, 2.5)
+    if name in ("cottage", "townhouse", "manor", "lighthouse", "mansion"):
+        preview(PICTURE.replace(".png", "_" + name + ".png"), (0, 0, 3.6), {"cottage": 24, "townhouse": 24}.get(name, 32), 24, 2.5)

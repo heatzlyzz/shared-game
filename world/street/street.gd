@@ -131,11 +131,8 @@ func _build_hud() -> void:
 	hud.add_child(top)
 	_money = Label.new()
 	top.add_child(_money)
-	var help := Label.new()
-	help.text = "WASD: walk    Shift: sneak    E: use a door    Esc: pause"
-	help.add_theme_color_override("font_outline_color", Color.BLACK)
-	help.add_theme_constant_override("outline_size", 6)
-	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var help := KeyHints.new(16)
+	help.text = "[WASD] walk [Shift] sneak [E] use a door [Esc] pause"
 	hud.add_child(help)
 	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 14)
 	_prompt = PanelContainer.new()
@@ -149,7 +146,7 @@ func _build_hud() -> void:
 	_prompt.add_child(box)
 	_title = Label.new()
 	_title.add_theme_font_size_override("font_size", 26)
-	_title.add_theme_color_override("font_color", Color(0.89, 0.71, 0.4))
+	_title.add_theme_color_override("font_color", UiLook.SUN)
 	_info = Label.new()
 	for label: Label in [_title, _info]:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

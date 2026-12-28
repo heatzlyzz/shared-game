@@ -196,7 +196,7 @@ func save(nm: String, target_db: float, fin := 0.001, fout := 0.03) -> void:
 
 func _init() -> void:
 	var only := OS.get_cmdline_user_args()
-	for nm in ["camera_shutter", "pick_up", "put_down", "bump_soft", "bump_hard", "whoosh", "footsteps", "tick", "door", "perfect", "close", "wrong", "downgrade", "upgrade", "sunrise", "button", "night_ambience", "sneaky_music", "snore", "mumble", "alert", "caught", "slipper_step", "dog_growl", "dog_bark", "dog_happy", "treat_crunch", "hover", "unlock", "locked", "cash", "computer", "camera_switch", "truck_start", "menu_music", "street_music", "tension_music"]:
+	for nm in ["camera_shutter", "pick_up", "put_down", "bump_soft", "bump_hard", "whoosh", "footsteps", "tick", "door", "perfect", "close", "wrong", "downgrade", "upgrade", "sunrise", "button", "night_ambience", "sneaky_music", "snore", "mumble", "alert", "caught", "slipper_step", "dog_growl", "dog_bark", "dog_happy", "treat_crunch", "hover", "unlock", "locked", "cash", "computer", "camera_switch", "truck_start", "menu_music", "street_music", "tension_music", "window", "switch", "rustle", "creak", "whistle"]:
 		if only.is_empty() or nm in only:
 			rng.seed = hash(nm); call("mk_" + nm)
 	quit()
@@ -693,3 +693,31 @@ func mk_tension_music() -> void:
 		mix(hiss(0.04, 4200, 3200, 0.8, 1, 0.002, 80), (q + 0.5) * B, 0.16, -0.35)
 	layer("ticks")
 	room(0.2, 0.55); save("tension_music", -19)
+
+
+func mk_window() -> void: # a wooden sash sliding up, and a knock at the top
+	begin(0.8)
+	for i in 5: mix(hiss(0.13, 700 + i * 120, 1000 + i * 150, 1.4, 1, 0.03, 14), i * 0.085, 0.5)
+	mix(reed(0.42, [[0.0, 210.0], [0.42, 330.0]], [[0.0, 900.0], [0.42, 1500.0]], 3.0, [[0.0, 0.0], [0.1, 0.4], [0.42, 0.0]], 23.0, 0.05), 0.02, 0.35)
+	mix(modal(0.25, [[180, 1.0, 26], [395, 0.6, 40], [820, 0.3, 70]]), 0.47, 1.1)
+	save("window", -19, 0.004)
+func mk_switch() -> void:
+	begin(0.12)
+	mix(modal(0.07, [[2100, 0.7, 120], [1150, 0.6, 100], [420, 0.5, 80]]), 0.0, 1.0)
+	mix(modal(0.05, [[2900, 0.4, 150], [1500, 0.4, 130]]), 0.028, 0.7)
+	save("switch", -23, 0.0005, 0.02)
+func mk_rustle() -> void: # coats on hangers, or a blanket
+	begin(0.6)
+	for i in 6: mix(hiss(0.14, 1500 + 500 * sin(i * 2.1), 2300, 0.8, 1, 0.04, 16), i * 0.07, 0.4 + 0.25 * sin(i * 1.7))
+	mix(modal(0.2, [[150, 0.8, 30], [330, 0.3, 45]]), 0.36, 0.6)
+	save("rustle", -23, 0.01, 0.06)
+func mk_creak() -> void: # an old floorboard
+	begin(0.65)
+	mix(reed(0.5, [[0.0, 95.0], [0.2, 150.0], [0.5, 118.0]], [[0.0, 700.0], [0.25, 1500.0], [0.5, 900.0]], 5.0, [[0.0, 0.0], [0.05, 0.9], [0.3, 0.6], [0.5, 0.0]], 31.0, 0.12, 0.6), 0.0, 1.0)
+	mix(modal(0.2, [[170, 0.8, 24], [350, 0.4, 40]]), 0.02, 0.5)
+	save("creak", -18, 0.004, 0.05)
+func mk_whistle() -> void: # "yoo-hoo"
+	begin(0.9)
+	mix(tone(0.26, 1250, 1720, [1.0, 0.06], 0.03, 3.0), 0.0, 0.8); mix(hiss(0.26, 2400, 3200, 1.0, 1, 0.03, 6), 0.0, 0.08)
+	mix(tone(0.4, 1500, 1120, [1.0, 0.06], 0.03, 3.0, 5.0, 0.01), 0.32, 0.8); mix(hiss(0.4, 2800, 2100, 1.0, 1, 0.03, 6), 0.32, 0.08)
+	room(0.2, 0.5); save("whistle", -18, 0.004, 0.08)

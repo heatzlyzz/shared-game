@@ -12,6 +12,10 @@ const WARNING_LEVEL := 60.0
 const TREAT_DISTANCE := 1.8
 const START_TREATS := 2
 const SYNCS_PER_SECOND := 15.0
+## Louder than this, and a grandpa who is up goes to look.
+const INVESTIGATE_NOISE := 9.0
+const WHISTLE_NOISE := 26.0
+const WHISTLE_REST := 4.0
 
 var noise := 0.0
 var treats := START_TREATS
@@ -25,6 +29,8 @@ var _snore_timer := 1.0
 var _warned := false
 var _sync_timer := 0.0
 var _is_tense := false
+var _whistle_rest := 0.0
+var _zs: SleepZs
 
 @onready var job: Job = get_parent()
 
@@ -40,11 +46,15 @@ func _ready() -> void:
 	job.finished.connect(func(_results, _pay): _stop())
 
 
-func add_noise(amount: float, at: Vector3) -> void:
-	# Nobody hears what happens out in the yard.
-	if not is_active or not Net.is_host() or at.z > Yard.WALL_Z:
+## Nobody hears what happens out in the yard, except for what is done to the house itself.
+func add_noise(amount: float, at: Vector3, is_house := false) -> void:
+	if not is_active or not Net.is_host() or not (is_house or Yard.is_indoors(at)):
 		return
+	if amount > 1.5:
+		_show_noise.rpc(at, amount)
 	_last_noise_at = at
+	if homeowner.state == Homeowner.State.SEARCHING and amount >= INVESTIGATE_NOISE:
+		homeowner.investigate(at)
 	noise = minf(MAX_NOISE, noise + amount)
 	if noise >= WARNING_LEVEL and not _warned:
 		_warned = true
@@ -75,6 +85,7 @@ func _on_started(items: Array) -> void:
 	for item in items:
 		item.noise_made.connect(func(loudness, at): add_noise(loudness * NOISE_PER_LOUDNESS, at))
 	# Navigation needs a couple of physics steps before paths can be found.
+	_zs = Effects.zs(job, homeowner.bedroom + Vector3(0, 1.5, 0.1), 1.3)
 	for i in 3:
 		await get_tree().physics_frame
 	if job.phase == Job.Phase.WORK:
@@ -83,10 +94,13 @@ func _on_started(items: Array) -> void:
 
 
 func _process(delta: float) -> void:
+	_whistle_rest -= delta
 	if not is_active:
 		return
 	if Net.is_host():
 		_run_house(delta)
+	_zs.is_asleep = homeowner.state == Homeowner.State.ASLEEP and noise < WARNING_LEVEL
+	job.player.grade.danger = 1.0 if homeowner.state in [Homeowner.State.WAKING, Homeowner.State.SEARCHING] else 0.0
 	hud.update(noise, WARNING_LEVEL, homeowner, dog, treats)
 	_change_music(homeowner.state != Homeowner.State.ASLEEP)
 
@@ -106,6 +120,25 @@ func _run_house(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if is_active and job.player.can_act and event.is_action_pressed("treat"):
 		_ask_treat.rpc_id(1)
+	elif is_active and job.player.can_act and event.is_action_pressed("whistle") and _whistle_rest <= 0.0:
+		_whistle_rest = WHISTLE_REST
+		_ask_whistle.rpc_id(1)
+
+
+## Is grandpa staring at this burglar?
+func is_watching(somebody: Node3D) -> bool:
+	return homeowner.suspicion > 0.0 and homeowner.watched == somebody
+
+
+## A message for one player only.
+func tell(id: int, line: String) -> void:
+	_say.rpc_id(id, line)
+
+
+## When the lights go on or off while he is up, he comes to look.
+func lights_changed(at: Vector3) -> void:
+	if homeowner.state == Homeowner.State.SEARCHING and homeowner.global_position.distance_to(at) < 7.0:
+		homeowner.investigate(at)
 
 
 func _snore(delta: float) -> void:
@@ -126,6 +159,7 @@ func _on_caught() -> void:
 
 func _stop() -> void:
 	is_active = false
+	job.player.grade.danger = 0.0
 	_change_music(false)
 	hud.hide()
 	homeowner.fall_silent()
@@ -142,6 +176,22 @@ func _step(sneaking: bool) -> void:
 	var somebody := job.crew.find(Net.sender())
 	if somebody:
 		add_noise(SNEAK_STEP_NOISE if sneaking else WALK_STEP_NOISE, somebody.global_position)
+
+
+@rpc("authority", "call_local", "unreliable")
+func _show_noise(at: Vector3, amount: float) -> void:
+	Effects.noise_ring(job, at, amount)
+
+
+## Whistling lures grandpa and the dog to where you are. Then better be gone.
+@rpc("any_peer", "call_local", "reliable")
+func _ask_whistle() -> void:
+	var somebody := job.crew.find(Net.sender())
+	if not Net.is_host() or not is_active or somebody == null:
+		return
+	job.play_for_all("whistle", somebody.global_position + Vector3.UP * 1.4)
+	add_noise(WHISTLE_NOISE, somebody.global_position, true)
+	dog.come(somebody.global_position)
 
 
 @rpc("any_peer", "call_local", "reliable")

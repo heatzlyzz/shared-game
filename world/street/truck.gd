@@ -6,7 +6,9 @@ const SIGN_SIZE := Vector2(4.3, 1.587)
 
 
 func _ready() -> void:
-	add_child(preload("res://world/street/models/truck.glb").instantiate())
+	var model := preload("res://world/street/models/truck.glb").instantiate()
+	Textures.dress(model, true)
+	add_child(model)
 	var paint := StandardMaterial3D.new()
 	paint.albedo_texture = preload("res://world/street/truck_sign.png")
 	paint.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC

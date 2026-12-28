@@ -1,0 +1,187 @@
+class_name Garden
+extends Node3D
+## Lawn, path, fence, flower beds and garden junk around the house, plus moonlight.
+
+const MeshKit := preload("res://world/lib/mesh_kit.gd")
+const LEFT := -8.8
+const RIGHT := 15.4
+const BACK := -14.8
+const FRONT := 17.4
+const PINE := Color("3f8f5a")
+
+var yard: Yard
+
+var _kit := MeshKit.new(11)
+var _random := RandomNumberGenerator.new()
+
+
+func _init(the_yard: Yard) -> void:
+	yard = the_yard
+	_random.seed = 4
+
+
+func _ready() -> void:
+	_add_ground()
+	_add_path()
+	_add_fence()
+	_add_plants()
+	_add_junk()
+	_kit.commit(self)
+	# Too small or too far away for anybody to miss their shadows, and it keeps the game quick.
+	for mesh: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var moon := DirectionalLight3D.new()
+	moon.light_color = Color(0.6, 0.7, 1.0)
+	moon.light_energy = 0.55
+	moon.shadow_enabled = true
+	moon.directional_shadow_max_distance = 45.0
+	moon.light_cull_mask = 1
+	add_child(moon)
+	moon.look_at_from_position(Vector3(-0.7, 1.0, 0.75) * 10.0, Vector3.ZERO)
+
+
+func _add_ground() -> void:
+	# In front it lies a hair higher than behind, where the floors of the house cover it.
+	for strip in [[Vector3(Yard.DOOR_X, 0, 34.1), Vector2(90, 60)], [Vector3(Yard.DOOR_X, -0.012, -25.9), Vector2(90, 60)]]:
+		var lawn := MeshInstance3D.new()
+		var plane := PlaneMesh.new()
+		plane.size = strip[1]
+		lawn.mesh = plane
+		lawn.position = strip[0]
+		lawn.material_override = Textures.make("grass", Color("5fa04a"), true)
+		add_child(lawn)
+	_kit.box("paint", Vector3(90, 0.02, 7.0), Vector3(Yard.DOOR_X, 0.0, 21.6), Color("3d4156"), 0.0)
+	for i in 18:
+		_kit.box("paint", Vector3(1.3, 0.005, 0.14), Vector3(-34.0 + i * 4.4, 0.012, 21.6), Color("e8dfb8"), 0.0)
+	for z: float in [18.0, 25.2]:
+		_kit.box("stone", Vector3(90, 0.12, 0.22), Vector3(Yard.DOOR_X, 0.03, z), Color("b9b6c4"), 0.03)
+	_kit.box("paving", Vector3(3.6, 0.02, 9.6), Vector3(Yard.DOOR_X, 0.0, 13.2), Color("8d8a9a"), 0.0) # the drive
+
+
+func _add_path() -> void:
+	# crooked slabs from the ramp to the door, and stepping stones all the way around the house
+	for i in 4:
+		for side: float in [-0.42, 0.42]:
+			_slab(Vector3(Yard.DOOR_X + side + _random.randf_range(-0.04, 0.04), 0, 6.0 + i * 0.62), Vector2(0.78, 0.56))
+	var stops: Array[Vector2] = [Vector2(2.6, 6.2), Vector2(-3.4, 6.2), Vector2(-6.3, 4.6), Vector2(-6.4, -10.8), Vector2(-4.8, -12.5), Vector2(11.6, -12.0), Vector2(13.0, -9.8), Vector2(12.8, 4.2), Vector2(11.0, 6.2), Vector2(5.4, 6.2)]
+	for i in stops.size() - 1:
+		var steps := int(stops[i].distance_to(stops[i + 1]) / 0.95)
+		for k in steps:
+			var at := stops[i].lerp(stops[i + 1], float(k) / steps)
+			_slab(Vector3(at.x + _random.randf_range(-0.12, 0.12), 0, at.y + _random.randf_range(-0.12, 0.12)), Vector2(_random.randf_range(0.5, 0.66), _random.randf_range(0.42, 0.56)))
+
+
+func _slab(at: Vector3, size: Vector2) -> void:
+	_kit.box("stone", Vector3(size.x, 0.05, size.y), at, Color("b4b0c0").darkened(_random.randf() * 0.18), 0.018, Vector3(0, _random.randf_range(-12, 12), 0))
+
+
+func _add_fence() -> void:
+	for side in [[Vector2(LEFT, FRONT), Vector2(LEFT, BACK)], [Vector2(LEFT, BACK), Vector2(RIGHT, BACK)], [Vector2(RIGHT, BACK), Vector2(RIGHT, FRONT)], [Vector2(LEFT, FRONT), Vector2(1.7, FRONT)], [Vector2(6.2, FRONT), Vector2(RIGHT, FRONT)]]:
+		var from: Vector2 = side[0]
+		var way: Vector2 = side[1] - side[0]
+		var yaw := rad_to_deg(-way.angle())
+		var is_low := from.y == FRONT and way.y == 0.0
+		var tall := 0.85 if is_low else 1.75
+		var count := int(way.length() / 0.21)
+		for i in count:
+			var at := from + way * ((i + 0.5) / count)
+			var high := tall * _random.randf_range(0.94, 1.05)
+			var color := Color("fff0d6") if is_low else Color("c98f58").darkened(_random.randf() * 0.18)
+			_kit.box("paint" if is_low else "wood", Vector3(0.16, high, 0.03), Vector3(at.x, high / 2.0, at.y), color, 0.012, Vector3(0, yaw, _random.randf_range(-1.8, 1.8)))
+		for y: float in [tall * 0.25, tall * 0.75]:
+			var middle := from + way / 2.0
+			_kit.box("wood", Vector3(way.length(), 0.09, 0.05), Vector3(middle.x, y, middle.y) + Vector3(0, 0, -0.04).rotated(Vector3.UP, deg_to_rad(yaw)), Color("a8703f"), 0.012, Vector3(0, yaw, 0))
+
+
+func _add_plants() -> void:
+	for tree in [[Vector3(-6.6, 0, 11.8), 0.4, 1.0], [Vector3(12.4, 0, 12.6), 2.0, 1.15], [Vector3(-7.0, 0, -13.2), 1.2, 1.1], [Vector3(13.6, 0, -13.0), 3.0, 1.0]]:
+		yard.piece("tree", tree[0], tree[1], tree[2])
+		yard.box(tree[0] + Vector3.UP * 1.5, Vector3(0.5, 3, 0.5))
+	for x: float in [-7.4, -5.2, -3.0, 9.4, 11.6]:
+		yard.piece("hedge", Vector3(x, 0, 16.4), 0.0)
+	yard.piece("mailbox", Vector3(1.1, 0, 16.6), PI)
+	for x: float in [0.4, 7.6]:
+		yard.piece("lamp_post", Vector3(x, 0, 8.6), 0.0)
+		yard.box(Vector3(x, 1.5, 8.6), Vector3(0.3, 3, 0.3))
+		yard.lamp(Vector3(x, 3.2, 8.6), Color(1, 0.8, 0.5), 1.8, 7.5)
+	for i in 14:
+		yard.piece("pine", Vector3(-24.0 + i * 4.2, 0, -20.0 - 3.0 * sin(i * 2.3)), i, 1.3 + 0.4 * sin(i * 1.7), false)
+	for bed in [Rect2(-3.9, 4.55, 3.2, 0.7), Rect2(-0.9, 4.55, 2.6, 0.7), Rect2(6.0, 4.55, 4.3, 0.7)]:
+		_flower_bed(bed)
+
+
+func _flower_bed(bed: Rect2) -> void:
+	var middle := bed.get_center()
+	_kit.box("cloth", Vector3(bed.size.x, 0.12, bed.size.y), Vector3(middle.x, 0.02, middle.y), Color("5a3d2c"), 0.04)
+	for i in int(bed.size.x / 0.24):
+		_kit.box("stone", Vector3(0.22, 0.16, 0.13), Vector3(bed.position.x + 0.12 + i * 0.24, 0.06, bed.end.y), Color("c4bfcc").darkened(_random.randf() * 0.2), 0.04, Vector3(0, _random.randf_range(-14, 14), _random.randf_range(-6, 6)))
+	for i in int(bed.size.x * 7.0):
+		var at := Vector3(_random.randf_range(bed.position.x + 0.1, bed.end.x - 0.1), 0.07, _random.randf_range(bed.position.y + 0.1, bed.end.y - 0.15))
+		var high := _random.randf_range(0.16, 0.42)
+		var color: Color = [Color("ff6f7d"), Color("ffd257"), Color("ffffff"), Color("c58cf0"), Color("ff9a4d")][_random.randi() % 5]
+		_kit.rod("leaf", at, at + Vector3(0, high, 0), 0.009, Color("4f9a48"))
+		for k in 3:
+			var turned := _random.randf() * TAU
+			_kit.rod("leaf", at + Vector3(0, high * 0.2, 0), at + Vector3(cos(turned) * 0.09, high * 0.55, sin(turned) * 0.09), 0.014, Color("5fae50"))
+		for k in 6:
+			var way := Vector3(cos(k * TAU / 6.0), 0.2, sin(k * TAU / 6.0)) * 0.045
+			_kit.ball("paint", 0.032, at + Vector3(0, high, 0) + way, color, Vector3(1, 0.5, 1), 6)
+		_kit.ball("paint", 0.024, at + Vector3(0, high + 0.015, 0), Color("ffb52e"), Vector3.ONE, 6)
+
+
+## Things that tell something about who lives here, and give cover from the lamps.
+func _add_junk() -> void:
+	# a washing line behind the house
+	for x: float in [2.0, 7.6]:
+		_kit.box("wood", Vector3(0.1, 2.1, 0.1), Vector3(x, 1.05, -13.6), Color("b67c48"), 0.02)
+		_kit.box("wood", Vector3(0.08, 0.08, 0.8), Vector3(x, 2.0, -13.6), Color("b67c48"), 0.02)
+		yard.box(Vector3(x, 1.0, -13.6), Vector3(0.2, 2.0, 0.2))
+	_kit.rod("paint", Vector3(2.0, 2.02, -13.6), Vector3(7.6, 2.02, -13.6), 0.008, Color.WHITE)
+	for wash in [[2.7, 0.7, 0.95, Color("8fc3f2")], [3.6, 0.5, 0.6, Color("fff0d6")], [4.6, 0.95, 0.8, Color("ff8d7a")], [5.9, 0.55, 0.62, Color("ffd257")], [6.8, 0.6, 1.0, Color("8fc3f2")]]:
+		var hang := func(u: float, v: float) -> Vector3:
+			return Vector3(wash[0] + (u - 0.5) * wash[1] * (1.0 - 0.08 * v), 2.02 - v * wash[2], -13.6 + 0.05 * sin(u * 9.0 + v * 2.0) * (0.3 + v))
+		_kit.sheet("fabric", 14, 8, hang, wash[3])
+	# bins and a water butt beside the house
+	for bin in [[Vector3(-5.35, 0, 2.6), Color("4f8f5a")], [Vector3(-5.35, 0, 1.75), Color("4a6fb0")]]:
+		_kit.box("paint", Vector3(0.6, 0.95, 0.62), bin[0] + Vector3(0, 0.55, 0), bin[1], 0.06, Vector3(0, 90 + _random.randf_range(-6, 6), 0))
+		_kit.box("paint", Vector3(0.68, 0.09, 0.72), bin[0] + Vector3(0, 1.06, 0), bin[1].darkened(0.2), 0.04, Vector3(0, 90, 4))
+		yard.box(bin[0] + Vector3(0, 0.55, 0), Vector3(0.66, 1.1, 0.66))
+	_kit.cylinder("wood", 0.36, 0.4, 1.0, Vector3(11.1, 0, 2.9), Color("a8703f"))
+	for y: float in [0.16, 0.5, 0.84]:
+		_kit.cylinder("metal", 0.405, 0.405, 0.05, Vector3(11.1, y, 2.9), Color("6b6f80"))
+	yard.box(Vector3(11.1, 0.5, 2.9), Vector3(0.75, 1.0, 0.75))
+	# a vegetable patch with a scarecrow in grandpa's old pajamas
+	_kit.box("cloth", Vector3(3.0, 0.14, 1.7), Vector3(-1.4, 0.02, -13.3), Color("5a3d2c"), 0.05)
+	for i in 5:
+		for k in 3:
+			var at := Vector3(-2.6 + i * 0.6, 0.09, -13.85 + k * 0.52)
+			for leaf in 6:
+				var turned := leaf * TAU / 6.0
+				_kit.rod("leaf", at, at + Vector3(cos(turned) * 0.13, 0.2, sin(turned) * 0.13), 0.022, Color("6fbf55"))
+			if k == 1:
+				_kit.ball("paint", 0.07, at + Vector3(0, 0.03, 0), Color("ff8a3c"), Vector3(1, 0.8, 1), 10)
+	var pole := Vector3(0.6, 0, -13.4)
+	_kit.box("wood", Vector3(0.09, 2.0, 0.09), pole + Vector3(0, 1.0, 0), Color("a8703f"), 0.02)
+	_kit.box("wood", Vector3(1.5, 0.08, 0.08), pole + Vector3(0, 1.35, 0), Color("a8703f"), 0.02, Vector3(0, 0, 4))
+	var shirt := func(u: float, v: float) -> Vector3:
+		var turned := u * TAU
+		var wide := lerpf(0.2, 0.34, v) + 0.02 * sin(turned * 7.0) * v
+		return pole + Vector3(cos(turned) * wide, 1.5 - v * 0.85, sin(turned) * wide * 0.6)
+	_kit.sheet("fabric", 36, 8, shirt, Color("7ea7e8"))
+	for side: float in [-1.0, 1.0]:
+		_kit.rod("fabric", pole + Vector3(side * 0.15, 1.36, 0), pole + Vector3(side * 0.68, 1.35 + side * 0.03, 0), 0.085, Color("7ea7e8"))
+	_kit.ball("fabric", 0.19, pole + Vector3(0, 1.75, 0), Color("e3c28a"), Vector3(1, 1.1, 1))
+	_kit.cylinder("fabric", 0.36, 0.34, 0.03, pole + Vector3(0, 1.88, 0), Color("d9a848"))
+	_kit.cylinder("fabric", 0.19, 0.15, 0.2, pole + Vector3(0, 1.9, 0), Color("d9a848"))
+	yard.box(pole + Vector3(0, 1, 0), Vector3(0.4, 2, 0.4))
+	# a bench by the back wall
+	for z: float in [0.0, 0.15, 0.3]:
+		_kit.box("wood", Vector3(1.5, 0.045, 0.12), Vector3(8.8, 0.46, -10.5 - z), Color("c98f58"), 0.012)
+	for y: float in [0.62, 0.8]:
+		_kit.box("wood", Vector3(1.5, 0.12, 0.04), Vector3(8.8, y, -10.4), Color("c98f58"), 0.012, Vector3(8, 0, 0))
+	for x: float in [8.15, 9.45]:
+		_kit.box("metal", Vector3(0.06, 0.46, 0.4), Vector3(x, 0.23, -10.65), Color("3a3540"), 0.015)
+	yard.box(Vector3(8.8, 0.4, -10.65), Vector3(1.5, 0.8, 0.5))
+	yard.lamp(Vector3(4.0, 2.4, -10.6), Color(1, 0.78, 0.45), 1.1, 5.5)
+	_kit.box("metal", Vector3(0.1, 0.1, 0.35), Vector3(4.6, 2.45, -10.2), Color("3a3540"), 0.02)
+	_kit.box("glow", Vector3(0.18, 0.2, 0.18), Vector3(4.6, 2.32, -10.36), Color(1, 0.8, 0.5), 0.04)

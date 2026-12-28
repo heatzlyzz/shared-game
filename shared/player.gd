@@ -37,6 +37,10 @@ var can_act := true:
 		if value and hands:
 			hands.refresh()
 var is_sneaking := false
+## On the way through a window.
+var is_climbing := false
+## In a wardrobe, or under a bed.
+var is_hidden := false
 ## Steps taken so far, with the part of the next one.
 var stride := 0.0
 ## The picture finish. Set grade.danger when somebody is awake.
@@ -96,11 +100,19 @@ func _unhandled_input(event: InputEvent) -> void:
 			grab()
 	elif event.is_action_pressed("throw") and held_item:
 		release(-camera.global_basis.z * THROW_SPEED)
-	elif event.is_action_pressed("flashlight") and not third_person:
+	elif event.is_action_pressed("flashlight") and not third_person and not is_hidden:
 		flashlight.visible = not flashlight.visible
 
 
 func _physics_process(delta: float) -> void:
+	if is_climbing or is_hidden:
+		velocity = Vector3.ZERO
+		is_sneaking = true
+		if is_climbing:
+			_update_height(delta)
+		_carry_held_item()
+		_update_hint(delta)
+		return
 	var input := Vector2.ZERO
 	if can_act:
 		input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
@@ -121,7 +133,43 @@ func _physics_process(delta: float) -> void:
 	_update_hint(delta)
 
 
+## Moves along the points, over whatever is in the way.
+func climb(points: PackedVector3Array, seconds: float) -> void:
+	is_climbing = true
+	var curve := Curve3D.new()
+	for i in points.size():
+		var along := Vector3.ZERO
+		if i > 0 and i < points.size() - 1:
+			along = (points[i + 1] - points[i - 1]) / 6.0
+		curve.add_point(points[i], -along, along)
+	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	tween.tween_method(func(part: float): global_position = curve.sample_baked(part * curve.get_baked_length(), true), 0.0, 1.0, seconds).set_trans(Tween.TRANS_SINE)
+	tween.tween_callback(func(): is_climbing = false)
+
+
+## Disappears into a hiding spot, looking along -Z of view.
+func hide_in(view: Transform3D, eyes: float) -> void:
+	is_hidden = true
+	flashlight.hide()
+	if hands:
+		hands.hide()
+	global_position = view.origin
+	rotation.y = view.basis.get_euler().y
+	camera.rotation.x = 0.0
+	camera.position.y = eyes
+
+
+func come_out(at: Vector3) -> void:
+	is_hidden = false
+	global_position = at
+	_crouch = 1.0
+	if hands:
+		hands.show()
+
+
 func grab() -> void:
+	if is_hidden:
+		return
 	var target := ray.get_collider() as Grabbable
 	if target == null:
 		return
@@ -238,7 +286,7 @@ func _update_height(delta: float) -> void:
 
 ## The item that a click would pick up, or null.
 func look_target() -> Grabbable:
-	return ray.get_collider() as Grabbable if can_act and held_item == null and not third_person else null
+	return ray.get_collider() as Grabbable if can_act and held_item == null and not third_person and not is_hidden else null
 
 
 ## Dust from under something that was just put down, once it has settled into place.

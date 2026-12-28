@@ -15,7 +15,7 @@ func _init(player: Player, can_leave_job := false) -> void:
 	layer = 5
 	hide()
 	var shade := ColorRect.new()
-	shade.color = Color(0.03, 0.029, 0.027, 0.6)
+	shade.color = Color(UiLook.INK, 0.65)
 	add_child(shade)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var center := CenterContainer.new()
@@ -31,7 +31,7 @@ func _init(player: Player, can_leave_job := false) -> void:
 	title.text = "Taking a breather"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 28)
-	title.add_theme_color_override("font_color", Color(0.86, 0.689, 0.384))
+	title.add_theme_color_override("font_color", UiLook.SUN)
 	box.add_child(title)
 	if Net.is_online:
 		var note := Label.new()

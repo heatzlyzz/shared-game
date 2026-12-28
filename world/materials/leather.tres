@@ -1,10 +1,16 @@
-[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+[gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Shader" path="res://world/materials/paint.gdshader" id="1"]
+[ext_resource type="Shader" path="res://world/materials/textured.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://world/textures/leather_c.webp" id="c"]
+[ext_resource type="Texture2D" path="res://world/textures/leather_n.webp" id="n"]
+[ext_resource type="Texture2D" path="res://world/textures/leather_r.webp" id="r"]
 [ext_resource type="Texture2D" path="res://world/materials/noise.tres" id="2"]
 
 [resource]
 shader = ExtResource("1")
 shader_parameter/noise_tex = ExtResource("2")
-shader_parameter/roughness = 0.42
-shader_parameter/unevenness = 0.35
+shader_parameter/look_c = ExtResource("c")
+shader_parameter/look_n = ExtResource("n")
+shader_parameter/look_r = ExtResource("r")
+shader_parameter/metres = 0.5
+shader_parameter/roughness = 0.9

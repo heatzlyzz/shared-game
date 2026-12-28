@@ -150,6 +150,7 @@ func _add_greenery() -> void:
 
 func _piece(model: String, at: Vector3, yaw: float, size := 1.0) -> void:
 	var piece: Node3D = load(MODELS % model).instantiate()
+	Textures.dress(piece, true)
 	piece.position = at
 	piece.rotation.y = yaw
 	piece.scale = Vector3.ONE * size

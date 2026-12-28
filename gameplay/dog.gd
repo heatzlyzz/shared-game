@@ -44,6 +44,14 @@ func give_treat(from: Node3D) -> void:
 	job.play_for_all("dog_happy", global_position)
 
 
+## Somebody whistled.
+func come(to: Vector3) -> void:
+	if state in [State.NAPPING, State.WANDERING]:
+		state = State.WANDERING
+		_timer = 6.0
+		walk_to(to)
+
+
 func fall_silent() -> void:
 	set_physics_process(false)
 
@@ -91,6 +99,8 @@ func _is_bothered() -> bool:
 	if _rest > 0.0:
 		return false
 	for somebody in job.crew.everyone():
+		if somebody.is_hidden:
+			continue
 		var limit := SNEAK_GROWL_DISTANCE if somebody.is_sneaking else GROWL_DISTANCE
 		if global_position.distance_to(somebody.global_position) < limit:
 			friend = somebody

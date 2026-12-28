@@ -21,7 +21,7 @@ func _physics_process(delta: float) -> void:
 	if _send_timer <= 0.0 and Net.is_online:
 		_send_timer = 1.0 / SENDS_PER_SECOND
 		Net.send_move([player.global_position, player.rotation.y, player.camera.rotation.x, player.is_sneaking,
-			player.is_light_on(), player.held_item != null])
+			player.is_light_on(), player.held_item != null, player.is_hidden])
 
 
 func everyone() -> Array[Node3D]:

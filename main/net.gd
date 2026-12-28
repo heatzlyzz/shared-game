@@ -136,7 +136,7 @@ func send_move(move: Array) -> void:
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
 func _receive_move(move: Array) -> void:
-	if move.size() == 6 and move[0] is Vector3 and move[0].is_finite() and move[1] is float and move[2] is float:
+	if move.size() == 7 and move[0] is Vector3 and move[0].is_finite() and move[1] is float and move[2] is float:
 		moves[sender()] = move
 
 

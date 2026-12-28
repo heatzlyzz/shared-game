@@ -9,6 +9,7 @@ const HOLD_OFFSET := Vector3(0.22, -0.5, -0.95)
 
 var id := 0
 var is_sneaking := false
+var is_hidden := false
 var pitch := 0.0
 var sounds: SoundBox
 
@@ -56,6 +57,8 @@ func _physics_process(delta: float) -> void:
 	rotation.y = move[1] if jumped else lerp_angle(rotation.y, move[1], weight)
 	pitch = move[2]
 	is_sneaking = bool(move[3])
+	is_hidden = move.size() > 6 and bool(move[6])
+	_avatar.visible = not is_hidden
 	_seen = true
 	show()
 	_light.visible = bool(move[4])

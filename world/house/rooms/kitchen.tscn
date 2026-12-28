@@ -113,7 +113,6 @@ transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 2.85
 script = ExtResource("16_4j5oq")
 width = 1.5
 curtain_color = Color(0.7882353, 0.69803923, 0.47843137, 1)
-moon = false
 
 [node name="Pendant" type="Node3D" parent="Decor" unique_id=1414506513]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 2.8, 1.9)

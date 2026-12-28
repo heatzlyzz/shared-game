@@ -7,9 +7,9 @@ const ZOOM_SECONDS := 0.65
 ## Where the wardrobe camera looks for each kind of clothing: height, how much fits, how far the burglar turns.
 const CLOSE_UPS := {"hat": [1.5, 1.3, 0.25], "face": [1.42, 1.12, 0.12], "outfit": [0.88, 2.4, 0.25], "back": [0.88, 2.4, PI - 0.6]}
 const EDGE := 32
-const GOLD := Color(0.89, 0.71, 0.4)
-const CORAL := Color(0.86, 0.3, 0.26)
-const SOFT := Color(0.79, 0.76, 0.7)
+const GOLD := UiLook.SUN
+const CORAL := UiLook.CORAL
+const SOFT := Color("c3cdf2")
 const LIGHT := 5.0
 const SPLASH_SECONDS := 2.0
 const CONTROLS := {"WASD": "Move", "Shift": "Sneak", "Left click": "Pick up, put down", "Right click": "Throw",

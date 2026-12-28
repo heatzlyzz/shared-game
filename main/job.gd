@@ -40,6 +40,7 @@ var yard := Yard.new()
 var crew := Crew.new()
 var pc := TruckPc.new()
 var pause: PauseMenu
+var tools := HouseTools.new()
 
 var _round := 1
 var _round_seconds := 0.0
@@ -54,6 +55,7 @@ var _targets := {}
 
 @onready var player: Player = $Player
 @onready var hud: JobHud = $JobHud
+@onready var extras: Extras = $Extras
 
 
 func _init() -> void:
@@ -62,6 +64,7 @@ func _init() -> void:
 	house = Houses.build(house_id)
 	add_child(house)
 	yard.house_id = house_id
+	yard.house = house
 	add_child(yard)
 
 
@@ -116,9 +119,9 @@ func _process(delta: float) -> void:
 			hud.hide_photo()
 	var help := "Take the things from the truck and put them back"
 	if is_near_exit():
-		help = "E: drive off and get paid"
+		help = "[E] drive off and get paid"
 	elif is_near_computer():
-		help = "E: use the computer"
+		help = "[E] use the computer"
 	hud.set_work(time_left, Career.money, peeks_left, _held_text(), help)
 	if time_left <= 0.0 and Net.is_host():
 		finish()
@@ -215,6 +218,8 @@ func _start_work() -> void:
 	else:
 		_on_resumed()
 	sounds.start_loop("sneaky_music", -18.0)
+	tools.job = self
+	add_child(tools)
 	started.emit(items)
 
 
@@ -451,13 +456,13 @@ func _photo_phase(delta: float) -> void:
 	var waiting := not Net.is_everyone_ready()
 	if not waiting:
 		time_left -= delta
-	var help := "Mouse: magnify"
+	var help := "[Mouse] magnify"
 	if rooms.size() > 1:
-		help += "    A / D: next photo"
+		help += "[A][D] next photo"
 	if waiting:
 		help += "    Waiting for your friends..."
 	else:
-		help += "    Enter: I'm ready" if Net.is_host() else "    The host starts the job"
+		help += "[Enter] I'm ready" if Net.is_host() else "    The host starts the job"
 	hud.set_status("JOB %d   Remember the %s!  (photo %d of %d)   %d" % [_round, room_name(rooms[photo_index]), photo_index + 1, rooms.size(), maxi(0, ceili(time_left))], help)
 	if time_left <= 0.0 and Net.is_host() and not waiting:
 		_start_work.rpc()

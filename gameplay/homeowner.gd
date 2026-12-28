@@ -12,7 +12,8 @@ const WAKE_SECONDS := 3.0
 const SEARCH_STOPS := 4
 const LOOK_SECONDS := 2.2
 const VIEW_ANGLE := 32.0
-const VIEW_DISTANCE := 5.0
+## How far he sees somebody in the dark, and somebody in full light.
+const VIEW_DISTANCE := 2.6
 const LIT_VIEW_DISTANCE := 7.5
 const MODEL := preload("res://gameplay/models/homeowner.glb")
 
@@ -95,6 +96,15 @@ func _enter_room() -> void:
 	walk_to(_noise_at)
 
 
+## He heard something while he was up: goes there next, without counting it as one of his stops.
+func investigate(at: Vector3) -> void:
+	if state != State.SEARCHING or suspicion > 0.0:
+		return
+	_speech.text = "What was that?!"
+	_timer = LOOK_SECONDS
+	walk_to(at)
+
+
 func _search(delta: float) -> void:
 	if suspicion > 0.0 and is_instance_valid(watched):
 		# Stop and stare at whatever that is.
@@ -138,10 +148,12 @@ func _look_for_player(delta: float) -> void:
 
 
 func can_see(somebody: Node3D) -> bool:
+	if somebody.is_hidden:
+		return false
 	var eyes := global_position + Vector3.UP * 1.5
 	var target: Vector3 = somebody.eye_position()
 	var to_player := target - eyes
-	var reach := LIT_VIEW_DISTANCE if somebody.is_light_on() else VIEW_DISTANCE
+	var reach := lerpf(VIEW_DISTANCE, LIT_VIEW_DISTANCE, job.tools.visibility(somebody))
 	if to_player.length() > reach:
 		return false
 	var flat := Vector3(to_player.x, 0.0, to_player.z)

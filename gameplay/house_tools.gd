@@ -1,0 +1,244 @@
+class_name HouseTools
+extends Node3D
+## Everything in the house a burglar can use: windows, light switches, hiding spots, and creaky floorboards.
+## Also knows how well somebody can be seen. The host decides; everybody shows the same.
+
+const Shell := preload("res://world/lib/room_shell.gd")
+const BOARDS := 6
+## Firelight flickers and hides more than a lamp does.
+const FIRE_SHARE := 0.35
+
+var job: Job
+var things: Array[Usable] = []
+var boards: Array[CreakyBoard] = []
+## What E would work on now, or null.
+var near: Usable
+
+var _lights: Array[Light3D] = []
+var _held := 0.0
+var _is_spent := false
+var _hud := UseHud.new()
+
+
+func _ready() -> void:
+	add_child(_hud)
+	# Furniture can only be felt out once the physics engine knows about it.
+	for i in 2:
+		await get_tree().physics_frame
+	var skip: Array[RID] = [job.player.get_rid()]
+	for item in job.items:
+		skip.append(item.get_rid())
+	for room: Node3D in job.house.get_node("Rooms").get_children():
+		for node in room.find_children("*", "Node3D", true, false):
+			if node is Shell:
+				_add_windows(room, node, skip)
+				_add_switch(room, node)
+			elif HidingSpot.PLACES.has(node.scene_file_path.get_file().get_basename()) and node is StaticBody3D:
+				_add_hiding_spot(node, skip)
+	_add_boards(skip)
+	for i in things.size():
+		things[i].index = i
+	for light in job.house.find_children("*", "Light3D", true, false) + job.yard.find_children("*", "Light3D", true, false):
+		if not light is DirectionalLight3D:
+			_lights.append(light)
+
+
+## 0 is hidden in the dark, 1 is in full light.
+func visibility(somebody: Node3D) -> float:
+	if somebody.is_light_on():
+		return 1.0
+	var at: Vector3 = somebody.global_position + Vector3.UP * (0.5 if somebody.is_sneaking else 1.1)
+	var sum := 0.0
+	var space := get_world_3d().direct_space_state
+	for light in _lights:
+		if not is_instance_valid(light) or not light.is_visible_in_tree():
+			continue
+		var reach: float = light.omni_range if light is OmniLight3D else light.spot_range
+		var way := light.global_position - at
+		var distance := way.length()
+		if distance > reach:
+			continue
+		if light is SpotLight3D and rad_to_deg((-light.global_basis.z).angle_to(-way)) > light.spot_angle:
+			continue
+		var amount := light.light_energy * pow(1.0 - distance / reach, 1.5)
+		if LightSwitch.is_fire(light):
+			amount *= FIRE_SHARE
+		if amount < 0.04:
+			continue
+		var query := PhysicsRayQueryParameters3D.create(at, light.global_position - way.normalized() * minf(0.35, distance * 0.5))
+		query.exclude = [job.player.get_rid()]
+		var hit := space.intersect_ray(query)
+		sum += amount * (1.0 if hit.is_empty() or hit["collider"] is Grabbable else 0.12)
+	return clampf(sum * 0.75, 0.0, 1.0) * (0.75 if somebody.is_sneaking else 1.0)
+
+
+func _physics_process(delta: float) -> void:
+	var is_working := job.phase == Job.Phase.WORK
+	_hud.visible = is_working and not job.hud.is_photo_visible() and not job.pc.is_open
+	if not is_working:
+		return
+	_find_near()
+	_use(delta)
+	if Engine.get_physics_frames() % 6 == 0:
+		_hud.light = visibility(job.player)
+	_hud.is_hidden = job.player.is_hidden
+	_hud.show_prompt(near.prompt(job.player) if near else "", _held / maxf(0.01, near.hold_seconds(job.player)) if near and _held > 0.0 else 0.0)
+	if Net.is_host():
+		for board in boards:
+			var loudness := board.step_noise(job.crew.everyone())
+			if loudness > 0.0:
+				job.play_for_all("creak", board.global_position, -2.0 if loudness > 5.0 else -16.0)
+				_make_noise(loudness, board.global_position)
+
+
+func _find_near() -> void:
+	var player := job.player
+	near = null
+	if player.is_climbing or not player.can_act:
+		return
+	var best := Usable.REACH
+	for thing in things:
+		if player.is_hidden:
+			if thing.state == Net.my_id() and thing is HidingSpot:
+				near = thing
+				return
+			continue
+		var distance := thing.distance_to(player)
+		if distance > best or thing.prompt(player) == "":
+			continue
+		var way := thing.global_position - player.eye_position()
+		way.y = 0.0
+		if way.length() < 0.35 or way.normalized().dot(-player.global_basis.z) > 0.55:
+			best = distance
+			near = thing
+
+
+func _use(delta: float) -> void:
+	if near == null or not Input.is_action_pressed("finish"):
+		_held = 0.0
+		_is_spent = false
+		return
+	if _is_spent:
+		return
+	_held += delta
+	if _held >= near.hold_seconds(job.player):
+		_is_spent = true
+		_held = 0.0
+		_ask.rpc_id(1, near.index, job.player.is_sneaking)
+		near.used_by(job.player)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _ask(index: int, is_sneaking: bool) -> void:
+	var id := Net.sender()
+	var somebody := job.crew.find(id)
+	if not Net.is_host() or job.phase != Job.Phase.WORK or somebody == null or index < 0 or index >= things.size():
+		return
+	var thing := things[index]
+	if somebody.global_position.distance_to(thing.global_position) > Usable.REACH + 2.5:
+		return
+	var wanted := thing.wanted_state(id)
+	if thing is HidingSpot and wanted == id and job.extras.is_watching(somebody):
+		job.extras.tell(id, "He's looking right at you!")
+		return
+	job.play_for_all("window" if thing is ClimbWindow else ("switch" if thing is LightSwitch else "rustle"), thing.global_position, -14.0 if is_sneaking else -2.0)
+	_make_noise(thing.noise(is_sneaking), thing.global_position)
+	if wanted >= 0:
+		_change.rpc(index, wanted)
+	if thing is LightSwitch:
+		job.extras.lights_changed(thing.global_position)
+
+
+@rpc("authority", "call_local", "reliable")
+func _change(index: int, state: int) -> void:
+	things[index].set_state(state)
+
+
+func _make_noise(amount: float, at: Vector3) -> void:
+	job.extras.add_noise(amount, at, true)
+
+
+func _add_windows(room: Node3D, shell: Node3D, skip: Array[RID]) -> void:
+	for i in shell.windows.size():
+		var hole: Vector3 = shell.windows[i]
+		var thing := ClimbWindow.new()
+		thing.pane = shell.panes[i]
+		add_child(thing)
+		thing.global_position = thing.pane.global_position
+		thing.inward = [Vector3.BACK, Vector3.LEFT, Vector3.FORWARD, Vector3.RIGHT][int(hole.x)]
+		for part in room.find_children("*", "Node3D", true, false):
+			if "openness" in part and part.global_position.distance_to(thing.global_position) < 0.6:
+				thing.window = part
+		if thing.window == null:
+			thing.queue_free()
+			continue
+		thing.find_landings(skip)
+		things.append(thing)
+
+
+## On the wall beside the first doorway, inside the room.
+func _add_switch(room: Node3D, shell: Node3D) -> void:
+	if shell.doorways.is_empty():
+		return
+	var switch := LightSwitch.new()
+	switch.room = room
+	var space := get_world_3d().direct_space_state
+	for door: Vector3 in shell.doorways:
+		for side: float in [1.0, -1.0]:
+			var wall := int(door.x)
+			var at: Vector3 = shell._point(wall, door.y + side * (door.z / 2.0 + 0.24), 1.2, 0.012)
+			var out: Vector3 = [Vector3.BACK, Vector3.LEFT, Vector3.FORWARD, Vector3.RIGHT][wall]
+			var from := shell.to_global(at)
+			if absf(shell._point(wall, door.y + side * (door.z / 2.0 + 0.4), 0, 0)[0 if wall % 2 == 0 else 2]) > shell._length(wall) / 2.0:
+				continue
+			if not space.intersect_ray(PhysicsRayQueryParameters3D.create(from + out * 0.7, from + out * 0.05)).is_empty():
+				continue
+			add_child(switch)
+			switch.global_position = from
+			switch.rotation.y = atan2(out.x, out.z)
+			switch.collect()
+			if switch.has_lights():
+				things.append(switch)
+			else:
+				switch.queue_free()
+			return
+	switch.free()
+
+
+func _add_hiding_spot(furniture: Node3D, skip: Array[RID]) -> void:
+	var place: Array = HidingSpot.PLACES[furniture.scene_file_path.get_file().get_basename()]
+	var spot := HidingSpot.new()
+	spot.eyes = place[0]
+	spot.words = place[1]
+	add_child(spot)
+	if spot.settle(furniture, skip):
+		things.append(spot)
+	else:
+		spot.queue_free()
+
+
+## In the same places on every computer, on free floor.
+func _add_boards(skip: Array[RID]) -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = hash(job.house_id) + job.items.size()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(1.2, 0.5, 0.7)
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.exclude = skip
+	var rooms := job.house.get_node("Rooms").get_children().filter(func(room): return room.name in ["Hallway", "LivingRoom", "Study", "Bedroom"])
+	for attempt in 60:
+		if boards.size() >= BOARDS:
+			break
+		var room: Node3D = rooms[attempt % rooms.size()]
+		var size: Vector2 = room.get_node("Shell").size
+		var at := room.global_position + Vector3(random.randf_range(-0.42, 0.42) * size.x, 0.0, random.randf_range(-0.42, 0.42) * size.y)
+		query.transform = Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.32)
+		if not get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
+			continue
+		if boards.any(func(other): return other.global_position.distance_to(at) < 1.6):
+			continue
+		var board := CreakyBoard.new()
+		board.position = at
+		add_child(board)
+		boards.append(board)

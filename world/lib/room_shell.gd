@@ -30,10 +30,13 @@ const WINDOW_Y := Vector2(1.0, 2.3)
 @export var beams := false
 
 var kit: MeshKit
+## The invisible walls in the windows, in the order of `windows`.
+var panes: Array[CollisionShape3D] = []
 
 
 func _ready() -> void:
 	kit = MeshKit.new(7)
+	panes.resize(windows.size())
 	var full := Vector3(size.x + THICK * 2, 0.2, size.y + THICK * 2)
 	_slab(floor_material, full, Vector3(0, -0.1, 0), Color.WHITE)
 	_slab("plaster", full, Vector3(0, height + 0.1, 0), ceiling_color)
@@ -59,9 +62,9 @@ func _wall(wall: int) -> void:
 	for w in windows:
 		if int(w.x) == wall:
 			openings.append(Vector4(w.y - w.z / 2, w.y + w.z / 2, WINDOW_Y.x, WINDOW_Y.y))
-			# nothing can be thrown out of the window
+			# nothing gets through while the window is shut
 			var pane := _block(wall, w.y - w.z / 2, w.y + w.z / 2, WINDOW_Y.x, WINDOW_Y.y, 0.0, -THICK)
-			_solid(pane.size, pane.get_center())
+			panes[windows.find(w)] = _solid(pane.size, pane.get_center())
 	for b in bare:
 		if int(b.x) == wall:
 			gaps.append(Vector2(b.y - b.z / 2, b.y + b.z / 2))
@@ -163,10 +166,11 @@ func _slab(mat: String, box_size: Vector3, pos: Vector3, color: Color) -> void:
 	_solid(box_size, pos)
 
 
-func _solid(box_size: Vector3, pos: Vector3) -> void:
+func _solid(box_size: Vector3, pos: Vector3) -> CollisionShape3D:
 	var shape := BoxShape3D.new()
 	shape.size = box_size
 	var node := CollisionShape3D.new()
 	node.shape = shape
 	node.position = pos
 	add_child(node, false, Node.INTERNAL_MODE_BACK)
+	return node

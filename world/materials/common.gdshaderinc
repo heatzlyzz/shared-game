@@ -30,3 +30,19 @@ vec3 bump(vec3 n, vec3 vertex, float height) {
 float near_fade(vec3 vertex, float reach) {
 	return clamp(1.0 - length(vertex) / reach, 0.0, 1.0);
 }
+
+// Tilts the normal by a normal map, without needing tangents on the mesh.
+vec3 relief(vec3 n, vec3 vertex, vec2 uv, vec3 map, float strength) {
+	vec3 dx = dFdx(vertex);
+	vec3 dy = dFdy(vertex);
+	vec2 du = dFdx(uv);
+	vec2 dv = dFdy(uv);
+	vec3 a = cross(dy, n);
+	vec3 b = cross(n, dx);
+	vec3 t = a * du.x + b * dv.x;
+	vec3 s = a * du.y + b * dv.y;
+	float size = inversesqrt(max(max(dot(t, t), dot(s, s)), 1e-20));
+	vec2 slope = (map.xy * 2.0 - 1.0) * strength;
+	float up = sqrt(max(0.05, 1.0 - min(1.0, dot(slope, slope))));
+	return normalize(t * size * slope.x - s * size * slope.y + n * up);
+}
