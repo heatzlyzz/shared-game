@@ -265,14 +265,6 @@ omni_attenuation = 1.2
 
 [node name="Spots" type="Node3D" parent="."]
 
-[node name="SofaA" type="Marker3D" parent="Spots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0.45, -1.02)
-gizmo_extents = 0.15
-
-[node name="SofaB" type="Marker3D" parent="Spots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0.45, -1.02)
-gizmo_extents = 0.15
-
 [node name="IceTableA" type="Marker3D" parent="Spots"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.35, 0.46, -0.1)
 gizmo_extents = 0.15
@@ -318,7 +310,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.28, 0.6, 1.5)
 gizmo_extents = 0.15
 
 [node name="PhotoCamera" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.3, 2.55, -2.7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.3, 2.55, -2.7)
 
 [node name="PhotoTarget" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.864, 0.5, 0.72)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.864, 0.5, 0.72)
