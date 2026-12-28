@@ -218,7 +218,7 @@ func _add_windows(room: Node3D, shell: Node3D, skip: Array[RID]) -> void:
 		if thing.window == null:
 			thing.queue_free()
 			continue
-		if thing.find_landings(skip):
+		if thing.find_landings(skip, _leads_out.bind(shell, skip)):
 			things.append(thing)
 		else:
 			thing.queue_free()
@@ -338,6 +338,42 @@ func has_floor(at: Vector3, space_around := 0.55) -> bool:
 		if stairs["rect"].grow(space_around).has_point(Vector2(at.x, at.z)):
 			return false
 	return not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.1, at + Vector3.DOWN * 0.1)).is_empty()
+
+
+## Can somebody walk from here to a door of the same room? Feels its way toward the closest one.
+func _leads_out(from: Vector3, shell: Node3D, skip: Array[RID]) -> bool:
+	const STEP := 0.2
+	var shape := CapsuleShape3D.new()
+	shape.radius = 0.31
+	shape.height = 1.5
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.exclude = skip
+	var doors: Array = shell.doorways.map(func(door: Vector3): return shell.to_global(shell._point(int(door.x), door.y, 0.0, 0.3)))
+	var next := {Vector2i.ZERO: 0.0} # places to try -> how far they are from a door
+	var seen := {}
+	while not next.is_empty() and seen.size() < 700:
+		var cell: Vector2i = next.keys()[0]
+		for other: Vector2i in next:
+			if next[other] < next[cell]:
+				cell = other
+		next.erase(cell)
+		seen[cell] = true
+		var place := from + Vector3(cell.x * STEP, 0.0, cell.y * STEP)
+		query.transform = Transform3D(Basis.IDENTITY, place + Vector3.UP * 0.85)
+		if cell != Vector2i.ZERO and not get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
+			continue
+		for way: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var beside := cell + way
+			var at := from + Vector3(beside.x * STEP, 0.0, beside.y * STEP)
+			var shortest := INF
+			for door: Vector3 in doors:
+				shortest = minf(shortest, Vector2(door.x - at.x, door.z - at.z).length())
+			if shortest < 0.3:
+				return true
+			if not seen.has(beside):
+				next[beside] = shortest
+	return doors.is_empty()
 
 
 ## Where somebody can get to in this room from its doorways, around the furniture. The same on every computer.

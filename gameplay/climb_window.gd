@@ -42,21 +42,24 @@ func has_ladder() -> bool:
 	return state & LADDER
 
 
-## Looks for a free place to land on both sides. Call once physics is running. Returns false if nobody can stand outside.
-func find_landings(exclude: Array[RID]) -> bool:
+## Looks for a free place to land on both sides. Call once physics is running. "leads_out" tells whether
+## somebody can walk from a place to a door, so nobody ends up locked in behind a bed. Returns false if there is no way in.
+func find_landings(exclude: Array[RID], leads_out: Callable) -> bool:
 	floor_y = HousePlan.UPSTAIRS * HousePlan.story_at(global_position.y)
 	var sill := Vector3(global_position.x, floor_y + 0.03, global_position.z)
 	outside = sill - inward * 0.75
 	inside = sill + inward * 0.6
+	var is_found := false
 	for step in 24:
-		var is_found := false
 		for aside: float in [0.0, 0.5, -0.5]:
 			var at := sill + inward * (0.55 + step * 0.1) + inward.cross(Vector3.UP) * aside
-			if not is_found and _is_free(at, exclude):
+			if not is_found and _is_free(at, exclude) and leads_out.call(at):
 				inside = at
 				is_found = true
 		if is_found:
 			break
+	if not is_found:
+		return false
 	if not is_upstairs():
 		return true
 	if HouseOutside.is_above_porch(get_tree().get_first_node_in_group("job").house_id, global_position):

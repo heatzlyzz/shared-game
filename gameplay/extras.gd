@@ -325,6 +325,21 @@ func _marker(marker_name: String, fallback: Vector3) -> Vector3:
 	return marker.global_position if marker else fallback
 
 
+## Something as low as the edge of an ice hole would count as a step, and nobody walks over the water.
+func _go_around_low_things(source: NavigationMeshSourceGeometryData3D) -> void:
+	for body: Node in job.house.get_node("Rooms").find_children("*", "StaticBody3D", true, false):
+		for shape: CollisionShape3D in body.find_children("*", "CollisionShape3D", true, false):
+			var size := shape.shape.get_debug_mesh().get_aabb().size if shape.shape is BoxShape3D or shape.shape is CylinderShape3D else Vector3.ZERO
+			var floor_y := HousePlan.UPSTAIRS * HousePlan.story_at(shape.global_position.y)
+			var top := shape.global_position.y + size.y / 2.0 - floor_y
+			if size == Vector3.ZERO or top < 0.03 or top > 0.3 or size.x > 3.0 or size.z > 3.0:
+				continue
+			var corners := PackedVector3Array()
+			for corner: Vector3 in [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1)]:
+				corners.append(shape.global_transform * (corner * size / 2.0))
+			source.add_projected_obstruction(corners, floor_y - 0.1, 1.0, false)
+
+
 ## Works out where characters can walk, from the furniture in this house.
 func _bake_floor() -> void:
 	var mesh := NavigationMesh.new()
@@ -336,6 +351,7 @@ func _bake_floor() -> void:
 	mesh.agent_max_climb = 0.2
 	var source := NavigationMeshSourceGeometryData3D.new()
 	NavigationServer3D.parse_source_geometry_data(mesh, source, job.house)
+	_go_around_low_things(source)
 	NavigationServer3D.bake_from_source_geometry_data(mesh, source)
 	var map := get_world_3d().navigation_map
 	NavigationServer3D.map_set_cell_size(map, 0.1)
