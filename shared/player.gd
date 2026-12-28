@@ -89,6 +89,9 @@ var _highlight := Highlight.new()
 
 func _ready() -> void:
 	add_to_group("player")
+	hint.add_theme_stylebox_override("normal", UiLook.paper("note"))
+	hint.add_theme_color_override("font_color", UiLook.INK)
+	hint.add_theme_constant_override("outline_size", 0)
 	_follow_shape.radius = 0.22
 	# Layer 2 is for thin things like lamp posts, which the street camera ignores.
 	collision_mask |= 2

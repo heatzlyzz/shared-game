@@ -6,7 +6,7 @@ var light := 0.0
 var is_hidden := false
 
 var _prompt := PanelContainer.new()
-var _words := KeyHints.new(19)
+var _words := KeyHints.new(18)
 var _eye := Eye.new()
 var _slats := ColorRect.new()
 
@@ -17,7 +17,14 @@ func _init() -> void:
 	_slats.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_slats)
 	_slats.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_prompt.add_theme_stylebox_override("panel", UiLook.panel(UiLook.NIGHT, 18, 3))
+	var note := UiLook.paper("note")
+	note.tape = ["top"]
+	note.content_margin_top = 11
+	note.content_margin_left = 18
+	note.content_margin_right = 18
+	_prompt.add_theme_stylebox_override("panel", note)
+	_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_words.on_paper = true
 	_prompt.add_child(_words)
 	add_child(_prompt)
 	_prompt.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -52,15 +59,19 @@ class Eye extends Control:
 	var progress := 0.0
 
 	func _init() -> void:
-		size = Vector2(150, 60)
+		size = Vector2(190, 60)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _draw() -> void:
 		var middle := Vector2(32, 32)
 		var color := UiLook.MINT.lerp(UiLook.SUN, clampf(light * 2.0, 0.0, 1.0)).lerp(UiLook.CORAL, clampf(light * 2.0 - 1.0, 0.0, 1.0))
+		var word := "Hiding" if is_hidden else ("In the dark" if light < 0.25 else ("Half dark" if light < 0.6 else "Easy to see"))
+		var font := UiLook.heading()
+		draw_style_box(UiLook.paper("note"), Rect2(24, 12, 60.0 + font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x, 40))
 		draw_circle(middle + Vector2(0, 3), 31, Color(0.03, 0.04, 0.12, 0.45), true, -1.0, true)
-		draw_circle(middle, 31, color, true, -1.0, true)
-		draw_circle(middle, 27, UiLook.INK, true, -1.0, true)
+		draw_circle(middle, 31, UiLook.INK, true, -1.0, true)
+		draw_circle(middle, 28, color, true, -1.0, true)
+		draw_circle(middle, 23.5, UiLook.INK, true, -1.0, true)
 		var open := lerpf(0.12, 1.0, clampf(light * 1.3, 0.0, 1.0))
 		var lid := PackedVector2Array()
 		for i in 25:
@@ -74,10 +85,7 @@ class Eye extends Control:
 			draw_circle(middle, 8.0 * minf(1.0, open + 0.1), color.darkened(0.25), true, -1.0, true)
 			draw_circle(middle, 4.2 * open, UiLook.INK, true, -1.0, true)
 			draw_circle(middle + Vector2(2.4, -2.6), 1.7, Color.WHITE, true, -1.0, true)
-		var word := "Hiding" if is_hidden else ("In the dark" if light < 0.25 else ("Dim" if light < 0.6 else "Easy to see"))
-		var font := UiLook.heading()
-		draw_string_outline(font, Vector2(72, 38), word, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 6, UiLook.INK)
-		draw_string(font, Vector2(72, 38), word, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, color)
+		draw_string(font, Vector2(72, 38), word, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UiLook.BLOOD if light >= 0.6 and not is_hidden else UiLook.INK)
 		if progress > 0.0:
 			var center := get_viewport_rect().size / 2.0 - global_position
 			draw_arc(center, 25, 0, TAU, 48, Color(UiLook.INK, 0.7), 9, true)

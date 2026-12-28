@@ -18,7 +18,8 @@ var _facts := VBoxContainer.new()
 var _title: Label
 var _info: Label
 var _stars := StarCount.new()
-var _action := KeyHints.new(18)
+var _action := KeyHints.new(19)
+var _money := MoneyTag.new(140.0)
 var _prompt: PanelContainer
 var _crew := Crew.new()
 var _time := 0.0
@@ -161,19 +162,18 @@ func _refresh() -> void:
 	for old in _facts.get_children():
 		old.queue_free()
 	var row := _chip_row()
-	row.add_child(UiLook.chip("$%d" % Career.money, UiLook.SUN, 18))
+	_money.set_money(Career.money)
 	row.add_child(UiLook.chip("Job %d" % Career.round_number, UiLook.CREAM, 18))
 	row.add_child(UiLook.chip(Towns.ALL[street.town]["name"], UiLook.SKY, 18))
 	row.add_child(UiLook.chip("%d of %d stars here" % [Towns.stars(street.town), Towns.houses(street.town).size() * 3], UiLook.PINK, 18))
 	if Net.is_online:
 		var friends := _chip_row()
-		var title := UiLook.label(16, UiLook.CREAM)
-		title.text = "Crew"
+		var title := UiLook.ink_label("Crew", 16)
 		friends.add_child(title)
 		for id in Net.players:
 			friends.add_child(UiLook.chip(Net.players[id]["name"], UiLook.MINT if id == Net.my_id() else UiLook.SKY, 16))
 		if Net.is_host() and Net.players.size() < Net.MAX_PLAYERS and not Net.local_addresses().is_empty():
-			var join := UiLook.label(15, UiLook.CREAM, false)
+			var join := UiLook.ink_label("", 15, UiLook.INK, false)
 			join.text = "Friends can join at  %s" % "  or  ".join(Net.local_addresses())
 			_facts.add_child(join)
 	for id in _signs:
@@ -232,7 +232,14 @@ func _build_hud() -> void:
 	var top := PanelContainer.new()
 	top.position = Vector2(20, 16)
 	hud.add_child(top)
-	top.add_theme_stylebox_override("panel", UiLook.panel(UiLook.NIGHT, 18, 3))
+	var board := UiLook.paper("note")
+	board.tape = ["tr"]
+	board.content_margin_top = 10
+	board.content_margin_bottom = 10
+	top.add_theme_stylebox_override("panel", board)
+	hud.add_child(_money)
+	_money.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_money.position += Vector2(-22, 16)
 	top.add_child(_facts)
 	_facts.add_theme_constant_override("separation", 7)
 	var help := KeyHints.new(16)
@@ -240,6 +247,14 @@ func _build_hud() -> void:
 	hud.add_child(help)
 	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 14)
 	_prompt = PanelContainer.new()
+	var sign_board := UiLook.paper("note")
+	sign_board.tape = ["tl", "tr"]
+	sign_board.content_margin_left = 36
+	sign_board.content_margin_right = 36
+	sign_board.content_margin_top = 12
+	sign_board.content_margin_bottom = 14
+	_prompt.add_theme_stylebox_override("panel", sign_board)
+	_action.on_paper = true
 	hud.add_child(_prompt)
 	_prompt.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_prompt.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -248,7 +263,9 @@ func _build_hud() -> void:
 	_prompt.offset_bottom = -64
 	var box := VBoxContainer.new()
 	_prompt.add_child(box)
-	_title = UiLook.label(26, UiLook.SUN)
-	_info = UiLook.label(16, UiLook.CREAM, false)
+	_title = UiLook.label(27, UiLook.RUST)
+	_info = UiLook.label(16, UiLook.INK, false)
+	for words: Label in [_title, _info]:
+		words.add_theme_constant_override("outline_size", 0)
 	for part: Control in [_title, _stars, _info, _action]:
 		box.add_child(part)
