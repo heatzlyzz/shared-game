@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://world/furniture/models/desk.glb" id="1_3jrdl"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_5o61i"]
+size = Vector3(1.5, 0.75, 0.7)
+
+[node name="Desk" type="StaticBody3D" unique_id=1854487343]
+editor_description = "Size 1.50 x 0.75 x 0.70 m (width x height x depth). Origin bottom centre, front faces +Z. Only the Model child is visual; collision is separate."
+
+[node name="Model" type="Node3D" parent="." unique_id=1209097344 instance=ExtResource("1_3jrdl")]
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1847351519]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.375, 0)
+shape = SubResource("BoxShape3D_5o61i")

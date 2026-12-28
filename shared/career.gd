@@ -1,0 +1,134 @@
+class_name Career
+extends RefCounted
+## Everything the player keeps: money, upgrades, houses, clothes and settings. Saved on this computer.
+
+const MAX_LEVEL := 3
+const UPGRADES := {
+	"camera": {"name": "Better camera", "info": "+3 seconds to study the photo"},
+	"memory": {"name": "Sharp memory", "info": "+1 extra peek at the photo"},
+	"watch": {"name": "Silent watch", "info": "+15 seconds before sunrise"},
+}
+const SAVE_FILE := "user://save.cfg"
+const SECTION := "career"
+
+static var money := 0
+static var round_number := 1
+static var levels := {"camera": 1, "memory": 1, "watch": 1}
+static var houses: Array = ["cottage"]
+static var owned: Array = Wardrobe.FREE.duplicate()
+static var look := Wardrobe.DEFAULT_LOOK.duplicate()
+static var player_name := "Burglar"
+static var volumes := {"Music": 0.7, "Sounds": 0.9}
+
+
+## Starts over, but keeps the name and settings.
+static func reset() -> void:
+	money = 0
+	round_number = 1
+	levels = {"camera": 1, "memory": 1, "watch": 1}
+	houses = ["cottage"]
+	owned = Wardrobe.FREE.duplicate()
+	look = Wardrobe.DEFAULT_LOOK.duplicate()
+	save()
+
+
+static func save() -> void:
+	var file := ConfigFile.new()
+	for key in ["money", "round_number", "levels", "houses", "owned", "look", "player_name", "volumes"]:
+		file.set_value(SECTION, key, _values()[key])
+	file.save(_path())
+
+
+static func load_save() -> void:
+	var file := ConfigFile.new()
+	if file.load(_path()) != OK:
+		return
+	money = maxi(0, int(file.get_value(SECTION, "money", money)))
+	round_number = maxi(1, int(file.get_value(SECTION, "round_number", round_number)))
+	player_name = str(file.get_value(SECTION, "player_name", player_name))
+	_merge(levels, file.get_value(SECTION, "levels", {}))
+	_merge(volumes, file.get_value(SECTION, "volumes", {}))
+	for id in file.get_value(SECTION, "houses", []):
+		if Houses.ALL.has(id) and not houses.has(id):
+			houses.append(id)
+	for id in file.get_value(SECTION, "owned", []):
+		if not owned.has(id):
+			owned.append(id)
+	look = Wardrobe.clean(file.get_value(SECTION, "look", look))
+
+
+static func photo_seconds() -> float:
+	return 7.0 + 3.0 * levels["camera"]
+
+
+static func peeks() -> int:
+	return levels["memory"]
+
+
+static func round_seconds() -> float:
+	return 75.0 + 15.0 * levels["watch"]
+
+
+static func cost(id: String) -> int:
+	return 50 * (levels[id] + 1)
+
+
+static func can_buy(id: String) -> bool:
+	return levels[id] < MAX_LEVEL and money >= cost(id)
+
+
+static func buy(id: String) -> bool:
+	if not can_buy(id):
+		return false
+	money -= cost(id)
+	levels[id] += 1
+	save()
+	return true
+
+
+static func buy_house(id: String) -> bool:
+	if houses.has(id) or money < Houses.ALL[id]["cost"]:
+		return false
+	money -= Houses.ALL[id]["cost"]
+	houses.append(id)
+	save()
+	return true
+
+
+## Clothes are stored as "hat/crown".
+static func buy_clothes(slot: String, id: String) -> bool:
+	var key := slot + "/" + id
+	var price: int = Wardrobe.ITEMS[slot][id]["cost"]
+	if owned.has(key) or money < price:
+		return false
+	money -= price
+	owned.append(key)
+	save()
+	return true
+
+
+## Lowers one random upgrade. Returns its id, or "" if there is nothing left to lose.
+static func downgrade() -> String:
+	var kept := levels.keys().filter(func(id): return levels[id] > 0)
+	if kept.is_empty():
+		return ""
+	var id: String = kept.pick_random()
+	levels[id] -= 1
+	return id
+
+
+static func _values() -> Dictionary:
+	return {"money": money, "round_number": round_number, "levels": levels, "houses": houses, "owned": owned,
+		"look": look, "player_name": player_name, "volumes": volumes}
+
+
+static func _merge(into: Dictionary, from: Dictionary) -> void:
+	for key in into:
+		if from.has(key):
+			into[key] = from[key]
+
+
+## Tests point this somewhere else, so they never touch a real save.
+static func _path() -> String:
+	var other := OS.get_environment("UNBURGLARS_SAVE")
+	return other if other != "" else SAVE_FILE

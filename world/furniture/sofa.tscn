@@ -1,0 +1,36 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://world/furniture/models/sofa.glb" id="1_w6cwu"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_netnj"]
+size = Vector3(2.2, 0.45, 0.95)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_pr6rq"]
+size = Vector3(2.2, 0.88, 0.26)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_du7gt"]
+size = Vector3(0.22, 0.62, 0.93)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_w6kaq"]
+size = Vector3(0.22, 0.62, 0.93)
+
+[node name="Sofa" type="StaticBody3D" unique_id=1457800455]
+editor_description = "Size 2.20 x 0.90 x 0.95 m (width x height x depth). Origin bottom centre, front faces +Z. Only the Model child is visual; collision is separate."
+
+[node name="Model" type="Node3D" parent="." unique_id=1026338526 instance=ExtResource("1_w6cwu")]
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1713782231]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.225, 0)
+shape = SubResource("BoxShape3D_netnj")
+
+[node name="Collision2" type="CollisionShape3D" parent="." unique_id=249876169]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.44, -0.345)
+shape = SubResource("BoxShape3D_pr6rq")
+
+[node name="Collision3" type="CollisionShape3D" parent="." unique_id=867823357]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.99, 0.31, 0)
+shape = SubResource("BoxShape3D_du7gt")
+
+[node name="Collision4" type="CollisionShape3D" parent="." unique_id=935947968]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.99, 0.31, 0)
+shape = SubResource("BoxShape3D_w6kaq")

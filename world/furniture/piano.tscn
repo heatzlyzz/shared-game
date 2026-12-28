@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/furniture/parts/piano.gd" id="1_y134x"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_om00k"]
+size = Vector3(1.47, 1.22, 0.36)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_o1p6u"]
+size = Vector3(1.42, 0.76, 0.58)
+
+[node name="Piano" type="StaticBody3D" unique_id=918156109]
+editor_description = "Size 1.47 x 1.22 x 0.59 m (width x height x depth). Origin bottom centre, front faces +Z. Only the Model child is visual; collision is separate."
+
+[node name="Model" type="Node3D" parent="." unique_id=701094098]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.28500003)
+script = ExtResource("1_y134x")
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=851776436]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.61, -0.10500002)
+shape = SubResource("BoxShape3D_om00k")
+
+[node name="Collision2" type="CollisionShape3D" parent="." unique_id=480413803]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.38, 0.0049999654)
+shape = SubResource("BoxShape3D_o1p6u")

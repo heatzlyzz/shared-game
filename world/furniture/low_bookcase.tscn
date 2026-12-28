@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/furniture/parts/low_bookcase.gd" id="1_721p2"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_qjodc"]
+size = Vector3(1.14, 0.95, 0.39)
+
+[node name="LowBookcase" type="StaticBody3D" unique_id=2058659598]
+editor_description = "Hangs on the wall; origin on the wall at its lower edge. Size (1.14, 0.95, 0.39)"
+
+[node name="Model" type="Node3D" parent="." unique_id=1214334430]
+script = ExtResource("1_721p2")
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1669883085]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.475, 0)
+shape = SubResource("BoxShape3D_qjodc")

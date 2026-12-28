@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/furniture/parts/washer.gd" id="1_lgsxs"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_iettr"]
+size = Vector3(0.62, 0.86, 0.6)
+
+[node name="Washer" type="StaticBody3D" unique_id=2018017819]
+editor_description = "Size 0.62 x 0.84 x 0.61 m (width x height x depth). Origin bottom centre, front faces +Z. Only the Model child is visual; collision is separate."
+
+[node name="Model" type="Node3D" parent="." unique_id=1170323091]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.305)
+script = ExtResource("1_lgsxs")
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1789546494]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.43, -0.004999995)
+shape = SubResource("BoxShape3D_iettr")

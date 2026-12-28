@@ -1,0 +1,54 @@
+extends Node
+## Gentle head bob, a dip when landing, and a slightly wider view when running outside.
+## Only shifts the picture (h_offset, v_offset, fov), so aiming and carrying are not disturbed.
+
+const BOB_UP := 0.014
+const BOB_SIDE := 0.007
+const RUN_FOV := 4.0
+const SNEAK_FOV := -2.0
+const MAX_DIP := 0.06
+
+var player: Player
+
+var _amount := 0.0
+var _fov := 75.0
+var _dip := 0.0
+var _dip_speed := 0.0
+var _air_time := 0.0
+var _fall_speed := 0.0
+
+
+func _ready() -> void:
+	_fov = player.camera.fov
+
+
+func _process(delta: float) -> void:
+	delta = minf(delta, 0.05)
+	var speed := Vector2(player.velocity.x, player.velocity.z).length()
+	var wide := SNEAK_FOV if player.is_sneaking else 0.0
+	if player.third_person:
+		wide = RUN_FOV * clampf(speed / Player.RUN_SPEED, 0.0, 1.0)
+	player.camera.fov = lerpf(player.camera.fov, _fov + wide, 1.0 - exp(-4.0 * delta))
+	if player.third_person:
+		return
+	var walking := clampf(speed / Player.WALK_SPEED, 0.0, 1.0) if player.is_on_floor() else 0.0
+	_amount = lerpf(_amount, walking, 1.0 - exp(-7.0 * delta))
+	_land(delta)
+	# Lowest when a foot comes down, highest halfway through the step.
+	var step := player.stride * PI
+	player.camera.v_offset = (pow(sin(step), 2.0) - 0.5) * BOB_UP * _amount - _dip
+	player.camera.h_offset = sin(step) * BOB_SIDE * _amount
+
+
+func _land(delta: float) -> void:
+	if player.is_on_floor():
+		if _air_time > 0.12 and _fall_speed > 1.2:
+			_dip_speed += minf(_fall_speed * 0.18, 0.9)
+		_air_time = 0.0
+		_fall_speed = 0.0
+	else:
+		_air_time += delta
+		_fall_speed = -player.velocity.y
+	# A soft spring back to normal.
+	_dip_speed += (-_dip * 160.0 - _dip_speed * 20.0) * delta
+	_dip = clampf(_dip + _dip_speed * delta, -0.01, MAX_DIP)

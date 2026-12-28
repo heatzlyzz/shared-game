@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://world/furniture/models/nightstand.glb" id="1_47606"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_sc35k"]
+size = Vector3(0.5, 0.55, 0.45)
+
+[node name="Nightstand" type="StaticBody3D" unique_id=455842835]
+editor_description = "Size 0.50 x 0.55 x 0.45 m (width x height x depth). Origin bottom centre, front faces +Z. Only the Model child is visual; collision is separate."
+
+[node name="Model" type="Node3D" parent="." unique_id=1326542184 instance=ExtResource("1_47606")]
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1383539132]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+shape = SubResource("BoxShape3D_sc35k")

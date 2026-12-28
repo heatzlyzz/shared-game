@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/furniture/parts/island.gd" id="1_k3ihh"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_lwehp"]
+size = Vector3(1.5, 0.92, 0.75)
+
+[node name="Island" type="StaticBody3D" unique_id=32443346]
+editor_description = "Size 1.50 x 0.92 x 0.75 m (width x height x depth). Origin bottom centre, front faces +Z. Only the Model child is visual; collision is separate."
+
+[node name="Model" type="Node3D" parent="." unique_id=334658589]
+script = ExtResource("1_k3ihh")
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=2074071169]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.46, 0)
+shape = SubResource("BoxShape3D_lwehp")

@@ -1,6 +1,6 @@
 # Rules for every AI working on this game
 
-Two people are building this Godot 4 game (GDScript), each with their own AI.
+Two people are building The Un-Burglars, a Godot 4.8 game (GDScript), each with their own AI.
 The AIs cannot see each other's chats. This repository is how they share information.
 
 ## Before you start

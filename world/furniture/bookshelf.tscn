@@ -1,0 +1,64 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://world/furniture/models/bookshelf.glb" id="1_tnlof"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_eertx"]
+size = Vector3(1.9, 2, 0.04)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ia4w1"]
+size = Vector3(0.05, 2, 0.45)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ily7x"]
+size = Vector3(0.05, 2, 0.45)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_gcsgm"]
+size = Vector3(1.8, 0.1, 0.43)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_e63pe"]
+size = Vector3(1.8, 0.03, 0.43)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_nf6wb"]
+size = Vector3(1.8, 0.03, 0.43)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_hpjqw"]
+size = Vector3(1.8, 0.03, 0.43)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_8wav2"]
+size = Vector3(1.9, 0.05, 0.45)
+
+[node name="Bookshelf" type="StaticBody3D" unique_id=630026645]
+editor_description = "Size 1.90 x 2.00 x 0.45 m (width x height x depth). Origin bottom centre, front faces +Z. Only the Model child is visual; collision is separate."
+
+[node name="Model" type="Node3D" parent="." unique_id=1191931495 instance=ExtResource("1_tnlof")]
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1367709519]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, -0.205)
+shape = SubResource("BoxShape3D_eertx")
+
+[node name="Collision2" type="CollisionShape3D" parent="." unique_id=699681220]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.925, 1, 0)
+shape = SubResource("BoxShape3D_ia4w1")
+
+[node name="Collision3" type="CollisionShape3D" parent="." unique_id=104847373]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.925, 1, 0)
+shape = SubResource("BoxShape3D_ily7x")
+
+[node name="Collision4" type="CollisionShape3D" parent="." unique_id=1027225251]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+shape = SubResource("BoxShape3D_gcsgm")
+
+[node name="Collision5" type="CollisionShape3D" parent="." unique_id=1252770096]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.485, 0)
+shape = SubResource("BoxShape3D_e63pe")
+
+[node name="Collision6" type="CollisionShape3D" parent="." unique_id=68304445]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.035, 0)
+shape = SubResource("BoxShape3D_nf6wb")
+
+[node name="Collision7" type="CollisionShape3D" parent="." unique_id=1421832235]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.565, 0)
+shape = SubResource("BoxShape3D_hpjqw")
+
+[node name="Collision8" type="CollisionShape3D" parent="." unique_id=1171882544]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.975, 0)
+shape = SubResource("BoxShape3D_8wav2")

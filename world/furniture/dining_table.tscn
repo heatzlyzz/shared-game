@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://world/furniture/models/dining_table.glb" id="1_e0ps7"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_vfkle"]
+size = Vector3(1.6, 0.75, 0.9)
+
+[node name="DiningTable" type="StaticBody3D" unique_id=2000199626]
+editor_description = "Size 1.60 x 0.75 x 0.90 m (width x height x depth). Origin bottom centre, front faces +Z. Only the Model child is visual; collision is separate."
+
+[node name="Model" type="Node3D" parent="." unique_id=2117030785 instance=ExtResource("1_e0ps7")]
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=823625403]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.375, 0)
+shape = SubResource("BoxShape3D_vfkle")

@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/furniture/parts/bath_stool.gd" id="1_oym75"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_1ciol"]
+size = Vector3(0.44, 0.48, 0.36)
+
+[node name="BathStool" type="StaticBody3D" unique_id=1674748131]
+editor_description = "Hangs on the wall; origin on the wall at its lower edge. Size (0.44, 0.48104, 0.36)"
+
+[node name="Model" type="Node3D" parent="." unique_id=1415297274]
+script = ExtResource("1_oym75")
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1270573232]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.24, 0)
+shape = SubResource("BoxShape3D_1ciol")

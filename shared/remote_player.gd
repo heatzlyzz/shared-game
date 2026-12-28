@@ -1,0 +1,85 @@
+class_name RemotePlayer
+extends Node3D
+## A friend: their burglar, name, flashlight and whatever they carry.
+
+const SMOOTHING := 14.0
+const STAND_EYES := 1.55
+const CROUCH_EYES := 0.7
+const HOLD_OFFSET := Vector3(0.22, -0.5, -0.95)
+
+var id := 0
+var is_sneaking := false
+var pitch := 0.0
+var sounds: SoundBox
+
+var _avatar := Avatar.new()
+var _name := Label3D.new()
+var _light := SpotLight3D.new()
+var _seen := false
+var _walked := 0.0
+
+
+func _ready() -> void:
+	# Players look along -Z, but models face +Z.
+	_avatar.rotation.y = PI
+	add_child(_avatar)
+	_name.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_name.position.y = 2.05
+	_name.font_size = 40
+	_name.outline_size = 12
+	_name.pixel_size = 0.004
+	add_child(_name)
+	_light.light_color = Color(1, 0.95, 0.82)
+	_light.light_energy = 3.0
+	_light.spot_range = 11.0
+	_light.spot_angle = 32.0
+	add_child(_light)
+	hide()
+	refresh()
+
+
+func refresh() -> void:
+	var info: Dictionary = Net.players.get(id, {})
+	if not info.is_empty():
+		_name.text = info["name"]
+		_avatar.set_look(info["look"])
+
+
+func _physics_process(delta: float) -> void:
+	var move: Array = Net.moves.get(id, [])
+	if move.is_empty():
+		return
+	var before := global_position
+	var weight := minf(1.0, delta * SMOOTHING)
+	var jumped := not _seen or global_position.distance_to(move[0]) > 4.0
+	global_position = move[0] if jumped else global_position.lerp(move[0], weight)
+	rotation.y = move[1] if jumped else lerp_angle(rotation.y, move[1], weight)
+	pitch = move[2]
+	is_sneaking = bool(move[3])
+	_seen = true
+	show()
+	_light.visible = bool(move[4])
+	_light.position = Vector3(0.2, _eyes() - 0.15, -0.25)
+	_light.rotation.x = pitch
+	var speed := 0.0 if jumped else Vector2(global_position.x - before.x, global_position.z - before.z).length() / delta
+	_avatar.animate(delta, speed, is_sneaking, bool(move[5]))
+	_walked += speed * delta
+	if _walked > Player.STEP_LENGTH and sounds:
+		_walked = 0.0
+		sounds.play_at("footstep_%d" % randi_range(1, 4), global_position, -14.0 if is_sneaking else -4.0, 0.08)
+
+
+func eye_position() -> Vector3:
+	return global_position + Vector3.UP * _eyes()
+
+
+func is_light_on() -> bool:
+	return _light.visible
+
+
+func hold_position() -> Vector3:
+	return eye_position() + Basis.from_euler(Vector3(pitch, rotation.y, 0.0)) * HOLD_OFFSET
+
+
+func _eyes() -> float:
+	return CROUCH_EYES if is_sneaking else STAND_EYES

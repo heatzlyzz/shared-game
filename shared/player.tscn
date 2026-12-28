@@ -1,10 +1,24 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://shared/player.gd" id="1"]
+[ext_resource type="Script" path="res://shared/effects/flashlight.gd" id="2"]
+[ext_resource type="Script" path="res://shared/effects/place_marker.gd" id="3"]
+[ext_resource type="Script" path="res://shared/effects/crosshair.gd" id="4"]
 
 [sub_resource type="CapsuleShape3D" id="shape"]
 radius = 0.3
 height = 1.7
+
+[sub_resource type="StyleBoxFlat" id="hint_back"]
+content_margin_left = 16.0
+content_margin_top = 5.0
+content_margin_right = 16.0
+content_margin_bottom = 6.0
+bg_color = Color(0.07, 0.08, 0.16, 0.72)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
 
 [node name="Player" type="CharacterBody3D"]
 script = ExtResource("1")
@@ -21,29 +35,50 @@ current = true
 target_position = Vector3(0, 0, -2.4)
 
 [node name="HoldPoint" type="Marker3D" parent="Camera"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, -1.1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.22, -0.5, -0.95)
+
+[node name="Flashlight" type="SpotLight3D" parent="Camera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, -0.15, 0)
+light_color = Color(1, 0.95, 0.82, 1)
+light_energy = 7.0
+shadow_enabled = true
+spot_range = 11.0
+spot_angle = 37.0
+spot_angle_attenuation = 0.6
+script = ExtResource("2")
+
+[node name="PlaceMarker" type="MeshInstance3D" parent="."]
+visible = false
+cast_shadow = 0
+script = ExtResource("3")
 
 [node name="HUD" type="CanvasLayer" parent="."]
 
-[node name="Crosshair" type="Label" parent="HUD"]
+[node name="Crosshair" type="Control" parent="HUD"]
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -20.0
-offset_top = -13.0
+offset_top = -20.0
 offset_right = 20.0
-offset_bottom = 13.0
-text = "+"
-horizontal_alignment = 1
-vertical_alignment = 1
+offset_bottom = 20.0
+mouse_filter = 2
+script = ExtResource("4")
 
 [node name="Hint" type="Label" parent="HUD"]
-anchors_preset = 12
+anchors_preset = 7
+anchor_left = 0.5
 anchor_top = 1.0
-anchor_right = 1.0
+anchor_right = 0.5
 anchor_bottom = 1.0
-offset_top = -70.0
-offset_bottom = -40.0
+offset_top = -182.0
+offset_bottom = -146.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("hint_back")
 horizontal_alignment = 1

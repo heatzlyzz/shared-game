@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://world/furniture/models/stove.glb" id="1_6esoj"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_iypfx"]
+size = Vector3(0.8, 0.92, 0.65)
+
+[node name="Stove" type="StaticBody3D" unique_id=118124134]
+editor_description = "Size 0.80 x 0.92 x 0.65 m (width x height x depth). Origin bottom centre, front faces +Z. Only the Model child is visual; collision is separate."
+
+[node name="Model" type="Node3D" parent="." unique_id=1684561112 instance=ExtResource("1_6esoj")]
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1594301173]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.46, 0)
+shape = SubResource("BoxShape3D_iypfx")

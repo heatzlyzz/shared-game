@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://world/furniture/models/dresser.glb" id="1_6qbfx"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_44hlc"]
+size = Vector3(1.3, 0.9, 0.5)
+
+[node name="Dresser" type="StaticBody3D" unique_id=98289707]
+editor_description = "Size 1.30 x 0.90 x 0.50 m (width x height x depth). Origin bottom centre, front faces +Z. Only the Model child is visual; collision is separate."
+
+[node name="Model" type="Node3D" parent="." unique_id=1345935489 instance=ExtResource("1_6qbfx")]
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=117755029]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+shape = SubResource("BoxShape3D_44hlc")

@@ -1,1 +1,3 @@
-Things both sides use. Agree with the other person before changing anything here.
+# Shared
+
+The player, stolen items, money and upgrades. Agree with the other person before changing the rules here.

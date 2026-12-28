@@ -1,0 +1,206 @@
+class_name Extras
+extends Node3D
+## Everything that can catch the player: noise meter, homeowner and dog.
+
+const MAX_NOISE := 100.0
+const NOISE_PER_LOUDNESS := 6.0
+const WALK_STEP_NOISE := 2.4
+const SNEAK_STEP_NOISE := 0.3
+const BARK_NOISE := 30.0
+const QUIET_PER_SECOND := 4.0
+const WARNING_LEVEL := 60.0
+const TREAT_DISTANCE := 1.8
+const START_TREATS := 2
+const SYNCS_PER_SECOND := 15.0
+
+var noise := 0.0
+var treats := START_TREATS
+var is_active := false
+var homeowner := Homeowner.new()
+var dog := Dog.new()
+var hud: ExtrasHud
+
+var _last_noise_at := Vector3.ZERO
+var _snore_timer := 1.0
+var _warned := false
+var _sync_timer := 0.0
+var _is_tense := false
+
+@onready var job: Job = get_parent()
+
+
+func _ready() -> void:
+	var info: Dictionary = Houses.ALL[job.house_id]
+	homeowner.info = info
+	dog.fur = info["fur"]
+	hud = ExtrasHud.new(info["grandpa"], info["dog"], WARNING_LEVEL, info["fur"])
+	hud.hide()
+	add_child(hud)
+	job.started.connect(_on_started)
+	job.finished.connect(func(_results, _pay): _stop())
+
+
+func add_noise(amount: float, at: Vector3) -> void:
+	# Nobody hears what happens out in the yard.
+	if not is_active or not Net.is_host() or at.z > Yard.WALL_Z:
+		return
+	_last_noise_at = at
+	noise = minf(MAX_NOISE, noise + amount)
+	if noise >= WARNING_LEVEL and not _warned:
+		_warned = true
+		_say.rpc("The snoring stopped... stay quiet!")
+	if noise >= MAX_NOISE:
+		homeowner.wake(_last_noise_at)
+
+
+func _on_started(items: Array) -> void:
+	if Net.is_host():
+		_bake_floor()
+	for actor: Walker in [homeowner, dog]:
+		actor.job = job
+		actor.is_puppet = not Net.is_host()
+		add_child(actor)
+	homeowner.bedroom = _marker("HallDoor", Vector3(-3.5, 0, 0))
+	homeowner.global_position = homeowner.bedroom
+	dog.global_position = _marker("DogBed", Vector3(1, 0, -1))
+	homeowner.spoke.connect(func(line): _say.rpc(line))
+	homeowner.caught_somebody.connect(_on_caught)
+	homeowner.went_to_bed.connect(func():
+		noise = 0.0
+		_warned = false
+		_say.rpc("Back to snoring. Phew!"))
+	dog.barked.connect(func(at): add_noise(BARK_NOISE, at))
+	job.player.stepped.connect(func(sneaking):
+		_step.rpc_id(1, sneaking))
+	for item in items:
+		item.noise_made.connect(func(loudness, at): add_noise(loudness * NOISE_PER_LOUDNESS, at))
+	# Navigation needs a couple of physics steps before paths can be found.
+	for i in 3:
+		await get_tree().physics_frame
+	if job.phase == Job.Phase.WORK:
+		is_active = true
+		hud.show()
+
+
+func _process(delta: float) -> void:
+	if not is_active:
+		return
+	if Net.is_host():
+		_run_house(delta)
+	hud.update(noise, WARNING_LEVEL, homeowner, dog, treats)
+	_change_music(homeowner.state != Homeowner.State.ASLEEP)
+
+
+func _run_house(delta: float) -> void:
+	if homeowner.state == Homeowner.State.ASLEEP:
+		noise = maxf(0.0, noise - QUIET_PER_SECOND * delta)
+		if noise < WARNING_LEVEL * 0.7:
+			_warned = false
+		_snore(delta)
+	_sync_timer -= delta
+	if Net.is_online and _sync_timer <= 0.0:
+		_sync_timer = 1.0 / SYNCS_PER_SECOND
+		_receive_house.rpc(noise, treats, homeowner.get_sync(), dog.get_sync())
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if is_active and job.player.can_act and event.is_action_pressed("treat"):
+		_ask_treat.rpc_id(1)
+
+
+func _snore(delta: float) -> void:
+	_snore_timer -= delta
+	if _snore_timer <= 0.0 and noise < WARNING_LEVEL:
+		_snore_timer = 4.5
+		job.play_for_all("snore", homeowner.bedroom, -4.0)
+
+
+func _on_caught() -> void:
+	if not is_active:
+		return
+	is_active = false
+	homeowner.fall_silent()
+	job.play_for_all("caught", job.player.eye_position())
+	job.finish(true)
+
+
+func _stop() -> void:
+	is_active = false
+	_change_music(false)
+	hud.hide()
+	homeowner.fall_silent()
+	dog.fall_silent()
+
+
+@rpc("authority", "call_local", "reliable")
+func _say(line: String) -> void:
+	hud.say(line)
+
+
+@rpc("any_peer", "call_local", "unreliable")
+func _step(sneaking: bool) -> void:
+	var somebody := job.crew.find(Net.sender())
+	if somebody:
+		add_noise(SNEAK_STEP_NOISE if sneaking else WALK_STEP_NOISE, somebody.global_position)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _ask_treat() -> void:
+	var id := Net.sender()
+	var somebody := job.crew.find(id)
+	if not Net.is_host() or not is_active or treats <= 0 or somebody == null:
+		return
+	if dog.global_position.distance_to(somebody.global_position) < TREAT_DISTANCE:
+		treats -= 1
+		dog.give_treat(somebody)
+		_say.rpc("%s loves %s now." % [Houses.ALL[job.house_id]["dog"], Net.players[id]["name"]])
+	else:
+		_say.rpc_id(id, "Get closer to the dog to give a treat.")
+
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func _receive_house(host_noise: float, host_treats: int, homeowner_data: Array, dog_data: Array) -> void:
+	if is_active:
+		noise = host_noise
+		treats = host_treats
+		homeowner.apply_sync(homeowner_data)
+		dog.apply_sync(dog_data)
+
+
+## Sneaky music while grandpa sleeps, nervous music while he is up.
+func _change_music(is_tense: bool) -> void:
+	if is_tense == _is_tense:
+		return
+	_is_tense = is_tense
+	if is_tense:
+		job.sounds.stop_loop("sneaky_music")
+		job.sounds.start_loop("tension_music", -13.0)
+	else:
+		job.sounds.stop_loop("tension_music")
+		if job.phase == Job.Phase.WORK:
+			job.sounds.start_loop("sneaky_music", -18.0)
+
+
+func _marker(marker_name: String, fallback: Vector3) -> Vector3:
+	var marker := job.house.get_node_or_null(marker_name) as Node3D
+	return marker.global_position if marker else fallback
+
+
+## Works out where characters can walk, from the furniture in this house.
+func _bake_floor() -> void:
+	var mesh := NavigationMesh.new()
+	mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+	mesh.cell_size = 0.1
+	mesh.cell_height = 0.1
+	mesh.agent_radius = 0.3
+	mesh.agent_height = 1.6
+	mesh.agent_max_climb = 0.1
+	var source := NavigationMeshSourceGeometryData3D.new()
+	NavigationServer3D.parse_source_geometry_data(mesh, source, job.house)
+	NavigationServer3D.bake_from_source_geometry_data(mesh, source)
+	var map := get_world_3d().navigation_map
+	NavigationServer3D.map_set_cell_size(map, 0.1)
+	NavigationServer3D.map_set_cell_height(map, 0.1)
+	var region := NavigationRegion3D.new()
+	region.navigation_mesh = mesh
+	add_child(region)

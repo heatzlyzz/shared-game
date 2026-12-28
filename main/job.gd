@@ -1,0 +1,528 @@
+class_name Job
+extends Node3D
+## One round: study the photo, carry everything from the truck back inside, drive off and get paid.
+## The host decides what happens. With friends online, their copies follow the host's.
+
+signal started(items: Array)
+signal finished(results: Array, pay: int)
+
+enum Phase { PHOTO, WORK, RESULTS }
+
+const PERFECT_DISTANCE := 0.25
+const CLOSE_DISTANCE := 0.6
+const PERFECT_PAY := 20
+const CLOSE_PAY := 10
+const EXIT_DISTANCE := 1.7
+const COMPUTER_DISTANCE := 1.1
+const PEEK_SECONDS := 2.5
+const MAX_ITEMS := 8
+const EXTRA_ROOM_SECONDS := 30.0
+## Carrying things in from the truck takes a while.
+const WALK_SECONDS := 45.0
+const REACH := 4.5
+const SYNCS_PER_SECOND := 20.0
+const PHOTO_SIZE := Vector2i(2304, 1296)
+const ITEM := preload("res://shared/grabbable.tscn")
+
+var phase := Phase.PHOTO
+var time_left := 0.0
+var peeks_left := 0
+var peek_time := 0.0
+var items: Array[Grabbable] = []
+## Rooms used this round, and the photo of each.
+var rooms: Array[Node3D] = []
+var photos: Array[Texture2D] = []
+var photo_index := 0
+var sounds := SoundBox.new()
+var house_id := "cottage"
+var house: Node3D
+var yard := Yard.new()
+var crew := Crew.new()
+var pc := TruckPc.new()
+var pause: PauseMenu
+
+var _round := 1
+var _round_seconds := 0.0
+var _random := RandomNumberGenerator.new()
+var _last_tick := 0
+var _photos_ready := false
+var _sync_timer := 0.0
+## Item number -> peer id of whoever carries it.
+var _holders := {}
+## Item number -> where the host last had it. Only used by guests.
+var _targets := {}
+
+@onready var player: Player = $Player
+@onready var hud: JobHud = $JobHud
+
+
+func _init() -> void:
+	# The house comes first, so everything else can find it when it starts.
+	house_id = Net.job_args.get("house", "cottage")
+	house = Houses.build(house_id)
+	add_child(house)
+	yard.house_id = house_id
+	add_child(yard)
+
+
+func _ready() -> void:
+	add_to_group("job")
+	add_child(sounds)
+	_round = Net.job_args.get("round", Career.round_number)
+	_round_seconds = Net.job_args.get("round_seconds", Career.round_seconds())
+	_random.seed = Net.job_args.get("seed", randi())
+	_show_night_sky()
+	var place := Net.players.keys().find(Net.my_id())
+	player.global_position = yard.spawn_point(maxi(place, 0))
+	player.can_act = false
+	crew.player = player
+	crew.sounds = sounds
+	add_child(crew)
+	hud.continue_pressed.connect(func(): Net.go_to_street())
+	hud.menu_pressed.connect(func(): Net.quit_to_menu())
+	hud.bought.connect(func(): sounds.play("upgrade"))
+	pause = PauseMenu.new(player, true)
+	add_child(pause)
+	pause.resumed.connect(_on_resumed)
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_connect_player()
+	_place_items_at_home()
+	for room in rooms:
+		photos.append(await _take_photo(room))
+	await get_tree().physics_frame
+	_move_items_to_truck()
+	add_child(pc)
+	pc.setup(self)
+	time_left = Net.job_args.get("photo_seconds", Career.photo_seconds()) * rooms.size()
+	_photos_ready = true
+	sounds.play("camera_shutter")
+	sounds.start_loop("night_ambience", -16.0)
+	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	hud.show_photo(photos[0], true)
+	Net.say_ready()
+
+
+func _process(delta: float) -> void:
+	if not _photos_ready or phase == Phase.RESULTS:
+		return
+	if phase == Phase.PHOTO:
+		_photo_phase(delta)
+		return
+	time_left -= delta
+	_tick_last_seconds()
+	if peek_time > 0.0:
+		peek_time -= delta
+		if peek_time <= 0.0:
+			hud.hide_photo()
+	var help := "Take the things from the truck and put them back"
+	if is_near_exit():
+		help = "E: drive off and get paid"
+	elif is_near_computer():
+		help = "E: use the computer"
+	hud.set_work(time_left, Career.money, peeks_left, _held_text(), help)
+	if time_left <= 0.0 and Net.is_host():
+		finish()
+
+
+func _physics_process(delta: float) -> void:
+	if phase != Phase.WORK:
+		return
+	if Net.is_host():
+		_carry_for_friends()
+		_sync_timer -= delta
+		if Net.is_online and _sync_timer <= 0.0:
+			_sync_timer = 1.0 / SYNCS_PER_SECOND
+			_send_items()
+	else:
+		_follow_host(delta)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		if phase == Phase.RESULTS:
+			Net.quit_to_menu()
+		else:
+			pause.toggle()
+	elif pause.is_open:
+		return
+	elif phase == Phase.PHOTO and _photos_ready:
+		if event.is_action_pressed("ui_accept") and Net.is_host() and Net.is_everyone_ready():
+			_start_work.rpc()
+		elif event.is_action_pressed("move_right"):
+			_flip_photo(1)
+		elif event.is_action_pressed("move_left"):
+			_flip_photo(-1)
+	elif phase == Phase.WORK and not pc.is_open:
+		if event.is_action_pressed("peek") and peeks_left > 0 and peek_time <= 0.0:
+			peeks_left -= 1
+			peek_time = PEEK_SECONDS
+			sounds.play("camera_shutter", -6.0)
+			hud.show_photo(photos[_nearest_room_index()])
+		elif event.is_action_pressed("finish") and is_near_exit():
+			_ask_finish.rpc_id(1)
+		elif event.is_action_pressed("finish") and is_near_computer():
+			pc.open()
+			get_viewport().set_input_as_handled()
+
+
+## Ends the round and pays out. Call with caught = true to halve the pay. Only the host does this.
+func finish(caught := false) -> void:
+	if phase != Phase.WORK or not Net.is_host():
+		return
+	var distances := PackedFloat32Array()
+	for item in items:
+		distances.append(item.global_position.distance_to(item.home))
+	if Net.is_online:
+		_send_items()
+	_end.rpc(distances, caught)
+
+
+func is_near_exit() -> bool:
+	return player.global_position.distance_to(yard.exit_point()) < EXIT_DISTANCE
+
+
+func is_near_computer(distance := COMPUTER_DISTANCE) -> bool:
+	return player.global_position.distance_to(yard.computer_point()) < distance
+
+
+## Plays a sound at a place in the house for everybody.
+func play_for_all(sound: String, at: Vector3, volume_db := 0.0) -> void:
+	if Net.is_host():
+		_play_at.rpc(sound, at, volume_db)
+
+
+static func room_name(room: Node3D) -> String:
+	return room.name.capitalize().to_lower()
+
+
+## Gives control back after the photo or the pause menu.
+func _on_resumed() -> void:
+	player.can_act = phase == Phase.WORK
+	if player.can_act:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+@rpc("authority", "call_local", "reliable")
+func _start_work() -> void:
+	if phase != Phase.PHOTO:
+		return
+	phase = Phase.WORK
+	time_left = _round_seconds + WALK_SECONDS + EXTRA_ROOM_SECONDS * (rooms.size() - 1)
+	peeks_left = Career.peeks()
+	hud.hide_photo()
+	if pause.is_open:
+		pause.close()
+	else:
+		_on_resumed()
+	sounds.start_loop("sneaky_music", -18.0)
+	started.emit(items)
+
+
+@rpc("authority", "call_local", "reliable")
+func _end(distances: PackedFloat32Array, caught: bool) -> void:
+	if phase == Phase.RESULTS:
+		return
+	pc.close()
+	if pause.is_open:
+		pause.close()
+	# The rooster only crows for a burglar who ran out of night.
+	if time_left <= 0.5 and not caught:
+		sounds.play("sunrise")
+	phase = Phase.RESULTS
+	player.can_act = false
+	if player.held_item:
+		player.release()
+	hud.hide_photo()
+	sounds.stop_loop("sneaky_music")
+	var results := []
+	var pay := 0
+	var any_wrong := false
+	var shown_room := 0
+	for i in items.size():
+		var grade := "WRONG"
+		var item_pay := 0
+		if distances[i] <= PERFECT_DISTANCE:
+			grade = "PERFECT"
+			item_pay = PERFECT_PAY
+		elif distances[i] <= CLOSE_DISTANCE:
+			grade = "CLOSE"
+			item_pay = CLOSE_PAY
+		elif not any_wrong:
+			any_wrong = true
+			shown_room = i % rooms.size()
+		item_pay = roundi(item_pay * Houses.ALL[house_id]["pay"])
+		pay += item_pay
+		results.append({"name": items[i].item_name, "grade": grade, "pay": item_pay})
+	if caught:
+		pay = floori(pay / 2.0)
+	Career.money += pay
+	var lost := Career.downgrade() if any_wrong else ""
+	if Net.is_host():
+		Career.round_number += 1
+	Career.save()
+	finished.emit(results, pay)
+	var after := await _take_photo(rooms[shown_room])
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var sound := "perfect"
+	if lost != "":
+		sound = "downgrade"
+	elif any_wrong or caught:
+		sound = "wrong"
+	elif results.any(func(result): return result["grade"] == "CLOSE"):
+		sound = "close"
+	sounds.play(sound)
+	hud.show_results(results, pay, any_wrong, lost, caught, photos[shown_room], after)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _ask_finish() -> void:
+	var friend := crew.find(Net.sender())
+	if Net.is_host() and phase == Phase.WORK and friend and friend.global_position.distance_to(yard.exit_point()) < EXIT_DISTANCE + 1.0:
+		play_for_all("truck_start", yard.TRUCK_AT)
+		finish()
+
+
+@rpc("authority", "call_local", "unreliable")
+func _play_at(sound: String, at: Vector3, volume_db: float) -> void:
+	sounds.play_at(sound, at, volume_db)
+
+
+# --- carrying things together ---
+
+func _connect_player() -> void:
+	player.grabbed.connect(func(item):
+		sounds.play("pick_up", -6.0)
+		_ask_grab.rpc_id(1, items.find(item)))
+	player.placed.connect(func(item):
+		sounds.play_at("put_down", item.global_position)
+		_ask_let_go.rpc_id(1, items.find(item), true, item.global_position, item.rotation.y))
+	player.thrown.connect(func(item):
+		sounds.play("whoosh", -6.0)
+		_ask_let_go.rpc_id(1, items.find(item), false, item.linear_velocity, 0.0))
+	player.dropped.connect(func(item):
+		_ask_let_go.rpc_id(1, items.find(item), false, Vector3.ZERO, 0.0))
+	player.stepped.connect(func(sneaking):
+		sounds.play("footstep_%d" % randi_range(1, 4), -24.0 if sneaking else -14.0, 0.08))
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _ask_grab(index: int) -> void:
+	if not Net.is_host() or index < 0 or index >= items.size():
+		return
+	var id := Net.sender()
+	if not _holders.has(index):
+		_holders[index] = id
+		if id != Net.my_id():
+			items[index].gravity_scale = 0.0
+			items[index].sleeping = false
+	elif _holders[index] != id and id != Net.my_id():
+		_too_late.rpc_id(id, index)
+	elif _holders[index] != id:
+		_too_late(index)
+
+
+## Somebody else was faster.
+@rpc("authority", "call_remote", "reliable")
+func _too_late(index: int) -> void:
+	if player.held_item == items[index]:
+		player.release()
+		items[index].gravity_scale = 0.0 if Net.is_host() else 1.0
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _ask_let_go(index: int, place: bool, value: Vector3, yaw: float) -> void:
+	var id := Net.sender()
+	if not Net.is_host() or _holders.get(index, 0) != id:
+		return
+	_holders.erase(index)
+	if id == Net.my_id():
+		return
+	var friend := crew.find(id)
+	var item := items[index]
+	item.gravity_scale = 1.0
+	if friend == null or not value.is_finite():
+		return
+	if not place:
+		item.linear_velocity = value.limit_length(Player.THROW_SPEED)
+	elif value.distance_to(friend.eye_position()) < REACH:
+		await get_tree().physics_frame
+		item.set_down(value - Vector3.UP * 0.005, yaw)
+
+
+## The host moves things that friends are carrying.
+func _carry_for_friends() -> void:
+	for index: int in _holders.keys():
+		if _holders[index] == Net.my_id():
+			if player.held_item != items[index]:
+				_holders.erase(index)
+			continue
+		var friend := crew.find(_holders[index])
+		if friend == null:
+			items[index].gravity_scale = 1.0
+			_holders.erase(index)
+			continue
+		items[index].linear_velocity = (friend.hold_position() - items[index].global_position) * Player.HOLD_STRENGTH
+		items[index].angular_velocity *= 0.8
+
+
+func _send_items() -> void:
+	var data := PackedFloat32Array()
+	for item in items:
+		var at := item.global_position
+		var turn := item.global_basis.get_rotation_quaternion()
+		data.append_array([at.x, at.y, at.z, turn.x, turn.y, turn.z, turn.w])
+	_receive_items.rpc(data, time_left)
+
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func _receive_items(data: PackedFloat32Array, host_time: float) -> void:
+	if phase != Phase.WORK or data.size() != items.size() * 7:
+		return
+	time_left = host_time
+	for i in items.size():
+		var d := data.slice(i * 7, i * 7 + 7)
+		_targets[i] = Transform3D(Basis(Quaternion(d[3], d[4], d[5], d[6]).normalized()), Vector3(d[0], d[1], d[2]))
+
+
+func _follow_host(delta: float) -> void:
+	var weight := minf(1.0, delta * 16.0)
+	for i: int in _targets:
+		var item := items[i]
+		if item == player.held_item:
+			item.global_position = item.global_position.lerp(player.hold_position(), weight)
+		else:
+			item.global_transform = item.global_transform.interpolate_with(_targets[i], weight)
+
+
+# --- setting up ---
+
+func _place_items_at_home() -> void:
+	var kinds := _shuffled(ItemKinds.ALL.keys())
+	var count := mini(3 + _round, MAX_ITEMS)
+	var choices := house.get_node("Rooms").get_children()
+	# The first job is always in the first room; later jobs spread through the house.
+	rooms.assign([choices[0]] + _shuffled(choices.slice(1)).slice(0, mini(floori(_round / 2.0), 3)))
+	var spots := rooms.map(func(room): return _shuffled(room.get_node("Spots").get_children()))
+	for i in count:
+		var item: Grabbable = ITEM.instantiate()
+		item.name = "Item%d" % i
+		item.kind = kinds[i]
+		add_child(item)
+		item.noise_made.connect(_on_noise_made)
+		item.home = spots[i % rooms.size()].pop_back().global_position
+		item.set_down(item.home)
+		if not Net.is_host():
+			item.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+			item.freeze = true
+		items.append(item)
+
+
+## Same seed, same order, on every computer.
+func _shuffled(list: Array) -> Array:
+	var result := list.duplicate()
+	for i in range(result.size() - 1, 0, -1):
+		var other := _random.randi_range(0, i)
+		var kept: Variant = result[i]
+		result[i] = result[other]
+		result[other] = kept
+	return result
+
+
+func _move_items_to_truck() -> void:
+	for i in items.size():
+		var spot := yard.item_spot(i)
+		items[i].set_down(spot.origin, spot.basis.get_euler().y)
+
+
+func _show_night_sky() -> void:
+	var settings: Environment = house.get_node("WorldEnvironment").environment
+	var sky := Sky.new()
+	sky.sky_material = ShaderMaterial.new()
+	sky.sky_material.shader = preload("res://world/street/sky.gdshader")
+	sky.radiance_size = Sky.RADIANCE_SIZE_32
+	settings.sky = sky
+	settings.background_mode = Environment.BG_SKY
+	settings.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+
+
+# --- photos and small things ---
+
+func _photo_phase(delta: float) -> void:
+	var waiting := not Net.is_everyone_ready()
+	if not waiting:
+		time_left -= delta
+	var help := "Mouse: magnify"
+	if rooms.size() > 1:
+		help += "    A / D: next photo"
+	if waiting:
+		help += "    Waiting for your friends..."
+	else:
+		help += "    Enter: I'm ready" if Net.is_host() else "    The host starts the job"
+	hud.set_status("JOB %d   Remember the %s!  (photo %d of %d)   %d" % [_round, room_name(rooms[photo_index]), photo_index + 1, rooms.size(), maxi(0, ceili(time_left))], help)
+	if time_left <= 0.0 and Net.is_host() and not waiting:
+		_start_work.rpc()
+
+
+func _flip_photo(step: int) -> void:
+	if rooms.size() == 1:
+		return
+	photo_index = posmod(photo_index + step, rooms.size())
+	sounds.play("camera_shutter", -8.0)
+	hud.show_photo(photos[photo_index], true)
+
+
+## Peeking shows the photo of the room you are standing in, or the closest one used this round.
+func _nearest_room_index() -> int:
+	var best := 0
+	var best_distance := INF
+	for i in rooms.size():
+		var distance := player.global_position.distance_to(rooms[i].get_node("PhotoTarget").global_position)
+		if distance < best_distance:
+			best = i
+			best_distance = distance
+	return best
+
+
+## Which room the carried item belongs in.
+func _held_text() -> String:
+	if player.held_item == null or rooms.size() == 1:
+		return ""
+	return "The %s goes in the %s" % [player.held_item.item_name, room_name(rooms[items.find(player.held_item) % rooms.size()])]
+
+
+func _tick_last_seconds() -> void:
+	var second := ceili(time_left)
+	if second != _last_tick and second <= 10 and second > 0:
+		sounds.play("tick")
+	_last_tick = second
+
+
+func _on_noise_made(loudness: float, at: Vector3) -> void:
+	play_for_all("bump_hard" if loudness > 3.0 else "bump_soft", at)
+
+
+func _take_photo(room: Node3D) -> Texture2D:
+	var flashlight_was_on := player.flashlight.visible
+	player.flashlight.hide()
+	var viewport := SubViewport.new()
+	viewport.size = PHOTO_SIZE
+	viewport.msaa_3d = Viewport.MSAA_4X
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(viewport)
+	var camera := Camera3D.new()
+	camera.fov = 68.0
+	viewport.add_child(camera)
+	camera.global_position = room.get_node("PhotoCamera").global_position
+	camera.look_at(room.get_node("PhotoTarget").global_position)
+	var flash := OmniLight3D.new()
+	flash.light_energy = 1.5
+	flash.omni_range = 14.0
+	flash.omni_attenuation = 0.6
+	camera.add_child(flash)
+	camera.current = true
+	for i in 3:
+		await RenderingServer.frame_post_draw
+	var image := viewport.get_texture().get_image()
+	viewport.queue_free()
+	player.flashlight.visible = flashlight_was_on
+	return ImageTexture.create_from_image(image)

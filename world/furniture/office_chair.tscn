@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://world/furniture/models/office_chair.glb" id="1_ml7vv"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_fqdl3"]
+size = Vector3(0.52, 0.48, 0.52)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_oxd2p"]
+size = Vector3(0.5, 1, 0.1)
+
+[node name="OfficeChair" type="StaticBody3D" unique_id=842904196]
+editor_description = "Size 0.60 x 1.00 x 0.60 m (width x height x depth). Origin bottom centre, front faces +Z. Only the Model child is visual; collision is separate."
+
+[node name="Model" type="Node3D" parent="." unique_id=1872716141 instance=ExtResource("1_ml7vv")]
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=6189572]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.24, 0)
+shape = SubResource("BoxShape3D_fqdl3")
+
+[node name="Collision2" type="CollisionShape3D" parent="." unique_id=2039606069]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, -0.24)
+shape = SubResource("BoxShape3D_oxd2p")

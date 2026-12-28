@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://world/furniture/models/fireplace.glb" id="1_phsew"]
+[ext_resource type="Script" path="res://world/furniture/parts/fire.gd" id="2_brw6a"]
+[ext_resource type="Script" path="res://world/lib/flicker.gd" id="3_luvym"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_8pksr"]
+size = Vector3(2, 1.2, 0.7)
+
+[node name="Fireplace" type="StaticBody3D" unique_id=660141275]
+editor_description = "Size 2.00 x 1.20 x 0.70 m (width x height x depth). Origin bottom centre, front faces +Z. Only the Model child is visual; collision is separate."
+
+[node name="Model" type="Node3D" parent="." unique_id=979626574 instance=ExtResource("1_phsew")]
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1456197941]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+shape = SubResource("BoxShape3D_8pksr")
+
+[node name="Fire" type="Node3D" parent="." unique_id=2138753995]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.3)
+script = ExtResource("2_brw6a")
+
+[node name="FireLight" type="OmniLight3D" parent="." unique_id=1718536536]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0.52)
+light_color = Color(1, 0.5, 0.2, 1)
+light_energy = 3.2
+light_size = 0.06
+shadow_enabled = true
+shadow_bias = 0.04
+shadow_blur = 2.0
+distance_fade_enabled = true
+distance_fade_begin = 13.0
+distance_fade_shadow = 13.0
+distance_fade_length = 3.0
+omni_range = 7.5
+omni_attenuation = 1.1
+script = ExtResource("3_luvym")

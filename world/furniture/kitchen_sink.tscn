@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://world/furniture/models/kitchen_sink.glb" id="1_0wanp"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_m66r5"]
+size = Vector3(0.9, 0.92, 0.62)
+
+[node name="KitchenSink" type="StaticBody3D" unique_id=1191262529]
+editor_description = "Size 0.90 x 0.92 x 0.62 m (width x height x depth). Origin bottom centre, front faces +Z. Only the Model child is visual; collision is separate."
+
+[node name="Model" type="Node3D" parent="." unique_id=123444116 instance=ExtResource("1_0wanp")]
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1044536900]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.46, 0)
+shape = SubResource("BoxShape3D_m66r5")

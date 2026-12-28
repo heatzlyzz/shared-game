@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://world/materials/tiles.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://world/materials/noise.tres" id="2"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/noise_tex = ExtResource("2")
+shader_parameter/color_a = Color(0.84, 0.77, 0.62, 1)
+shader_parameter/color_b = Color(0.55, 0.27, 0.18, 1)
+shader_parameter/tile = Vector2(0.33, 0.33)

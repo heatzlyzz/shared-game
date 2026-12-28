@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/lib/lamp.gd" id="1_k2l4a"]
+[ext_resource type="PackedScene" path="res://world/furniture/models/floor_lamp.glb" id="2_55b8e"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_1ffgc"]
+size = Vector3(0.24, 1.6, 0.24)
+
+[node name="FloorLamp" type="StaticBody3D" unique_id=1838225004]
+editor_description = "Size 0.45 x 1.60 x 0.45 m (width x height x depth). Origin bottom centre, front faces +Z. Only the Model child is visual; collision is separate."
+script = ExtResource("1_k2l4a")
+
+[node name="Model" type="Node3D" parent="." unique_id=1165890956 instance=ExtResource("2_55b8e")]
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=150981211]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+shape = SubResource("BoxShape3D_1ffgc")

@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://world/furniture/models/bathtub.glb" id="1_qxpat"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_so0r0"]
+size = Vector3(1.7, 0.6, 0.8)
+
+[node name="Bathtub" type="StaticBody3D" unique_id=1714520621]
+editor_description = "Size 1.70 x 0.60 x 0.80 m (width x height x depth). Origin bottom centre, front faces +Z. Only the Model child is visual; collision is separate."
+
+[node name="Model" type="Node3D" parent="." unique_id=1002000568 instance=ExtResource("1_qxpat")]
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1347360511]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+shape = SubResource("BoxShape3D_so0r0")

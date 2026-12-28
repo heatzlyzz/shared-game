@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://world/furniture/models/dining_chair.glb" id="1_23of2"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_7y4a5"]
+size = Vector3(0.45, 0.47, 0.46)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_we04h"]
+size = Vector3(0.43, 0.95, 0.07)
+
+[node name="DiningChair" type="StaticBody3D" unique_id=1425540267]
+editor_description = "Size 0.45 x 0.95 x 0.50 m (width x height x depth). Origin bottom centre, front faces +Z. Only the Model child is visual; collision is separate."
+
+[node name="Model" type="Node3D" parent="." unique_id=323235226 instance=ExtResource("1_23of2")]
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=394533025]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.235, 0.01)
+shape = SubResource("BoxShape3D_7y4a5")
+
+[node name="Collision2" type="CollisionShape3D" parent="." unique_id=1882691305]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.475, -0.21)
+shape = SubResource("BoxShape3D_we04h")

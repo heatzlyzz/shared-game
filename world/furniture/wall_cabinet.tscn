@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://world/furniture/models/wall_cabinet.glb" id="1_74noy"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_vegdn"]
+size = Vector3(0.9, 0.7, 0.35)
+
+[node name="WallCabinet" type="StaticBody3D" unique_id=1147583865]
+editor_description = "Size 0.90 x 0.70 x 0.35 m (width x height x depth). Origin bottom centre, front faces +Z. Only the Model child is visual; collision is separate."
+
+[node name="Model" type="Node3D" parent="." unique_id=738999215 instance=ExtResource("1_74noy")]
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=175438594]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
+shape = SubResource("BoxShape3D_vegdn")

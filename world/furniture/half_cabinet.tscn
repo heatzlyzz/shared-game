@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/furniture/parts/half_cabinet.gd" id="1_l38s6"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ga5rx"]
+size = Vector3(1.34, 0.95, 0.37)
+
+[node name="HalfCabinet" type="StaticBody3D" unique_id=1800479519]
+editor_description = "Size 1.34 x 0.95 x 0.38 m (width x height x depth). Origin bottom centre, front faces +Z. Only the Model child is visual; collision is separate."
+
+[node name="Model" type="Node3D" parent="." unique_id=1076904872]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.004000008)
+script = ExtResource("1_l38s6")
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1943873351]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.475, -0.004000008)
+shape = SubResource("BoxShape3D_ga5rx")

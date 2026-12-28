@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/furniture/parts/laundry_basket.gd" id="1_hynbu"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_yprn3"]
+size = Vector3(0.4, 0.58, 0.4)
+
+[node name="LaundryBasket" type="StaticBody3D" unique_id=670635162]
+editor_description = "Hangs on the wall; origin on the wall at its lower edge. Size (0.464, 0.587, 0.460617)"
+
+[node name="Model" type="Node3D" parent="." unique_id=273199296]
+script = ExtResource("1_hynbu")
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1814651202]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.29, 0)
+shape = SubResource("BoxShape3D_yprn3")

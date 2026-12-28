@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/furniture/parts/globe.gd" id="1_yvqw5"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_hjmex"]
+size = Vector3(0.52, 0.93, 0.52)
+
+[node name="Globe" type="StaticBody3D" unique_id=16664010]
+editor_description = "Hangs on the wall; origin on the wall at its lower edge. Size (0.59, 0.928821, 0.59)"
+
+[node name="Model" type="Node3D" parent="." unique_id=134338598]
+script = ExtResource("1_yvqw5")
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1008105701]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.465, 0)
+shape = SubResource("BoxShape3D_hjmex")

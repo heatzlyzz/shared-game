@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://world/furniture/models/coffee_table.glb" id="1_bovv0"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_w7oce"]
+size = Vector3(1.5, 0.45, 0.7)
+
+[node name="CoffeeTable" type="StaticBody3D" unique_id=1218140976]
+editor_description = "Size 1.50 x 0.45 x 0.70 m (width x height x depth). Origin bottom centre, front faces +Z. Only the Model child is visual; collision is separate."
+
+[node name="Model" type="Node3D" parent="." unique_id=979746002 instance=ExtResource("1_bovv0")]
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=293633306]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.225, 0)
+shape = SubResource("BoxShape3D_w7oce")

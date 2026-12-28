@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://world/furniture/models/bathroom_sink.glb" id="1_7cipg"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_loqdi"]
+size = Vector3(0.8, 0.9, 0.5)
+
+[node name="BathroomSink" type="StaticBody3D" unique_id=477669157]
+editor_description = "Size 0.80 x 0.90 x 0.50 m (width x height x depth). Origin bottom centre, front faces +Z. Only the Model child is visual; collision is separate."
+
+[node name="Model" type="Node3D" parent="." unique_id=1960925716 instance=ExtResource("1_7cipg")]
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=439307825]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+shape = SubResource("BoxShape3D_loqdi")

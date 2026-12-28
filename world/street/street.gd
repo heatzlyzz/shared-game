@@ -1,0 +1,156 @@
+extends Node3D
+## Where every night starts: walk around the roundabout and pick a house to un-burgle.
+
+const DOOR_DISTANCE := 2.6
+
+var sounds := SoundBox.new()
+
+var _near := ""
+var _signs := {}
+var _locks := {}
+var _money: Label
+var _title: Label
+var _info: Label
+var _prompt: PanelContainer
+var _crew := Crew.new()
+var _time := 0.0
+var _pause: PauseMenu
+
+@onready var street: StreetSet = $StreetSet
+@onready var player: Player = $Player
+
+
+func _ready() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	add_child(sounds)
+	sounds.start_loop("night_ambience", -14.0)
+	sounds.start_loop("street_music", -16.0)
+	# Friends start next to each other.
+	player.global_position += Vector3(-1.2 * Net.players.keys().find(Net.my_id()), 0, 0)
+	player.stepped.connect(func(sneaking): sounds.play("footstep_%d" % randi_range(1, 4), -24.0 if sneaking else -14.0, 0.08))
+	_pause = PauseMenu.new(player)
+	add_child(_pause)
+	_pause.resumed.connect(func(): player.can_act = true)
+	_crew.player = player
+	_crew.sounds = sounds
+	add_child(_crew)
+	for id in Houses.ALL:
+		_add_sign(id)
+	_build_hud()
+	_refresh()
+	Net.roster_changed.connect(_refresh)
+	Net.say_ready()
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	for lock: Node3D in _locks.values():
+		lock.rotation.y = _time * 1.2
+		lock.position.y = 3.3 + sin(_time * 2.0) * 0.08
+	var near := ""
+	for id in street.doors:
+		if player.global_position.distance_to(street.doors[id]) < DOOR_DISTANCE:
+			near = id
+	if near != _near:
+		_near = near
+		_refresh()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		_pause.toggle()
+	elif event.is_action_pressed("finish") and not _pause.is_open and _near != "":
+		use_door(_near)
+
+
+## Goes in, or buys the house first if it is still locked.
+func use_door(id: String) -> void:
+	if not Net.is_host():
+		return
+	if Career.houses.has(id):
+		sounds.play("door")
+		Net.go_to_job(id)
+	elif Career.buy_house(id):
+		sounds.play("unlock")
+		var lock: Node3D = _locks[id]
+		_locks.erase(id)
+		var tween := create_tween()
+		tween.tween_property(lock, "scale", Vector3.ONE * 1.7, 0.18)
+		tween.tween_property(lock, "scale", Vector3.ONE * 0.01, 0.25)
+		tween.tween_callback(lock.queue_free)
+		_refresh()
+	else:
+		sounds.play("locked")
+
+
+func _add_sign(id: String) -> void:
+	var label := Label3D.new()
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.position = street.doors[id] + Vector3.UP * 2.75
+	label.font_size = 44
+	label.outline_size = 14
+	label.pixel_size = 0.006
+	add_child(label)
+	_signs[id] = label
+	if not Career.houses.has(id):
+		var lock: Node3D = load("res://world/street/models/padlock.glb").instantiate()
+		lock.position = street.doors[id]
+		add_child(lock)
+		_locks[id] = lock
+
+
+func _refresh() -> void:
+	_money.text = "$%d     Job %d" % [Career.money, Career.round_number]
+	if Net.is_online:
+		_money.text += "     Crew: %s" % ", ".join(Net.players.values().map(func(p): return p["name"]))
+		if Net.is_host() and Net.players.size() < Net.MAX_PLAYERS and not Net.local_addresses().is_empty():
+			_money.text += "\nFriends can join at: %s" % "  or  ".join(Net.local_addresses())
+	for id in _signs:
+		var is_open: bool = Career.houses.has(id)
+		_signs[id].text = Houses.ALL[id]["name"] if is_open else "%s\n$%d" % [Houses.ALL[id]["name"], Houses.ALL[id]["cost"]]
+		_signs[id].modulate = Color(1, 0.95, 0.8) if is_open else Color(1, 0.8, 0.35)
+	_prompt.visible = _near != ""
+	if _near == "":
+		return
+	var house: Dictionary = Houses.ALL[_near]
+	_title.text = house["name"]
+	var action := "Press E to sneak in"
+	if not Net.is_host():
+		action = "The host picks the house. Meet them here!"
+	elif not Career.houses.has(_near):
+		var missing: int = house["cost"] - Career.money
+		action = "Press E to unlock for $%d" % house["cost"] if missing <= 0 else "Locked: $%d. You need $%d more." % [house["cost"], missing]
+	_info.text = "%s\n%s" % [house["info"], action]
+
+
+func _build_hud() -> void:
+	var hud := CanvasLayer.new()
+	add_child(hud)
+	var top := PanelContainer.new()
+	top.position = Vector2(20, 16)
+	hud.add_child(top)
+	_money = Label.new()
+	top.add_child(_money)
+	var help := Label.new()
+	help.text = "WASD: walk    Shift: sneak    E: use a door    Esc: pause"
+	help.add_theme_color_override("font_outline_color", Color.BLACK)
+	help.add_theme_constant_override("outline_size", 6)
+	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hud.add_child(help)
+	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 14)
+	_prompt = PanelContainer.new()
+	hud.add_child(_prompt)
+	_prompt.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_prompt.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_prompt.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_prompt.offset_top = -64
+	_prompt.offset_bottom = -64
+	var box := VBoxContainer.new()
+	_prompt.add_child(box)
+	_title = Label.new()
+	_title.add_theme_font_size_override("font_size", 26)
+	_title.add_theme_color_override("font_color", Color(0.89, 0.71, 0.4))
+	_info = Label.new()
+	for label: Label in [_title, _info]:
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(label)

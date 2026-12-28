@@ -1,0 +1,62 @@
+shader_type spatial;
+#include "common.gdshaderinc"
+// Deep green wallpaper with a repeating leaf-and-flower motif.
+uniform vec3 base_color : source_color = vec3(0.17, 0.33, 0.32);
+uniform vec3 motif_color : source_color = vec3(0.29, 0.47, 0.42);
+uniform vec3 gold_color : source_color = vec3(0.72, 0.56, 0.30);
+uniform int pattern = 0; // 0 flowers, 1 stripes, 2 stars
+varying vec3 world;
+varying vec3 world_n;
+
+void vertex() {
+	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	world_n = normalize(mat3(MODEL_MATRIX) * NORMAL);
+}
+
+float petals(vec2 p, float count, float inner, float outer) {
+	float a = atan(p.x, p.y);
+	return length(p) - mix(inner, outer, pow(abs(cos(a * count * 0.5)), 0.8));
+}
+
+float leaf(vec2 p, vec2 at, float angle, vec2 size) {
+	p -= at;
+	p = mat2(vec2(cos(angle), sin(angle)), vec2(-sin(angle), cos(angle))) * p;
+	float w = size.x * (1.0 - pow(abs(p.y) / size.y, 2.0));
+	return max(abs(p.x) - w, abs(p.y) - size.y) * 0.7;
+}
+
+void fragment() {
+	vec2 p = abs(world_n.x) > 0.5 ? world.zy : world.xy;
+	float aa = fwidth(p.y) + fwidth(p.x) + 0.0004; // before the rows are shifted, or seams show
+	vec2 cell = vec2(0.34, 0.44);
+	float column = floor(p.x / cell.x);
+	p.y += mod(column, 2.0) * cell.y * 0.5;
+	vec2 q = (fract(p / cell) - 0.5) * cell;
+	vec2 m = vec2(abs(q.x), q.y);
+	float flower = petals(q - vec2(0.0, 0.07), 6.0, 0.022, 0.052);
+	float leaves = leaf(m, vec2(0.05, -0.035), -0.75, vec2(0.02, 0.055));
+	leaves = min(leaves, leaf(m, vec2(0.036, -0.105), -0.6, vec2(0.014, 0.042)));
+	leaves = min(leaves, leaf(m, vec2(0.1, 0.1), 0.5, vec2(0.012, 0.04)));
+	float stem = max(abs(q.x) - 0.0022, abs(q.y + 0.07) - 0.09);
+	float heart = length(q - vec2(0.0, 0.07)) - 0.013;
+	float outline = abs(flower - 0.007) - 0.0016;
+	float vine = abs(m.x - (0.125 + 0.028 * sin(p.y / cell.y * 6.2832))) - 0.0022;
+	
+	float motif = 1.0 - smoothstep(-aa, aa, min(flower, min(leaves, stem)));
+	float gold = 1.0 - smoothstep(-aa, aa, min(heart, min(outline, vine)));
+	gold *= clamp(0.006 / aa, 0.0, 1.0);
+	if (pattern == 1) {
+		float s = abs(fract(p.x / 0.16) - 0.5) * 0.16;
+		motif = 1.0 - smoothstep(-aa, aa, s - 0.04);
+		gold = (1.0 - smoothstep(-aa, aa, abs(s - 0.048) - 0.0015)) * clamp(0.006 / aa, 0.0, 1.0);
+	} else if (pattern == 2) {
+		motif = 1.0 - smoothstep(-aa, aa, petals(q - vec2(0.09, -0.12), 4.0, 0.004, 0.022));
+		gold = 1.0 - smoothstep(-aa, aa, petals(q - vec2(-0.04, 0.05), 5.0, 0.014, 0.034));
+	}
+	float paper = cloud(p * 0.7);
+	vec3 col = mix(base_color, motif_color, motif * 0.85);
+	col = mix(col, gold_color, gold * 0.6);
+	ALBEDO = col * (0.82 + 0.36 * paper);
+	ROUGHNESS = mix(0.85, 0.5, gold);
+	NORMAL = bump(NORMAL, VERTEX, (motif * 0.0009 + cloud(p * 6.0) * 0.0006) * near_fade(VERTEX, 5.0));
+}

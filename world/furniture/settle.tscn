@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/furniture/parts/settle.gd" id="1_y5mxm"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_c6rof"]
+size = Vector3(0.075, 0.69, 0.45)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_hsqgn"]
+size = Vector3(0.075, 0.69, 0.45)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_o2qwb"]
+size = Vector3(1.7, 0.46, 0.44)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_j75ay"]
+size = Vector3(1.7, 1.06, 0.07)
+
+[node name="Settle" type="StaticBody3D" unique_id=1365082595]
+editor_description = "Size 1.75 x 1.06 x 0.45 m (width x height x depth). Origin bottom centre, front faces +Z. Only the Model child is visual; collision is separate."
+
+[node name="Model" type="Node3D" parent="." unique_id=980467736]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.225)
+script = ExtResource("1_y5mxm")
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=437644057]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.84, 0.345, 0)
+shape = SubResource("BoxShape3D_c6rof")
+
+[node name="Collision2" type="CollisionShape3D" parent="." unique_id=1348026690]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.84, 0.345, 0)
+shape = SubResource("BoxShape3D_hsqgn")
+
+[node name="Collision3" type="CollisionShape3D" parent="." unique_id=1782905994]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.23, -0.004999995)
+shape = SubResource("BoxShape3D_o2qwb")
+
+[node name="Collision4" type="CollisionShape3D" parent="." unique_id=1576354935]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.53, -0.19)
+shape = SubResource("BoxShape3D_j75ay")
