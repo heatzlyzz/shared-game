@@ -1,6 +1,6 @@
 class_name WardrobePanel
 extends PanelContainer
-## Pick a hat, face, outfit and back. Things you do not own yet can be tried on and bought.
+## A clothes rail: pick a hat, face, outfit and back. Things you do not own yet can be tried on and bought.
 
 signal look_changed(look: Dictionary)
 signal slot_opened(slot: String)
@@ -9,17 +9,18 @@ signal too_expensive
 signal closed
 
 const COLUMNS := 4
-## Two and a half, so it is clear that there is more below.
-const ROWS := 2.5
-const CARD := Vector2(112, 146)
-const PICTURE := Vector2(100, 84)
+## Two and a bit, so it is clear that there is more below.
+const ROWS := 2.4
+const CARD := Vector2(112, 138)
+const PICTURE := Vector2(100, 76)
 const GAP := 8
-## How each kind of clothing is photographed: height to look at, how much fits, which way to turn.
-const PICTURES := {"hat": [1.56, 0.74, 0.4], "face": [1.38, 0.5, 0.3], "outfit": [0.79, 0.84, 0.35], "back": [0.7, 1.0, PI - 0.5]}
-const GOLD := UiLook.SUN
-const GREEN := UiLook.MINT
-const RED := UiLook.CORAL
-const SOFT := Color("c3cdf2")
+## Room above every row for the rail and the hooks.
+const RAIL := 20
+## How each kind of clothing is photographed: what to look at, how far above its middle, how much fits (in heights of it), which way to turn.
+const PICTURES := {"hat": ["head", 0.45, 1.58, 0.4], "face": ["head", 0.1, 1.09, 0.3], "outfit": ["body", 0.0, 1.13, 0.35], "back": ["all", -0.05, 0.64, PI - 0.5]}
+## The little sign on a card: its paper, its words.
+const TAGS := {"worn": [UiLook.LEAF, Color.WHITE], "owned": [Color("e9dcc0"), UiLook.FADED], "price": [UiLook.SUN, UiLook.INK], "poor": [Color("f0d2c4"), UiLook.BLOOD]}
+const PICTURES_OF_SLOTS := {"hat": "hat", "face": "mask", "outfit": "shirt", "back": "sack"}
 
 var _slot := "hat"
 var _tried := Career.look.duplicate()
@@ -27,15 +28,20 @@ var _tabs := {}
 var _grids := {}
 ## "hat/crown" -> its button.
 var _cards := {}
-var _money := _label("", 19, GREEN)
-var _name := _label("", 21, Color.WHITE)
-var _note := _label("", 15, SOFT)
+var _money := UiLook.ink_label("", 20)
+var _name := UiLook.ink_label("", 22)
+var _note := UiLook.ink_label("", 15, UiLook.FADED, false)
 var _buy := Button.new()
 
 
 func _ready() -> void:
+	var paper := CutPaper.make(UiLook.PAPER, 20, 18)
+	paper.behind = [Color("e6cf9f")]
+	paper.tape = ["tl", "tr"]
+	paper.shadow = 9.0
+	add_theme_stylebox_override("panel", paper)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 12)
+	box.add_theme_constant_override("separation", 10)
 	add_child(box)
 	box.add_child(_top_row())
 	var tabs := HBoxContainer.new()
@@ -43,22 +49,29 @@ func _ready() -> void:
 	box.add_child(tabs)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.custom_minimum_size = Vector2(COLUMNS * (CARD.x + GAP) + 6, ROWS * (CARD.y + GAP) - GAP)
+	scroll.custom_minimum_size = Vector2(COLUMNS * (CARD.x + GAP) + 6, ROWS * (CARD.y + RAIL))
 	box.add_child(scroll)
 	var shelf := MarginContainer.new()
+	shelf.add_theme_constant_override("margin_top", RAIL)
+	shelf.add_theme_constant_override("margin_bottom", 8)
+	shelf.add_theme_constant_override("margin_left", 3)
 	scroll.add_child(shelf)
 	for slot: String in Wardrobe.ITEMS:
 		var tab := _button(open.bind(slot), "SmallTab")
 		tab.text = Wardrobe.SLOT_NAMES[slot]
 		tab.toggle_mode = true
-		tab.custom_minimum_size.y = 40
+		tab.custom_minimum_size.y = 44
+		tab.add_theme_font_size_override("font_size", 16)
+		UiLook.add_picture(tab, PICTURES_OF_SLOTS[slot], 27)
 		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tabs.add_child(tab)
 		_tabs[slot] = tab
 		var grid := GridContainer.new()
 		grid.columns = COLUMNS
 		grid.add_theme_constant_override("h_separation", GAP)
-		grid.add_theme_constant_override("v_separation", GAP)
+		grid.add_theme_constant_override("v_separation", RAIL)
+		grid.sort_children.connect(grid.queue_redraw)
+		grid.draw.connect(_draw_rails.bind(grid))
 		shelf.add_child(grid)
 		_grids[slot] = grid
 		for id: String in Wardrobe.ITEMS[slot]:
@@ -101,6 +114,7 @@ func try_on(slot: String, id: String) -> void:
 func buy(slot: String) -> void:
 	if Career.buy_clothes(slot, _tried[slot]):
 		_keep(slot)
+		_stamp_sold(_cards[slot + "/" + _tried[slot]])
 		bought.emit()
 	elif not _is_owned(slot, _tried[slot]):
 		too_expensive.emit()
@@ -153,9 +167,18 @@ func _refresh_card(slot: String, id: String) -> void:
 	card.visible = is_owned or not Wardrobe.ITEMS[slot][id].has("from")
 	card.set_pressed_no_signal(_tried[slot] == id)
 	card.theme_type_variation = "CardWorn" if is_worn else ("CardTooExpensive" if is_too_expensive else "Card")
-	card.find_child("Picture", true, false).modulate = Color(0.5, 0.52, 0.66, 0.8) if is_too_expensive else Color.WHITE
+	card.find_child("Picture", true, false).modulate = Color(0.8, 0.76, 0.72, 0.7) if is_too_expensive else Color.WHITE
 	price.text = "Wearing" if is_worn else ("Owned" if is_owned else "$%d" % cost)
-	price.add_theme_color_override("font_color", GOLD if is_worn else (SOFT if is_owned else (RED if is_too_expensive else GREEN)))
+	var tag: Array = TAGS["worn" if is_worn else ("owned" if is_owned else ("poor" if is_too_expensive else "price"))]
+	var look := CutPaper.make(tag[0], 9, 0)
+	look.shadow = 0.0
+	look.corner = 5.0
+	look.wobble = 0.8
+	look.grain = 0.0
+	look.edge = Color(tag[0]).darkened(0.5)
+	look.edge_width = 1.3
+	price.add_theme_stylebox_override("normal", look)
+	price.add_theme_color_override("font_color", tag[1])
 
 
 func _top_row() -> Control:
@@ -163,11 +186,11 @@ func _top_row() -> Control:
 	row.add_theme_constant_override("separation", 14)
 	var back := _button(closed.emit, "SmallTab")
 	back.name = "BackButton"
-	back.text = "‹  Menu"
-	back.custom_minimum_size = Vector2(88, 40)
+	back.text = "Menu"
+	back.custom_minimum_size = Vector2(104, 44)
+	UiLook.add_picture(back, "back")
 	row.add_child(back)
-	var title := _label("Wardrobe", 24, GOLD)
-	title.theme_type_variation = "Heading"
+	var title := UiLook.ink_label("Wardrobe", 27, UiLook.RUST)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(title)
 	_money.theme_type_variation = "Money"
@@ -183,7 +206,7 @@ func _bottom_row() -> Control:
 	words.add_child(_name)
 	words.add_child(_note)
 	row.add_child(words)
-	_buy.custom_minimum_size = Vector2(160, 50)
+	_buy.custom_minimum_size = Vector2(176, 54)
 	_buy.focus_mode = Control.FOCUS_NONE
 	_buy.pressed.connect(func(): buy(_slot))
 	row.add_child(_buy)
@@ -210,17 +233,71 @@ func _card(slot: String, id: String) -> Button:
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	picture.custom_minimum_size = PICTURE
 	box.add_child(picture)
-	box.add_child(_label(item["name"], 13, Color.WHITE))
-	var price := _label("", 14, SOFT)
+	var title := UiLook.ink_label(item["name"], 13, UiLook.INK, false)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(title)
+	var price := UiLook.ink_label("", 14)
 	price.name = "Price"
+	price.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(price)
-	for label: Label in [box.get_child(1), price]:
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if slot == "outfit":
 		card.add_child(_swatches(item))
 	for child in card.find_children("*", "Control", true, false):
 		child.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.draw.connect(_draw_hook.bind(card))
+	card.ready.connect(func(): card.offset_transform_pivot_ratio = Vector2(0.5, -0.07))
+	card.mouse_entered.connect(func(): UiLook.swing(card, 0.07 if randf() > 0.5 else -0.07))
 	return card
+
+
+## The hook from the rail through the hole in the card.
+func _draw_hook(card: Button) -> void:
+	var top := Vector2(CARD.x / 2.0, 0)
+	card.draw_circle(top + Vector2(0, 8), 4.6, Color("6b5638"), true, -1.0, true)
+	for layer: Array in [[4.6, Color("3c4159")], [2.2, Color("c3cbe0")]]:
+		card.draw_polyline(PackedVector2Array([top + Vector2(0, 8), top + Vector2(0.5, -4), top + Vector2(3.4, -7)]), layer[1], layer[0], true)
+		card.draw_arc(top + Vector2(0, -11), 5.2, -PI * 1.1, 0.9, 14, layer[1], layer[0], true)
+
+
+## One wooden rail for every row of cards.
+func _draw_rails(grid: GridContainer) -> void:
+	var rows := {}
+	for card: Control in grid.get_children():
+		if card.visible:
+			rows[card.position.y] = true
+	# An empty rail below fills up a short list.
+	var last: float = rows.keys().max() if not rows.is_empty() else 0.0
+	if rows.size() < 3:
+		rows[last + CARD.y + RAIL] = true
+		for x: float in [CARD.x * 0.5, CARD.x * 1.5 + GAP, CARD.x * 3.5 + GAP * 3]:
+			_draw_hanger(grid, Vector2(x, last + CARD.y + RAIL - 10.0))
+	for y: float in rows:
+		var rail := Rect2(-3, y - 14.0, COLUMNS * (CARD.x + GAP) - 2.0, 7.0)
+		grid.draw_rect(Rect2(rail.position + Vector2(0, 3), rail.size), Color(0.2, 0.12, 0.05, 0.25))
+		grid.draw_rect(rail, Color("5a3717"))
+		grid.draw_rect(rail.grow(-1.5), Color("b98250"))
+		grid.draw_rect(Rect2(rail.position + Vector2(2, 1.8), Vector2(rail.size.x - 4.0, 1.4)), Color(1, 1, 1, 0.35))
+
+
+## An empty clothes hanger, waiting for something nice.
+func _draw_hanger(on: Control, at: Vector2) -> void:
+	on.draw_arc(at, 5.2, -PI * 1.1, 0.9, 14, Color("5d6479"), 2.6, true)
+	on.draw_line(at + Vector2(3, 4), at + Vector2(0, 11), Color("5d6479"), 2.6, true)
+	var wood := PackedVector2Array([at + Vector2(-34, 31), at + Vector2(-30, 25), at + Vector2(0, 11), at + Vector2(30, 25), at + Vector2(34, 31)])
+	for layer: Array in [[8.0, Color("5a3717")], [4.6, Color("c98f58")]]:
+		on.draw_polyline(wood, layer[1], layer[0], true)
+	on.draw_line(at + Vector2(-32, 32), at + Vector2(32, 32), Color("5d6479"), 2.2, true)
+
+
+func _stamp_sold(card: Button) -> void:
+	var sold := InkStamp.new("SOLD!", UiLook.BLOOD, 26)
+	card.add_child(sold)
+	sold.position = (CARD - sold.size) / 2.0 - Vector2(0, 14)
+	sold.slam()
+	var tween := sold.create_tween()
+	tween.tween_interval(1.5)
+	tween.tween_property(sold, "modulate:a", 0.0, 0.5)
+	tween.tween_callback(sold.queue_free)
 
 
 ## A tiny photo studio with one burglar, used for a single picture.
@@ -235,12 +312,13 @@ func _studio(slot: String, id: String) -> SubViewport:
 	var look := {"hat": "none", "face": "none", "outfit": "classic", "back": "none"}
 	look[slot] = id
 	model.set_look(look)
-	model.rotation.y = PICTURES[slot][2]
+	model.rotation.y = PICTURES[slot][3]
 	view.add_child(model)
 	var camera := Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.position = Vector3(0, PICTURES[slot][0], 3)
-	camera.size = PICTURES[slot][1]
+	var box: AABB = Mugshot.measure()[PICTURES[slot][0]]
+	camera.position = Vector3(0, box.get_center().y + box.size.y * PICTURES[slot][1], 3)
+	camera.size = box.size.y * PICTURES[slot][2]
 	camera.environment = Environment.new()
 	camera.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	camera.environment.ambient_light_color = Color(0.75, 0.78, 1)
@@ -261,7 +339,7 @@ func _swatches(item: Dictionary) -> Control:
 		var dot := Panel.new()
 		var style := StyleBoxFlat.new()
 		style.bg_color = item[part]
-		style.border_color = Color(1, 1, 1, 0.5)
+		style.border_color = UiLook.INK
 		style.set_border_width_all(1)
 		style.set_corner_radius_all(2)
 		dot.add_theme_stylebox_override("panel", style)
@@ -283,11 +361,3 @@ func _button(action: Callable, style: String) -> Button:
 	button.focus_mode = Control.FOCUS_NONE
 	button.pressed.connect(action)
 	return button
-
-
-func _label(text: String, font_size: int, color: Color) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", color)
-	return label
