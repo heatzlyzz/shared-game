@@ -112,7 +112,8 @@ func update(delta: float, move: Vector3, turn: float) -> void:
 
 func _show(delta: float, move: Vector3, back: Basis) -> void:
 	var is_new := _ankles.is_empty()
-	var far := maxf(3.5 * delta, 2.6 * move.length())
+	# In the air a foot has to be this much faster than the body.
+	var far := maxf(3.5 * delta, 1.5 / (1.0 - duty) * move.length())
 	for i in spots.size():
 		var tip := _pitch(i)
 		if is_new:
