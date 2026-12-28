@@ -19,6 +19,8 @@ var screen: MeshInstance3D
 ## Everything that leaves when the truck drives off.
 var truck_parts: Array[Node3D] = []
 
+var truck := Truck.new()
+
 var _solid := StaticBody3D.new()
 
 
@@ -64,7 +66,6 @@ func _add_front() -> void:
 
 
 func _add_truck() -> void:
-	var truck := Truck.new()
 	truck.position = TRUCK_AT
 	add_child(truck)
 	truck_parts.append(truck)

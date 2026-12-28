@@ -31,7 +31,6 @@ For one player, or up to four on the same Wi-Fi. Godot 4.8 standard, not .NET (b
 - Ask `Skills.has("id")` for the player here, `Skills.knows(peer_id, "id")` for anybody, and `Skills.crew_knows("id")` when one person's skill helps everybody.
 
 ## Who owns what
-## Who owns what
 | Person | Folders | Job |
 |---|---|---|
 | A (repository owner) | `world/`, `shared/items/` | Houses, items, lighting, sound |

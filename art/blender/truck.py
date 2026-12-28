@@ -54,7 +54,7 @@ def curve(points, radius, mat, sides=14): return tube(points, [radius] * len(poi
 def arch(x, y, z, r, thick, mat, start=0, end=180, steps=16):
     return curve([(x, y + math.cos(math.radians(start + (end - start) * i / steps)) * r, z + math.sin(math.radians(start + (end - start) * i / steps)) * r) for i in range(steps + 1)], thick, mat)
 
-out = []
+out, wheels, ramp = [], {}, []
 # --- the box
 out += [box((0, 0.55, 0.43), (2.46, 4.9, 0.14), "Wood", 0.02), box((0, -1.93, 1.65), (2.4, 0.08, 2.4), "Glossy Cream", 0.02), box((0, 0.55, 2.84), (2.42, 4.95, 0.08), "Glossy Cream", 0.02)]
 out.append(loft([(-2.02, 1.12, 2.86, 3.0), (-1.9, 1.27, 2.78, 3.12), (0.5, 1.29, 2.78, 3.18), (2.95, 1.27, 2.78, 3.12), (3.08, 1.12, 2.86, 3.0)], "Glossy Teal", 3.0))
@@ -92,8 +92,9 @@ for s in (-1, 1):
     # wheels
     for y, r in ((-2.75, 0.42), (1.75, 0.42)):
         x = s * 1.08
-        out += [ring((x, y, r), r - 0.15, 0.155, M("Rubber"), (0, 90, 0)), ball((x, y, r), (0.1, 0.24, 0.24), M("Glossy Cream"), detail=24), ball((x + s * 0.09, y, r), (0.045, 0.11, 0.11), M("Shiny Chrome"), detail=16)]
-        out += [ball((x + s * 0.085, y + 0.165 * math.cos(math.tau * i / 5), r + 0.165 * math.sin(math.tau * i / 5)), (0.02, 0.025, 0.025), M("Ink"), detail=8) for i in range(5)]
+        made = wheels[("WheelFront" if y < 0 else "WheelBack") + ("L" if s < 0 else "R")] = ((x, y, r), [])
+        made[1].extend([ring((x, y, r), r - 0.15, 0.155, M("Rubber"), (0, 90, 0)), ball((x, y, r), (0.1, 0.24, 0.24), M("Glossy Cream"), detail=24), ball((x + s * 0.09, y, r), (0.045, 0.11, 0.11), M("Shiny Chrome"), detail=16)])
+        made[1].extend([ball((x + s * 0.085, y + 0.165 * math.cos(math.tau * i / 5), r + 0.165 * math.sin(math.tau * i / 5)), (0.02, 0.025, 0.025), M("Ink"), detail=8) for i in range(5)])
     out += [arch(s * 1.08, -2.75, 0.4, 0.5, 0.13, "Glossy Red", 0, 180), box((s * 1.02, 1.1, 0.34), (0.05, 0.06, 0.3), "Rubber", 0.01), box((s * 1.02, 2.45, 0.3), (0.34, 0.04, 0.36), "Rubber", 0.01)]
     out += [box((s * 1.12, -2.08, 0.42), (0.3, 0.36, 0.07), "Shiny Chrome", 0.025)]
 out += [ball((0, -3.93, 0.98), (0.1, 0.09, 0.1), M("Glossy Sun"), detail=18), curve([(-0.95, -3.62, 0.46), (-0.55, -3.86, 0.44), (0, -3.94, 0.44), (0.55, -3.86, 0.44), (0.95, -3.62, 0.46)], 0.1, "Shiny Chrome", 16)]
@@ -103,7 +104,7 @@ out += [curve([(-0.55, -1.1, 3.32), (-0.55, 1.5, 3.32)], 0.17, "Glossy Dark", 20
 out += [box((0.45, 0.2, 3.42), (0.8, 0.9, 0.5), "Cardboard", 0.03, (0, 0, 9)), box((0.45, 0.2, 3.675), (0.14, 0.92, 0.015), "Tape", 0, (0, 0, 9)), box((0.4, 0.15, 3.83), (0.5, 0.5, 0.3), "Cardboard", 0.03, (0, 0, -14))]
 out += [curve([(-0.95, y, 3.1), (-0.6, y, 3.52), (0.1, y, 3.7), (0.75, y, 3.7), (0.98, y, 3.1)], 0.018, "Glossy Teal", 8) for y in (0.02, 0.4)]
 # --- ramp
-out += [box((0, 3.88, 0.225), (1.3, 1.86, 0.06), "Shiny Chrome", 0.015, (-15.6, 0, 0))] + [box((0, 3.2 + i * 0.27, 0.45 - i * 0.0755), (1.16, 0.05, 0.03), "Glossy Teal", 0.01, (-15.6, 0, 0)) for i in range(6)]
+ramp += [box((0, 3.88, 0.225), (1.3, 1.86, 0.06), "Shiny Chrome", 0.015, (-15.6, 0, 0))] + [box((0, 3.2 + i * 0.27, 0.45 - i * 0.0755), (1.16, 0.05, 0.03), "Glossy Teal", 0.01, (-15.6, 0, 0)) for i in range(6)]
 # --- desk, computer, mug and cork board
 out += [box((0, -1.62, 1.22), (1.5, 0.54, 0.06), "Wood", 0.02), box((-0.68, -1.62, 0.85), (0.08, 0.5, 0.7), "Glossy Teal", 0.02), box((0.68, -1.62, 0.85), (0.08, 0.5, 0.7), "Glossy Teal", 0.02),
         box((0, -1.77, 1.56), (0.86, 0.13, 0.56), "Glossy Cream", 0.05), box((0, -1.708, 1.57), (0.74, 0.02, 0.44), "Ink", 0.01), box((0, -1.74, 1.27), (0.1, 0.08, 0.1), "Glossy Cream", 0.02), box((0, -1.7, 1.258), (0.34, 0.2, 0.03), "Glossy Cream", 0.012),
@@ -111,7 +112,10 @@ out += [box((0, -1.62, 1.22), (1.5, 0.54, 0.06), "Wood", 0.02), box((-0.68, -1.6
         box((0.62, -1.7, 1.45), (0.2, 0.34, 0.4), "Glossy Cream", 0.03), box((0, -1.87, 2.25), (1.7, 0.03, 0.6), "Cork", 0.01), box((0, -1.875, 2.25), (1.78, 0.03, 0.68), "Glossy Teal", 0.012)]
 out += [box((x, -1.845, z), (0.24, 0.01, 0.18), m, 0, (0, t, 0)) for x, z, m, t in ((-0.55, 2.32, "Note White", 6), (-0.2, 2.2, "Note Mint", -5), (0.2, 2.33, "Note White", 3), (0.56, 2.2, "Note Pink", -8))]
 out += [ball((0, 0.5, 2.78), (0.16, 0.5, 0.04), M("LampGlow"), detail=14)]
-for o in out:
+for o in out + ramp:
     if o.location.length: bpy.context.view_layer.objects.active = o
-pivot(join(out, "Truck"), (0, 0, 0)); export(OUT)
+# The wheels and the ramp move, so they are parts of their own.
+pivot(join(out, "Truck"), (0, 0, 0)); pivot(join(ramp, "Ramp"), (0, 3.02, 0.47))
+for name, (middle, parts) in wheels.items(): pivot(join(parts, name), middle)
+export(OUT)
 preview(PICTURE, (0, -0.6, 1.5), 11.5, 30, 1.8); preview(PICTURE.replace(".png", "_b.png"), (0, 0, 1.5), 11, 150, 2.0)
