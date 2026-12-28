@@ -196,7 +196,7 @@ func save(nm: String, target_db: float, fin := 0.001, fout := 0.03) -> void:
 
 func _init() -> void:
 	var only := OS.get_cmdline_user_args()
-	for nm in ["camera_shutter", "pick_up", "put_down", "bump_soft", "bump_hard", "whoosh", "footsteps", "tick", "door", "perfect", "close", "wrong", "downgrade", "upgrade", "sunrise", "button", "night_ambience", "sneaky_music", "snore", "mumble", "alert", "caught", "slipper_step", "dog_growl", "dog_bark", "dog_happy", "treat_crunch", "hover", "unlock", "locked", "cash", "computer", "camera_switch", "truck_start", "menu_music", "street_music", "tension_music", "window", "switch", "rustle", "creak", "whistle", "rain", "thunder"]:
+	for nm in ["camera_shutter", "pick_up", "put_down", "bump_soft", "bump_hard", "whoosh", "footsteps", "tick", "door", "perfect", "close", "wrong", "downgrade", "upgrade", "sunrise", "button", "night_ambience", "sneaky_music", "snore", "mumble", "alert", "caught", "slipper_step", "dog_growl", "dog_bark", "dog_happy", "treat_crunch", "hover", "unlock", "locked", "cash", "computer", "camera_switch", "truck_start", "menu_music", "street_music", "tension_music", "window", "switch", "rustle", "creak", "whistle", "honk", "rain", "thunder"]:
 		if only.is_empty() or nm in only:
 			rng.seed = hash(nm); call("mk_" + nm)
 	quit()
@@ -716,6 +716,13 @@ func mk_creak() -> void: # an old floorboard
 	mix(reed(0.5, [[0.0, 95.0], [0.2, 150.0], [0.5, 118.0]], [[0.0, 700.0], [0.25, 1500.0], [0.5, 900.0]], 5.0, [[0.0, 0.0], [0.05, 0.9], [0.3, 0.6], [0.5, 0.0]], 31.0, 0.12, 0.6), 0.0, 1.0)
 	mix(modal(0.2, [[170, 0.8, 24], [350, 0.4, 40]]), 0.02, 0.5)
 	save("creak", -18, 0.004, 0.05)
+func mk_honk() -> void: # two short, nasal toots
+	begin(0.75)
+	for toot: Array in [[0.0, 330.0, 0.2, 1.0], [0.24, 300.0, 0.32, 0.85]]:
+		mix(tone(toot[2], toot[1] * 0.82, toot[1], [0.5, 0.9, 1.0, 0.8, 0.55, 0.35, 0.2], 0.012, 3.0, 24.0, 0.03), toot[0], toot[3])
+		mix(hiss(toot[2], 1400.0, 900.0, 2.0, 1, 0.01, 9.0), toot[0], 0.12)
+	room(0.12, 0.3); save("honk", -18, 0.004, 0.05)
+
 func mk_whistle() -> void: # "yoo-hoo"
 	begin(0.9)
 	mix(tone(0.26, 1250, 1720, [1.0, 0.06], 0.03, 3.0), 0.0, 0.8); mix(hiss(0.26, 2400, 3200, 1.0, 1, 0.03, 6), 0.0, 0.08)

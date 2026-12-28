@@ -12,8 +12,6 @@ const CORAL := UiLook.CORAL
 const SOFT := Color("c3cdf2")
 const LIGHT := 5.0
 const SPLASH_SECONDS := 2.0
-const CONTROLS := {"WASD": "Move", "Shift": "Sneak", "Left click": "Pick up, put down", "Right click": "Throw",
-	"E": "Doors, truck, PC", "F": "Flashlight", "Tab": "Peek at the photo", "Q": "Dog treat", "Esc": "Pause"}
 
 static var _splash_shown := false
 
@@ -41,6 +39,7 @@ var _pages := {}
 var _address := LineEdit.new()
 var _status := Label.new()
 var _side := VBoxContainer.new()
+var _money: Label
 var _wardrobe := WardrobePanel.new()
 var _corner_logo := _logo()
 var _sounds := SoundBox.new()
@@ -59,9 +58,6 @@ func _ready() -> void:
 	_add_left_side()
 	_add_wardrobe()
 	_add_corner_logo()
-	for button in find_children("*", "Button", true, false):
-		if button != _touch:
-			_make_lively(button)
 	Net.failed.connect(_on_failed)
 	show_tab("single")
 	if Net.message != "":
@@ -95,7 +91,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_turn += event.relative.x * 0.01
 
 
-## Opens "single", "multi" or "settings".
+## Opens "single", "multi", "trophies" or "settings".
 func show_tab(id: String) -> void:
 	for other in _pages:
 		var is_new: bool = other == id and not _pages[other].visible
@@ -120,6 +116,8 @@ func host() -> void:
 
 
 func join() -> void:
+	Career.last_address = _address.text.strip_edges().left(64)
+	Career.save()
 	var problem := Net.join(_address.text)
 	_show_status("Knocking on the door..." if problem == "" else problem, problem != "")
 
@@ -261,14 +259,18 @@ func _add_left_side() -> void:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size.y = 262
 	_side.add_child(panel)
-	_pages = {"single": _single_page(), "multi": _multi_page(), "settings": _settings_page()}
+	_pages = {"single": _single_page(), "multi": _multi_page(), "settings": _settings_page(), "trophies": TrophyPage.new()}
+	_pages["trophies"].collected.connect(func():
+		_sounds.play("cash")
+		_hop(0.85)
+		_money.text = "$%d" % Career.money)
 	for id in _pages:
 		_pages[id].hide()
 		panel.add_child(_pages[id])
 
 	var bottom := _row(10)
 	_side.add_child(bottom)
-	for button: Button in [_tab("settings", "Settings", "SmallTab"), _button("Quit", get_tree().quit, "SmallTab")]:
+	for button: Button in [_tab("trophies", "Trophies" if Trophies.waiting() == 0 else "Trophies !", "SmallTab"), _tab("settings", "Settings", "SmallTab"), _button("Quit", get_tree().quit, "SmallTab")]:
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bottom.add_child(button)
 
@@ -296,7 +298,10 @@ func _single_page() -> Control:
 		var stack := VBoxContainer.new()
 		stack.add_theme_constant_override("separation", -4)
 		stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		stack.add_child(_text(number[1], 26, GOLD))
+		var value := _text(number[1], 26, GOLD)
+		stack.add_child(value)
+		if number[0] == "Money":
+			_money = value
 		stack.add_child(_text(number[0], 14, SOFT))
 		numbers.add_child(stack)
 	var about := _text("Sneak in at night and put the stolen things back exactly where the photo shows them.", 15, SOFT)
@@ -323,14 +328,17 @@ func _multi_page() -> Control:
 		Career.player_name = text.strip_edges() if text.strip_edges() != "" else "Burglar"
 		Career.save())
 	name_row.add_child(player_name)
-	page.add_child(_button("Host a game", host, "Gold"))
-	var join_row := _row(8)
-	page.add_child(join_row)
-	_address.placeholder_text = "Host's address"
+	var choices := _row(8)
+	page.add_child(choices)
+	choices.add_child(_choice("Your place", "Friends come to you", _button("Host a game", host, "Gold")))
+	var visit := VBoxContainer.new()
+	_address.text = Career.last_address
+	visit.add_child(_address)
+	visit.add_child(_button("Join", join, "Gold"))
+	choices.add_child(_choice("Their place", "Type their address", visit))
+	_address.placeholder_text = "192.168..."
 	_address.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_address.text_submitted.connect(func(_text): join())
-	join_row.add_child(_address)
-	join_row.add_child(_button("Join", join))
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.custom_minimum_size.y = 42
 	_status.add_theme_font_size_override("font_size", 15)
@@ -339,32 +347,33 @@ func _multi_page() -> Control:
 	return page
 
 
+## A small card with a title, a line of help and something to click.
+func _choice(title: String, about: String, action: Control) -> Control:
+	var card := PanelContainer.new()
+	var look := UiLook.panel(UiLook.INK, 14, 2, Color("4a5690"))
+	look.shadow_size = 0
+	look.content_margin_left = 9
+	look.content_margin_right = 9
+	card.add_theme_stylebox_override("panel", look)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.custom_minimum_size.x = 168
+	var box := VBoxContainer.new()
+	card.add_child(box)
+	box.add_child(_text(title, 18, GOLD))
+	box.add_child(_text(about, 13, SOFT))
+	action.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
+	box.add_child(action)
+	return card
+
+
 func _settings_page() -> Control:
 	var page := _page()
-	page.add_theme_constant_override("separation", 6)
-	for bus: String in Career.volumes:
-		var row := _row(8)
-		page.add_child(row)
-		var label := _text(bus, 16, Color.WHITE)
-		label.custom_minimum_size.x = 70
-		row.add_child(label)
-		var slider := HSlider.new()
-		slider.max_value = 1.0
-		slider.step = 0.05
-		slider.value = Career.volumes[bus]
-		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		slider.value_changed.connect(func(value): Settings.set_volume(bus, value))
-		slider.drag_ended.connect(func(_changed): Career.save())
-		row.add_child(slider)
-	var keys := GridContainer.new()
-	keys.columns = 4
-	keys.add_theme_constant_override("h_separation", 10)
-	keys.add_theme_constant_override("v_separation", 0)
+	page.add_theme_constant_override("separation", 9)
+	page.add_child(SettingsBox.new())
+	page.add_child(HSeparator.new())
+	var keys := ControlsList.new(12)
+	keys.add_theme_constant_override("v_separation", 2)
 	page.add_child(keys)
-	for key in CONTROLS:
-		keys.add_child(_text(key, 13, GOLD))
-		keys.add_child(_text(CONTROLS[key], 13, SOFT))
 	var again := _button("Start over")
 	again.pressed.connect(func():
 		if again.text == "Start over":
@@ -474,18 +483,6 @@ func _tween_to(id: Variant, what: Object, property: String, value: Variant, seco
 func _stop(id: Variant) -> void:
 	if _moves.has(id):
 		_moves[id].kill()
-
-
-## Buttons grow a little under the mouse and give way when pressed.
-func _make_lively(button: Button) -> void:
-	button.offset_transform_enabled = true
-	button.offset_transform_pivot_ratio = Vector2(0.5, 0.5)
-	var grow := func(amount: float):
-		button.create_tween().tween_property(button, "offset_transform_scale", Vector2.ONE * amount, 0.08)
-	button.mouse_entered.connect(func(): grow.call(1.0 if button.disabled else 1.025))
-	button.mouse_exited.connect(grow.bind(1.0))
-	button.button_down.connect(grow.bind(0.96))
-	button.button_up.connect(grow.bind(1.0))
 
 
 func _logo() -> TextureRect:

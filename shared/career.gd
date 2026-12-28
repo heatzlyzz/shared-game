@@ -21,6 +21,13 @@ static var owned: Array = Wardrobe.FREE.duplicate()
 static var look := Wardrobe.DEFAULT_LOOK.duplicate()
 static var player_name := "Burglar"
 static var volumes := {"Music": 0.7, "Sounds": 0.9}
+static var mouse_speed := 1.0
+static var is_fullscreen := false
+## Trophy id -> whether its money has been collected.
+static var trophies := {}
+static var geese := 0
+## Where this player last joined a friend.
+static var last_address := ""
 
 
 ## Starts over, but keeps the name and settings.
@@ -30,6 +37,8 @@ static func reset() -> void:
 	levels = {"camera": 1, "memory": 1, "watch": 1}
 	houses = ["cottage"]
 	stars = {}
+	trophies = {}
+	geese = 0
 	owned = Wardrobe.FREE.duplicate()
 	look = Wardrobe.DEFAULT_LOOK.duplicate()
 	save()
@@ -37,7 +46,7 @@ static func reset() -> void:
 
 static func save() -> void:
 	var file := ConfigFile.new()
-	for key in ["money", "round_number", "levels", "houses", "stars", "owned", "look", "player_name", "volumes"]:
+	for key in ["money", "round_number", "levels", "houses", "stars", "owned", "look", "player_name", "volumes", "mouse_speed", "is_fullscreen", "trophies", "geese", "last_address"]:
 		file.set_value(SECTION, key, _values()[key])
 	file.save(_path())
 
@@ -51,6 +60,14 @@ static func load_save() -> void:
 	player_name = str(file.get_value(SECTION, "player_name", player_name))
 	_merge(levels, file.get_value(SECTION, "levels", {}))
 	_merge(volumes, file.get_value(SECTION, "volumes", {}))
+	mouse_speed = clampf(float(file.get_value(SECTION, "mouse_speed", 1.0)), 0.2, 3.0)
+	is_fullscreen = bool(file.get_value(SECTION, "is_fullscreen", false))
+	geese = maxi(0, int(file.get_value(SECTION, "geese", 0)))
+	last_address = str(file.get_value(SECTION, "last_address", "")).left(64)
+	var won: Dictionary = file.get_value(SECTION, "trophies", {})
+	for id in won:
+		if Trophies.ALL.has(id):
+			trophies[id] = bool(won[id])
 	for id in file.get_value(SECTION, "houses", []):
 		if Houses.ALL.has(id) and not houses.has(id):
 			houses.append(id)
@@ -106,6 +123,18 @@ static func buy_house(id: String) -> bool:
 	money -= Houses.ALL[id]["cost"]
 	houses.append(id)
 	save()
+	if houses.size() == Houses.ALL.size():
+		Settings.win_trophy("houses")
+	return true
+
+
+## Pays out the reward of a trophy, once.
+static func collect(id: String) -> bool:
+	if trophies.get(id, true):
+		return false
+	trophies[id] = true
+	money += Trophies.ALL[id]["pay"]
+	save()
 	return true
 
 
@@ -133,7 +162,8 @@ static func downgrade() -> String:
 
 static func _values() -> Dictionary:
 	return {"money": money, "round_number": round_number, "levels": levels, "houses": houses, "stars": stars, "owned": owned,
-		"look": look, "player_name": player_name, "volumes": volumes}
+		"look": look, "player_name": player_name, "volumes": volumes,
+		"mouse_speed": mouse_speed, "is_fullscreen": is_fullscreen, "trophies": trophies, "geese": geese, "last_address": last_address}
 
 
 static func _merge(into: Dictionary, from: Dictionary) -> void:

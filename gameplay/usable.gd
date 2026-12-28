@@ -25,6 +25,11 @@ func wanted_state(_player_id: int) -> int:
 	return -1
 
 
+## What everybody hears when it is used.
+func sound() -> String:
+	return "rustle"
+
+
 ## Host only: how loud it was.
 func noise(_is_sneaking: bool) -> float:
 	return 0.0

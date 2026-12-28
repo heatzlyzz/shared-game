@@ -8,7 +8,7 @@ var sounds := SoundBox.new()
 var _near := ""
 var _signs := {}
 var _locks := {}
-var _money: Label
+var _facts := VBoxContainer.new()
 var _title: Label
 var _info: Label
 var _stars := StarCount.new()
@@ -102,11 +102,23 @@ func _add_sign(id: String) -> void:
 
 
 func _refresh() -> void:
-	_money.text = "$%d     Job %d" % [Career.money, Career.round_number]
+	for old in _facts.get_children():
+		old.queue_free()
+	var row := _chip_row()
+	row.add_child(UiLook.chip("$%d" % Career.money, UiLook.SUN, 18))
+	row.add_child(UiLook.chip("Job %d" % Career.round_number, UiLook.CREAM, 18))
+	row.add_child(UiLook.chip("%d of %d stars" % [Career.star_count(), Houses.ALL.size() * 3], UiLook.PINK, 18))
 	if Net.is_online:
-		_money.text += "     Crew: %s" % ", ".join(Net.players.values().map(func(p): return p["name"]))
+		var friends := _chip_row()
+		var title := UiLook.label(16, UiLook.CREAM)
+		title.text = "Crew"
+		friends.add_child(title)
+		for id in Net.players:
+			friends.add_child(UiLook.chip(Net.players[id]["name"], UiLook.MINT if id == Net.my_id() else UiLook.SKY, 16))
 		if Net.is_host() and Net.players.size() < Net.MAX_PLAYERS and not Net.local_addresses().is_empty():
-			_money.text += "\nFriends can join at: %s" % "  or  ".join(Net.local_addresses())
+			var join := UiLook.label(15, UiLook.CREAM, false)
+			join.text = "Friends can join at  %s" % "  or  ".join(Net.local_addresses())
+			_facts.add_child(join)
 	for id in _signs:
 		var is_open: bool = Career.houses.has(id)
 		_signs[id].text = Houses.ALL[id]["name"] if is_open else "%s\n$%d" % [Houses.ALL[id]["name"], Houses.ALL[id]["cost"]]
@@ -129,14 +141,22 @@ func _refresh() -> void:
 	_action.text = action
 
 
+func _chip_row() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 7)
+	_facts.add_child(row)
+	return row
+
+
 func _build_hud() -> void:
 	var hud := CanvasLayer.new()
 	add_child(hud)
 	var top := PanelContainer.new()
 	top.position = Vector2(20, 16)
 	hud.add_child(top)
-	_money = Label.new()
-	top.add_child(_money)
+	top.add_theme_stylebox_override("panel", UiLook.panel(UiLook.NIGHT, 18, 3))
+	top.add_child(_facts)
+	_facts.add_theme_constant_override("separation", 7)
 	var help := KeyHints.new(16)
 	help.text = "[WASD] walk [Shift] sneak [E] use a door [Esc] pause"
 	hud.add_child(help)

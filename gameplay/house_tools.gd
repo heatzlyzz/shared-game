@@ -36,6 +36,7 @@ func _ready() -> void:
 			elif HidingSpot.PLACES.has(node.scene_file_path.get_file().get_basename()) and node is StaticBody3D:
 				_add_hiding_spot(node, skip)
 	_add_boards(skip)
+	_add_goose(skip)
 	if job.night.id == "power_cut":
 		for thing in things:
 			if thing is LightSwitch:
@@ -146,7 +147,7 @@ func _ask(index: int, is_sneaking: bool) -> void:
 	if thing is HidingSpot and wanted == id and job.extras.is_watching(somebody):
 		job.extras.tell(id, "He's looking right at you!")
 		return
-	job.play_for_all("window" if thing is ClimbWindow else ("switch" if thing is LightSwitch else "rustle"), thing.global_position, -14.0 if is_sneaking else -2.0)
+	job.play_for_all(thing.sound(), thing.global_position, -14.0 if is_sneaking else -2.0)
 	_make_noise(thing.noise(is_sneaking), thing.global_position)
 	if wanted >= 0:
 		_change.rpc(index, wanted)
@@ -247,3 +248,42 @@ func _add_boards(skip: Array[RID]) -> void:
 		board.position = at
 		add_child(board)
 		boards.append(board)
+
+
+## Somewhere else every night, but in the same place on every computer.
+func _add_goose(skip: Array[RID]) -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = hash([job.night_seed(), "goose"])
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(0.5, 0.5, 0.5)
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.exclude = skip
+	var rooms := job.house.get_node("Rooms").get_children()
+	for attempt in 200:
+		var room: Node3D = rooms[random.randi() % rooms.size()]
+		var size: Vector2 = room.get_node("Shell").size
+		# Along a wall, where nobody trips over her.
+		var spot := Vector2(random.randf_range(-0.5, 0.5) * (size.x - 0.9), (size.y - 0.9) / 2.0 * (1.0 if random.randf() < 0.5 else -1.0))
+		if random.randf() < 0.5:
+			spot = Vector2((size.x - 0.9) / 2.0 * (1.0 if random.randf() < 0.5 else -1.0), random.randf_range(-0.5, 0.5) * (size.y - 0.9))
+		var at := room.global_position + Vector3(spot.x, 0.0, spot.y)
+		query.transform = Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.3)
+		if not get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty() or _blocks_doorway(room, at):
+			continue
+		var goose := GoldenGoose.new()
+		goose.position = at
+		goose.rotation.y = random.randf() * TAU
+		add_child(goose)
+		things.append(goose)
+		return
+
+
+func _blocks_doorway(room: Node3D, at: Vector3) -> bool:
+	for shell in room.find_children("*", "Node3D", true, false):
+		if shell is Shell:
+			for door: Vector3 in shell.doorways:
+				var middle: Vector3 = shell.to_global(shell._point(int(door.x), door.y, 0.0, 0.0))
+				if Vector2(middle.x - at.x, middle.z - at.z).length() < door.z / 2.0 + 0.6:
+					return true
+	return false

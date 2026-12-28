@@ -21,15 +21,20 @@ var _view := SubViewport.new()
 var _camera := Camera3D.new()
 var _feed := TextureRect.new()
 var _photo := TextureRect.new()
-var _name := Label.new()
-var _status := Label.new()
-var _buy := Button.new()
+var _panel := PanelContainer.new()
+var _name := UiLook.label(20, UiLook.MINT)
+var _live := UiLook.label(16, UiLook.CORAL)
+var _clock := UiLook.label(19, UiLook.CREAM)
+var _money := UiLook.label(19, UiLook.SUN)
+var _tabs: Array[Button] = []
+var _buy: Button
 var _magnifier := Magnifier.new()
 
 
 func setup(job: Job) -> void:
 	_job = job
 	layer = 3
+	add_to_group("covers_toasts")
 	hide()
 	_view.size = FEED_SIZE
 	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -57,6 +62,7 @@ func open() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_job.sounds.play("computer")
 	show()
+	UiLook.pop(_panel)
 
 
 func close() -> void:
@@ -94,6 +100,14 @@ func flip(step: int) -> void:
 		_photo.texture = _job.photos[_photo_index]
 	else:
 		_show_room(_index + step)
+	_update_text()
+
+
+## Goes straight to one camera, also while the photos are up.
+func pick_room(index: int) -> void:
+	_end_look()
+	_job.sounds.play("camera_switch")
+	_show_room(index)
 	_update_text()
 
 
@@ -135,42 +149,57 @@ func _show_room(index: int) -> void:
 	_index = posmod(index, rooms.size())
 	var room: Node3D = rooms[_index]
 	_camera.look_at_from_position(room.get_node("PhotoCamera").global_position, room.get_node("PhotoTarget").global_position)
-	_name.text = Job.room_name(room).to_upper()
 
 
 func _update_text() -> void:
 	var looking := _look_left > 0.0
 	if looking:
-		_name.text = "PHOTO: %s   %d" % [Job.room_name(_job.rooms[_photo_index]).to_upper(), ceili(_look_left)]
+		_name.text = "Photo: %s  %d" % [Job.room_name(_job.rooms[_photo_index]), ceili(_look_left)]
 	else:
-		_name.text = "CAMERA %d: %s" % [_index + 1, Job.room_name(_job.house.get_node("Rooms").get_child(_index)).to_upper()]
-	_status.text = "Sunrise in %d\nYou have $%d" % [ceili(_job.time_left), Career.money]
-	_buy.text = "Look at the\nphotos again  $%d" % look_cost()
-	_buy.disabled = looking or Career.money < look_cost()
+		_name.text = "Camera %d: %s" % [_index + 1, Job.room_name(_job.house.get_node("Rooms").get_child(_index))]
+	_live.visible = not looking and fmod(Time.get_ticks_msec() / 1000.0, 1.2) < 0.8
+	for i in _tabs.size():
+		_tabs[i].set_pressed_no_signal(i == _index and not looking)
+	var left := maxi(0, ceili(_job.time_left))
+	_clock.text = "Sunrise in %d:%02d" % [floori(left / 60.0), left % 60]
+	_money.text = "  $%d" % Career.money
+	var missing := look_cost() - Career.money
+	_buy.text = "See the photos\nagain  $%d" % look_cost() if missing <= 0 or looking else "Photos: $%d\nYou need $%d more" % [look_cost(), missing]
+	_buy.disabled = looking or missing > 0
 
 
 func _build() -> void:
 	var shade := ColorRect.new()
-	shade.color = Color(0.01, 0.02, 0.04, 0.82)
+	shade.color = Color(UiLook.INK, 0.8)
 	add_child(shade)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var center := CenterContainer.new()
 	add_child(center)
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var panel := PanelContainer.new()
-	center.add_child(panel)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 18)
-	panel.add_child(row)
+	_panel.add_theme_stylebox_override("panel", UiLook.panel(UiLook.NIGHT, 26, 4))
+	center.add_child(_panel)
+	var all := VBoxContainer.new()
+	all.add_theme_constant_override("separation", 10)
+	_panel.add_child(all)
 
-	var left := VBoxContainer.new()
-	row.add_child(left)
-	_name.add_theme_font_size_override("font_size", 22)
-	_name.add_theme_color_override("font_color", Color(0.5, 1, 0.7))
-	left.add_child(_name)
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 10)
+	all.add_child(bar)
+	var title := UiLook.label(24, UiLook.SUN)
+	title.text = "Truck computer"
+	bar.add_child(title)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_child(gap)
+	for label: Label in [_clock, _money]:
+		bar.add_child(label)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	all.add_child(row)
 	var frame := Control.new()
 	frame.custom_minimum_size = Vector2(800, 450)
-	left.add_child(frame)
+	row.add_child(frame)
 	for picture: TextureRect in [_feed, _photo]:
 		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		frame.add_child(picture)
@@ -180,31 +209,39 @@ func _build() -> void:
 	_feed.material.shader = preload("res://gameplay/camera_screen.gdshader")
 	_photo.hide()
 	_magnifier.pictures.append(_photo)
+	_name.position = Vector2(18, 12)
+	frame.add_child(_name)
+	_live.position = Vector2(706, 12)
+	_live.text = "● LIVE"
+	frame.add_child(_live)
 
 	var right := VBoxContainer.new()
-	right.custom_minimum_size.x = 200
-	right.add_theme_constant_override("separation", 12)
+	right.custom_minimum_size.x = 230
+	right.add_theme_constant_override("separation", 8)
 	row.add_child(right)
-	var title := Label.new()
-	title.text = "TRUCK PC"
-	title.add_theme_font_size_override("font_size", 26)
-	title.add_theme_color_override("font_color", Color(1, 0.82, 0.36))
-	right.add_child(title)
-	right.add_child(_status)
-	for button in [["Next  (D)", flip.bind(1)], ["Previous  (A)", flip.bind(-1)]]:
-		_button(right, button[0], button[1])
-	_buy.focus_mode = Control.FOCUS_NONE
-	_buy.custom_minimum_size.y = 74
-	_buy.pressed.connect(buy_look)
-	right.add_child(_buy)
-	_button(right, "Close  (E)", close)
+	for i in _job.house.get_node("Rooms").get_child_count():
+		var tab := _button(right, "%d  %s" % [i + 1, Job.room_name(_job.house.get_node("Rooms").get_child(i)).capitalize()], pick_room.bind(i), "SmallTab")
+		tab.toggle_mode = true
+		tab.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_tabs.append(tab)
+	var space := Control.new()
+	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right.add_child(space)
+	_buy = _button(right, "", buy_look, "Gold")
+	_buy.custom_minimum_size.y = 66
+	_button(right, "Close", close)
+	var keys := KeyHints.new(15)
+	keys.text = "[A][D] next camera [E] close"
+	all.add_child(keys)
 	add_child(_magnifier)
 
 
-func _button(parent: Control, text: String, action: Callable) -> void:
+func _button(parent: Control, text: String, action: Callable, style := "") -> Button:
 	var button := Button.new()
 	button.text = text
+	button.theme_type_variation = style
 	button.focus_mode = Control.FOCUS_NONE
-	button.custom_minimum_size.y = 46
+	button.custom_minimum_size.y = 42
 	button.pressed.connect(action)
 	parent.add_child(button)
+	return button

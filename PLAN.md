@@ -39,6 +39,7 @@ For one player, or up to four on the same Wi-Fi. Godot 4.8 standard, not .NET (b
 | Multiplayer on the same network | A | Done |
 | Windows, hiding, light switches, creaky floor, whistle | A | Done |
 | Stars, special nights, closer photo, new town and characters | A | Done |
+| Scene curtain, checklist, first-job guide, trophies, golden goose, new pause, settings and computer screens | A | Done |
 
 ## How B's part plugs in
 `gameplay/extras.tscn` is loaded in every round and holds the noise meter, homeowner and dog. Make each gadget its own scene in `gameplay/` and add it there. From a script there:

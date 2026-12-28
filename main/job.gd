@@ -47,6 +47,7 @@ var night := Night.new()
 var night_length := 1.0
 
 var _round := 1
+var _guide := JobGuide.new()
 var _round_seconds := 0.0
 var _random := RandomNumberGenerator.new()
 var _last_tick := 0
@@ -125,7 +126,7 @@ func _process(delta: float) -> void:
 		peek_time -= delta
 		if peek_time <= 0.0:
 			hud.hide_photo()
-	var help := "Take the things from the truck and put them back"
+	var help := "" if _guide.is_coaching() else "Take the things from the truck and put them back"
 	if is_near_exit():
 		help = "[E] drive off and get paid"
 	elif is_near_computer():
@@ -206,6 +207,16 @@ static func room_name(room: Node3D) -> String:
 	return room.name.capitalize().to_lower()
 
 
+## The same number for everybody in this job.
+func night_seed() -> int:
+	return _random.seed
+
+
+## The curtain stays closed until the photos are taken.
+func is_loaded() -> bool:
+	return _photos_ready
+
+
 ## Gives control back after the photo or the pause menu.
 func _on_resumed() -> void:
 	player.can_act = phase == Phase.WORK
@@ -227,6 +238,8 @@ func _start_work() -> void:
 		_on_resumed()
 	sounds.start_loop("sneaky_music", -18.0)
 	night_length = time_left
+	_guide.job = self
+	add_child(_guide)
 	tools.job = self
 	add_child(tools)
 	started.emit(items)
@@ -277,6 +290,7 @@ func _end(distances: PackedFloat32Array, caught: bool, was_quiet: bool) -> void:
 	if Net.is_host():
 		Career.round_number += 1
 	Career.save()
+	Trophies.check_night(stars, night.id)
 	finished.emit(results, pay)
 	var after := await _take_photo(rooms[shown_room])
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

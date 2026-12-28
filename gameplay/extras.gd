@@ -214,9 +214,15 @@ func _ask_treat() -> void:
 	if dog.global_position.distance_to(somebody.global_position) < TREAT_DISTANCE:
 		treats -= 1
 		dog.give_treat(somebody)
+		_won_treat.rpc_id(id)
 		_say.rpc("%s loves %s now." % [Houses.ALL[job.house_id]["dog"], Net.players[id]["name"]])
 	else:
 		_say.rpc_id(id, "Get closer to the dog to give a treat.")
+
+
+@rpc("authority", "call_local", "reliable")
+func _won_treat() -> void:
+	Settings.win_trophy("treat")
 
 
 @rpc("authority", "call_remote", "unreliable_ordered")

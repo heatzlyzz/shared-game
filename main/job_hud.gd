@@ -72,7 +72,7 @@ func set_work(seconds: float, money: int, peeks: int, held: String, tip: String)
 	if _tip_text.text != line:
 		_tip_text.text = line
 		_tip_shown = Time.get_ticks_msec()
-	_tip.visible = not is_photo_visible() and Time.get_ticks_msec() - _tip_shown < TIP_MS
+	_tip.visible = line != "" and not is_photo_visible() and Time.get_ticks_msec() - _tip_shown < TIP_MS
 
 
 func show_photo(texture: Texture2D, can_magnify := false) -> void:

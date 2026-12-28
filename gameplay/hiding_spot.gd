@@ -72,6 +72,8 @@ func set_state(value: int) -> void:
 	if job == null:
 		return
 	if value == Net.my_id():
+		if job.extras.homeowner.state != Homeowner.State.ASLEEP:
+			Settings.win_trophy("hide")
 		job.player.hide_in(view, eyes)
 	elif before == Net.my_id():
 		job.player.come_out(way_out)

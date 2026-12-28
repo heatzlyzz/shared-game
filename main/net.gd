@@ -6,7 +6,7 @@ signal roster_changed
 signal joined
 signal failed(reason: String)
 
-const VERSION := 1
+const VERSION := 2
 const PORT := 24565
 const MAX_PLAYERS := 4
 const JOIN_SECONDS := 8.0
@@ -117,7 +117,7 @@ func go_to_job(house: String) -> void:
 func quit_to_menu(why := "") -> void:
 	message = why
 	play_alone()
-	get_tree().change_scene_to_file.call_deferred(MENU)
+	Settings.curtain.change_scene(MENU)
 
 
 ## Every player calls this once their copy of the scene has loaded.
@@ -177,7 +177,7 @@ func _refuse(why: String) -> void:
 func _welcome() -> void:
 	_joining = 0.0
 	joined.emit()
-	get_tree().change_scene_to_file.call_deferred(STREET)
+	Settings.curtain.change_scene(STREET)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -192,7 +192,7 @@ func _go(to_job: bool, args: Dictionary) -> void:
 	job_args = args
 	moves.clear()
 	_ready_peers.clear()
-	get_tree().change_scene_to_file.call_deferred(JOB if to_job else STREET)
+	Settings.curtain.change_scene(JOB if to_job else STREET)
 
 
 func _on_peer_left(id: int) -> void:

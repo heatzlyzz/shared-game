@@ -53,6 +53,10 @@ func wanted_state(_player_id: int) -> int:
 	return 1 if state == 0 else -1
 
 
+func sound() -> String:
+	return "window"
+
+
 func noise(is_sneaking: bool) -> float:
 	return (1.0 if is_sneaking else 24.0) if state == 0 else (1.0 if is_sneaking else 6.0)
 
@@ -60,6 +64,7 @@ func noise(is_sneaking: bool) -> float:
 func used_by(player: Player) -> void:
 	if state == 0:
 		return
+	Settings.win_trophy("window")
 	var target := outside if _is_inside(player) else inside
 	var sill := Vector3(global_position.x, SILL - 0.08, global_position.z)
 	player.climb(PackedVector3Array([player.global_position, sill + (player.global_position - sill).slide(Vector3.UP).limit_length(0.45), sill, sill + (target - sill).slide(Vector3.UP).limit_length(0.45), target]), CLIMB_SECONDS)

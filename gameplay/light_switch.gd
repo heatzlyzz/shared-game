@@ -60,6 +60,10 @@ func wanted_state(_player_id: int) -> int:
 	return -1 if is_dead else 1 - state
 
 
+func sound() -> String:
+	return "switch"
+
+
 func noise(_is_sneaking: bool) -> float:
 	return 1.0
 
