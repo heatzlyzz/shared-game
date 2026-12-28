@@ -6,4 +6,5 @@ A Godot 4.8 game made by two people, each with their own AI. Put stolen things b
 - `AGENTS.md`: rules both AIs follow
 - `FRIEND_SETUP.md`: how the second person joins
 
-To play, double-click `Play.bat`. To work on it, import `project.godot` in Godot and press F5.
+To play or work on it, install Godot 4.8, open it, import `project.godot` and press F5.
+There is no `.bat` file here, because Windows and browsers often block those.
