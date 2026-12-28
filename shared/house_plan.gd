@@ -21,8 +21,105 @@ const CHALET := {
 		"Bedroom": [Rect2(6.3, -9.6, 5.0, 5.4), 0], "Bathroom": [Rect2(1.3, -9.8, 4.8, 5.6), 0], "Study": [Rect2(-4.5, -10.6, 5.6, 6.4), 0]},
 	"stairs": [],
 }
-## House -> its plan. Houses that are missing here use the cottage.
-const ALL := {"cottage": COTTAGE, "chalet": CHALET, "toyworks": CHALET, "igloo": CHALET, "observatory": CHALET}
+# --- written by art/rooms/houses.py ---
+const TOWNHOUSE := {
+	"scene": "res://world/house/townhouse/house.tscn",
+	"rooms": {
+		"LivingRoom": [Rect2(-2, -4, 4.4, 8), 0],
+		"Hallway": [Rect2(2.6, -4, 2.6, 8), 0],
+		"Study": [Rect2(5.4, -2, 4.2, 6), 0],
+		"Kitchen": [Rect2(-2, -8.8, 7.2, 4.6), 0],
+		"DiningRoom": [Rect2(5.4, -8.8, 4.2, 6.6), 0],
+		"Landing": [Rect2(2.6, -4, 2.6, 8), 1],
+		"Bedroom": [Rect2(5.4, -3.2, 4.2, 7.2), 1],
+		"Bathroom": [Rect2(5.4, -8.8, 4.2, 5.4), 1],
+		"SewingRoom": [Rect2(-2, -4, 4.4, 8), 1],
+		"GuestRoom": [Rect2(-2, -8.8, 7.2, 4.6), 1]},
+	"stairs": [{"rect": Rect2(2.6, -3, 1.15, 4.2), "bottom": Vector3(3.175, 0, 1.2), "top": Vector3(3.175, 3, -3)}],
+}
+const MANOR := {
+	"scene": "res://world/house/manor/house.tscn",
+	"rooms": {
+		"LivingRoom": [Rect2(-4.5, -2.4, 5.9, 6.4), 0],
+		"Hallway": [Rect2(1.6, -6, 4.8, 10), 0],
+		"Study": [Rect2(-4.5, -10.6, 5.9, 8), 0],
+		"Kitchen": [Rect2(6.6, -1.2, 4.6, 5.2), 0],
+		"Conservatory": [Rect2(6.6, -6, 4.6, 4.6), 0],
+		"Bathroom": [Rect2(1.6, -10.6, 2.8, 4.4), 0],
+		"Bedroom": [Rect2(4.6, -10.6, 6.6, 4.4), 0]},
+	"stairs": [],
+}
+const LIGHTHOUSE := {
+	"scene": "res://world/house/lighthouse/house.tscn",
+	"rooms": {
+		"LivingRoom": [Rect2(1.2, -2.4, 7.8, 6.4), 0],
+		"Kitchen": [Rect2(-2.4, -2.4, 3.4, 6.4), 0],
+		"Hallway": [Rect2(-2.4, -5.2, 11.4, 2.6), 0],
+		"Study": [Rect2(-2.4, -10.2, 4.8, 4.8), 0],
+		"Bathroom": [Rect2(2.6, -10.2, 3, 4.8), 0],
+		"BoatRoom": [Rect2(5.8, -10.2, 3.2, 4.8), 0],
+		"Landing": [Rect2(1.2, -5.2, 7.8, 2.6), 1],
+		"Bedroom": [Rect2(1.2, -2.4, 3.8, 6.4), 1],
+		"LampRoom": [Rect2(5.2, -2.4, 3.8, 6.4), 1]},
+	"stairs": [{"rect": Rect2(2, -5.2, 4.2, 1.15), "bottom": Vector3(2, 0, -4.625), "top": Vector3(6.2, 3, -4.625)}],
+}
+const MANSION := {
+	"scene": "res://world/house/mansion/house.tscn",
+	"rooms": {
+		"LivingRoom": [Rect2(-4.5, -5, 5.3, 9), 0],
+		"Hallway": [Rect2(1, -5, 6, 9), 0],
+		"Kitchen": [Rect2(7.2, -5, 4, 9), 0],
+		"Study": [Rect2(-4.5, -10.6, 7.7, 5.4), 0],
+		"DiningRoom": [Rect2(3.4, -10.6, 7.8, 5.4), 0],
+		"Gallery": [Rect2(1, -5, 6, 9), 1],
+		"Bedroom": [Rect2(-4.5, -5, 5.3, 9), 1],
+		"GuestRoom": [Rect2(7.2, -5, 4, 9), 1],
+		"Bathroom": [Rect2(-4.5, -10.6, 5.9, 5.4), 1],
+		"Ballroom": [Rect2(1.6, -10.6, 9.6, 5.4), 1]},
+	"stairs": [{"rect": Rect2(5.5, -2.9, 1.5, 4.3), "bottom": Vector3(6.25, 0, 1.4), "top": Vector3(6.25, 3, -2.9)}],
+}
+const TOYWORKS := {
+	"scene": "res://world/house/toyworks/house.tscn",
+	"rooms": {
+		"LivingRoom": [Rect2(-4.5, -1.6, 5.5, 5.6), 0],
+		"Hallway": [Rect2(1.2, -1.6, 5.8, 5.6), 0],
+		"Kitchen": [Rect2(7.2, -1.6, 4, 5.6), 0],
+		"Workshop": [Rect2(-4.5, -9.4, 7.5, 7.6), 0],
+		"Study": [Rect2(3.2, -5.4, 4.2, 3.6), 0],
+		"Bathroom": [Rect2(3.2, -9.4, 4.2, 3.8), 0],
+		"Bedroom": [Rect2(7.6, -9.4, 3.6, 7.6), 0]},
+	"stairs": [],
+}
+const IGLOO := {
+	"scene": "res://world/house/igloo/house.tscn",
+	"rooms": {
+		"LivingRoom": [Rect2(0.4, -5.6, 7.2, 6), 0],
+		"Hallway": [Rect2(2.8, 0.6, 2.4, 3.4), 0],
+		"Pantry": [Rect2(0.4, 0.6, 2.2, 3.4), 0],
+		"Sauna": [Rect2(5.4, 0.6, 2.2, 3.4), 0],
+		"Kitchen": [Rect2(-4.2, -4.2, 4.4, 8.2), 0],
+		"Study": [Rect2(-4.2, -9.6, 4.4, 5.2), 0],
+		"FishingRoom": [Rect2(0.4, -9.6, 7.2, 3.8), 0],
+		"Bathroom": [Rect2(7.8, -2, 3.6, 6), 0],
+		"Bedroom": [Rect2(7.8, -9.6, 3.6, 7.4), 0]},
+	"stairs": [],
+}
+const OBSERVATORY := {
+	"scene": "res://world/house/observatory/house.tscn",
+	"rooms": {
+		"LivingRoom": [Rect2(-3.8, -3.4, 5, 7.4), 0],
+		"Hallway": [Rect2(1.4, -3.4, 5.2, 7.4), 0],
+		"Kitchen": [Rect2(6.8, -3.4, 4, 7.4), 0],
+		"Study": [Rect2(-3.8, -9.4, 7.2, 5.8), 0],
+		"Bathroom": [Rect2(3.6, -9.4, 3, 5.8), 0],
+		"Bedroom": [Rect2(6.8, -9.4, 4, 5.8), 0],
+		"MapRoom": [Rect2(1.4, -3.4, 5.2, 7.4), 1],
+		"StarRoom": [Rect2(1.4, -9.4, 5.2, 5.8), 1]},
+	"stairs": [{"rect": Rect2(1.4, -2.4, 1.2, 4.2), "bottom": Vector3(2, 0, 1.8), "top": Vector3(2, 3, -2.4)}],
+}
+# --- up to here ---
+## House -> its plan.
+const ALL := {"cottage": COTTAGE, "chalet": CHALET, "townhouse": TOWNHOUSE, "manor": MANOR, "lighthouse": LIGHTHOUSE, "mansion": MANSION, "toyworks": TOYWORKS, "igloo": IGLOO, "observatory": OBSERVATORY}
 
 
 static func of(house: String) -> Dictionary:

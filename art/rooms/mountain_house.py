@@ -291,4 +291,5 @@ def house():
     open("world/house/mountain/house.tscn", "w", newline="\n").write(text)
 
 
-living(), hallway(), kitchen(), study(), bathroom(), bedroom(), house()
+if __name__ == "__main__":
+    living(), hallway(), kitchen(), study(), bathroom(), bedroom(), house()

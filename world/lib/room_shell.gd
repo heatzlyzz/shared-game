@@ -19,6 +19,12 @@ const WINDOW_Y := Vector2(1.0, 2.3)
 @export var windows: Array[Vector3] = []
 ## Stretches of wall without skirting or panels, for example behind the front door.
 @export var bare: Array[Vector3] = []
+## Where the stairs go through, as seen from above, measured from the middle of the room.
+@export var holes: Array[Rect2] = []
+@export var ceiling_holes: Array[Rect2] = []
+## Where one room is on top of another, each of them brings half of what is in between.
+@export var floor_thick := 0.2
+@export var ceiling_thick := 0.2
 @export_group("Look")
 @export var wall_material := "wallpaper_living"
 @export var floor_material := "floor_oak"
@@ -37,9 +43,12 @@ var panes: Array[CollisionShape3D] = []
 func _ready() -> void:
 	kit = MeshKit.new(7)
 	panes.resize(windows.size())
-	var full := Vector3(size.x + THICK * 2, 0.2, size.y + THICK * 2)
-	_slab(floor_material, full, Vector3(0, -0.1, 0), Color.WHITE)
-	_slab("plaster", full, Vector3(0, height + 0.1, 0), ceiling_color)
+	for part in _without(holes):
+		_slab(floor_material, Vector3(part.size.x, floor_thick, part.size.y), Vector3(part.get_center().x, -floor_thick / 2.0, part.get_center().y), Color.WHITE)
+	for part in _without(ceiling_holes):
+		_slab("plaster", Vector3(part.size.x, ceiling_thick, part.size.y), Vector3(part.get_center().x, height + ceiling_thick / 2.0, part.get_center().y), ceiling_color)
+	for hole in holes:
+		_line_hole(hole)
 	for wall in 4:
 		_wall(wall)
 	if beams:
@@ -47,6 +56,36 @@ func _ready() -> void:
 			var z := (i - 1.5) * size.y / 4.4
 			kit.box("wood", Vector3(size.x, 0.13, 0.16), Vector3(0, height - 0.065, z), Color("6b4128"), 0.015)
 	kit.commit(self)
+
+
+## The whole room, walls included, minus these holes.
+func _without(gaps: Array[Rect2]) -> Array[Rect2]:
+	var parts: Array[Rect2] = [Rect2(-size / 2.0, size).grow(THICK)]
+	for hole in gaps:
+		var left: Array[Rect2] = []
+		for part in parts:
+			var cut := part.intersection(hole)
+			if not cut.has_area():
+				left.append(part)
+				continue
+			for piece: Rect2 in [Rect2(part.position.x, part.position.y, part.size.x, cut.position.y - part.position.y), Rect2(part.position.x, cut.end.y, part.size.x, part.end.y - cut.end.y),
+					Rect2(part.position.x, cut.position.y, cut.position.x - part.position.x, cut.size.y), Rect2(cut.end.x, cut.position.y, part.end.x - cut.end.x, cut.size.y)]:
+				if piece.size.x > 0.002 and piece.size.y > 0.002:
+					left.append(piece)
+		parts = left
+	return parts
+
+
+## A board along the edge of a hole in the floor hides the layers below it.
+func _line_hole(hole: Rect2) -> void:
+	var middle := hole.get_center()
+	for side: float in [-1.0, 1.0]:
+		var x := middle.x + side * hole.size.x / 2.0
+		var z := middle.y + side * hole.size.y / 2.0
+		if absf(x) < size.x / 2.0 - 0.05:
+			kit.box("paint", Vector3(0.02, 0.24, hole.size.y), Vector3(x - side * 0.01, -0.12, middle.y), trim_color, 0.0)
+		if absf(z) < size.y / 2.0 - 0.05:
+			kit.box("paint", Vector3(hole.size.x, 0.24, 0.02), Vector3(middle.x, -0.12, z - side * 0.01), trim_color, 0.0)
 
 
 func _wall(wall: int) -> void:
