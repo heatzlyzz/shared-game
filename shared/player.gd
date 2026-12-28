@@ -34,6 +34,8 @@ const MOUSE_SENSITIVITY := 0.0025
 const THROW_SPEED := 6.0
 const HOLD_STRENGTH := 14.0
 const MAX_HOLD_DISTANCE := 1.8
+## Something that lags behind this long is stuck, and slips out of the hands. A quick turn does not count.
+const SLIP_AWAY_SECONDS := 0.3
 const STEP_LENGTH := 1.3
 const STAND_HEIGHT := 1.55
 const CROUCH_HEIGHT := 0.7
@@ -74,6 +76,8 @@ var hands: HandsView
 var goggles: NightGoggles
 
 var _walked := 0.0
+## How long the held item has been too far away.
+var _lagging := 0.0
 ## Eye height, and where the last physics step began and ended. The picture glides between those.
 var _eyes := STAND_HEIGHT
 var _step_from := Vector3.ZERO
@@ -343,7 +347,14 @@ func _carry_held_item() -> void:
 		held_item = null
 		return
 	var offset := hold_point.global_position - held_item.global_position
-	if offset.length() > MAX_HOLD_DISTANCE:
+	if is_climbing and not held_item.freeze:
+		# Tucked under an arm: it does not get stuck behind the window sill.
+		held_item.global_position = hold_point.global_position
+		held_item.linear_velocity = Vector3.ZERO
+		return
+	_lagging = _lagging + get_physics_process_delta_time() if offset.length() > MAX_HOLD_DISTANCE else 0.0
+	if _lagging > SLIP_AWAY_SECONDS:
+		_lagging = 0.0
 		var item := held_item
 		release()
 		dropped.emit(item)

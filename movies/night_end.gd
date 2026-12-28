@@ -224,7 +224,8 @@ func _caught() -> void:
 		burglar.hide()
 		job.sounds.play("mumble", -2.0)
 		say("%s: Put that... back?!" % grandpa.info["grandpa"], SCOLD_SECONDS, UiLook.SKY)
-		await shoot(SCOLD_SECONDS, face + way * 1.7 + Vector3.UP * 0.05, face + way * 1.25, face, face + Vector3.UP * 0.02, 46, 40)
+		var side := _clear_side(face, way, 1.7)
+		await shoot(SCOLD_SECONDS, face + side + Vector3.UP * 0.05, face + side * 0.74, face, face + Vector3.UP * 0.02, 46, 40)
 		grandpa.hide()
 		burglar.show()
 	if is_skipped:
@@ -237,8 +238,8 @@ func _caught() -> void:
 	job.sounds.play("alert", -3.0)
 	say("We were just... tidying up!", SORRY_SECONDS, UiLook.SUN)
 	var head := at + Vector3.UP * 1.25
-	var reach := _free_way(head, way * -1.0, 2.2)
-	await shoot(SORRY_SECONDS, head - way * reach + Vector3.UP * 0.15, head - way * maxf(0.9, reach - 0.4) + Vector3.UP * 0.12, head, head + Vector3.UP * 0.05, 50, 46)
+	var front := _clear_side(head, way * -1.0, 2.2)
+	await shoot(SORRY_SECONDS, head + front + Vector3.UP * 0.15, head + front * 0.82 + Vector3.UP * 0.12, head, head + Vector3.UP * 0.05, 50, 46)
 	lamp.queue_free()
 
 
@@ -265,12 +266,30 @@ func _add_burglar(id: int, at: Vector3, looks_at: Vector3) -> Avatar:
 	return burglar
 
 
-## How far the camera can back away before it meets a wall.
+## Where the camera can stand to see a face: as straight in front as possible, with no wall or door post in the way.
+func _clear_side(from: Vector3, way: Vector3, most: float) -> Vector3:
+	var best := way * 0.6
+	var farthest := 0.0
+	for turn: float in [0.0, 25.0, -25.0, 50.0, -50.0, 75.0, -75.0]:
+		var side := way.rotated(Vector3.UP, deg_to_rad(turn))
+		var free := _free_way(from, side, most)
+		if free > farthest + 0.35:
+			farthest = free
+			best = side * free
+	return best
+
+
+## How far the camera can back away before it meets a wall. A ball, because the picture is wider than a line.
 func _free_way(from: Vector3, way: Vector3, most: float) -> float:
-	var query := PhysicsRayQueryParameters3D.create(from, from + way * most)
+	var query := PhysicsShapeQueryParameters3D.new()
+	var ball := SphereShape3D.new()
+	ball.radius = 0.24
+	query.shape = ball
+	query.transform.origin = from
+	query.motion = way * most
+	query.collision_mask = 1
 	query.exclude = [job.player.get_rid()]
-	var hit := job.get_world_3d().direct_space_state.intersect_ray(query)
-	return most if hit.is_empty() else maxf(0.9, from.distance_to(hit["position"]) - 0.2)
+	return maxf(0.6, most * job.get_world_3d().direct_space_state.cast_motion(query)[0])
 
 
 func _hide_players(is_hidden: bool) -> void:
