@@ -3,7 +3,6 @@ extends CanvasLayer
 ## The computer in the truck: live cameras in every room, and another look at the photo for money.
 
 const FEED_SIZE := Vector2i(960, 540)
-const LOOK_SECONDS := 8.0
 const FIRST_LOOK_COST := 15
 const EXTRA_LOOK_COST := 10
 ## How often the little screen in the truck refreshes while nobody is using it.
@@ -13,7 +12,8 @@ var is_open := false
 
 var _job: Job
 var _looks := 0
-var _look_left := 0.0
+## While the photos are up, or null.
+var _look: LookTime
 var _index := 0
 var _photo_index := 0
 var _refresh_timer := 0.0
@@ -32,6 +32,10 @@ var _map := HouseMap.new()
 ## One for each floor.
 var _map_tabs: Array[Button] = []
 var _magnifier := Magnifier.new()
+## Behind the photos, and the small photos to pick from.
+var _paper := ColorRect.new()
+var _strip := PhotoStrip.new()
+var _seen := {}
 
 
 func setup(job: Job) -> void:
@@ -82,15 +86,18 @@ func close() -> void:
 
 
 func buy_look() -> bool:
-	if _look_left > 0.0 or Career.money < look_cost():
+	if _look or Career.money < look_cost():
 		return false
 	Career.money -= look_cost()
 	Career.save()
 	_looks += 1
-	_look_left = LOOK_SECONDS
-	_photo_index = 0
-	_photo.texture = _job.photos[0]
+	_look = LookTime.new(_job.photos.size(), Career.look_seconds())
+	_seen.clear()
+	_strip.set_rooms(_room_names(), _job.photos, _photo.get_parent().size.x - 20.0)
+	_strip.position = Vector2((_photo.get_parent().size.x - _strip.size.x) / 2.0, _photo.get_parent().size.y - _strip.size.y - 4.0)
+	_paper.show()
 	_photo.show()
+	pick_photo(0)
 	_job.sounds.play("cash")
 	_update_text()
 	return true
@@ -99,9 +106,8 @@ func buy_look() -> bool:
 ## Next or previous camera, or photo while looking at those.
 func flip(step: int) -> void:
 	_job.sounds.play("camera_switch")
-	if _look_left > 0.0:
-		_photo_index = posmod(_photo_index + step, _job.photos.size())
-		_photo.texture = _job.photos[_photo_index]
+	if _look:
+		pick_photo(_look.flip(_photo_index, step, _photo_index))
 	else:
 		_show_room(_index + step)
 	_update_text()
@@ -122,10 +128,12 @@ func _process(delta: float) -> void:
 			_refresh_timer = IDLE_REFRESH
 			_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 		return
-	if _look_left > 0.0:
-		_look_left -= delta
-		if _look_left <= 0.0:
+	if _look:
+		var room := _look.tick(_photo_index, delta)
+		if room < 0:
 			_end_look()
+		elif room != _photo_index:
+			pick_photo(room)
 	_update_text()
 
 
@@ -134,18 +142,31 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("finish"):
 		close()
-	elif event.is_action_pressed("move_right"):
-		flip(1)
-	elif event.is_action_pressed("move_left"):
-		flip(-1)
+	elif Job.wants_next(event) != 0 and (_look or not event is InputEventMouseButton):
+		flip(Job.wants_next(event))
 	else:
 		return
 	get_viewport().set_input_as_handled()
 
 
+## One of the photos, while they are up.
+func pick_photo(index: int) -> void:
+	if _look and _look.left[index] > 0.0:
+		_photo_index = index
+		_seen[index] = true
+		_photo.texture = _job.photos[index]
+
+
+func _room_names() -> Array[String]:
+	var names: Array[String] = []
+	names.assign(_job.rooms.map(_job.where_is))
+	return names
+
+
 func _end_look() -> void:
-	_look_left = 0.0
+	_look = null
 	_photo.hide()
+	_paper.hide()
 
 
 func _show_room(index: int) -> void:
@@ -168,9 +189,10 @@ func show_map(story := 0) -> void:
 
 
 func _update_text() -> void:
-	var looking := _look_left > 0.0
+	var looking := _look != null
 	if looking:
-		_name.text = "Photo: %s  %d" % [Job.room_name(_job.rooms[_photo_index]), ceili(_look_left)]
+		_name.text = "Photo %d of %d: %s   %d seconds" % [_photo_index + 1, _job.photos.size(), Job.room_name(_job.rooms[_photo_index]), ceili(_look.left[_photo_index])]
+		_strip.update(_photo_index, _seen, _look)
 	else:
 		_name.text = _map_name(_map.story) if _map.visible else "Camera %d: %s" % [_index + 1, Job.room_name(_job.house.get_node("Rooms").get_child(_index))]
 	_live.visible = not looking and fmod(Time.get_ticks_msec() / 1000.0, 1.2) < 0.8
@@ -225,20 +247,35 @@ func _build() -> void:
 	frame.position = Vector2(6, 36)
 	frame.size = view
 	window.add_child(frame)
-	for picture: TextureRect in [_feed, _photo]:
-		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_paper.color = Color("2a2440")
+	for picture: Control in [_feed, _paper, _photo]:
+		if picture is TextureRect:
+			picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		frame.add_child(picture)
 		picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_feed.texture = _view.get_texture()
 	_feed.material = ShaderMaterial.new()
 	_feed.material.shader = preload("res://gameplay/camera_screen.gdshader")
 	frame.add_child(_map)
-	frame.move_child(_map, 1)
+	frame.move_child(_map, 1) # below the photos
 	_map.job = _job
 	_map.view_size = FEED_SIZE
 	_map.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_map.hide()
+	# A click or the wheel on the photo shows the next one.
+	_photo.mouse_filter = Control.MOUSE_FILTER_STOP
+	_photo.gui_input.connect(func(event):
+		if Job.wants_next(event) != 0:
+			flip(Job.wants_next(event)))
+	_photo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_photo.offset_top = 6
+	_photo.offset_bottom = -82
+	_paper.add_child(_strip)
+	_strip.picked.connect(func(index):
+		_job.sounds.play("camera_switch")
+		pick_photo(index))
 	_photo.hide()
+	_paper.hide()
 	_magnifier.pictures.append(_photo)
 	_live.position = Vector2(view.x - 82, 8)
 	_live.text = "● LIVE"

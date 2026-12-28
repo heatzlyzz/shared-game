@@ -8,6 +8,9 @@ signal continue_pressed
 signal menu_pressed
 signal bought
 signal leveled
+## Somebody clicked a small photo, or the button beside the large one.
+signal photo_picked(index: int)
+signal photo_button_pressed
 
 ## A tip goes away once it has been on screen for this long.
 const TIP_MS := 9000
@@ -28,6 +31,8 @@ var _magnifier := Magnifier.new()
 
 func _ready() -> void:
 	add_child(_photo)
+	_photo.picked.connect(func(index): photo_picked.emit(index))
+	_photo.button_pressed.connect(func(): photo_button_pressed.emit())
 	_add_work_panels()
 	_results.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_results.hide()
@@ -41,9 +46,17 @@ func _ready() -> void:
 	heat.offset_bottom = 40
 
 
-## Before the work: which photo this is, and the time left to look at it.
-func set_photo_info(room: String, number: int, count: int, seconds: float, help: String) -> void:
-	_photo.set_info(room, number, count, seconds, help)
+func set_photos(names: Array[String], photos: Array[Texture2D]) -> void:
+	_photo.set_rooms(names, photos)
+
+
+## While looking at photos, see PhotoDesk.update().
+func set_look(seconds: float, time: LookTime, button: String, is_waiting: bool, help: String) -> void:
+	_photo.update(seconds, time, button, is_waiting, help)
+
+
+func rooms_seen() -> int:
+	return _photo.seen_count()
 
 
 ## While working: the time until sunrise, money, looks at the photo left, and what to do next.
@@ -61,10 +74,10 @@ func set_work(seconds: float, money: int, peeks: int, held: String, tip: String)
 	_tip.visible = line != "" and not is_photo_visible() and Time.get_ticks_msec() - _tip_shown < TIP_MS
 
 
-## On the table to study it, or held up for a moment while working.
-func show_photo(texture: Texture2D, can_magnify := false) -> void:
-	_photo.show_photo(texture, can_magnify)
-	_magnifier.pictures.assign([_photo.picture] if can_magnify else [])
+## The photo of one room: on the table before the work, or held up while working.
+func show_photo(index: int, is_on_table := false) -> void:
+	_photo.show_photo(index, is_on_table)
+	_magnifier.pictures.assign([_photo.picture])
 
 
 ## Names of the things to look for, and pairs of a title and a line about tonight.

@@ -17,7 +17,8 @@ const PERFECT_PAY := 20
 const CLOSE_PAY := 10
 const EXIT_DISTANCE := 1.7
 const COMPUTER_DISTANCE := 1.1
-const PEEK_SECONDS := 2.5
+## With friends, everybody gets at least this long to study each photo.
+const STUDY_SECONDS := 12.0
 const MAX_ITEMS := 8
 const EXTRA_ROOM_SECONDS := 30.0
 ## Carrying things in from the truck takes a while.
@@ -33,6 +34,7 @@ const ITEM := preload("res://shared/grabbable.tscn")
 var phase := Phase.PHOTO
 var time_left := 0.0
 var peeks_left := 0
+## Seconds left of the look at the photos, for all rooms together.
 var peek_time := 0.0
 var items: Array[Grabbable] = []
 ## Rooms used this round, and the photo of each.
@@ -56,6 +58,10 @@ var _guide := JobGuide.new()
 var _round_seconds := 0.0
 var _random := RandomNumberGenerator.new()
 var _last_tick := 0
+## While looking at the photos again, or null.
+var _peek: LookTime
+## Who is done with studying the photos.
+var _done: Array = []
 var _photos_ready := false
 var _sync_timer := 0.0
 ## Item number -> peer id of whoever carries it.
@@ -115,12 +121,21 @@ func _ready() -> void:
 	_move_items_to_truck()
 	add_child(pc)
 	pc.setup(self)
-	time_left = Net.job_args.get("photo_seconds", Career.photo_seconds()) * rooms.size()
+	time_left = maxf(STUDY_SECONDS, Net.job_args.get("photo_seconds", Career.photo_seconds())) * rooms.size()
 	_photos_ready = true
 	sounds.play("camera_shutter")
 	sounds.start_loop("night_ambience", -16.0)
-	Pointer.play_with(Input.MOUSE_MODE_HIDDEN)
-	hud.show_photo(photos[0], true)
+	Pointer.play_with(Input.MOUSE_MODE_VISIBLE)
+	var names: Array[String] = []
+	names.assign(rooms.map(where_is))
+	hud.set_photos(names, photos)
+	hud.photo_picked.connect(pick_photo)
+	hud.photo_button_pressed.connect(func():
+		if phase == Phase.PHOTO:
+			_press_ready()
+		else:
+			close_peek())
+	hud.show_photo(0, true)
 	_show_job_card()
 	Net.say_ready()
 
@@ -133,10 +148,8 @@ func _process(delta: float) -> void:
 		return
 	time_left -= delta
 	_tick_last_seconds()
-	if peek_time > 0.0:
-		peek_time -= delta
-		if peek_time <= 0.0:
-			hud.hide_photo()
+	if _peek:
+		_run_peek(delta)
 	var help := "" if _guide.is_coaching() else "Take the things from the truck and put them back"
 	if is_near_exit():
 		help = "[E] drive off and get paid"
@@ -166,25 +179,24 @@ func _physics_process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		if phase == Phase.RESULTS:
+		if _peek:
+			close_peek()
+		elif phase == Phase.RESULTS:
 			Net.quit_to_menu()
 		else:
 			pause.toggle()
 	elif pause.is_open:
 		return
-	elif phase == Phase.PHOTO and _photos_ready:
-		if event.is_action_pressed("ui_accept") and Net.is_host() and Net.is_everyone_ready():
-			_start_work.rpc()
-		elif event.is_action_pressed("move_right"):
-			_flip_photo(1)
-		elif event.is_action_pressed("move_left"):
-			_flip_photo(-1)
+	elif _peek or phase == Phase.PHOTO and _photos_ready:
+		if event.is_action_pressed("ui_accept") and phase == Phase.PHOTO:
+			_press_ready()
+		elif event.is_action_pressed("peek") and _peek:
+			close_peek()
+		elif wants_next(event) != 0:
+			_flip_photo(wants_next(event))
 	elif phase == Phase.WORK and not pc.is_open:
-		if event.is_action_pressed("peek") and peeks_left > 0 and peek_time <= 0.0:
-			peeks_left -= 1
-			peek_time = PEEK_SECONDS * (2.0 if Skills.has("recall") else 1.0)
-			sounds.play("camera_shutter", -6.0)
-			hud.show_photo(photos[_nearest_room_index()])
+		if event.is_action_pressed("peek") and peeks_left > 0 and player.can_act:
+			_open_peek()
 		elif event.is_action_pressed("finish") and is_near_exit():
 			_ask_finish.rpc_id(1)
 		elif event.is_action_pressed("finish") and is_near_computer():
@@ -281,6 +293,7 @@ func _end(distances: PackedFloat32Array, caught: bool, was_quiet: bool) -> void:
 	pc.close()
 	if pause.is_open:
 		pause.close()
+	close_peek()
 	# The rooster only crows for a burglar who ran out of night.
 	if time_left <= 0.5 and not caught:
 		sounds.play("sunrise")
@@ -532,19 +545,81 @@ func _show_night_sky() -> void:
 # --- photos and small things ---
 
 func _photo_phase(delta: float) -> void:
-	var waiting := not Net.is_everyone_ready()
-	if not waiting:
+	var is_alone := Net.players.size() <= 1
+	var is_loading := not Net.is_everyone_ready()
+	# Alone there is no hurry.
+	if not is_alone and not is_loading:
 		time_left -= delta
-	var help := "[Mouse] magnify"
-	if rooms.size() > 1:
-		help += "[A][D] next photo"
-	if waiting:
-		help += "    Waiting for your friends..."
-	else:
-		help += "[Enter] I'm ready" if Net.is_host() else "    The host starts the job"
-	hud.set_photo_info(where_is(rooms[photo_index]), photo_index + 1, rooms.size(), time_left, help)
-	if time_left <= 0.0 and Net.is_host() and not waiting:
+	var button := "I'm ready"
+	var missing := Net.players.keys().filter(func(id): return not _done.has(id)).size()
+	if is_loading:
+		button = "Friends are coming"
+	elif _done.has(Net.my_id()):
+		button = "Waiting for %d more" % missing
+	var help := "[A][D] %d of %d seen" % [hud.rooms_seen(), rooms.size()] if rooms.size() > 1 else "[Enter] when ready"
+	hud.set_look(-1.0 if is_alone else time_left, null, button, is_loading or _done.has(Net.my_id()), help)
+	if Net.is_host() and not is_loading and (missing == 0 or time_left <= 0.0):
 		_start_work.rpc()
+
+
+## This player has seen enough. The work starts once everybody has.
+func _press_ready() -> void:
+	if Net.is_everyone_ready() and not _done.has(Net.my_id()):
+		sounds.play("button")
+		_ask_start.rpc_id(1)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _ask_start() -> void:
+	if Net.is_host() and phase == Phase.PHOTO and not _done.has(Net.sender()):
+		_show_done.rpc(_done + [Net.sender()])
+
+
+@rpc("authority", "call_local", "reliable")
+func _show_done(ids: Array) -> void:
+	_done = ids
+
+
+## 1 for the next photo, -1 for the one before, 0 for anything else.
+static func wants_next(event: InputEvent) -> int:
+	if event.is_action_pressed("move_right"):
+		return 1
+	if event.is_action_pressed("move_left"):
+		return -1
+	if event is InputEventMouseButton and event.pressed:
+		return {MOUSE_BUTTON_WHEEL_UP: -1, MOUSE_BUTTON_WHEEL_DOWN: 1, MOUSE_BUTTON_LEFT: 1, MOUSE_BUTTON_RIGHT: -1}.get(event.button_index, 0)
+	return 0
+
+
+## Looks at all the photos again, from the nearest room on. Nobody walks meanwhile, and the night goes on.
+func _open_peek() -> void:
+	peeks_left -= 1
+	_peek = LookTime.new(rooms.size(), Career.look_seconds() * (2.0 if Skills.has("recall") else 1.0))
+	peek_time = _peek.total()
+	player.can_act = false
+	Pointer.borrow(hud)
+	pick_photo(_nearest_room_index())
+
+
+func _run_peek(delta: float) -> void:
+	var room := _peek.tick(photo_index, delta)
+	peek_time = _peek.total()
+	if room < 0:
+		close_peek()
+		return
+	if room != photo_index:
+		pick_photo(room)
+	hud.set_look(-1.0, _peek, "Put away", false, "[A][D] room [Tab] away" if rooms.size() > 1 else "[Tab] put away")
+
+
+func close_peek() -> void:
+	if _peek == null:
+		return
+	_peek = null
+	peek_time = 0.0
+	hud.hide_photo()
+	Pointer.give_back(hud)
+	player.can_act = phase == Phase.WORK and not pause.is_open
 
 
 ## Beside the photo: what was stolen from this room, and what is special about tonight.
@@ -561,15 +636,21 @@ func _show_job_card() -> void:
 
 
 func _flip_photo(step: int) -> void:
-	if rooms.size() == 1:
+	if rooms.size() > 1:
+		pick_photo(_peek.flip(photo_index, step, photo_index) if _peek else posmod(photo_index + step, rooms.size()))
+
+
+## Shows the photo of one room, before the work or while peeking.
+func pick_photo(index: int) -> void:
+	if _peek and _peek.left[index] <= 0.0:
 		return
-	photo_index = posmod(photo_index + step, rooms.size())
+	photo_index = index
 	sounds.play("camera_shutter", -8.0)
-	hud.show_photo(photos[photo_index], true)
+	hud.show_photo(photo_index, phase == Phase.PHOTO)
 	_show_job_card()
 
 
-## Peeking shows the photo of the room you are standing in, or the closest one used this round.
+## Peeking starts with the room you are standing in, or the closest one used this round.
 func _nearest_room_index() -> int:
 	var best := 0
 	var best_distance := INF
@@ -641,5 +722,6 @@ func _take_photo(room: Node3D) -> Texture2D:
 		await RenderingServer.frame_post_draw
 	var image := viewport.get_texture().get_image()
 	viewport.queue_free()
+	image.generate_mipmaps() # for the small photos
 	player.flashlight.visible = flashlight_was_on
 	return ImageTexture.create_from_image(image)
