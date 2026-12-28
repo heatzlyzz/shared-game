@@ -6,7 +6,7 @@ signal roster_changed
 signal joined
 signal failed(reason: String)
 
-const VERSION := 4
+const VERSION := 5
 const PORT := 24565
 const MAX_PLAYERS := 4
 const JOIN_SECONDS := 8.0
@@ -14,7 +14,7 @@ const STREET := "res://world/street/street.tscn"
 const JOB := "res://main/job.tscn"
 const MENU := "res://main/main.tscn"
 
-## Peer id -> {"name", "look", "skills"}. The host is always id 1.
+## Peer id -> {"name", "look", "skills", "gear"}. The host is always id 1.
 var players := {}
 ## Peer id -> [position, yaw, pitch, sneaking, light on, holding].
 var moves := {}
@@ -31,7 +31,7 @@ var _joining := 0.0
 func _ready() -> void:
 	multiplayer.peer_disconnected.connect(_on_peer_left)
 	multiplayer.connected_to_server.connect(func():
-		_introduce.rpc_id(1, VERSION, Career.player_name, Career.look, Career.skills))
+		_introduce.rpc_id(1, VERSION, Career.player_name, Career.look, Career.skills, Career.gear))
 	multiplayer.connection_failed.connect(_fail.bind("Could not reach that game."))
 	multiplayer.server_disconnected.connect(func():
 		if _joining > 0.0:
@@ -57,7 +57,7 @@ func play_alone() -> void:
 	_in_job = false
 	moves.clear()
 	_ready_peers.clear()
-	players = {1: {"name": Career.player_name, "look": Career.look, "skills": Career.skills.duplicate()}}
+	players = {1: {"name": Career.player_name, "look": Career.look, "skills": Career.skills.duplicate(), "gear": Career.gear.duplicate()}}
 
 
 ## Returns an empty text when it worked, or what went wrong.
@@ -133,6 +133,21 @@ func _learn(skills: Array) -> void:
 			_share_roster.rpc(players)
 
 
+## Tells everybody who this player is now, and what they bought.
+func share_kit() -> void:
+	_equip.rpc_id(1, Career.look, Career.gear)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _equip(look: Dictionary, gear: Array) -> void:
+	if is_host() and players.has(sender()):
+		players[sender()]["look"] = Wardrobe.clean(look)
+		players[sender()]["gear"] = Gear.clean(gear)
+		if is_online:
+			_share_roster.rpc(players)
+		roster_changed.emit()
+
+
 ## Every player calls this once their copy of the scene has loaded.
 func say_ready() -> void:
 	_mark_ready.rpc_id(1)
@@ -159,7 +174,7 @@ func _mark_ready() -> void:
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _introduce(version: int, player_name: String, look: Dictionary, skills: Array) -> void:
+func _introduce(version: int, player_name: String, look: Dictionary, skills: Array, gear: Array) -> void:
 	if not is_host():
 		return
 	var id := sender()
@@ -168,7 +183,7 @@ func _introduce(version: int, player_name: String, look: Dictionary, skills: Arr
 	elif _in_job:
 		_turn_away(id, "They are busy un-burgling. Try again when they are back on the street.")
 	else:
-		players[id] = {"name": player_name.strip_edges().left(16), "look": Wardrobe.clean(look), "skills": Skills.clean(skills)}
+		players[id] = {"name": player_name.strip_edges().left(16), "look": Wardrobe.clean(look), "skills": Skills.clean(skills), "gear": Gear.clean(gear)}
 		_welcome.rpc_id(id)
 		_share_roster.rpc(players)
 		roster_changed.emit()

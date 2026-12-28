@@ -31,6 +31,11 @@ static var geese := 0
 ## Learned at work, and never lost.
 static var xp := 0
 static var skills: Array = []
+## From the burglar shop: things, and who works for you. Your current one is look["who"].
+static var gear: Array = []
+static var burglars: Array = [Burglars.ROOKIE]
+## Burglar -> what they wear, for those who are not at work now.
+static var looks := {}
 static var seen_intro := false
 ## Where the truck is parked.
 static var town := "snooze"
@@ -48,6 +53,9 @@ static func reset() -> void:
 	trophies = {}
 	xp = 0
 	skills = []
+	gear = []
+	burglars = [Burglars.ROOKIE]
+	looks = {}
 	town = "snooze"
 	geese = 0
 	owned = Wardrobe.FREE.duplicate()
@@ -57,7 +65,7 @@ static func reset() -> void:
 
 static func save() -> void:
 	var file := ConfigFile.new()
-	for key in ["money", "round_number", "levels", "houses", "stars", "owned", "look", "player_name", "volumes", "mouse_speed", "is_fullscreen", "is_fancy", "trophies", "geese", "seen_intro", "last_address", "town", "xp", "skills"]:
+	for key in ["money", "round_number", "levels", "houses", "stars", "owned", "look", "player_name", "volumes", "mouse_speed", "is_fullscreen", "is_fancy", "trophies", "geese", "seen_intro", "last_address", "town", "xp", "skills", "gear", "burglars", "looks"]:
 		file.set_value(SECTION, key, _values()[key])
 	file.save(_path())
 
@@ -99,6 +107,17 @@ static func load_save() -> void:
 		if not owned.has(id):
 			owned.append(id)
 	look = Wardrobe.clean(file.get_value(SECTION, "look", look))
+	gear = Gear.clean(file.get_value(SECTION, "gear", []))
+	for id in file.get_value(SECTION, "burglars", []):
+		if Burglars.ALL.has(id) and not burglars.has(id):
+			burglars.append(id)
+	var worn: Dictionary = file.get_value(SECTION, "looks", {})
+	for id in worn:
+		if Burglars.ALL.has(id):
+			looks[id] = Wardrobe.clean(worn[id])
+			looks[id]["who"] = id
+	if not burglars.has(look["who"]):
+		look["who"] = Burglars.ROOKIE
 
 
 static func star_count() -> int:
@@ -109,11 +128,11 @@ static func star_count() -> int:
 
 
 static func photo_seconds() -> float:
-	return 7.0 + 3.0 * levels["camera"] + (3.0 if Skills.crew_knows("focus") else 0.0)
+	return 7.0 + 3.0 * levels["camera"] + (3.0 if Skills.crew_knows("focus") else 0.0) + (Burglars.PHOTO_SECONDS if Burglars.crew_has("professor") else 0.0)
 
 
 static func peeks() -> int:
-	return levels["memory"] + int(Skills.has("memory"))
+	return levels["memory"] + int(Skills.has("memory")) + int(Burglars.mine() == "professor")
 
 
 static func round_seconds() -> float:
@@ -185,6 +204,39 @@ static func buy_clothes(slot: String, id: String) -> bool:
 	return true
 
 
+static func buy_gear(id: String) -> bool:
+	if gear.has(id) or money < Gear.ALL[id]["cost"]:
+		return false
+	money -= Gear.ALL[id]["cost"]
+	gear.append(id)
+	save()
+	return true
+
+
+## Hires somebody, with everything they wear, and sends them to work.
+static func hire(id: String) -> bool:
+	if burglars.has(id) or money < Burglars.ALL[id]["cost"]:
+		return false
+	money -= Burglars.ALL[id]["cost"]
+	burglars.append(id)
+	var clothes := Burglars.first_look(id)
+	for slot: String in Wardrobe.ITEMS:
+		if not owned.has(slot + "/" + clothes[slot]):
+			owned.append(slot + "/" + clothes[slot])
+	become(id)
+	return true
+
+
+## Everybody keeps their own clothes while somebody else is at work.
+static func become(id: String) -> void:
+	if not burglars.has(id) or look["who"] == id:
+		return
+	looks[look["who"]] = look
+	look = looks.get(id, Burglars.first_look(id))
+	looks.erase(id)
+	save()
+
+
 ## Lowers one random upgrade. Returns its id, or "" if there is nothing left to lose.
 static func downgrade() -> String:
 	var kept := levels.keys().filter(func(id): return levels[id] > 0)
@@ -198,7 +250,7 @@ static func downgrade() -> String:
 static func _values() -> Dictionary:
 	return {"money": money, "round_number": round_number, "levels": levels, "houses": houses, "stars": stars, "owned": owned,
 		"look": look, "player_name": player_name, "volumes": volumes,
-		"mouse_speed": mouse_speed, "is_fullscreen": is_fullscreen, "is_fancy": is_fancy, "trophies": trophies, "geese": geese, "seen_intro": seen_intro, "last_address": last_address, "town": town, "xp": xp, "skills": skills}
+		"mouse_speed": mouse_speed, "is_fullscreen": is_fullscreen, "is_fancy": is_fancy, "trophies": trophies, "geese": geese, "seen_intro": seen_intro, "last_address": last_address, "town": town, "xp": xp, "skills": skills, "gear": gear, "burglars": burglars, "looks": looks}
 
 
 static func _merge(into: Dictionary, from: Dictionary) -> void:
