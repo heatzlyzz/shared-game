@@ -85,7 +85,7 @@ for dz, dy in ((-0.12, 0.09), (-0.16, 0.03)):
 wear("Hat_bandana", tough)
 
 # --- hair full of ideas ---
-wild = [fuse([ball((0, 0.03, 1.555), (0.222, 0.215, 0.13))] + [ball(around(a, 0.2, 1.5), (0.075, 0.07, 0.085)) for a in [math.radians(60 + i * 30) for i in range(9)]], white, 0.013, 4, 1100)]
+wild = [fuse([ball((0, 0.03, 1.555), (0.222, 0.215, 0.13))] + [ball(around(math.radians(a), 0.196, 1.572 - 0.0002 * a * a / 9), (0.075, 0.062, 0.05)) for a in range(-60, 61, 15)] + [ball(around(a, 0.2, 1.5), (0.075, 0.07, 0.085)) for a in [math.radians(60 + i * 30) for i in range(9)]], white, 0.013, 4, 1100)]
 for i in range(210):
     a = math.radians(rng.uniform(48, 312)) if i % 3 else rng.uniform(0, math.tau)
     low = rng.uniform(1.42, 1.62) if i % 3 else rng.uniform(1.62, 1.68)
@@ -204,27 +204,41 @@ for piece in bag:
 bag.append(strand(STRAP[:-1] + [(-0.17, 0.325, 0.6)], [0.013] * 2, leather, 8, 5, 0.4))
 wear("Back_handbag", bag, BODY)
 
-# --- what makes an outfit theirs ---
+# --- what makes an outfit theirs: Front_* hides under a beard and Rear_* under a cape, Outfit_* is always there ---
 neck_at = lambda a, r, z: Vector((math.sin(a) * r, -math.cos(a) * r * 0.95, z))
+SEAM = math.radians(86)
+HALVES = (("Front_", -SEAM, SEAM), ("Rear_", SEAM, math.tau - SEAM))
+
+
+def arc(start, end, steps):
+    return [start + (end - start) * i / steps for i in range(steps + 1)]
+
+
 bell = neck_at(0, 0.2, 0.875)
-wear("Outfit_cat", [lathe(band(0.19, 0.885, 0.915, 0.12), rose, 56, stretch=(1, 0.95, 1)), ball(bell, 0.034, gold, detail=20), ring(bell, 0.034, 0.0045, gold), ball(bell + Vector((0, -0.028, -0.016)), (0.006, 0.01, 0.014), night, detail=8)], BODY)
+for half, start, end in HALVES:
+    pieces = [strand([neck_at(a, 0.183, 0.9) for a in arc(start, end, 20)], [0.0155] * 2, rose, 10, 1)]
+    if half == "Front_":
+        pieces += [ball(bell, 0.034, gold, detail=20), ring(bell, 0.034, 0.0045, gold), ball(bell + Vector((0, -0.028, -0.016)), (0.006, 0.01, 0.014), night, detail=8)]
+    wear(half + "cat", pieces, BODY)
 medal = on_top.front(0, 0.74, 0.012)
 wear("Outfit_muscle", [strand([neck_at(math.radians(w * 40), 0.176, 0.9), on_top.front(w * 0.05, 0.82, 0.008), medal], [0.02] * 2, teal, 8, 4, 0.25) for w in (1, -1)]
      + [ball(medal, (0.05, 0.012, 0.05), gold, detail=24), ring(medal, 0.05, 0.0065, gold, (90, 0, 0)), ball(medal + Vector((-0.012, -0.012, 0)), (0.012, 0.007, 0.012), red), ball(medal + Vector((0.012, -0.012, 0)), (0.012, 0.007, 0.012), red), ball(medal + Vector((0, -0.012, -0.013)), (0.012, 0.007, 0.012), red)], BODY)
 tie = neck_at(0, 0.212, 0.925)
-wear("Outfit_professor", [ball(tie, (0.021, 0.018, 0.024), red, detail=14)] + [ball(tie + Vector((w * 0.052, 0.004, 0)), (0.047, 0.02, 0.04), red, (0, w * 8, w * 10), 20) for w in (1, -1)]
+wear("Front_professor", [ball(tie, (0.021, 0.018, 0.024), red, detail=14)] + [ball(tie + Vector((w * 0.052, 0.004, 0)), (0.047, 0.02, 0.04), red, (0, w * 8, w * 10), 20) for w in (1, -1)]
      + [ball(tie + Vector((w * x, -0.014, z)), (0.007, 0.004, 0.007), cream, detail=8) for w in (1, -1) for x, z in ((0.05, 0.012), (0.075, -0.012))], BODY)
-ruff = []
-for i in range(3):
-    ruff += [[(math.sin(a) * r, -math.cos(a) * r * 0.95, z + math.sin(a * 13) * wave) for a in [math.tau * j / 104 for j in range(104)]] for r, z, wave in (((0.15, 0.9, 0.0), (0.21, 0.905, 0.012), (0.275, 0.895, 0.026))[i],)]
-sheet = shape([p for row in ruff for p in row], [(k * 104 + j, k * 104 + (j + 1) % 104, k * 104 + 104 + (j + 1) % 104, k * 104 + 104 + j) for k in range(2) for j in range(104)], cream)
-sheet.modifiers.new("s", "SOLIDIFY").thickness = 0.007
-select(sheet)
-bpy.ops.object.modifier_apply(modifier="s")
-wear("Outfit_acrobat", [sheet, strand(ruff[2] + ruff[2][:1], [0.0065] * 2, gold, 6, 1)], BODY)
+for half, start, end in HALVES:
+    rows = [[neck_at(a, r, z + math.sin(a * 13) * wave) for a in arc(start, end, 52)] for r, z, wave in ((0.15, 0.9, 0.0), (0.21, 0.905, 0.012), (0.275, 0.895, 0.026))]
+    sheet = shape([p for row in rows for p in row], [(k * 53 + j, k * 53 + j + 1, k * 53 + 54 + j, k * 53 + 53 + j) for k in range(2) for j in range(52)], cream)
+    sheet.modifiers.new("s", "SOLIDIFY").thickness = 0.007
+    select(sheet)
+    bpy.ops.object.modifier_apply(modifier="s")
+    wear(half + "acrobat", [sheet, strand(rows[2], [0.0065] * 2, gold, 6, 1)], BODY)
 pearl = material("Pearl", (0.97, 0.95, 0.9), 0.15)
-string = [neck_at(math.radians(a), 0.186, 0.9 - 0.02 * math.cos(math.radians(a))) for a in range(-150, 151, 12)]
-wear("Outfit_granny", [ball(p, 0.0165, pearl, detail=10) for p in string] + [ball(on_top.front(0.02 * math.sin(i), 0.842 - 0.027 * i, 0.012), 0.0165, pearl, detail=10) for i in range(5)] + [ball(on_top.front(-0.09, 0.8, 0.008), (0.03, 0.012, 0.022), gem, detail=16)], BODY)
+for half, start, end in HALVES:
+    pieces = [ball(neck_at(a, 0.186, 0.9 - 0.02 * math.cos(a)), 0.0165, pearl, detail=10) for a in arc(start + 0.09, end - 0.09, 13)]
+    if half == "Front_":
+        pieces += [ball(on_top.front(0.02 * math.sin(i), 0.842 - 0.027 * i, 0.012), 0.0165, pearl, detail=10) for i in range(5)] + [ball(on_top.front(-0.09, 0.8, 0.008), (0.03, 0.012, 0.022), gem, detail=16)]
+    wear(half + "granny", pieces, BODY)
 
 bpy.context.view_layer.update()
 smaller = BIG
@@ -235,4 +249,4 @@ for obj in HEAD + BODY:
         slim(obj, 7000)
 shade_corners()
 count()
-export(OUT)
+save(OUT)

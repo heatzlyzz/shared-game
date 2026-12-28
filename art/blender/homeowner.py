@@ -309,7 +309,7 @@ for s, side in SIDES:
     split("Leg" + side, "Shin" + side, (s * 0.12, 0, 0.37), (0, 0, -1), 0.099, blue)
 split("ArmL", "ForeL", (0.29, -0.005, 0.93), (0.06, -0.02, -0.2), 0.079, robe)
 count()
-export(OUT)
+save(OUT)
 if not MOOD:
     preview(PICTURE, (0, 0, 0.92), 3.9, 28, 0.35)
     shots(PICTURE, [("face", (0.02, 0, 1.47), 1.8, 20, 0.05), ("rear", (0, 0, 0.92), 3.9, 205, 0.4), ("low", (0, 0, 0.55), 2.6, -30, 0.35)])

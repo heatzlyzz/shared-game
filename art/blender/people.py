@@ -166,6 +166,27 @@ def rope(points, radius, mat, twist=26.0, steps=10):
     return shape(verts, faces, mat)
 
 
+def webbing(on, center, ways, wide, thick, mat, lift=0.0):
+    """A flat strap that lies on a surface: "ways" are the directions from the center it runs through."""
+    verts, faces, last = [], [], None
+    line = [on.out(center, way) for way in curve(ways, 7)]
+    count = len(line)
+    for i, at in enumerate(line):
+        along = (line[min(i + 1, count - 1)] - line[max(i - 1, 0)]).normalized()
+        _, out, _, _ = on.tree.find_nearest(at)
+        out = (out if last is None else last.lerp(out, 0.4)).normalized()
+        last = out
+        side = along.cross(out).normalized()
+        out = side.cross(along)
+        # over every fold under it, not only the one in the middle
+        up = max(0.0, max((on.out(center, at + side * wide * u - Vector(center)) - at).dot(out) for u in (-1, -0.5, 0.5, 1)))
+        for u, h in ((-1, 0.15), (-0.85, 0.9), (0, 1.0), (0.85, 0.9), (1, 0.15), (0.9, -0.6), (-0.9, -0.6)):
+            verts.append(at + side * wide * u + out * (lift + min(up, 0.012) + thick * h))
+        if i:
+            faces += [(i * 7 - 7 + j, i * 7 - 7 + (j + 1) % 7, i * 7 + (j + 1) % 7, i * 7 + j) for j in range(7)]
+    return shape(verts, faces + [tuple(range(7)), tuple(range(count * 7 - 7, count * 7))], mat)
+
+
 def stitches(points, mat, length=0.014, gap=0.012, thick=0.0028):
     """A dashed line of thread."""
     line = curve(points, 12)
@@ -555,6 +576,9 @@ def fluff(at, size, mat, count=130, seed=1, spread=0.32):
 
 def part(name, pieces, at=(0, 0, 0), parent=None):
     """One movable piece that turns around "at" and follows its parent."""
+    for piece in pieces:  # those without shades would turn black next to one that has them
+        if piece.type == "MESH":
+            _colors(piece)
     obj = join(pieces, name)
     pivot(obj, at)
     obj["at"] = tuple(at)
@@ -734,6 +758,7 @@ def settle(names):
             up = up.parent
         children[up.name].append(obj)
     for obj in [o for o in bpy.data.objects if o.type == "MESH"]:
+        _colors(obj)
         select(obj)
         bpy.ops.object.parent_clear(type="CLEAR_KEEP_TRANSFORM")
     for name, triangles in names.items():
@@ -821,3 +846,21 @@ def montage(path, files, size, columns):
     out.filepath_raw = path
     out.file_format = "PNG"
     out.save()
+
+
+def save(path):
+    """Exports with the tints and shaded corners, and without what the game never sees."""
+    for obj in [o for o in bpy.data.objects if o.type == "MESH"]:
+        data = obj.data
+        colors = _colors(obj)
+        data.color_attributes.active_color = colors
+        data.color_attributes.render_color_index = list(data.color_attributes).index(colors)
+        # Without a picture the place on the picture does not matter, and one place for all needs far fewer points.
+        plain = [not m or not any(n.type == "TEX_IMAGE" for n in m.node_tree.nodes) for m in data.materials] or [True]
+        layer = _uv_layer(obj).data
+        for face in data.polygons:
+            if plain[min(face.material_index, len(plain) - 1)]:
+                for i in face.loop_indices:
+                    layer[i].uv = (0, 0)
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_yup=True, export_apply=True, export_vertex_color="ACTIVE", export_all_vertex_colors=False)
+    print("SAVED", path)
