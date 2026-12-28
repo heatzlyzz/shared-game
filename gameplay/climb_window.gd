@@ -59,6 +59,8 @@ func find_landings(exclude: Array[RID]) -> bool:
 			break
 	if not is_upstairs():
 		return true
+	if HouseOutside.is_above_porch(get_tree().get_first_node_in_group("job").house_id, global_position):
+		return false
 	for step: float in [1.55, 1.4, 1.7, 1.25]:
 		_foot = Vector3(sill.x, 0.02, sill.z) - inward * step
 		outside = _foot - inward * 0.45 + Vector3.UP * 0.01

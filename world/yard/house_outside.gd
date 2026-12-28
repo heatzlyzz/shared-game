@@ -77,6 +77,12 @@ func read_windows(house: Node3D) -> void:
 			holes.append([origin * shell._point(int(w.x), w.y, 1.65, 0.0), way, w.z])
 
 
+## Is there a small roof over the front door in the way of a ladder here?
+static func is_above_porch(house: String, at: Vector3) -> bool:
+	var has_roof: bool = not LOOKS.get(house, {}).get("door", "porch") in ["star", "arch"]
+	return has_roof and absf(at.x - HousePlan.DOOR.x) < 1.9 and at.z > HousePlan.DOOR.y - 0.5
+
+
 ## Top of the highest wall.
 func top() -> float:
 	return TOP * shapes.size()

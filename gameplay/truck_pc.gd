@@ -222,7 +222,8 @@ func _build() -> void:
 	row.add_theme_constant_override("separation", 16)
 	all.add_child(row)
 	var frame := Control.new()
-	frame.custom_minimum_size = Vector2(800, 450)
+	var is_large := _job.house.get_node("Rooms").get_child_count() > 6
+	frame.custom_minimum_size = Vector2(736, 414) if is_large else Vector2(800, 450)
 	row.add_child(frame)
 	for picture: TextureRect in [_feed, _photo]:
 		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -241,7 +242,7 @@ func _build() -> void:
 	_magnifier.pictures.append(_photo)
 	_name.position = Vector2(18, 12)
 	frame.add_child(_name)
-	_live.position = Vector2(706, 12)
+	_live.position = Vector2(frame.custom_minimum_size.x - 94, 12)
 	_live.text = "● LIVE"
 	frame.add_child(_live)
 
