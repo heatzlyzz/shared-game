@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/furniture/parts/star_telescope.gd" id="1"]
+
+[sub_resource type="BoxShape3D" id="Box0"]
+size = Vector3(1.2, 0.62, 1.2)
+
+[sub_resource type="BoxShape3D" id="Box1"]
+size = Vector3(0.84, 0.8, 0.5)
+
+[sub_resource type="BoxShape3D" id="Box2"]
+size = Vector3(0.6, 1.2, 1)
+
+[node name="StarTelescope" type="StaticBody3D"]
+
+[node name="Model" type="Node3D" parent="."]
+script = ExtResource("1")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.31, 0)
+shape = SubResource("Box0")
+
+[node name="Collision2" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.02, 0)
+shape = SubResource("Box1")
+
+[node name="Collision3" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, -0.5)
+shape = SubResource("Box2")

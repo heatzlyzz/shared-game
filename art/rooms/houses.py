@@ -5,8 +5,8 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from house_kit import House, papers
-from house_looks import LOOKS, PAPERS, TEXT
+from house_kit import House, floors, papers
+from house_looks import LOOKS, PAPERS, PLANKS, TEXT, TILES
 
 PLANS = {}
 
@@ -132,7 +132,7 @@ def toyworks():
         h.door(*link)
     for w in (("LivingRoom", "W", 1.2, 1.6), ("Kitchen", "E", 1.6), ("Workshop", "W", -5.6, 1.9), ("Workshop", "N", -.6, 1.9), ("Bathroom", "N", 4.4, 1.1), ("Bedroom", "E", -5.4), ("Bedroom", "N", 9.8, 1.2)):
         h.window(*w)
-    h.markers(HallDoor=("Bedroom", -.9, .6), DogBed=("Hallway", 2.2, 2.0), PlayerSpawn=("Hallway", -.2, 1.4), Exit=("Hallway", -.15, 2.1))
+    h.markers(HallDoor=("Bedroom", -.9, .6), DogBed=("Hallway", -1.7, 1.4), PlayerSpawn=("Hallway", -.2, 1.4), Exit=("Hallway", -.15, 2.1))
     return h
 
 
@@ -181,6 +181,7 @@ def observatory():
 
 if __name__ == "__main__":
     papers(PAPERS)
+    floors(PLANKS, TILES)
     wrong, texts, wanted = [], [], sys.argv[1:]
     for id, make in PLANS.items():
         h = make()

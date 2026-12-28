@@ -53,8 +53,13 @@ static func build(id: String) -> Node3D:
 		Textures.dress(house)
 		for light: Light3D in house.find_children("*", "Light3D", true, false):
 			light.light_color *= ALL[id].get("lamps", Color.WHITE)
-		if hue != 0.0:
-			_repaint(house, hue, {}))
+		if hue == 0.0:
+			return
+		# These houses chose the colors of their rooms themselves. Only the furniture everybody has gets another color.
+		var done := {}
+		for model in house.find_children("Model", "Node3D", true, false):
+			if model.scene_file_path.begins_with("res://world/furniture/"):
+				_repaint(model, hue, done))
 	return house
 
 
@@ -94,12 +99,6 @@ static func _repaint(node: Node, hue: float, done: Dictionary) -> void:
 
 
 static func _repainted(material: Material, hue: float) -> Material:
-	if material is ShaderMaterial and material.resource_path.contains("wallpaper"):
-		var paper: ShaderMaterial = material.duplicate()
-		for part in ["base_color", "motif_color"]:
-			paper.set_shader_parameter(part, _turn(paper.get_shader_parameter(part), hue))
-		paper.set_shader_parameter("pattern", (int(paper.get_shader_parameter("pattern")) + 1 + int(hue * 10.0)) % 3)
-		return paper
 	if material is StandardMaterial3D and not material.emission_enabled and material.metallic < 0.3:
 		var color: Color = material.albedo_color
 		var is_wood := color.h > 0.03 and color.h < 0.115

@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://world/materials/wallpaper.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://world/materials/noise.tres" id="2"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/noise_tex = ExtResource("2")
+shader_parameter/base_color = Color(0.612, 0.780, 0.863, 1)
+shader_parameter/motif_color = Color(0.706, 0.847, 0.910, 1)
+shader_parameter/gold_color = Color(0.957, 0.984, 1.000, 1)
+shader_parameter/pattern = 5

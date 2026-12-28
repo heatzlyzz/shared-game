@@ -4,7 +4,7 @@ shader_type spatial;
 uniform vec3 base_color : source_color = vec3(0.17, 0.33, 0.32);
 uniform vec3 motif_color : source_color = vec3(0.29, 0.47, 0.42);
 uniform vec3 gold_color : source_color = vec3(0.72, 0.56, 0.30);
-uniform int pattern = 0; // 0 flowers, 1 stripes, 2 stars
+uniform int pattern = 0; // 0 flowers, 1 stripes, 2 stars, 3 diamonds, 4 waves, 5 snowflakes
 varying vec3 world;
 varying vec3 world_n;
 
@@ -28,6 +28,7 @@ float leaf(vec2 p, vec2 at, float angle, vec2 size) {
 void fragment() {
 	vec2 p = abs(world_n.x) > 0.5 ? world.zy : world.xy;
 	float aa = fwidth(p.y) + fwidth(p.x) + 0.0004; // before the rows are shifted, or seams show
+	vec2 world_p = p;
 	vec2 cell = vec2(0.34, 0.44);
 	float column = floor(p.x / cell.x);
 	p.y += mod(column, 2.0) * cell.y * 0.5;
@@ -52,6 +53,27 @@ void fragment() {
 	} else if (pattern == 2) {
 		motif = 1.0 - smoothstep(-aa, aa, petals(q - vec2(0.09, -0.12), 4.0, 0.004, 0.022));
 		gold = 1.0 - smoothstep(-aa, aa, petals(q - vec2(-0.04, 0.05), 5.0, 0.014, 0.034));
+	} else if (pattern == 3) {
+		vec2 d = abs(q) / cell; // diamonds that touch, with a small one inside
+		float edge = (d.x + d.y - 0.5) * 0.27;
+		motif = 1.0 - smoothstep(-aa, aa, edge + 0.045);
+		gold = (1.0 - smoothstep(-aa, aa, abs(edge + 0.012) - 0.0018)) * clamp(0.006 / aa, 0.0, 1.0);
+		gold = max(gold, 1.0 - smoothstep(-aa, aa, petals(q, 4.0, 0.008, 0.026)));
+	} else if (pattern == 4) {
+		vec2 w = world_p; // rows of scallops like a calm sea
+		float row = floor(w.y / 0.11);
+		vec2 s = vec2(fract(w.x / 0.24 + mod(row, 2.0) * 0.5) - 0.5, fract(w.y / 0.11)) * vec2(0.24, 0.11);
+		float arc = length(s) - 0.105;
+		motif = 1.0 - smoothstep(-aa, aa, length(s) - 0.072);
+		gold = (1.0 - smoothstep(-aa, aa, abs(arc) - 0.003)) * clamp(0.008 / aa, 0.0, 1.0);
+	} else if (pattern == 5) {
+		vec2 s = q - vec2(0.03, 0.05);
+		float a = abs(mod(atan(s.y, s.x) + 0.5236, 1.0472) - 0.5236);
+		vec2 arm = length(s) * vec2(cos(a), sin(a));
+		float flake = max(arm.y - 0.0035, arm.x - 0.062);
+		flake = min(flake, max(abs(arm.y - (arm.x - 0.034) * 1.0) - 0.0035, max(arm.x - 0.052, 0.034 - arm.x)));
+		gold = 1.0 - smoothstep(-aa, aa, flake);
+		motif = 1.0 - smoothstep(-aa, aa, min(length(q + vec2(0.1, 0.13)) - 0.014, length(q - vec2(0.13, -0.08)) - 0.008));
 	}
 	float paper = cloud(p * 0.7);
 	vec3 col = mix(base_color, motif_color, motif * 0.85);
