@@ -34,8 +34,8 @@ for s in (-1, 1):
 
 # The fish, built facing -Y. He looks out over his shoulder, mouth open for the chorus.
 body = loft([(0.108, 0.0, 0.0065, 0.0135), (0.088, 0.0, 0.0095, 0.0165), (0.05, 0.001, 0.018, 0.0315), (0.005, 0.002, 0.0255, 0.0455), (-0.035, 0.002, 0.0275, 0.0475), (-0.07, 0.001, 0.0265, 0.0415), (-0.1, 0.002, 0.0225, 0.0315), (-0.12, 0.006, 0.0175, 0.02), (-0.135, 0.0095, 0.0105, 0.0095), (-0.139, 0.01, 0.003, 0.003)], olive, 72, 12)
-paint(body, back, lambda x, y, z: z > 0.019 + 0.004 * math.sin(y * 210) + 0.0025 * math.sin(y * 530) - abs(y) * 0.12)
-paint(body, belly, lambda x, y, z: z < -0.013 + abs(y) * 0.12)
+dye(body, back, lambda x, y, z: z - (0.019 + 0.0035 * math.sin(y * 210) - abs(y) * 0.12))
+dye(body, belly, lambda x, y, z: -0.013 + 0.0015 * math.sin(y * 170) + abs(y) * 0.12 - z)
 fish = [body]
 # The open lower jaw.
 fish.append(loft([(-0.082, -0.021, 0.02, 0.014), (-0.108, -0.0265, 0.0165, 0.0095), (-0.128, -0.0305, 0.0115, 0.0055), (-0.1365, -0.0315, 0.003, 0.002)], belly, 28, 5))
@@ -93,11 +93,17 @@ turned(whole, P + Vector((0.004, -0.0335, 0.012)), (LEAN, 0, -90))
 for x in (-0.05, 0.045):
     rope([P + Vector((x, -0.006, 0.01)), P + Vector((x, -0.03, 0.012))], [0.006, 0.006], dark, 10)
 
-# Plate, button and a speaker grille.
-plate(P + Vector((-0.012, -0.0225 + 0.009, -0.0665)), (0.118, 0.0195), [("HE KNOWS ONE SONG", 0.0072, 0)], brass, ink, (LEAN, 0, 0))
-B = P + Vector((0.081, -0.0045, -0.0635))
+# Plate, button and a speaker grille, all lying on the leaning board.
+def lean(x, y, z):
+    a = math.radians(LEAN)
+    return P + Vector((x, y * math.cos(a) - z * math.sin(a), y * math.sin(a) + z * math.cos(a)))
+
+
+plate(lean(-0.012, -0.012, -0.0665), (0.118, 0.0195), [("HE KNOWS ONE SONG", 0.0072, 0)], brass, ink, (LEAN, 0, 0))
+B = lean(0.088, -0.0105, -0.0665)
 turned(join([lathe([(0.0125, 0), (0.012, 0.004), (0.0095, 0.005), (0.0092, 0.003)], brass, sides=22, steps=1, rotation=(90, 0, 0)), lathe([(0.0088, 0.002), (0.0085, 0.008), (0.006, 0.0095), (0, 0.01)], red, sides=20, steps=1, rotation=(90, 0, 0))]), B, (LEAN, 0, 0))
-turned(letters((0, 0, 0), "DO NOT PRESS", 0.0042, brass), B + Vector((0.0, -0.0032, 0.0175)), (LEAN, 0, 0))
+turned(letters((0, 0, 0), "DO NOT", 0.0058, brass), lean(0.122, -0.0116, -0.0625), (LEAN, 0, 0))
+turned(letters((0, 0, 0), "PRESS", 0.0058, brass), lean(0.122, -0.0116, -0.0715), (LEAN, 0, 0))
 for i in range(5):
-    slab(P + Vector((-0.112, -0.0028, -0.0545 - i * 0.0045)), (0.026 - abs(i - 2) * 0.004, 0.002, 0.0018), 0.0005, ink, (LEAN, 0, 0), 1)
+    slab(lean(-0.112, -0.0115, -0.0555 - i * 0.0045), (0.026 - abs(i - 2) * 0.004, 0.002, 0.0018), 0.0005, ink, (LEAN, 0, 0), 1)
 finish()

@@ -35,6 +35,25 @@ for s in (-1, 1):
     goose.append(turned(board((0, 0, 0), [(-0.006, 0.014), (0.006, 0.014), (0.0235, -0.034), (0.0115, -0.029), (0.0, -0.041), (-0.0115, -0.029), (-0.0235, -0.034)], 0.0052, orange, 0.0018, (90, 0, 0)), (s * 0.027, 0, 0.0252), (0, 0, s * 6)))
     for toe in (-1, 0, 1):
         goose.append(rope([(s * 0.027, 0.004, 0.0285), (s * 0.027 + toe * 0.0205, -0.034 - (0.005 if toe == 0 else 0), 0.0275)], [0.005, 0.0032], orange, 8))
+    # Heavy lids: he has seen what you did.
+    goose.append(ball((s * 0.0192, -0.1115, 0.4145), (0.0042, 0.0098, 0.0034), milk, (24, 0, 0), 14))
+# A striped scarf, knitted by somebody who loves him.
+red, cream = plush("Scarf", (0.55, 0.09, 0.08)), plush("Scarf light", (0.8, 0.68, 0.42))
+for i in range(4):
+    goose.append(ring((0, -0.0915 + i * 0.0006, 0.2345 + i * 0.0088), 0.0262 - i * 0.0012, 0.0062, (red, cream)[i % 2], (8, 0, 0), around=30, sides=8))
+# Its end hangs over his shoulder, on the side away from the chain.
+side = math.radians(-50)
+def drape(middle, out, z):
+    return Vector((math.sin(side) * out, middle - math.cos(side) * out, z))
+
+
+fall = [Vector(p) for p in curve_through([tuple(drape(*p)) for p in ((-0.091, 0.033, 0.238), (-0.0915, 0.0385, 0.222), (-0.087, 0.0385, 0.2), (-0.075, 0.0475, 0.176), (-0.05, 0.0605, 0.152))], 4)]
+for i, (p, q) in enumerate(zip(fall, fall[1:])):
+    out = Vector((math.sin(side), -math.cos(side), 0))
+    goose.append(slab((p + q) / 2, (0.0195, 0.0062, (q - p).length * 1.12), 0.0024, (red, cream)[i // 2 % 2], (-math.degrees(math.atan2((q - p).dot(out), p.z - q.z)), 0, math.degrees(side)), 2))
+along = Vector((math.cos(side), math.sin(side), 0))
+for i in range(5):
+    goose.append(rope([fall[-1] + along * (i - 2) * 0.0038, fall[-1] + along * (i - 2) * 0.0042 + Vector((-0.002, -0.002, -0.012))], [0.0013, 0.001], (red, cream)[i % 2], 5, 1))
 turned(join(goose), (-0.008, 0, 0), (0, 0, 58))
 
 # A bead chain hangs from the beak, with a small wooden acorn on the end.
@@ -50,7 +69,7 @@ plate((0.0, -0.0888, 0.0115), (0.064, 0.0125), [("GOOSE, LIT", 0.0062, 0)], bras
 
 
 def bend(p):
-    chain = p.x > 0.1 and p.y < -0.05
+    chain = p.x > 0.111 and p.y < -0.05
     head = 1.0 if chain else ease(0.335, 0.39, p.z)
     far = grow(p, (0.055, -0.04, 0.35), 0.38 * head)
     return Vector((far.x, far.y, p.z + (far.z - p.z) * (ease(0.335, 0.39, p.z))))
