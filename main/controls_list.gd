@@ -3,7 +3,7 @@ extends GridContainer
 ## Every key of the game, drawn as keys.
 
 const KEYS := [["WASD", "Walk"], ["Shift", "Sneak"], ["Click", "Pick up, put down"], ["Right click", "Throw"], ["E", "Use, climb, hide"], ["F", "Flashlight"],
-	["Tab", "Peek at the photo"], ["Q", "Dog treat"], ["V", "Whistle"], ["Esc", "Pause"]]
+	["Tab", "Peek at the photo"], ["N", "Owl goggles"], ["Q", "Dog treat"], ["V", "Whistle"], ["Esc", "Pause"]]
 
 
 func _init(font_size := 14) -> void:

@@ -196,7 +196,7 @@ static func collect(id: String) -> bool:
 static func buy_clothes(slot: String, id: String) -> bool:
 	var key := slot + "/" + id
 	var price: int = Wardrobe.ITEMS[slot][id]["cost"]
-	if owned.has(key) or money < price:
+	if owned.has(key) or money < price or Wardrobe.ITEMS[slot][id].has("from"):
 		return false
 	money -= price
 	owned.append(key)

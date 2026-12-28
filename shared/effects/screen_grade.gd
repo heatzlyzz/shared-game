@@ -5,6 +5,11 @@ extends CanvasLayer
 
 ## 0 to 1: reddens the edges while somebody is hunting for you.
 var danger := 0.0
+## 1 while looking through the owl goggles.
+var goggles := 0.0:
+	set(value):
+		goggles = value
+		_material.set_shader_parameter("goggles", value)
 
 var _material := ShaderMaterial.new()
 var _shown_danger := 0.0

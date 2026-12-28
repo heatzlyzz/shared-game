@@ -147,6 +147,13 @@ func open_skills() -> void:
 	add_child(tree)
 
 
+func open_shop() -> void:
+	var shop := ShopScreen.new()
+	shop.bought.connect(func(): _money.text = "$%d" % Career.money)
+	shop.closed.connect(_wardrobe.put_back)
+	add_child(shop)
+
+
 func _name_skills() -> void:
 	_skills_button.text = "Skills" if Skills.points() <= 0 else "Skills %d" % Skills.points()
 	_skills_button.theme_type_variation = "SmallTab" if Skills.points() <= 0 else "Gold"
@@ -303,7 +310,7 @@ func _add_left_side() -> void:
 	_skills_button = _button("Skills", open_skills, "SmallTab")
 	_skills_button.name = "Skills"
 	_name_skills()
-	for button: Button in [_tab("trophies", "Trophies" if Trophies.waiting() == 0 else "Trophies !", "SmallTab"), _skills_button, _tab("settings", "Settings", "SmallTab"), _button("Quit", get_tree().quit, "SmallTab")]:
+	for button: Button in [_tab("trophies", "Trophies" if Trophies.waiting() == 0 else "Trophies !", "SmallTab"), _skills_button, _button("Shop", open_shop, "SmallTab"), _tab("settings", "Settings", "SmallTab"), _button("Quit", get_tree().quit, "SmallTab")]:
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bottom.add_child(button)
 
@@ -451,8 +458,8 @@ func _dress(look: Dictionary) -> void:
 
 ## Squashes the burglar for a moment.
 func _hop(height: float) -> void:
-	_avatar.scale = Vector3(2.0 - height, height, 2.0 - height)
-	_tween_to("hop", _avatar, "scale", Vector3.ONE, 0.6, Tween.TRANS_ELASTIC)
+	_avatar.scale = _avatar.build * Vector3(2.0 - height, height, 2.0 - height)
+	_tween_to("hop", _avatar, "scale", _avatar.build, 0.6, Tween.TRANS_ELASTIC)
 
 
 ## Points the camera at the part of the burglar that is being dressed.
