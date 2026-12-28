@@ -212,7 +212,7 @@ def ridge_roof(w, h, rise, mats, over=0.35, bend=0.25):
                 verts = verts + [(p[0], p[1], p[2] + lift) for p in verts]
                 faces = [(5, 6, 7, 8, 9), (0, 1, 6, 5), (1, 2, 7, 6), (2, 3, 8, 7), (4, 0, 5, 9)]
                 out.append(solid(verts, faces if s < 0 else [f[::-1] for f in faces], mats[0] if rng.random() < 0.7 else mats[1], smooth=False))
-        out.append(solid([(-w / 2 - over, s * (3 + over), h - 0.16 + bend), (w / 2 + over, s * (3 + over), h - 0.16 + bend), (w / 2 + over, 0, h + rise - 0.16), (-w / 2 - over, 0, h + rise - 0.16)], [(0, 1, 2, 3), (3, 2, 1, 0)], "Wood", smooth=False))
+        out.append(solid([(-w / 2 - over, s * (3 + over), h - 0.16 + bend), (w / 2 + over, s * (3 + over), h - 0.16 + bend), (w / 2 + over, s * 2.95, h - 0.24), (-w / 2 - over, s * 2.95, h - 0.24)], [(0, 1, 2, 3), (3, 2, 1, 0)], "Wood", smooth=False))
         out += [tube([(e * (w / 2 + over - 0.02), s * (3 + over) * (1 - t), h - 0.1 + rise * t + bend * (1 - t) ** 3) for t in (0, 0.2, 0.45, 0.75, 1)], [0.09] * 5, M("Trim"), 6) for e in (-1, 1)]
         out.append(tube([(-w / 2 - over, s * (3.1 + over), h - 0.08 + bend), (w / 2 + over, s * (3.1 + over), h - 0.12 + bend)], [0.08, 0.08], M("Iron"), 8))
     return out + [ball((-w / 2 - over + (w + 2 * over) * (i + 0.5) / 14, 0, h + rise - 0.2 * (1 - (2 * (i + 0.5) / 14 - 1) ** 2) + 0.02), (0.3, 0.15, 0.12), M(mats[i % 2]), detail=10) for i in range(14)]
