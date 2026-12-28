@@ -181,7 +181,10 @@ for i, at in enumerate(path[2:]):
 part("Tail", tail, (0, 0.25, 0.32))
 
 settle({"Body": 8500, "Head": 8500, "EyeL": 800, "EyeR": 800, "LidL": 400, "LidR": 400, "EarL": 2400, "EarR": 2400, "Tail": 2600, "LegFrontL": 2100, "LegFrontR": 2100, "LegBackL": 2100, "LegBackR": 2100})
-shade_corners(0.5, 0.05)
+shade_corners(0.5, 0.05, skip=("Lid",))
+for s_, side in SIDES:
+    for y, end, r in ((-0.14, "Front", 0.041), (0.16, "Back", 0.05)):
+        split("Leg" + end + side, "Shin" + end + side, (s_ * 0.079, y + (0.006 if end == "Front" else -0.006), 0.125), (0, 0, -1), r, fur)
 count()
 export(OUT)
 if not MOOD:

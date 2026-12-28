@@ -487,7 +487,7 @@ def eye(at, size, white, iris, dark, shine, look=(0, 0)):
     at = Vector(at)
     turn = Euler((math.radians(look[1]), 0, math.radians(look[0]))).to_matrix()
     parts = [ball(at, size, white, detail=28)]
-    for radius, mat, lift in ((0.62, iris, 1.03), (0.40, dark, 1.055)):
+    for radius, mat, lift in ((0.6, iris, 1.03), (0.44, dark, 1.055)):
         points, faces = [at + turn @ Vector((0, -lift, 0)) * size], []
         for i in range(1, 5):
             r = radius * i / 4
@@ -503,8 +503,12 @@ def eye(at, size, white, iris, dark, shine, look=(0, 0)):
         if disc.data.polygons[0].normal.y > 0:
             disc.data.flip_normals()
         parts.append(disc)
-    parts.append(ball(at + turn @ Vector((0.2, -1.03, 0.24)) * size, size * 0.15, shine, detail=10))
-    parts.append(ball(at + turn @ Vector((-0.17, -1.03, -0.2)) * size, size * 0.075, shine, detail=8))
+    for x, z, r in ((0.17, 0.2, 0.15), (-0.17, -0.2, 0.07)):  # flat, so they stay behind a shut lid
+        points = [at + turn @ Vector((x, -math.sqrt(1 - x * x - z * z) * 1.068, z)) * size] + [at + turn @ Vector((x + math.cos(a) * r, -math.sqrt(max(0.0, 1 - (x + math.cos(a) * r) ** 2 - (z + math.sin(a) * r) ** 2)) * 1.066, z + math.sin(a) * r)) * size for a in [math.tau * j / 12 for j in range(12)]]
+        spot = shape(points, [(0, 1 + j, 1 + (j + 1) % 12) for j in range(12)], shine)
+        if spot.data.polygons[0].normal.y > 0:
+            spot.data.flip_normals()
+        parts.append(spot)
     return join(parts)
 
 
@@ -599,6 +603,107 @@ def cartoon_face(s, at, nose=1.0, chin=1.0, old=0.0, ears=True):
         s.add(s.ellipse(p(0.12, -0.08, -0.175), (0.05, 0.06, 0.045), True), 0.04)
 
 
+HEAD = {"jaw": 1.0, "chin": 1.0, "drop": 0.0, "cheeks": 1.0, "brow": 1.0, "ears": 1.0, "nose": [((0, -0.262, -0.072), 0.036), ((0, -0.27, -0.082), 0.044)], "wings": 0.024, "old": 0.0}
+
+
+def cartoon_head(s, at, look, ears=True):
+    """Sculpts a round, friendly head: apple cheeks, a big nose and simple ears. "at" is between the eyes, look changes HEAD."""
+    look = {**HEAD, **look}
+    p = lambda x, y, z: (at[0] + x, at[1] + y, at[2] + z)
+    jaw, chin, drop, cheeks, old = look["jaw"], look["chin"], look["drop"], look["cheeks"], look["old"]
+    s.add(s.ellipse(p(0, 0.015, 0.02), (0.212, 0.205, 0.18)))
+    s.add(s.ellipse(p(0, -0.012, -0.105 - drop * 0.5), (0.232 * jaw, 0.2, 0.142)), 0.1)
+    s.add(s.ellipse(p(0, -0.15, -0.2 - drop), (0.066 * chin, 0.05, 0.036)), 0.06)
+    s.add(s.ellipse(p(0.128 * jaw, -0.14, -0.092 - 0.016 * old), (0.062 * cheeks, 0.05 * cheeks, 0.052 * cheeks), True), 0.05)
+    s.cut(s.ellipse(p(0.086, -0.25, 0.0), (0.074, 0.045, 0.07), True), 0.05)
+    s.add(s.ellipse(p(0, -0.158, -0.14), (0.11, 0.06, 0.06)), 0.06)
+    nose = look["nose"]
+    s.add(s.line([p(0, -0.198, 0.032), p(0, -0.226, -0.03)] + [p(*q) for q, _ in nose], [0.017, 0.022] + [r for _, r in nose]), 0.03)
+    if look["wings"]:
+        (x, y, z), r = nose[-1]
+        w = look["wings"]
+        s.add(s.ellipse(p(x + r * 0.9, y + 0.034, z - r * 0.12), (w, w * 1.3, w * 0.9), True), 0.014)
+        s.cut(s.ellipse(p(x + r * 0.5, y + 0.006, z - r * 0.95), (w * 0.5, w * 0.7, w * 0.45), True), 0.008)
+    s.add(s.line([p(0, 0.02, -0.1), p(0, 0.012, -0.29)], [0.095, 0.098]), 0.03)
+    if ears:  # simple, with one dent
+        e = look["ears"]
+        q = lambda x, y, z: p(0.218 + (x - 0.2) * e, 0.03 + y * e, -0.035 + z * e)
+        s.add(s.ellipse(q(0.234, 0.01, 0.002), (0.024 * e, 0.05 * e, 0.068 * e), True, (8, 12, -30)), 0.018)
+        s.cut(s.ellipse(q(0.264, -0.012, 0.006), (0.021 * e, 0.027 * e, 0.042 * e), True, (8, 0, -30)), 0.01)
+    if old:
+        for z, y in ((0.102, -0.18), (0.126, -0.168)):
+            s.fold([p(0.012, y, z - 0.004), p(0.05, y + 0.004, z + 0.007), p(0.115, y + 0.045, z)], -0.0065 * old, 0.0065, True)
+        for dz in (0.02, 0.0, -0.02):
+            s.fold([p(0.152, -0.142, 0.004 + dz * 0.4), p(0.182, -0.098, 0.004 + dz * 1.8)], -0.0055 * old, 0.0055, True)
+        s.add(s.ellipse(p(0.088, -0.188, -0.05), (0.046, 0.03, 0.019), True), 0.014)
+        s.add(s.ellipse(p(0.128, -0.09, -0.16), (0.05, 0.06, 0.05), True), 0.045)
+
+
+def decal(on, x0, x1, low, high, mat, lift=0.002, columns=28, rows=5):
+    """A thin painted shape laid on the front of a Surface, between the lines low(x) and high(x)."""
+    points = []
+    for i in range(columns + 1):
+        # closer together at the ends, where it is round
+        x = (x0 + x1) / 2 - (x1 - x0) / 2 * math.cos(math.pi * i / columns)
+        a, b = low(x), high(x)
+        points += [on.front(x, a + (b - a) * j / rows, lift) for j in range(rows + 1)]
+    n = rows + 1
+    new = shape(points, [(i * n + j, i * n + n + j, i * n + n + j + 1, i * n + j + 1) for i in range(columns) for j in range(rows)], mat)
+    if sum(f.normal.y for f in new.data.polygons) > 0:
+        new.data.flip_normals()
+    return new
+
+
+def mouth_of(on, mats, z=1.25, x=0.0, wide=0.085, opened=0.04, curve_=0.03, tilt=0.0, lips=None, teeth=((-0.55, 0.55),), gold=None, tongue=True):
+    """A smiling mouth lying on the face. mats: inside, teeth, lip line, tongue, gold. Closed when "opened" is 0."""
+    inside, white, line, red, golden = mats
+    middle = lambda q: z + curve_ * ((q - x) / wide) ** 2 + tilt * (q - x) / wide
+    tall = lambda q: opened * max(0.0, 1 - ((q - x) / wide) ** 2) ** 0.5 * (1 + 0.25 * (q - x) / wide)
+    high, low = (lambda q: middle(q) + tall(q) * 0.3), (lambda q: middle(q) - tall(q) * 0.7)
+    a, b = x - wide, x + wide
+    steps = [a + (b - a) * i / 14 for i in range(15)]
+    pieces = []
+    if opened:
+        pieces.append(decal(on, a + 0.001, b - 0.001, low, high, inside, 0.0015))
+        if tongue:
+            pieces.append(decal(on, x - wide * 0.42, x + wide * 0.5, lambda q: low(q) + 0.001, lambda q: low(q) + opened * 0.42 * max(0.0, 1 - ((q - x - wide * 0.04) / (wide * 0.46)) ** 2) ** 0.5, red, 0.003, 14, 3))
+        for i, (p, q) in enumerate(teeth):  # each a separate row or tooth, hanging from the upper lip
+            deep = lambda v: high(v) - min(tall(v) * 0.42, opened * 0.4)
+            pieces.append(decal(on, x + wide * p, x + wide * q, deep, high, golden if i == gold else white, 0.0042, 10, 2))
+        for edge in (high, low):
+            pieces.append(strand([on.front(q, edge(q), 0.0025) for q in steps], [0.0025] + [lips[1] if lips else 0.0042] * 4 + [0.0025], lips[0] if lips else line, 7, 2))
+    else:
+        if lips:
+            for d in (0.55, -0.6):
+                pieces.append(strand([on.front(x + (q - x) * 0.72, middle(x + (q - x) * 0.72) + d * lips[1], 0.001) for q in steps], [0.002] + [lips[1]] * 5 + [0.002], lips[0], 7, 2))
+        pieces.append(strand([on.front(q, middle(q), 0.0035 if lips else 0.001) for q in steps], [0.002, 0.0045, 0.005, 0.0045, 0.002], inside, 7, 2))
+    for end, way in ((a, -1), (b, 1)):  # dimples at the corners
+        pieces.append(strand([on.front(end + way * dx, middle(end) + dz, 0.0) for dx, dz in ((0.004, 0.013), (0.0085, 0.002), (0.004, -0.011))], [0.0015, 0.0042, 0.0015], line, 6, 3))
+    return pieces
+
+
+def mouth_oh(on, mats, z=1.247, x=0.012, size=1.0, lips=None):
+    """The round mouth of a fright."""
+    inside, white, line, red, _ = mats
+    w, h = 0.036 * size, 0.043 * size
+    round_ = lambda q: h * max(0.0, 1 - ((q - x) / w) ** 2) ** 0.5
+    ring_ = [on.front(x + math.sin(a) * w, z + math.cos(a) * h, 0.002) for a in [math.tau * i / 20 for i in range(21)]]
+    return [decal(on, x - w, x + w, lambda q: z - round_(q), lambda q: z + round_(q), inside, 0.0015, 16, 5),
+            decal(on, x - w * 0.62, x + w * 0.62, lambda q: z - round_(q) + 0.002, lambda q: z - h * 0.72 + h * 0.45 * max(0.0, 1 - ((q - x) / (w * 0.63)) ** 2) ** 0.5, red, 0.003, 10, 3),
+            decal(on, x - w * 0.62, x + w * 0.62, lambda q: z + round_(q) - h * 0.32, lambda q: z + round_(q), white, 0.0035, 10, 2),
+            strand(ring_, [lips[1] if lips else 0.0052] * 2, lips[0] if lips else line, 7, 2)]
+
+
+def mouth_worry(on, mats, z=1.25, x=0.012, wide=0.056, lips=None):
+    """A wobbly shut mouth."""
+    line = [on.front(x + wide * u, z - 0.014 * u * u + 0.0055 * math.sin(u * 8.5), 0.0012) for u in [i / 10 - 1 for i in range(21)]]
+    pieces = [strand(line, [0.0025, 0.0055, 0.0055, 0.0055, 0.0025], mats[0], 7, 2)]
+    pieces.append(strand([on.front(x + u, z - 0.03 - 9 * u * u, 0.0) for u in (-0.024, -0.01, 0.01, 0.024)], [0.0015, 0.0042, 0.0015], mats[2], 6, 3))
+    if lips:
+        pieces.append(strand([p + Vector((0, 0.001, -lips[1])) for p in line[4:-4]], [0.002, lips[1] * 0.8, 0.002], lips[0], 7, 2))
+    return pieces
+
+
 def slim(obj, triangles):
     """Drops the triangles that matter least."""
     now = sum(len(p.vertices) - 2 for p in obj.data.polygons)
@@ -642,6 +747,7 @@ def settle(names):
 def split(name, new_name, joint, along, radius, mat):
     """Cuts a limb in two at a joint, so it can bend. "along" points from the upper to the lower half; a ball fills the joint."""
     upper, joint, along = bpy.data.objects[name], Vector(joint), Vector(along).normalized()
+    whole = _smooth(upper)
     lower = upper.copy()
     lower.data = upper.data.copy()
     bpy.context.collection.objects.link(lower)
@@ -652,8 +758,38 @@ def split(name, new_name, joint, along, radius, mat):
         bm.to_mesh(obj.data)
         bm.free()
     lower.name = new_name + "Half"
-    lower = join([lower, ball(joint, (radius,) * 3, mat, detail=16)], new_name)
+    middle = ball(joint, (radius,) * 3, mat, detail=16)
+    _colors(middle)
+    lower = join([lower, middle], new_name)
     pivot(lower, joint)
+    for obj in (upper, lower):
+        _match(obj, whole)
+
+
+def _smooth(obj):
+    """The surface of an object with its soft normals, to give back after cutting it."""
+    obj.data.calc_loop_triangles()
+    points = [obj.matrix_world @ v.co for v in obj.data.vertices]
+    triangles = [tuple(t.vertices) for t in obj.data.loop_triangles]
+    return BVHTree.FromPolygons(points, triangles), points, triangles, [v.normal.copy() for v in obj.data.vertices]
+
+
+def _match(obj, whole):
+    """Hides a cut: points on the old surface get the normals from before it."""
+    from mathutils.interpolate import poly_3d_calc
+    tree, points, triangles, normals = whole
+    bpy.context.view_layer.update()
+    wanted = []
+    for v in obj.data.vertices:
+        at = obj.matrix_world @ v.co
+        near, _, index, distance = tree.find_nearest(at)
+        if distance is None or distance > 0.0004:
+            wanted.append(v.normal.copy())
+            continue
+        corners = triangles[index]
+        weights = poly_3d_calc([points[i] for i in corners], near)
+        wanted.append(sum((normals[i] * w for i, w in zip(corners, weights)), Vector()).normalized())
+    obj.data.normals_split_custom_set_from_vertices(wanted)
 
 
 def shots(path, views, size=640, lens=70):

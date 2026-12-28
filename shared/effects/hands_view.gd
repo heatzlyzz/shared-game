@@ -32,6 +32,8 @@ var _torch_up := 1.0
 var _fling := 0.0
 var _sway := Vector2.ZERO
 var _lean := 0.0
+## 0 standing, 1 walking, without a jolt in between.
+var _walking := 0.0
 var _last_turn := Vector2.ZERO
 var _time := 0.0
 ## Items gliding from the hands back to their body: [item, start, time].
@@ -102,14 +104,15 @@ func _update_sway(delta: float) -> void:
 	_sway = _sway.lerp((speed * 0.022).limit_length(0.13), 1.0 - exp(-9.0 * delta))
 	var sideways := player.velocity.dot(player.global_basis.x) / Player.WALK_SPEED
 	_lean = _ease_to(_lean, clampf(sideways, -1.0, 1.0) * 0.06, 6.0, delta)
+	_walking = _ease_to(_walking, clampf(Vector2(player.velocity.x, player.velocity.z).length() / Player.WALK_SPEED, 0.0, 1.0), 7.0, delta)
 	_fling = move_toward(_fling, 0.0, delta * 3.2)
 
 
 ## A small figure of eight, in step with the feet.
 func _bob() -> Vector3:
-	var amount := clampf(Vector2(player.velocity.x, player.velocity.z).length() / Player.WALK_SPEED, 0.0, 1.0)
 	var step := player.stride * PI
-	return Vector3(sin(step) * 0.008, -absf(cos(step)) * 0.012, 0.0) * amount + Vector3(0, sin(_time * 1.7) * 0.002, 0)
+	# A moment after the feet, like something with weight.
+	return Vector3(sin(step - 0.35) * 0.01, -pow(cos(step - 0.35), 2.0) * 0.014, -sin(step * 2.0 - 0.5) * 0.004) * _walking + Vector3(0, sin(_time * 1.7) * 0.002, 0)
 
 
 func _update_item(delta: float) -> void:

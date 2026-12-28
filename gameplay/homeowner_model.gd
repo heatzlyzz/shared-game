@@ -5,7 +5,8 @@ extends Node3D
 const MODELS := {"grandpa": preload("res://gameplay/models/homeowner.glb"), "grandma": preload("res://gameplay/models/homeowner_grandma.glb")}
 const HIP_HEIGHT := 0.62
 const THIGH := 0.25
-const SHIN := 0.37
+const SHIN := 0.27
+const ANKLE := 0.1
 ## How far the body bends to sit up in bed.
 const SIT_UP := 1.15
 
@@ -17,8 +18,11 @@ var light := SpotLight3D.new()
 var _parts := {}
 var _body := Node3D.new()
 var _time := 0.0
-var _amount := 0.0
 var _dreaming := 0.0
+var _gait := Gait.new(PackedVector3Array([Vector3(0.12, 0, 0), Vector3(-0.12, 0, 0)]), PackedFloat32Array([0.0, 0.5]))
+var _last := Transform3D.IDENTITY
+var _walked := 0.0
+var _lean := 0.0
 
 
 func _init(pajamas := Color(0.42, 0.6, 0.9), view_angle := 32.0, who := "grandpa") -> void:
@@ -29,14 +33,25 @@ func _init(pajamas := Color(0.42, 0.6, 0.9), view_angle := 32.0, who := "grandpa
 		part.owner = null
 		part.get_parent().remove_child(part)
 		_parts[String(part.name)] = part
-		(self if String(part.name).begins_with("Leg") or String(part.name).begins_with("Shin") else _body).add_child(part)
+		(self if String(part.name).begins_with("Leg") or String(part.name).begins_with("Shin") or String(part.name).begins_with("Foot") else _body).add_child(part)
 		all.append(part)
 	source.free()
 	Walker._paint(all, "Pajamas", pajamas)
 	face = Face.new(_parts, 0.62)
+	Face.hang(_parts["Glasses"], face.head)
 	for side in ["L", "R"]:
+		Face.hang(_parts["Foot" + side], _parts["Shin" + side])
 		Face.hang(_parts["Shin" + side], _parts["Leg" + side])
 	Face.hang(_parts["ForeL"], _parts["ArmL"])
+	# Slippers: hardly off the floor, and flat.
+	_gait.stride = 0.9
+	_gait.duty = 0.54
+	_gait.lift = 0.05
+	_gait.strike = 0.16
+	_gait.push = 0.55
+	_gait.ball = 0.12
+	_gait.heel = 0.08
+	_gait.ankle = ANKLE
 	light.position = Vector3(-0.05, -0.075, 0.54)
 	light.rotation_degrees = Vector3(-8, 180, 0)
 	light.light_color = Color(1, 0.9, 0.65)
@@ -47,28 +62,38 @@ func _init(pajamas := Color(0.42, 0.6, 0.9), view_angle := 32.0, who := "grandpa
 	_parts["ArmR"].add_child(light)
 
 
-func animate(delta: float, walked: float, is_moving: bool) -> void:
+func animate(delta: float, walked: float, _is_moving: bool) -> void:
 	_time += delta
-	_amount = lerpf(_amount, float(is_moving), minf(1.0, delta * 9.0))
-	var step := walked * 7.0
-	var reach := 0.0
-	for side in ["L", "R"]:
-		var phase := step + (0.0 if side == "L" else PI)
-		# He shuffles: small steps, with a stiff knee.
-		var thigh := sin(phase) * 0.4 * _amount
-		var knee := 0.05 + maxf(0.0, -cos(phase)) * 0.6 * _amount
-		_parts["Leg" + side].rotation.x = thigh
-		_parts["Shin" + side].rotation.x = knee
-		reach = maxf(reach, THIGH * cos(thigh) + SHIN * cos(thigh + knee))
-	for side in ["L", "R"]:
-		_parts["Leg" + side].position.y = reach
-	_body.position.y = reach - HIP_HEIGHT + 0.004 * sin(_time * 1.6)
-	_body.rotation = Vector3(0.05 + 0.1 * anger, sin(step) * 0.06 * _amount, sin(step) * 0.05 * _amount)
+	var far := clampf(walked - _walked, 0.0, 0.3)
+	_walked = walked
+	var went := Gait.moved(self, _last, far / maxf(delta, 0.001), delta)
+	if is_inside_tree():
+		_last = global_transform
+	_gait.update(delta, went[0], went[1])
+	var amount := _gait.amount
+	var angle := _gait.phase * TAU
+	# He shuffles with a stiff back, from one leg to the other.
+	var sway := cos(angle - PI * _gait.duty) * 0.034 * amount + 0.012 * sin(_time * 0.6) * (1.0 - amount)
+	var height := HIP_HEIGHT - 0.006 - amount * (0.03 + 0.012 * cos(angle * 2.0 - 0.7))
+	for i in 2:
+		height = minf(height, Gait.highest_hip(Vector3(0.115 - 0.23 * i + sway, 0, 0), _gait.ankle_at(i), THIGH + SHIN - 0.002))
+	for i in 2:
+		var side: String = ["L", "R"][i]
+		_parts["Leg" + side].position = Vector3(0.115 - 0.23 * i + sway, height, 0)
+		Gait.reach(_parts["Leg" + side], _parts["Shin" + side], _parts["Foot" + side], _gait.ankle_at(i), THIGH, SHIN, _gait.foot_basis(i))
+	_lean = lerpf(_lean, 0.03 + 0.07 * amount + 0.1 * anger, 1.0 - exp(-6.0 * delta))
+	_body.rotation = Vector3(_lean, cos(angle) * 0.07 * amount, -sway * 1.7)
+	_body.position = Vector3(sway, height + 0.004 * sin(_time * 1.6), 0) - _body.basis * Vector3(0, HIP_HEIGHT, 0)
 	var arm: Node3D = _parts["ArmL"]
-	arm.rotation.x = lerpf(-sin(step) * 0.45 * _amount, -1.5, anger)
+	arm.rotation.x = lerpf(cos(angle - 0.3) * 0.38 * amount, -1.5, anger)
 	arm.rotation.z = lerpf(0.0, 0.25, anger)
-	_parts["ForeL"].rotation.x = lerpf(-0.15 - 0.2 * _amount, -1.35 + 0.3 * sin(_time * 17.0), anger)
+	_parts["ForeL"].rotation.x = lerpf(-0.15 - 0.2 * amount + 0.18 * cos(angle - 1.2) * amount, -1.35 + 0.3 * sin(_time * 17.0), anger)
+	# The flashlight keeps still, whatever the rest of him does.
+	_parts["ArmR"].rotation = -_body.rotation * 0.8
+	face.nod = 0.0
 	face.update(delta)
+	if not face.target.is_finite():
+		face.head.rotation -= _body.rotation * 0.7
 
 
 ## Call after animate(). Arms out in front, eyes shut, and the flashlight stays off.
@@ -76,7 +101,6 @@ func dream(is_dreaming: bool, delta: float) -> void:
 	_dreaming = move_toward(_dreaming, 1.0 if is_dreaming else 0.0, delta * 4.0)
 	light.visible = _dreaming < 0.5
 	if _dreaming <= 0.0:
-		_parts["ArmR"].rotation = Vector3.ZERO
 		return
 	var bob := 0.07 * sin(_time * 2.1)
 	_parts["ArmL"].rotation = _parts["ArmL"].rotation.lerp(Vector3(-1.45 + bob, 0.0, -0.08), _dreaming)
