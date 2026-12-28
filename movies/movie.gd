@@ -48,6 +48,11 @@ func _init() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	# Some of them decide every frame whether to be seen.
+	if _is_running:
+		for other in _hidden:
+			if is_instance_valid(other):
+				other.hide()
 	_open = move_toward(_open, 1.0 if _is_running else 0.0, delta * 3.5)
 	var screen := get_viewport().get_visible_rect().size
 	var height := screen.y * BAR * smoothstep(0.0, 1.0, _open)
