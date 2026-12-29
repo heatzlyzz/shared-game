@@ -91,7 +91,7 @@ func _show_state() -> void:
 	var chat := StreamChat.the()
 	_button.text = "Turn on" if chat.state == StreamChat.State.OFF else "Turn off"
 	_channel.editable = chat.state == StreamChat.State.OFF
-	_state.text = ["The chat is not connected.", "Looking for the chat of %s..." % chat.channel, "Connected to %s. The first vote starts during your next job." % chat.channel][chat.state]
+	_state.text = ["The chat is not connected.", "Looking for the chat of %s..." % chat.channel, "Connected to %s. Votes start by themselves during a job." % chat.channel][chat.state]
 
 
 func _text(words: String) -> Label:
