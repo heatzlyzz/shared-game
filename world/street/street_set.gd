@@ -30,6 +30,7 @@ var doors := {}
 var lighthouse_beam := SpotLight3D.new()
 var truck := Truck.new()
 
+static var _gathered := {}
 static var _living := {}
 
 var _solid := StaticBody3D.new()
@@ -262,6 +263,8 @@ static func bring_to_life(node: Node, strength := 0.012, hang := 0.0) -> void:
 			var id := old.resource_name
 			if id == "WindowRoom":
 				mesh.set_surface_override_material(i, living("window", preload("res://world/street/window_room.gdshader")))
+			elif id.begins_with("Many ") and id not in ["Many plain", "Many metal"]:
+				mesh.set_surface_override_material(i, _many(id.trim_prefix("Many ")))
 			elif id == "WindowGlow" and strength < 0.01:
 				mesh.set_surface_override_material(i, living("room", preload("res://world/street/window.gdshader")))
 			elif id.begins_with("Ice") and strength > 0.01:
@@ -274,6 +277,15 @@ static func bring_to_life(node: Node, strength := 0.012, hang := 0.0) -> void:
 				material.set_shader_parameter("strength", strength if hang == 0.0 else 0.09)
 				material.set_shader_parameter("hang", hang)
 				mesh.set_surface_override_material(i, material)
+
+
+## A surface whose colours are in the corners of the model: see gather() in art/blender/street_kit.py.
+static func _many(surface: String) -> StandardMaterial3D:
+	if not _gathered.has(surface):
+		var material: StandardMaterial3D = Textures.make(surface, Color.WHITE, false, 1.0, true).duplicate()
+		material.uv1_triplanar = true
+		_gathered[surface] = material
+	return _gathered[surface]
 
 
 ## One shared shader material per key.
