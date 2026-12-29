@@ -28,15 +28,15 @@
 		},
 		"Hallway": {
 			"camera": [
-				2.06,
-				2.5,
-				2.089
+				-0.562,
+				2.25,
+				3.76
 			],
 			"hidden": [],
 			"target": [
-				-0.807,
-				0.305,
-				-0.056
+				-0.569,
+				0.313,
+				-0.577
 			]
 		},
 		"Kitchen": {
@@ -82,15 +82,15 @@
 	"cottage": {
 		"Bathroom": {
 			"camera": [
-				1.767,
+				2.16,
 				2.5,
-				1.46
+				1.095
 			],
 			"hidden": [],
 			"target": [
-				-0.126,
-				0.383,
-				-1.427
+				-0.756,
+				0.305,
+				-0.983
 			]
 		},
 		"Bedroom": {
@@ -110,26 +110,26 @@
 			"camera": [
 				-5.06,
 				2.25,
-				-0.456
+				0.152
 			],
 			"hidden": [],
 			"target": [
-				-3.125,
-				1.21,
-				0.839
+				-1.957,
+				0.316,
+				-0.413
 			]
 		},
 		"Kitchen": {
 			"camera": [
 				-2.61,
-				2.5,
-				2.089
+				2.25,
+				2.507
 			],
 			"hidden": [],
 			"target": [
-				0.488,
-				0.305,
-				0.294
+				0.932,
+				0.313,
+				0.004
 			]
 		},
 		"LivingRoom": {
@@ -156,6 +156,941 @@
 				0.283,
 				0.305,
 				-1.072
+			]
+		}
+	},
+	"igloo": {
+		"Bathroom": {
+			"camera": [
+				0.78,
+				2.5,
+				2.76
+			],
+			"hidden": [],
+			"target": [
+				-1.169,
+				0.305,
+				-0.244
+			]
+		},
+		"Bedroom": {
+			"camera": [
+				0.39,
+				2.5,
+				-3.46
+			],
+			"hidden": [],
+			"target": [
+				-1.496,
+				0.488,
+				-0.774
+			]
+		},
+		"FishingRoom": {
+			"camera": [
+				3.36,
+				2.5,
+				0.553
+			],
+			"hidden": [
+				"SideTableA"
+			],
+			"target": [
+				0.157,
+				0.305,
+				-1.047
+			]
+		},
+		"Hallway": {
+			"camera": [
+				-0.32,
+				2.25,
+				-1.46
+			],
+			"hidden": [],
+			"target": [
+				0.986,
+				1.067,
+				0.843
+			]
+		},
+		"Kitchen": {
+			"camera": [
+				1.176,
+				2.5,
+				3.86
+			],
+			"hidden": [],
+			"target": [
+				-0.833,
+				0.305,
+				0.896
+			]
+		},
+		"LivingRoom": {
+			"camera": [
+				3.36,
+				2.5,
+				1.183
+			],
+			"hidden": [
+				"ArmchairA"
+			],
+			"target": [
+				-0.174,
+				0.305,
+				1.759
+			]
+		},
+		"Pantry": {
+			"camera": [
+				0.172,
+				2.5,
+				-1.46
+			],
+			"hidden": [
+				"LowBookcaseA"
+			],
+			"target": [
+				-0.616,
+				0.671,
+				1.418
+			]
+		},
+		"Sauna": {
+			"camera": [
+				-0.516,
+				2.25,
+				-1.46
+			],
+			"hidden": [],
+			"target": [
+				0.908,
+				0.394,
+				1.211
+			]
+		},
+		"Study": {
+			"camera": [
+				0.784,
+				2.25,
+				-2.36
+			],
+			"hidden": [],
+			"target": [
+				1.346,
+				0.316,
+				0.744
+			]
+		}
+	},
+	"lighthouse": {
+		"Bathroom": {
+			"camera": [
+				0.18,
+				2.25,
+				2.16
+			],
+			"hidden": [],
+			"target": [
+				-1.254,
+				0.537,
+				-1.397
+			]
+		},
+		"Bedroom": {
+			"camera": [
+				-1.66,
+				2.25,
+				1.776
+			],
+			"hidden": [
+				"NightstandA"
+			],
+			"target": [
+				1.59,
+				0.578,
+				-0.081
+			]
+		},
+		"BoatRoom": {
+			"camera": [
+				-1.36,
+				2.5,
+				-1.375
+			],
+			"hidden": [],
+			"target": [
+				1.309,
+				0.644,
+				0.052
+			]
+		},
+		"Hallway": {
+			"camera": [
+				-5.46,
+				2.25,
+				-0.707
+			],
+			"hidden": [
+				"StoolA",
+				"BlanketChestA"
+			],
+			"target": [
+				-3.023,
+				0.904,
+				1.065
+			]
+		},
+		"Kitchen": {
+			"camera": [
+				-1.095,
+				2.5,
+				2.96
+			],
+			"hidden": [],
+			"target": [
+				1.266,
+				0.318,
+				-1.317
+			]
+		},
+		"LampRoom": {
+			"camera": [
+				1.66,
+				2.25,
+				-2.565
+			],
+			"hidden": [
+				"ChartTableB",
+				"ChartTableA"
+			],
+			"target": [
+				-1.562,
+				0.374,
+				0.129
+			]
+		},
+		"Landing": {
+			"camera": [
+				-3.66,
+				2.25,
+				-0.353
+			],
+			"hidden": [
+				"StoolA"
+			],
+			"target": [
+				-1.544,
+				1.108,
+				1.082
+			]
+		},
+		"LivingRoom": {
+			"camera": [
+				3.15,
+				2.45,
+				-2.45
+			],
+			"hidden": [
+				"HalfCabinet2B",
+				"HalfCabinet2A"
+			],
+			"target": [
+				0.743,
+				0.307,
+				0.084
+			]
+		},
+		"Study": {
+			"camera": [
+				0.589,
+				2.25,
+				-2.16
+			],
+			"hidden": [
+				"DeskA"
+			],
+			"target": [
+				1.583,
+				0.334,
+				2.015
+			]
+		}
+	},
+	"manor": {
+		"Bathroom": {
+			"camera": [
+				-0.166,
+				2.5,
+				-1.96
+			],
+			"hidden": [],
+			"target": [
+				1.161,
+				0.331,
+				1.32
+			]
+		},
+		"Bedroom": {
+			"camera": [
+				-1.549,
+				2.5,
+				-2.96
+			],
+			"hidden": [
+				"NightstandA"
+			],
+			"target": [
+				0.111,
+				0.305,
+				0.213
+			]
+		},
+		"Conservatory": {
+			"camera": [
+				1.311,
+				2.5,
+				-2.06
+			],
+			"hidden": [],
+			"target": [
+				-1.041,
+				0.305,
+				0.64
+			]
+		},
+		"DiningRoom": {
+			"camera": [
+				1.836,
+				2.5,
+				1.96
+			],
+			"hidden": [
+				"KitchenSideboard2A",
+				"KitchenSideboard2B"
+			],
+			"target": [
+				0.27,
+				0.305,
+				-1.26
+			]
+		},
+		"EggRoom": {
+			"camera": [
+				1.549,
+				2.5,
+				3.76
+			],
+			"hidden": [
+				"LowBookcase2A",
+				"SideTableA",
+				"HalfCabinet2A"
+			],
+			"target": [
+				-0.294,
+				0.305,
+				0.69
+			]
+		},
+		"Gallery": {
+			"camera": [
+				0.589,
+				2.5,
+				-4.76
+			],
+			"hidden": [],
+			"target": [
+				-0.881,
+				0.305,
+				-1.495
+			]
+		},
+		"Hallway": {
+			"camera": [
+				1.375,
+				2.5,
+				-4.76
+			],
+			"hidden": [
+				"ConsoleTableA",
+				"SettleB"
+			],
+			"target": [
+				-0.591,
+				0.305,
+				-1.767
+			]
+		},
+		"Kitchen": {
+			"camera": [
+				-0.187,
+				2.5,
+				-2.36
+			],
+			"hidden": [
+				"KitchenCounterA"
+			],
+			"target": [
+				0.096,
+				0.305,
+				1.209
+			]
+		},
+		"LivingRoom": {
+			"camera": [
+				-2.71,
+				2.5,
+				1.381
+			],
+			"hidden": [
+				"ArmchairA",
+				"HalfCabinetB"
+			],
+			"target": [
+				0.48,
+				0.305,
+				-0.245
+			]
+		},
+		"MusicRoom": {
+			"camera": [
+				0.562,
+				2.25,
+				2.36
+			],
+			"hidden": [
+				"DeskB",
+				"BlanketChestA"
+			],
+			"target": [
+				-0.169,
+				0.316,
+				-0.709
+			]
+		},
+		"Study": {
+			"camera": [
+				-1.161,
+				2.5,
+				3.76
+			],
+			"hidden": [
+				"Bookshelf3B",
+				"ArmchairA",
+				"FilingCabinetA"
+			],
+			"target": [
+				0.395,
+				0.305,
+				0.535
+			]
+		}
+	},
+	"mansion": {
+		"Ballroom": {
+			"camera": [
+				4.56,
+				2.5,
+				1.703
+			],
+			"hidden": [
+				"PianoA"
+			],
+			"target": [
+				1.206,
+				0.305,
+				0.45
+			]
+		},
+		"Bathroom": {
+			"camera": [
+				-1.161,
+				2.5,
+				-2.46
+			],
+			"hidden": [
+				"NightstandA"
+			],
+			"target": [
+				0.367,
+				0.305,
+				0.778
+			]
+		},
+		"Bedroom": {
+			"camera": [
+				1.205,
+				2.25,
+				4.26
+			],
+			"hidden": [
+				"SideTableA",
+				"ArmchairA"
+			],
+			"target": [
+				-1.156,
+				0.313,
+				0.622
+			]
+		},
+		"DiningRoom": {
+			"camera": [
+				-3.253,
+				2.5,
+				-2.46
+			],
+			"hidden": [
+				"KitchenSideboardB"
+			],
+			"target": [
+				-0.402,
+				0.318,
+				1.506
+			]
+		},
+		"Gallery": {
+			"camera": [
+				1.971,
+				2.25,
+				4.26
+			],
+			"hidden": [],
+			"target": [
+				0.234,
+				0.316,
+				1.627
+			]
+		},
+		"GuestRoom": {
+			"camera": [
+				-0.196,
+				2.25,
+				4.26
+			],
+			"hidden": [
+				"NightstandA"
+			],
+			"target": [
+				0.649,
+				0.313,
+				0.006
+			]
+		},
+		"Hallway": {
+			"camera": [
+				-0.789,
+				2.5,
+				-4.26
+			],
+			"hidden": [],
+			"target": [
+				-0.137,
+				0.305,
+				-0.739
+			]
+		},
+		"Kitchen": {
+			"camera": [
+				0.978,
+				2.5,
+				4.26
+			],
+			"hidden": [],
+			"target": [
+				-0.819,
+				0.305,
+				1.163
+			]
+		},
+		"LivingRoom": {
+			"camera": [
+				1.607,
+				2.25,
+				-4.26
+			],
+			"hidden": [
+				"LowBookcaseA",
+				"BlanketChestA",
+				"HalfCabinetA"
+			],
+			"target": [
+				-1.055,
+				0.313,
+				-0.835
+			]
+		},
+		"Study": {
+			"camera": [
+				3.61,
+				2.25,
+				1.703
+			],
+			"hidden": [
+				"FilingCabinetA",
+				"LowBookcaseA"
+			],
+			"target": [
+				0.008,
+				0.313,
+				-0.713
+			]
+		}
+	},
+	"observatory": {
+		"Bathroom": {
+			"camera": [
+				0.54,
+				2.5,
+				-2.66
+			],
+			"hidden": [],
+			"target": [
+				-1.246,
+				0.801,
+				-0.541
+			]
+		},
+		"Bedroom": {
+			"camera": [
+				0.978,
+				2.25,
+				-2.66
+			],
+			"hidden": [
+				"Nightstand2A"
+			],
+			"target": [
+				-1.655,
+				0.313,
+				0.787
+			]
+		},
+		"Hallway": {
+			"camera": [
+				0.393,
+				2.5,
+				-3.46
+			],
+			"hidden": [],
+			"target": [
+				1.744,
+				0.305,
+				-0.144
+			]
+		},
+		"Kitchen": {
+			"camera": [
+				-1.76,
+				2.5,
+				1.832
+			],
+			"hidden": [
+				"KitchenSideboardB",
+				"KitchenSideboardA"
+			],
+			"target": [
+				1.373,
+				0.305,
+				0.098
+			]
+		},
+		"LivingRoom": {
+			"camera": [
+				1.507,
+				2.5,
+				3.46
+			],
+			"hidden": [
+				"BookshelfB"
+			],
+			"target": [
+				-1.68,
+				0.318,
+				-0.242
+			]
+		},
+		"MapRoom": {
+			"camera": [
+				-1.18,
+				2.25,
+				-3.46
+			],
+			"hidden": [
+				"LowBookcaseA"
+			],
+			"target": [
+				0.818,
+				0.313,
+				0.39
+			]
+		},
+		"StarRoom": {
+			"camera": [
+				1.573,
+				2.25,
+				2.66
+			],
+			"hidden": [
+				"StoolA"
+			],
+			"target": [
+				-0.42,
+				0.316,
+				0.215
+			]
+		},
+		"Study": {
+			"camera": [
+				3.36,
+				2.25,
+				1.842
+			],
+			"hidden": [
+				"LowBookcase3A",
+				"FilingCabinetA"
+			],
+			"target": [
+				-0.443,
+				0.313,
+				-0.243
+			]
+		}
+	},
+	"townhouse": {
+		"Bathroom": {
+			"camera": [
+				-0.744,
+				2.25,
+				-2.46
+			],
+			"hidden": [],
+			"target": [
+				1.021,
+				0.316,
+				0.155
+			]
+		},
+		"Bedroom": {
+			"camera": [
+				-0.372,
+				2.5,
+				-3.36
+			],
+			"hidden": [],
+			"target": [
+				1.056,
+				0.305,
+				-0.077
+			]
+		},
+		"DiningRoom": {
+			"camera": [
+				-0.744,
+				2.5,
+				3.06
+			],
+			"hidden": [],
+			"target": [
+				1.092,
+				0.305,
+				-0.014
+			]
+		},
+		"GuestRoom": {
+			"camera": [
+				-3.36,
+				2.25,
+				-0.562
+			],
+			"hidden": [],
+			"target": [
+				-0.542,
+				0.316,
+				0.855
+			]
+		},
+		"Hallway": {
+			"camera": [
+				-1.06,
+				2.5,
+				1.671
+			],
+			"hidden": [],
+			"target": [
+				1.054,
+				1.141,
+				1.004
+			]
+		},
+		"Kitchen": {
+			"camera": [
+				3.36,
+				2.5,
+				-0.936
+			],
+			"hidden": [],
+			"target": [
+				0.349,
+				0.305,
+				1.001
+			]
+		},
+		"Landing": {
+			"camera": [
+				-0.353,
+				2.5,
+				-3.76
+			],
+			"hidden": [],
+			"target": [
+				1.077,
+				0.932,
+				-1.64
+			]
+		},
+		"LivingRoom": {
+			"camera": [
+				0.784,
+				2.5,
+				3.76
+			],
+			"hidden": [],
+			"target": [
+				-0.95,
+				0.305,
+				0.627
+			]
+		},
+		"SewingRoom": {
+			"camera": [
+				-0.392,
+				2.25,
+				3.76
+			],
+			"hidden": [
+				"BlanketChestA"
+			],
+			"target": [
+				1.838,
+				0.497,
+				0.528
+			]
+		},
+		"Study": {
+			"camera": [
+				1.116,
+				2.5,
+				-2.76
+			],
+			"hidden": [
+				"LowBookcaseA"
+			],
+			"target": [
+				-1.147,
+				0.305,
+				0.015
+			]
+		}
+	},
+	"toyworks": {
+		"Bathroom": {
+			"camera": [
+				-1.86,
+				2.5,
+				-0.553
+			],
+			"hidden": [],
+			"target": [
+				1.117,
+				0.305,
+				1.436
+			]
+		},
+		"Bedroom": {
+			"camera": [
+				-1.56,
+				2.25,
+				3.56
+			],
+			"hidden": [],
+			"target": [
+				1.277,
+				0.313,
+				0.279
+			]
+		},
+		"Hallway": {
+			"camera": [
+				-0.205,
+				2.5,
+				-2.56
+			],
+			"hidden": [],
+			"target": [
+				0.081,
+				0.305,
+				1.009
+			]
+		},
+		"Kitchen": {
+			"camera": [
+				-0.972,
+				2.45,
+				-2.05
+			],
+			"hidden": [],
+			"target": [
+				1.392,
+				0.307,
+				0.525
+			]
+		},
+		"LivingRoom": {
+			"camera": [
+				-2.51,
+				2.5,
+				1.378
+			],
+			"hidden": [
+				"BlanketChestA"
+			],
+			"target": [
+				0.851,
+				0.305,
+				0.143
+			]
+		},
+		"Study": {
+			"camera": [
+				-1.488,
+				2.25,
+				1.56
+			],
+			"hidden": [
+				"LowBookcaseA"
+			],
+			"target": [
+				0.662,
+				0.578,
+				-1.505
+			]
+		},
+		"Workshop": {
+			"camera": [
+				3.51,
+				2.25,
+				2.722
+			],
+			"hidden": [
+				"Workbench3C",
+				"ToyShelfA",
+				"Workbench2B"
+			],
+			"target": [
+				0.083,
+				0.313,
+				0.064
 			]
 		}
 	},
@@ -255,857 +1190,6 @@
 				-1.502,
 				0.88,
 				-0.832
-			]
-		}
-	},
-	"igloo": {
-		"Bathroom": {
-			"camera": [
-				1.56,
-				2.25,
-				0.789
-			],
-			"hidden": [],
-			"target": [
-				-1.491,
-				0.578,
-				-1.381
-			]
-		},
-		"Bedroom": {
-			"camera": [
-				0.78,
-				2.5,
-				-3.46
-			],
-			"hidden": [],
-			"target": [
-				-1.004,
-				0.305,
-				-0.356
-			]
-		},
-		"FishingRoom": {
-			"camera": [
-				-3.36,
-				2.5,
-				0.922
-			],
-			"hidden": [],
-			"target": [
-				-0.341,
-				0.305,
-				-1.004
-			]
-		},
-		"Hallway": {
-			"camera": [
-				-0.96,
-				2.5,
-				-1.095
-			],
-			"hidden": [],
-			"target": [
-				1.001,
-				1.089,
-				0.11
-			]
-		},
-		"Kitchen": {
-			"camera": [
-				1.96,
-				2.25,
-				-2.641
-			],
-			"hidden": [],
-			"target": [
-				-1.539,
-				0.313,
-				-0.078
-			]
-		},
-		"LivingRoom": {
-			"camera": [
-				3.36,
-				2.5,
-				-1.577
-			],
-			"hidden": [],
-			"target": [
-				0.382,
-				0.305,
-				0.412
-			]
-		},
-		"Pantry": {
-			"camera": [
-				0.86,
-				2.25,
-				-1.095
-			],
-			"hidden": [],
-			"target": [
-				-0.893,
-				0.943,
-				0.117
-			]
-		},
-		"Sauna": {
-			"camera": [
-				-0.516,
-				2.25,
-				-1.46
-			],
-			"hidden": [],
-			"target": [
-				0.908,
-				0.394,
-				1.211
-			]
-		},
-		"Study": {
-			"camera": [
-				-0.784,
-				2.25,
-				-2.36
-			],
-			"hidden": [],
-			"target": [
-				1.183,
-				0.313,
-				1.505
-			]
-		}
-	},
-	"lighthouse": {
-		"Bathroom": {
-			"camera": [
-				0.18,
-				2.25,
-				2.16
-			],
-			"hidden": [],
-			"target": [
-				-1.254,
-				0.537,
-				-1.397
-			]
-		},
-		"Bedroom": {
-			"camera": [
-				-0.553,
-				2.25,
-				-2.96
-			],
-			"hidden": [],
-			"target": [
-				1.584,
-				0.741,
-				-0.343
-			]
-		},
-		"BoatRoom": {
-			"camera": [
-				1.02,
-				2.25,
-				2.16
-			],
-			"hidden": [],
-			"target": [
-				-1.323,
-				0.701,
-				-0.4
-			]
-		},
-		"Hallway": {
-			"camera": [
-				-3.78,
-				2.25,
-				1.06
-			],
-			"hidden": [],
-			"target": [
-				-1.591,
-				0.884,
-				-1.077
-			]
-		},
-		"Kitchen": {
-			"camera": [
-				1.46,
-				2.5,
-				1.381
-			],
-			"hidden": [],
-			"target": [
-				-1.41,
-				0.357,
-				-0.614
-			]
-		},
-		"LampRoom": {
-			"camera": [
-				1.291,
-				2.25,
-				-2.96
-			],
-			"hidden": [],
-			"target": [
-				-0.388,
-				0.316,
-				-0.29
-			]
-		},
-		"Landing": {
-			"camera": [
-				-3.66,
-				2.25,
-				-0.707
-			],
-			"hidden": [],
-			"target": [
-				-1.492,
-				0.525,
-				1.086
-			]
-		},
-		"LivingRoom": {
-			"camera": [
-				3.253,
-				2.25,
-				-2.96
-			],
-			"hidden": [],
-			"target": [
-				1.264,
-				0.316,
-				-0.512
-			]
-		},
-		"Study": {
-			"camera": [
-				-1.767,
-				2.5,
-				-2.16
-			],
-			"hidden": [],
-			"target": [
-				0.061,
-				0.305,
-				0.919
-			]
-		}
-	},
-	"manor": {
-		"Bathroom": {
-			"camera": [
-				1.16,
-				2.5,
-				-1.176
-			],
-			"hidden": [],
-			"target": [
-				-1.143,
-				1.216,
-				0.547
-			]
-		},
-		"Bedroom": {
-			"camera": [
-				-1.161,
-				2.5,
-				-2.96
-			],
-			"hidden": [],
-			"target": [
-				0.63,
-				0.305,
-				0.14
-			]
-		},
-		"Conservatory": {
-			"camera": [
-				0.187,
-				2.5,
-				-2.06
-			],
-			"hidden": [],
-			"target": [
-				-0.666,
-				0.305,
-				1.417
-			]
-		},
-		"DiningRoom": {
-			"camera": [
-				-3.06,
-				2.25,
-				1.96
-			],
-			"hidden": [],
-			"target": [
-				0.202,
-				0.313,
-				-0.899
-			]
-		},
-		"EggRoom": {
-			"camera": [
-				-2.323,
-				2.25,
-				3.76
-			],
-			"hidden": [],
-			"target": [
-				0.482,
-				0.313,
-				0.452
-			]
-		},
-		"Gallery": {
-			"camera": [
-				-2.16,
-				2.25,
-				-3.104
-			],
-			"hidden": [],
-			"target": [
-				1.259,
-				0.313,
-				-0.435
-			]
-		},
-		"Hallway": {
-			"camera": [
-				1.375,
-				2.5,
-				-4.76
-			],
-			"hidden": [
-				"ConsoleTableA",
-				"SettleB"
-			],
-			"target": [
-				-0.591,
-				0.305,
-				-1.767
-			]
-		},
-		"Kitchen": {
-			"camera": [
-				-2.06,
-				2.25,
-				-2.36
-			],
-			"hidden": [],
-			"target": [
-				1.912,
-				0.639,
-				1.007
-			]
-		},
-		"LivingRoom": {
-			"camera": [
-				-2.71,
-				2.5,
-				2.565
-			],
-			"hidden": [],
-			"target": [
-				-0.11,
-				0.305,
-				0.104
-			]
-		},
-		"MusicRoom": {
-			"camera": [
-				2.06,
-				2.5,
-				-2.36
-			],
-			"hidden": [],
-			"target": [
-				-0.295,
-				0.305,
-				0.338
-			]
-		},
-		"Study": {
-			"camera": [
-				-1.161,
-				2.5,
-				3.76
-			],
-			"hidden": [],
-			"target": [
-				0.395,
-				0.305,
-				0.535
-			]
-		}
-	},
-	"mansion": {
-		"Ballroom": {
-			"camera": [
-				4.56,
-				2.5,
-				1.703
-			],
-			"hidden": [],
-			"target": [
-				1.206,
-				0.305,
-				0.45
-			]
-		},
-		"Bathroom": {
-			"camera": [
-				-1.161,
-				2.25,
-				-2.46
-			],
-			"hidden": [],
-			"target": [
-				1.256,
-				0.313,
-				1.141
-			]
-		},
-		"Bedroom": {
-			"camera": [
-				2.008,
-				2.25,
-				4.26
-			],
-			"hidden": [],
-			"target": [
-				-0.12,
-				0.316,
-				1.932
-			]
-		},
-		"DiningRoom": {
-			"camera": [
-				2.847,
-				2.5,
-				2.46
-			],
-			"hidden": [],
-			"target": [
-				0.518,
-				0.305,
-				-0.26
-			]
-		},
-		"Gallery": {
-			"camera": [
-				2.76,
-				2.5,
-				3.408
-			],
-			"hidden": [],
-			"target": [
-				-1.299,
-				0.318,
-				0.69
-			]
-		},
-		"GuestRoom": {
-			"camera": [
-				1.369,
-				2.5,
-				4.26
-			],
-			"hidden": [],
-			"target": [
-				-0.224,
-				0.305,
-				1.053
-			]
-		},
-		"Hallway": {
-			"camera": [
-				-0.789,
-				2.5,
-				-4.26
-			],
-			"hidden": [],
-			"target": [
-				-0.137,
-				0.305,
-				-0.739
-			]
-		},
-		"Kitchen": {
-			"camera": [
-				1.369,
-				2.5,
-				4.26
-			],
-			"hidden": [],
-			"target": [
-				-0.685,
-				0.305,
-				1.327
-			]
-		},
-		"LivingRoom": {
-			"camera": [
-				2.41,
-				2.5,
-				3.408
-			],
-			"hidden": [
-				"HalfCabinetA"
-			],
-			"target": [
-				-1.463,
-				0.318,
-				0.431
-			]
-		},
-		"Study": {
-			"camera": [
-				2.808,
-				2.5,
-				2.46
-			],
-			"hidden": [],
-			"target": [
-				0.932,
-				0.305,
-				-0.59
-			]
-		}
-	},
-	"observatory": {
-		"Bathroom": {
-			"camera": [
-				1.26,
-				2.25,
-				-2.251
-			],
-			"hidden": [],
-			"target": [
-				-1.232,
-				1.186,
-				0.12
-			]
-		},
-		"Bedroom": {
-			"camera": [
-				-0.978,
-				2.25,
-				2.66
-			],
-			"hidden": [],
-			"target": [
-				1.655,
-				0.313,
-				-0.787
-			]
-		},
-		"Hallway": {
-			"camera": [
-				1.573,
-				2.5,
-				-3.46
-			],
-			"hidden": [],
-			"target": [
-				-0.379,
-				0.305,
-				-0.459
-			]
-		},
-		"Kitchen": {
-			"camera": [
-				1.369,
-				2.25,
-				3.46
-			],
-			"hidden": [],
-			"target": [
-				-1.347,
-				0.313,
-				0.079
-			]
-		},
-		"LivingRoom": {
-			"camera": [
-				1.883,
-				2.5,
-				3.46
-			],
-			"hidden": [],
-			"target": [
-				-1.067,
-				0.318,
-				-0.433
-			]
-		},
-		"MapRoom": {
-			"camera": [
-				-1.18,
-				2.5,
-				-3.46
-			],
-			"hidden": [],
-			"target": [
-				1.693,
-				0.318,
-				0.491
-			]
-		},
-		"StarRoom": {
-			"camera": [
-				1.573,
-				2.25,
-				2.66
-			],
-			"hidden": [],
-			"target": [
-				-0.42,
-				0.316,
-				0.215
-			]
-		},
-		"Study": {
-			"camera": [
-				3.36,
-				2.25,
-				2.251
-			],
-			"hidden": [],
-			"target": [
-				0.739,
-				0.316,
-				0.495
-			]
-		}
-	},
-	"townhouse": {
-		"Bathroom": {
-			"camera": [
-				-1.86,
-				2.25,
-				-2.082
-			],
-			"hidden": [],
-			"target": [
-				1.481,
-				0.313,
-				0.684
-			]
-		},
-		"Bedroom": {
-			"camera": [
-				-0.372,
-				2.5,
-				-3.36
-			],
-			"hidden": [],
-			"target": [
-				1.056,
-				0.305,
-				-0.077
-			]
-		},
-		"DiningRoom": {
-			"camera": [
-				-0.744,
-				2.5,
-				3.06
-			],
-			"hidden": [],
-			"target": [
-				1.092,
-				0.305,
-				-0.014
-			]
-		},
-		"GuestRoom": {
-			"camera": [
-				3.36,
-				2.5,
-				1.311
-			],
-			"hidden": [],
-			"target": [
-				0.558,
-				0.305,
-				-0.918
-			]
-		},
-		"Hallway": {
-			"camera": [
-				-1.06,
-				2.5,
-				1.671
-			],
-			"hidden": [],
-			"target": [
-				1.054,
-				1.141,
-				1.004
-			]
-		},
-		"Kitchen": {
-			"camera": [
-				3.36,
-				2.5,
-				-0.936
-			],
-			"hidden": [],
-			"target": [
-				0.349,
-				0.305,
-				1.001
-			]
-		},
-		"Landing": {
-			"camera": [
-				1.06,
-				2.25,
-				3.342
-			],
-			"hidden": [],
-			"target": [
-				-1.083,
-				0.925,
-				1.29
-			]
-		},
-		"LivingRoom": {
-			"camera": [
-				-1.96,
-				2.5,
-				3.342
-			],
-			"hidden": [],
-			"target": [
-				1.11,
-				0.305,
-				1.5
-			]
-		},
-		"SewingRoom": {
-			"camera": [
-				-1.96,
-				2.5,
-				2.924
-			],
-			"hidden": [],
-			"target": [
-				1.837,
-				0.318,
-				-0.149
-			]
-		},
-		"Study": {
-			"camera": [
-				-1.116,
-				2.5,
-				2.76
-			],
-			"hidden": [],
-			"target": [
-				0.707,
-				0.305,
-				-0.322
-			]
-		}
-	},
-	"toyworks": {
-		"Bathroom": {
-			"camera": [
-				-1.488,
-				2.5,
-				-1.66
-			],
-			"hidden": [],
-			"target": [
-				0.477,
-				0.305,
-				1.333
-			]
-		},
-		"Bedroom": {
-			"camera": [
-				-1.56,
-				2.5,
-				3.141
-			],
-			"hidden": [],
-			"target": [
-				1.375,
-				0.305,
-				1.09
-			]
-		},
-		"Hallway": {
-			"camera": [
-				-0.205,
-				2.5,
-				-2.56
-			],
-			"hidden": [],
-			"target": [
-				0.081,
-				0.305,
-				1.009
-			]
-		},
-		"Kitchen": {
-			"camera": [
-				-0.587,
-				2.5,
-				-2.56
-			],
-			"hidden": [],
-			"target": [
-				1.209,
-				0.305,
-				0.538
-			]
-		},
-		"LivingRoom": {
-			"camera": [
-				-2.51,
-				2.5,
-				1.772
-			],
-			"hidden": [],
-			"target": [
-				0.415,
-				0.305,
-				-0.293
-			]
-		},
-		"Study": {
-			"camera": [
-				-1.86,
-				2.25,
-				1.17
-			],
-			"hidden": [],
-			"target": [
-				1.217,
-				0.435,
-				-1.483
-			]
-		},
-		"Workshop": {
-			"camera": [
-				-3.51,
-				2.5,
-				-3.141
-			],
-			"hidden": [],
-			"target": [
-				-0.842,
-				0.305,
-				-0.753
 			]
 		}
 	}

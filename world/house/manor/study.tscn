@@ -265,10 +265,6 @@ gizmo_extents = 0.15
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.65, 0.5, -2.3)
 gizmo_extents = 0.15
 
-[node name="Bookshelf3B" type="Marker3D" parent="Spots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.65, 1.05, -1.7)
-gizmo_extents = 0.15
-
 [node name="Bookshelf4A" type="Marker3D" parent="Spots"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.65, 0.5, -2.2)
 gizmo_extents = 0.15
@@ -295,14 +291,6 @@ gizmo_extents = 0.15
 
 [node name="PoolTableA" type="Marker3D" parent="Spots"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 0.81, 2.55)
-gizmo_extents = 0.15
-
-[node name="ArmchairA" type="Marker3D" parent="Spots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.0763, 0.42, 3.155)
-gizmo_extents = 0.15
-
-[node name="FilingCabinetA" type="Marker3D" parent="Spots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 1.05, 3.6802)
 gizmo_extents = 0.15
 
 [node name="PhotoCamera" type="Marker3D" parent="."]

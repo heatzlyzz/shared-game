@@ -295,7 +295,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.991, 0.95, -0.1)
 gizmo_extents = 0.15
 
 [node name="PhotoCamera" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.96, 2.25, -2.641)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.176, 2.5, 3.86)
 
 [node name="PhotoTarget" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.539, 0.313, -0.078)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.833, 0.305, 0.896)

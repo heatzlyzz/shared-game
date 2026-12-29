@@ -345,10 +345,6 @@ omni_attenuation = 1.2
 
 [node name="Spots" type="Node3D" parent="."]
 
-[node name="PianoA" type="Marker3D" parent="Spots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.495, 1.22, 1.5)
-gizmo_extents = 0.15
-
 [node name="ConsoleTableA" type="Marker3D" parent="Spots"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.22, 0.82, 2.5)
 gizmo_extents = 0.15
