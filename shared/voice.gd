@@ -17,8 +17,8 @@ const HOLD_SECONDS := 0.07
 ## An open microphone sends nothing below this, and a little longer after somebody stops.
 const GATE := 0.012
 const GATE_SECONDS := 0.4
-const WALL_DB := -11.0
-const WALL_TONE := 900.0
+const WALL_DB := -7.0
+const WALL_TONE := 1400.0
 const FREE_TONE := 9000.0
 ## Whispering stays below the first one. Shouting reaches the second.
 const WHISPER := 0.035
@@ -46,6 +46,7 @@ var _code := VoiceCode.new()
 var _rumble := 0.0
 var _gate := 0.0
 var _in_front := true
+var _crew_size := 1
 ## Peer id -> [packets left, time of the last one].
 var _allowance := {}
 ## Peer id -> Mouth.
@@ -87,6 +88,9 @@ func _process(delta: float) -> void:
 	_set_live(wants)
 	if is_live:
 		_listen(delta)
+	if Net.players.size() != _crew_size: # going home alone does not tell us
+		_crew_size = Net.players.size()
+		_forget_the_gone()
 	for id: int in _mouths:
 		_place(id, _mouths[id], delta)
 

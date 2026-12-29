@@ -264,7 +264,7 @@ static func downgrade() -> String:
 
 static func _values() -> Dictionary:
 	return {"money": money, "round_number": round_number, "levels": levels, "houses": houses, "stars": stars, "owned": owned,
-		"look": look, "player_name": player_name, "volumes": volumes,
+		"look": look, "player_name": player_name, "volumes": volumes, "voice_mode": voice_mode, "mic_gain": mic_gain, "voice_wakes": voice_wakes, 
 		"mouse_speed": mouse_speed, "is_fullscreen": is_fullscreen, "is_fancy": is_fancy, "trophies": trophies, "geese": geese, "seen_intro": seen_intro, "last_address": last_address, "town": town, "xp": xp, "skills": skills, "gear": gear, "burglars": burglars, "looks": looks}
 
 

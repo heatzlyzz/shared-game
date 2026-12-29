@@ -2,7 +2,7 @@ class_name VoiceBox
 extends VBoxContainer
 ## The microphone part of the settings: off, hold a key or always open, who to mute, and whether grandpa listens.
 
-const CHOICES := [["off", "Off", "The microphone stays closed."], ["push", "Hold V", "Your microphone is open while you hold V."],
+const CHOICES := [["off", "Off", "The microphone stays closed."], ["push", "Hold B", "Your microphone is open while you hold B."],
 	["open", "Always", "Your microphone stays open. It sends when you talk."]]
 
 var _friends := HFlowContainer.new()

@@ -18,7 +18,7 @@ For one player, or up to four on the same Wi-Fi. Godot 4.8 standard, not .NET (b
 - Grandpa or grandma sleeps in the bed of the room called Bedroom (`gameplay/sleeper.gd`), stirs when it gets noisy, sits up when waking, and gets out beside the bed.
 - What you see while hiding is a model for each place (`art/blender/furniture/hiding.py`).
 - Hide with E in wardrobes, under the bed and under the desk, with empty hands and while he is not looking at you.
-- Loose floorboards creak unless you sneak. X whistles, which lures grandpa and the dog.
+- Loose floorboards creak unless you sneak. V whistles, which lures grandpa and the dog.
 - From the second job on, a night can be special: thunderstorm, power cut, midnight snack or creaky floor (`gameplay/night.gd`).
 - Three stars for each house: everything back, all perfect, nobody woke up.
 
@@ -91,7 +91,7 @@ For one player, or up to four on the same Wi-Fi. Godot 4.8 standard, not .NET (b
 - Anything with `@rpc` functions needs a fixed `name` before it is added, or messages between players get lost.
 - Move physics items only right after `await get_tree().physics_frame`, or the move is undone.
 
-Controls: WASD move, Shift sneak, F flashlight, left click pick up or put down, right click throw, Tab peek, Q give the dog a treat, X whistle, V talk (voice chat, off until turned on), E doors, windows, light switches, hiding, computer and driving off, Esc menu.
+Controls: WASD move, Shift sneak, F flashlight, left click pick up or put down, right click throw, Tab peek, Q give the dog a treat, V whistle, B talk (voice chat, off until turned on), E doors, windows, light switches, hiding, computer and driving off, Esc menu.
 
 ## Multiplayer
 `main/net.gd` (autoload `Net`) connects players and changes scenes for everybody. The host decides everything in a round: items (`main/job.gd`), grandpa and dog (`gameplay/extras.gd`). Guests ask the host with functions marked `@rpc` and copy what it sends. Alone, you are simply a host without guests, so write new things once, the online way. It uses port 24565 and works on the same Wi-Fi.
