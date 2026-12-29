@@ -40,7 +40,21 @@ const ALL := {
 	"observatory": {"name": "Galileo's Observatory", "grandpa": "Grandpa Galileo", "dog": "Comet", "cost": 2200, "pay": 3.6,
 		"speed": 1.75, "spot": 0.58, "hue": 0.72, "pajamas": Color("4a55b8"), "fur": Color(0.7, 0.72, 0.9), "info": "Pays 260% more. Lamps that spring on when you walk by.",
 		"quirk": "Moon lamps light up when somebody walks by. Sneak past!", "lamps": Color(0.88, 0.84, 1.0)},
+	# Soggy Bottom. Not in Towns yet, so nobody finds it there. Its first house should cost 0 once the town is open;
+	# before that, 0 would count it as owned.
+	"houseboat": {"name": "Gulliver's Houseboat", "grandpa": "Grandpa Gulliver", "dog": "Anchovy", "cost": 2600, "pay": 2.8,
+		"speed": 1.5, "spot": 0.66, "hue": 0.0, "pajamas": Color("3c5f9a"), "fur": Color(0.95, 0.85, 0.66), "info": "Pays 180% more. The floor moves. So does everything on it.",
+		"quirk": "When the bell rings, a wave comes: crouch! Things on bare planks slide away, rugs hold them.", "lamps": Color(1.0, 0.9, 0.72)},
 }
+
+
+## The houses there are to visit. One that stands in no town yet does not count.
+static func open() -> Array:
+	return ALL.keys().filter(func(id): return Towns.ALL.keys().any(func(town): return Towns.ALL[town]["order"].has(id)))
+
+
+static func count() -> int:
+	return open().size()
 
 
 static func build(id: String) -> Node3D:

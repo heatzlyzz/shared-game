@@ -50,7 +50,7 @@ static func _route(night_seed: int) -> Array:
 	var random := RandomNumberGenerator.new()
 	random.seed = night_seed
 	var found := []
-	for id: String in Houses.ALL:
+	for id: String in Houses.open():
 		found.append([Houses.ALL[id]["speed"] + random.randf() * 0.25, id])
 	found.pop_at(random.randi() % found.size())
 	found.sort_custom(func(a, b): return a[0] < b[0])

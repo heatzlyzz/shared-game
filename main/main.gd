@@ -416,9 +416,9 @@ func _case_file() -> Control:
 	facts.add_child(numbers)
 	_money = _fact(numbers, "money", "$%d" % Career.money, UiLook.LEAF)
 	numbers.add_child(SideSheet.gap())
-	_fact(numbers, "house", "%d/%d" % [Career.house_count(), Houses.ALL.size()])
+	_fact(numbers, "house", "%d/%d" % [Career.house_count(), Houses.count()])
 	numbers.add_child(SideSheet.gap())
-	_fact(numbers, "star", "%d/%d" % [Career.star_count(), Houses.ALL.size() * 3])
+	_fact(numbers, "star", "%d/%d" % [Career.star_count(), Houses.count() * 3])
 	if Career.round_number == 1:
 		var about := UiLook.ink_label("Put the stolen things back, exactly like on the photo.", 16, UiLook.INK, false)
 		about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

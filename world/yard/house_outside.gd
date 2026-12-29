@@ -19,9 +19,10 @@ const LOOKS := {
 	"toyworks": {"wall": Color("f2c253"), "roof": Color("d1493f"), "accent": Color("d1493f"), "door": "awning", "quoins": Color("d1493f")},
 	"igloo": {"wall": Color("cfe8f6"), "roof": Color("cfe8f6"), "accent": Color("3b62b0"), "door": "arch", "boards": "ice"},
 	"observatory": {"wall": Color("5a62ae"), "roof": Color("e9ddc6"), "accent": Color("d9a742"), "door": "star", "quoins": Color("f1e6d2")},
+	"houseboat": {"wall": Color("f6ead0"), "roof": Color("2f5f7f"), "accent": Color("3f8f8a"), "door": "awning", "band": Color("d0503f"), "hull": Color("2f5f7f")},
 }
 ## The board over the porch.
-const SIGNS := {"cottage": "GUS & PICKLES", "manor": "GOOSE MANOR", "lighthouse": "THE BRIGHT SIDE", "mansion": "ALL MINE", "chalet": "CUCKOO INN"}
+const SIGNS := {"cottage": "GUS & PICKLES", "manor": "GOOSE MANOR", "lighthouse": "THE BRIGHT SIDE", "mansion": "ALL MINE", "chalet": "CUCKOO INN", "houseboat": "THE SLEEPY SOLE"}
 ## Mitten Peak is always white: snow on the roof, the sills and the porch.
 const SNOW := Color("eef5ff")
 const STONE := Color("a9a7b5")
@@ -167,7 +168,13 @@ func _add_wall(wall: Dictionary, story: int) -> void:
 		start = 0.0
 		for gap in gaps + [[length, length, 1.0, 1.0]]:
 			if gap[2] == 0.0 or gap[0] == length:
-				_piece("stone", from, along, out, start, gap[0], 0.0, 0.3, 0.06, STONE, 0.03)
+				if look.has("hull"): # a red belly, a white line, and rivets
+					_piece("paint", from, along, out, start, gap[0], -0.4, 0.5, 0.1, look["hull"], 0.03)
+					_piece("paint", from, along, out, start, gap[0], 0.46, 0.58, 0.14, trim, 0.03)
+					for k in int((gap[0] - start) / 0.45):
+						_piece("metal", from, along, out, start + 0.2 + k * 0.45, start + 0.25 + k * 0.45, 0.32, 0.37, 0.13, look["hull"].lightened(0.35), 0.015)
+				else:
+					_piece("stone", from, along, out, start, gap[0], 0.0, 0.3, 0.06, STONE, 0.03)
 				start = gap[1]
 	if not is_plain:
 		_piece("paint", from, along, out, -0.05, length + 0.05, high - 0.24, high, 0.05, look.get("band", trim), 0.02)

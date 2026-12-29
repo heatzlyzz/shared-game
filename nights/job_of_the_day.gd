@@ -37,8 +37,8 @@ static func nice(day: String) -> String:
 ## The same on every computer. All nine houses get their turn before one comes back.
 static func plan(day: String) -> Dictionary:
 	var number := floori(Time.get_unix_time_from_datetime_string(day) / float(DAY))
-	var count := Houses.ALL.size()
-	var houses := _shuffled(Houses.ALL.keys(), hash("round %d" % floori(number / float(count))))
+	var count := Houses.open().size()
+	var houses := _shuffled(Houses.open(), hash("round %d" % floori(number / float(count))))
 	var twists := _shuffled(Night.TWISTS.keys().filter(func(id): return id != "calm"), hash("twists " + day))
 	var random := RandomNumberGenerator.new()
 	random.seed = hash("job " + day)

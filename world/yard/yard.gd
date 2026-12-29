@@ -102,7 +102,7 @@ func _add_garden() -> void:
 	for edge in [[Vector3(-9.0, 2, 1.6), Vector3(0.3, 4, 33)], [Vector3(15.6, 2, 1.6), Vector3(0.3, 4, 33)], [Vector3(3.3, 2, 17.9), Vector3(25, 4, 0.3)], [Vector3(3.3, 2, -15.0), Vector3(25, 4, 0.3)]]:
 		box(edge[0], edge[1])
 	var others := Towns.houses(Towns.of(house_id)).filter(func(id): return id != house_id)
-	for i in 3:
+	for i in mini(3, others.size()):
 		piece(others[i], Vector3(-13.0 + i * 16.0, 0, 33.0), PI, 1.0, false)
 
 

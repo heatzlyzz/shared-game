@@ -208,7 +208,7 @@ func save(nm: String, target_db: float, fin := 0.001, fout := 0.03) -> void:
 	print("%s %.2fs%s  [%d ms]" % [nm, float(frames) / SR, " PEAK-LIMITED %.1f dB under target" % (target_db - linear_to_db(ld * gain)) if capped else "", Time.get_ticks_msec()])
 
 func names() -> Array: # funny.gd and music.gd have their own
-	return ["camera_shutter", "pick_up", "put_down", "bump_soft", "bump_hard", "whoosh", "footsteps", "tick", "door", "perfect", "close", "wrong", "downgrade", "upgrade", "sunrise", "button", "night_ambience", "snore", "mumble", "alert", "caught", "slipper_step", "dog_growl", "dog_bark", "dog_happy", "treat_crunch", "hover", "unlock", "locked", "cash", "computer", "camera_switch", "truck_start", "window", "switch", "rustle", "creak", "whistle", "honk", "squeak", "alarm", "rain", "thunder", "cuckoo", "toy_drum", "slide", "thud", "snow_step", "mountain_wind", "level_up", "music_box", "town_bell", "ball_bounce"]
+	return ["camera_shutter", "pick_up", "put_down", "bump_soft", "bump_hard", "whoosh", "footsteps", "tick", "door", "perfect", "close", "wrong", "downgrade", "upgrade", "sunrise", "button", "night_ambience", "snore", "mumble", "alert", "caught", "slipper_step", "dog_growl", "dog_bark", "dog_happy", "treat_crunch", "hover", "unlock", "locked", "cash", "computer", "camera_switch", "truck_start", "window", "switch", "rustle", "creak", "whistle", "honk", "squeak", "alarm", "rain", "thunder", "cuckoo", "toy_drum", "slide", "thud", "snow_step", "mountain_wind", "level_up", "music_box", "town_bell", "ball_bounce", "ship_bell", "boat_wave"]
 
 func _init() -> void:
 	var only := OS.get_cmdline_user_args()
@@ -664,6 +664,18 @@ func mk_ball_bounce() -> void: # hollow rubber on stone
 	mix(tone(0.22, 215, 130, [1.0, 0.3, 0.12], 0.002, 17.0), 0.0, 1.0); mix(modal(0.25, [[420, 0.35, 24], [915, 0.16, 34]]), 0.0, 0.8)
 	mix(hiss(0.03, 1900, 700, 0.8, 0, 0.001, 90), 0.0, 0.5)
 	save("ball_bounce", -17, 0.001, 0.06)
+func mk_ship_bell() -> void: # ding ding, ding ding
+	begin(2.6)
+	for t: float in [0.0, 0.3, 0.95, 1.25]:
+		mix(modal(1.3, [[1046, 0.9, 3.2], [2093, 0.35, 5.0], [2510, 0.4, 5.5], [3140, 0.2, 8.0], [4310, 0.12, 12.0]]), t, 0.8); mix(hiss(0.02, 5200, 3600, 1.0, 1, 0.0005, 160), t, 0.3)
+	room(0.16, 0.4); save("ship_bell", -17, 0.001, 0.3)
+func mk_boat_wave() -> void: # a swell against the hull, spray, and timbers that complain
+	begin(3.2)
+	mix(hiss(2.2, 240, 900, 0.7, 0, 0.5, 1.4, true), 0.0, 1.3); mix(modal(0.6, [[62, 1.0, 7], [118, 0.6, 10]]), 0.32, 1.3)
+	mix(hiss(1.7, 2600, 1100, 0.6, 1, 0.12, 2.6), 0.42, 0.7)
+	for i in 26: mix(hiss(0.03, rng.randf_range(1800, 4600), 1500, 1.8, 1, 0.001, 110), 0.7 + rng.randf() * 1.7, rng.randf_range(0.1, 0.35))
+	mix(tone(0.7, 190, 150, [0.6, 0.5, 0.5, 0.4, 0.3], 0.08, 2.5, 31.0, 0.05), 0.9, 0.16)
+	save("boat_wave", -18, 0.02, 0.4)
 func mk_level_up() -> void: # a rising run and a sparkle
 	begin(1.5)
 	for i in 5: mix(bell(hz([67, 72, 76, 79, 84][i]), 0.9, 5.0), i * 0.085, 0.6)

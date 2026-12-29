@@ -275,12 +275,16 @@ gizmo_extents = 0.15
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.25, 0.75, 3.6)
 gizmo_extents = 0.15
 
+[node name="BlanketChestA" type="Marker3D" parent="Spots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.954, 0.45, 2)
+gizmo_extents = 0.15
+
 [node name="LowBookcaseA" type="Marker3D" parent="Spots"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0.95, -3.785)
 gizmo_extents = 0.15
 
 [node name="PhotoCamera" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.392, 2.25, 3.76)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.96, 2.5, 2.924)
 
 [node name="PhotoTarget" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.838, 0.497, 0.528)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.837, 0.318, -0.149)

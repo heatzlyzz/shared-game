@@ -1,4 +1,4 @@
-"""The seven houses with a plan of their own. Run from the project folder:  python art/rooms/houses.py [house ...]
+"""The houses with a plan of their own. Run from the project folder:  python art/rooms/houses.py [house ...]
 Writes world/house/<house>/, the wallpapers, and the plans in shared/house_plan.gd. Stops when something does not work."""
 import os
 import re
@@ -183,6 +183,26 @@ def observatory():
     for w in (("LivingRoom", "W", .6, 1.6), ("Kitchen", "E", .6), ("Study", "W", -6.6), ("Study", "N", .6, 1.6), ("Bathroom", "N", 5.0, 1.0), ("Bedroom", "E", -6.4), ("MapRoom", "E", .8), ("MapRoom", "S", 3.6, 1.6), ("StarRoom", "E", -6.5, 1.6), ("StarRoom", "W", -6.5, 1.6)):
         h.window(*w)
     h.markers(HallDoor=("Bedroom", -1.0, .6), DogBed=("Hallway", 1.6, -2.2), PlayerSpawn=("Hallway", .2, 2.2), Exit=("Hallway", -.05, 3.0))
+    return h
+
+
+@plan
+def houseboat():
+    """Long and low like a boat: a promenade along the side, the cabins behind it in a row, and the wheelhouse in the bow."""
+    h = start("houseboat")
+    h.room("LivingRoom", 2.4, -5.2, 8.0, 1.8, "saloon")
+    h.room("Hallway", -5.4, 2.0, 8.0, 4.0, "deck")
+    h.room("Kitchen", -1.4, -1.8, 2.2, 1.8, "galley")
+    h.room("EngineRoom", -5.4, -1.4, -1.6, 1.8, "engine")
+    h.room("Bedroom", -5.4, -5.2, -1.6, -1.6, "cabin")
+    h.room("Bathroom", -1.4, -5.2, 2.2, -2.0, "bathroom")
+    h.room("Wheelhouse", 8.2, -4.0, 11.8, 4.0, "wheel")
+    for link in (("Hallway", "EngineRoom", -3.0), ("Hallway", "Kitchen", .9), ("Hallway", "LivingRoom", 4.9, 1.4), ("Hallway", "Wheelhouse", 3.0), ("EngineRoom", "Bedroom", -2.3),
+                 ("Bedroom", "Bathroom", -3.6), ("Bathroom", "Kitchen", 1.5, 1.0), ("Bathroom", "LivingRoom", -2.7), ("Kitchen", "LivingRoom", -.9), ("LivingRoom", "Wheelhouse", -.6)):
+        h.door(*link)
+    for w in (("LivingRoom", "N", 6.6, 1.6), ("Hallway", "S", -3.6), ("Hallway", "S", 0), ("Hallway", "S", 7.0), ("Bedroom", "W", -3.4, 1.1), ("Bathroom", "N", 1.3, 1.0), ("Wheelhouse", "E", -1.9, 1.9), ("Wheelhouse", "E", 1.4, 1.9), ("Wheelhouse", "N", 10.0, 1.6)):
+        h.window(*w)
+    h.markers(HallDoor=("Bedroom", 1.2, .9), DogBed=("Hallway", 5.4, .35), PlayerSpawn=("Hallway", 2.6, -.4), Exit=("Hallway", 2.6, .2))
     return h
 
 

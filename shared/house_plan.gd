@@ -121,9 +121,21 @@ const OBSERVATORY := {
 		"StarRoom": [Rect2(1.4, -9.4, 5.2, 5.8), 1]},
 	"stairs": [{"rect": Rect2(1.4, -2.4, 1.2, 4.2), "bottom": Vector3(2, 0, 1.8), "top": Vector3(2, 3, -2.4)}],
 }
+const HOUSEBOAT := {
+	"scene": "res://world/house/houseboat/house.tscn",
+	"rooms": {
+		"LivingRoom": [Rect2(2.4, -5.2, 5.6, 7), 0],
+		"Hallway": [Rect2(-5.4, 2, 13.4, 2), 0],
+		"Kitchen": [Rect2(-1.4, -1.8, 3.6, 3.6), 0],
+		"EngineRoom": [Rect2(-5.4, -1.4, 3.8, 3.2), 0],
+		"Bedroom": [Rect2(-5.4, -5.2, 3.8, 3.6), 0],
+		"Bathroom": [Rect2(-1.4, -5.2, 3.6, 3.2), 0],
+		"Wheelhouse": [Rect2(8.2, -4, 3.6, 8), 0]},
+	"stairs": [],
+}
 # --- up to here ---
 ## House -> its plan.
-const ALL := {"cottage": COTTAGE, "chalet": CHALET, "townhouse": TOWNHOUSE, "manor": MANOR, "lighthouse": LIGHTHOUSE, "mansion": MANSION, "toyworks": TOYWORKS, "igloo": IGLOO, "observatory": OBSERVATORY}
+const ALL := {"cottage": COTTAGE, "chalet": CHALET, "townhouse": TOWNHOUSE, "manor": MANOR, "lighthouse": LIGHTHOUSE, "mansion": MANSION, "toyworks": TOYWORKS, "igloo": IGLOO, "observatory": OBSERVATORY, "houseboat": HOUSEBOAT}
 
 
 static func of(house: String) -> Dictionary:
