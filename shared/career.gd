@@ -4,7 +4,7 @@ extends RefCounted
 
 const MAX_LEVEL := 3
 const UPGRADES := {
-	"camera": {"name": "Better camera", "info": "+3 seconds to study the photo"},
+	"camera": {"name": "Better camera", "info": "+1 second per room at every peek"},
 	"memory": {"name": "Sharp memory", "info": "+1 extra peek at the photo"},
 	"watch": {"name": "Silent watch", "info": "+15 seconds before sunrise"},
 }
@@ -129,6 +129,11 @@ static func star_count() -> int:
 
 static func photo_seconds() -> float:
 	return 7.0 + 3.0 * levels["camera"] + (3.0 if Skills.crew_knows("focus") else 0.0) + (Burglars.PHOTO_SECONDS if Burglars.crew_has("professor") else 0.0)
+
+
+## How long every room can be looked at when the photos come out again.
+static func look_seconds() -> float:
+	return 5.0 + levels["camera"] + (2.0 if Skills.crew_knows("focus") else 0.0) + (Burglars.PHOTO_SECONDS if Burglars.crew_has("professor") else 0.0)
 
 
 static func peeks() -> int:

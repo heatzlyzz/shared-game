@@ -19,7 +19,7 @@ const ALL := {
 	"climber": {"branch": "shadow", "name": "Slippery eel", "info": "Climb through windows twice as fast.", "cost": 1, "needs": ["windows"]},
 	"ghost": {"branch": "shadow", "name": "Living ghost", "info": "They have to come 25% closer before they can see you.", "cost": 3, "needs": ["pajamas", "climber"]},
 
-	"focus": {"branch": "brain", "name": "Good look", "info": "3 more seconds for every photo, for the whole crew.", "cost": 1, "needs": []},
+	"focus": {"branch": "brain", "name": "Good look", "info": "2 more seconds per room at every peek, for the whole crew.", "cost": 1, "needs": []},
 	"gut": {"branch": "brain", "name": "Gut feeling", "info": "Feel whether you are cold, warm or hot while carrying something.", "cost": 1, "needs": ["focus"]},
 	"memory": {"branch": "brain", "name": "Photo memory", "info": "1 more peek at the photo.", "cost": 1, "needs": ["focus"]},
 	"map": {"branch": "brain", "name": "House map", "info": "The truck computer shows where everybody is, live.", "cost": 2, "needs": ["gut"]},

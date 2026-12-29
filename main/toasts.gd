@@ -60,7 +60,7 @@ func _show_next() -> void:
 	card.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	card.offset_right = 460
-	card.offset_top = 150
+	card.offset_top = 178 # below the tip
 	card.offset_transform_enabled = true
 	card.offset_transform_rotation = -0.02
 	UiLook.swing(card, 0.12, -0.02)
