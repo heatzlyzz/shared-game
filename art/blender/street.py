@@ -13,6 +13,7 @@ import snow_town
 import street_shops
 import street_gaps
 import street_alps
+import street_harbor
 
 VIEW = float(os.environ.get("VIEW", 24))  # which side the preview is taken from
 OUT, PICTURE = sys.argv[sys.argv.index("--") + 1:][:2]
@@ -554,9 +555,10 @@ def padlock():
 snow_town.use(globals())
 street_shops.use(globals())
 street_alps.use(globals())
+street_harbor.use(globals())
 PIECES = dict(cottage=cottage, townhouse=townhouse, manor=manor, lighthouse=lighthouse, mansion=mansion, lamp_post=lamp_post, tree=tree, pine=pine, hedge=hedge,
-              mailbox=mailbox, fountain=fountain, padlock=padlock, **street_props.PIECES, **snow_town.PIECES, **street_shops.PIECES, **street_gaps.PIECES, **street_alps.PIECES)
-GATHERED = {**street_shops.PIECES, **street_gaps.PIECES, **street_alps.PIECES}
+              mailbox=mailbox, fountain=fountain, padlock=padlock, **street_props.PIECES, **snow_town.PIECES, **street_shops.PIECES, **street_gaps.PIECES, **street_alps.PIECES, **street_harbor.PIECES)
+GATHERED = {**street_shops.PIECES, **street_gaps.PIECES, **street_alps.PIECES, **street_harbor.PIECES}
 folder, only = os.path.dirname(OUT), os.path.splitext(os.path.basename(OUT))[0]
 names = list(PIECES) if only == "all" else only.split("+")
 for name in names:
@@ -570,5 +572,5 @@ for name in names:
         select(model)
     pivot(model, (0, 0, 0))
     export(os.path.join(folder, name + ".glb"))
-    if name in ("cottage", "townhouse", "manor", "lighthouse", "mansion", *snow_town.HOUSES, *street_shops.PIECES, *street_alps.PIECES) or len(names) == 1:
+    if name in ("cottage", "townhouse", "manor", "lighthouse", "mansion", *snow_town.HOUSES, *street_shops.PIECES, *street_alps.PIECES, *street_harbor.HOMES, *street_harbor.SHOPS) or len(names) == 1:
         preview(PICTURE.replace(".png", "_" + name + ".png"), (0, 0, 3.6), {"cottage": 24, "townhouse": 24}.get(name, 32), VIEW, 2.5)
