@@ -8,7 +8,7 @@ const MODEL := preload("res://shared/models/burglar.glb")
 const MORE := preload("res://shared/models/burglar_more.glb")
 ## The heads of those burglars: Head_cat, BrowL_cat and so on.
 const PEOPLE := preload("res://shared/models/burglar_people.glb")
-const HEAD_PARTS := ["Head", "BrowL", "BrowR", "LidL", "LidR", "MouthSmile", "MouthOh", "MouthWorry", "Hat_none"]
+const HEAD_PARTS := ["Head", "BrowL", "BrowR", "LidL", "LidR", "MouthSmile", "MouthOh", "MouthWorry", "Hat_none", "Face_mask"]
 const HIP_HEIGHT := 0.46
 const THIGH := 0.181
 const SHIN := 0.181
@@ -120,6 +120,12 @@ func set_look(look: Dictionary) -> void:
 		var split := part_name.split("_")
 		if split.size() == 2:
 			_parts[part_name].visible = look.get(split[0].to_lower(), "") == split[1]
+	# A beard and a cape cover what somebody wears round the neck.
+	for part_name: String in _parts:
+		if part_name.begins_with("Front_"):
+			_parts[part_name].visible = part_name.ends_with("_" + look["outfit"]) and look["face"] != "beard"
+		elif part_name.begins_with("Rear_"):
+			_parts[part_name].visible = part_name.ends_with("_" + look["outfit"]) and look["back"] != "cape"
 	# These hats sit on top of the hair, the others squash it.
 	_parts["Hat_none"].visible = look["hat"] in ["none", "party", "plume"]
 	var who: Dictionary = Burglars.ALL[look.get("who", Burglars.ROOKIE)]

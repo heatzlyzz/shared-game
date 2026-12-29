@@ -45,6 +45,9 @@ def make_head(who, body=None):
     shadow = {"cat": material("LidPlum", (0.42, 0.25, 0.5), 0.5), "acrobat": material("LidTeal", (0.1, 0.55, 0.58), 0.4), "granny": material("LidSky", (0.52, 0.68, 0.86), 0.5)}.get(who, skin)
     rng = random.Random(4)
     face = skull(who, skin, 5200, who != "cat")
+    face_bare = face.copy()
+    face_bare.data = face.data.copy()
+    bpy.context.collection.objects.link(face_bare)
     on = Surface(face)
     tip = FACES[who]["nose"][-1][0]
     ruddy = {"rookie": 1.0, "granny": 1.0, "professor": 0.8}.get(who, 0.6)
@@ -249,8 +252,33 @@ def make_head(who, body=None):
             hairs.append(tuft(on.front(s * x, 1.474 + arch * math.sin(t * math.pi) + lift, 0.014), (s * 0.8, -0.25, 0.55 - i * 0.12), 0.026 if who != "professor" else 0.045, 0.0095 * thick, light if i % 2 else hair, (0, 0, -0.004), 5))
         part(name("Brow" + side), hairs, (s * 0.085, -0.2, 1.48), head)
     part(name("Hat_none"), high, (0, 0, 1.13), head)
+    make_mask(name("Face_mask"), face_bare, head)
     bpy.data.objects.remove(bald)
     return head, on
+
+
+def make_mask(name, face, head):
+    """A cloth mask that follows this very face, nose and all."""
+    cloth_, thread = material("Dark", (0.07, 0.07, 0.1), 0.65), material("Thread", (0.93, 0.85, 0.66), 0.9)
+    holes = lambda x, y, z: min(math.hypot(x - s * 0.088, z - 1.405) for s in (-1, 1)) - EYE * 1.1 if y < 0 else 1
+    bridge = lambda x: math.exp(-(x / 0.047) ** 2)  # it only just crosses the nose
+    side = lambda y: 0.103 - 0.076 * min(1.0, max(0.0, (y + 0.17) / 0.17))
+    middle = lambda y: 1.402 + 0.062 * min(1.0, max(0.0, (y + 0.15) / 0.15))
+    top = lambda x, y: middle(y) + side(y) - 0.028 * bridge(x) * (y < 0)
+    low = lambda x, y: middle(y) - side(y) + 0.137 * bridge(x) * (y < 0)
+    mask = patch(face, cloth_, lambda x, y, z: min(top(x, y) - z, z - low(x, y), holes(x, y, z)), 0.004, 0.0075, 2)
+    on_mask = Surface(mask)
+    pieces = [mask]
+    for s in (-1, 1):  # thread around the holes
+        pieces.append(stitches([on_mask.front(s * (0.088 + math.sin(a) * 0.091), 1.405 + math.cos(a) * 0.091, 0.0008) for a in [math.tau * i / 16 for i in range(17)] if min(top(0.088 + math.sin(a) * 0.091, -0.2) - 1.405 - math.cos(a) * 0.091, 1.405 + math.cos(a) * 0.091 - low(0.088 + math.sin(a) * 0.091, -0.2)) > 0.004], thread, 0.009, 0.0085, 0.0024))
+    for dz in (-0.017, 0.017):
+        pieces.append(stitches([on_mask.out((0, 0.02, 1.464 + dz), (math.sin(a), -math.cos(a), 0), 0.0006) for a in [math.radians(80 + i * 10) for i in range(21)]], thread, 0.009, 0.0085, 0.0022))
+    knot = Vector((0, 0.24, 1.464))
+    pieces += [ball(knot, (0.03, 0.02, 0.026), cloth_), ball(knot + Vector((0.012, 0.012, 0.004)), (0.016, 0.012, 0.024), cloth_, (0, 24, 0))]
+    mask = part(name, pieces, (0, 0, 1.13), head)
+    if name == "Face_mask":
+        part("MaskTails", [strand([knot, knot + Vector((s * 0.035, 0.035, -0.03)), knot + Vector((s * 0.05, 0.045, -0.09)), knot + Vector((s * 0.085, 0.06, -0.15 + s * 0.012))], [0.013, 0.021, 0.026, 0.022], cloth_, 10, 5, 0.25) for s in (-1, 1)], knot, mask)
+    bpy.data.objects.remove(face)
 
 
 def shrink(objects):

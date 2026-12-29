@@ -10,7 +10,7 @@ from burglar_faces import *
 
 OUT, PICTURE = sys.argv[sys.argv.index("--") + 1:][:2]
 reset()
-SIZES = {"Head": 8600, "MouthSmile": 700, "MouthOh": 700, "MouthWorry": 500, "LidL": 600, "LidR": 600, "BrowL": 420, "BrowR": 420, "Hat_none": 3000}
+SIZES = {"Head": 8600, "MouthSmile": 700, "MouthOh": 700, "MouthWorry": 500, "LidL": 600, "LidR": 600, "BrowL": 420, "BrowR": 420, "Hat_none": 3000, "Face_mask": 3500}
 others = [who for who in FACES if who != "rookie"]
 for who in others:
     head, _ = make_head(who)
@@ -21,5 +21,5 @@ for who in others:  # one at a time, or they shade each other
     mine = [o.name for o in bpy.data.objects if o.type == "MESH" and o.name.endswith("_" + who)]
     shade_corners(skip=tuple(o.name for o in away))
 count()
-export(OUT)
+save(OUT)
 preview(PICTURE, (0, 0, 1.25), 2.4, 20, 0.05)

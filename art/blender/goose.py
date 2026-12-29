@@ -337,6 +337,6 @@ else:
     bubble = join([bubble, glint], "Bubble")
     bubble.location = snout = V(0.05, -0.6, 0.6)
 count()
-export(OUT)
+save(OUT)
 preview(PICTURE, (0, -0.02, 0.58), 3.0, 32, 0.3)
 shots(PICTURE, [("face", (0, -0.25, 0.98 if not ASLEEP else 0.55), 1.3, 12, 0.02), ("rear", (0, 0, 0.55), 3.0, 215, 0.45), ("side", (0, 0, 0.55), 3.0, 90, 0.05)])
