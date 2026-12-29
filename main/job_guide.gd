@@ -1,9 +1,12 @@
 class_name JobGuide
 extends CanvasLayer
-## On the left while working: a notepad with what still has to go inside, and on the very first job what to do next.
+## On the left while working: a notepad with what still has to go inside. On the very first job a note and an arrow
+## say what to do next, and on the next two jobs a note tells about each new thing once.
 ## Never tells whether something stands in the right place. That is what the photo is for.
 
 const REFRESH := 0.2
+const TIP_SECONDS := 8.0
+const LAST_TIP_ROUND := 3
 
 var job: Job
 
@@ -15,6 +18,10 @@ var _rows: Array[Row] = []
 var _coach := PanelContainer.new()
 var _coach_words := KeyHints.new(17)
 var _has_lifted := false
+var _arrow := GuideArrow.new()
+## Tips already given, and how long the current one stays.
+var _told := {}
+var _tip_left := 0.0
 
 
 func _ready() -> void:
@@ -54,11 +61,14 @@ func _ready() -> void:
 	_coach.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_coach.offset_top = 146
 	_coach.hide()
+	_arrow.is_on_top = true
+	add_child(_arrow)
 	_refresh()
 
 
 func _process(delta: float) -> void:
 	visible = job.phase == Job.Phase.WORK and not job.hud.is_photo_visible() and not job.pc.is_open and not job.pause.is_open
+	_tip_left -= delta
 	_timer -= delta
 	if visible and _timer <= 0.0:
 		_timer = REFRESH
@@ -75,15 +85,47 @@ func _refresh() -> void:
 		inside += int(is_in and not is_mine)
 	_title.text = "Brought inside  %d / %d" % [inside, _rows.size()]
 	if is_coaching():
-		var step := _next_step(inside)
-		if step != _coach_words.text:
-			_coach_words.text = step
-			_coach.reset_size()
-		_coach.visible = true
+		var is_up := job.extras.homeowner.is_awake()
+		_show_coach("He is up! Go to a wardrobe, bed or desk: [E] hides you" if is_up else _next_step(inside))
+		_arrow.lead(job.player.global_position, [] as Array[Vector3] if is_up else _next_spots(inside))
+	elif _round() <= LAST_TIP_ROUND:
+		_give_tip()
 
 
 func is_coaching() -> bool:
-	return Net.job_args.get("round", Career.round_number) == 1
+	return _round() == 1
+
+
+func _round() -> int:
+	return Net.job_args.get("round", Career.round_number)
+
+
+func _show_coach(words: String) -> void:
+	if words != _coach_words.text:
+		_coach_words.text = words
+		_coach.reset_size()
+		if words != "":
+			UiLook.pop(_coach, 0.22)
+	_coach.visible = words != ""
+
+
+## Every tip once, when it matters.
+func _give_tip() -> void:
+	var dog := job.extras.dog
+	var held := job.player.held_item
+	var tips := {
+		"hide": [job.extras.homeowner.is_awake(), "Somebody is up! Go to a wardrobe, bed or desk: [E] hides you"],
+		"treat": [dog.state == Dog.State.GROWLING and job.extras.treats > 0, "Get close to the dog: [Q] gives a treat, and it loves you"],
+		"rooms": [held == null and _told.is_empty(), "%d rooms tonight. Which room does each thing belong in?" % job.rooms.size()],
+		"peek": [held != null and HousePlan.is_indoors(job.house_id, job.player.global_position), "Forgot where it goes? [Tab] shows the photos again"],
+	}
+	for id: String in tips:
+		if tips[id][0] and not _told.has(id) and (_tip_left <= 0.0 or id == "hide"):
+			_told[id] = true
+			_tip_left = TIP_SECONDS
+			_show_coach(tips[id][1])
+	if _tip_left <= 0.0:
+		_show_coach("")
 
 
 ## The first job, one step at a time.
@@ -92,13 +134,28 @@ func _next_step(inside: int) -> String:
 	_has_lifted = _has_lifted or held != null
 	if held:
 		if not HousePlan.is_indoors(job.house_id, job.player.global_position):
-			return "Carry it into the house. [Shift] sneaks"
-		return "Put it where the photo showed it. [Click] put down [Tab] peek"
+			return "Carry it into the house. Hold [Shift] to tiptoe"
+		return "Where was it in the photo? [Click] puts it down [Tab] shows the photo"
 	if inside == _rows.size():
-		return "All inside! Go back to the front of the truck and press [E]"
+		return "All inside! Go back to the truck: [E] drives off and gets you paid"
 	if not _has_lifted:
-		return "Look at something on the truck's shelves. [Click] picks it up"
+		return "Everything here has to go back. Look at something: [Click] picks it up"
 	return "Get the next thing from the truck"
+
+
+## Where the arrow goes: things in the truck, the front door, or the way out. Never where something belongs.
+func _next_spots(inside: int) -> Array[Vector3]:
+	var spots: Array[Vector3] = []
+	if job.player.held_item:
+		if not HousePlan.is_indoors(job.house_id, job.player.global_position):
+			spots.append(Vector3(HousePlan.DOOR.x, 2.15, HousePlan.DOOR.y))
+	elif inside == _rows.size():
+		spots.append(job.yard.exit_point() + Vector3.UP * 1.5)
+	else:
+		for item in job.items:
+			if not HousePlan.is_indoors(job.house_id, item.global_position):
+				spots.append(item.global_position + Vector3.UP * 0.3)
+	return spots
 
 
 ## One thing to bring back. A pencil ticks its box and crosses out the name. What is in the hands is marked in yellow.

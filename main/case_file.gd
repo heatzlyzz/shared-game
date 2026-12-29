@@ -149,7 +149,7 @@ func _add_list(results: Array, pay: int, lost: String, any_wrong: bool, is_insur
 	lines.add_child(_total)
 	create_tween().tween_method(func(sum: float): _total.text = "You earned $%d" % roundi(sum), 0.0, float(pay), maxf(0.3, end - FIRST_STAMP)).set_delay(FIRST_STAMP)
 	if any_wrong:
-		var bad := UiLook.ink_label("%s drops to level %d!" % [Career.UPGRADES[lost]["name"], Career.levels[lost]] if lost != "" else ("The un-insurance pays for your mistake!" if is_insured else "No upgrades left to lose!"), 14, UiLook.BLOOD)
+		var bad := UiLook.ink_label("%s drops to level %d!" % [Career.UPGRADES[lost]["name"], Career.levels[lost]] if lost != "" else ("The un-insurance pays for your mistake!" if is_insured else "First job, so nothing of yours breaks." if Net.job_args.get("round", 1) == 1 else "No upgrades left to lose!"), 14, UiLook.BLOOD)
 		bad.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lines.add_child(bad)
 		_appear(bad, end)

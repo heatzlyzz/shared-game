@@ -14,6 +14,8 @@ const START_TREATS := 2
 const SYNCS_PER_SECOND := 15.0
 ## Louder than this, and a grandpa who is up goes to look.
 const INVESTIGATE_NOISE := 9.0
+## Everybody sleeps a bit deeper during the very first job.
+const FIRST_JOB_NOISE := 0.6
 const WHISTLE_NOISE := 26.0
 const WHISTLE_REST := 4.0
 ## How loud it still seems after the Sandman helped.
@@ -66,7 +68,7 @@ func _ready() -> void:
 func add_noise(amount: float, at: Vector3, is_house := false) -> void:
 	if not is_active or not Net.is_host() or not (is_house or HousePlan.is_indoors(job.house_id, at)):
 		return
-	amount = job.night.muffle(amount)
+	amount = job.night.muffle(amount) * (FIRST_JOB_NOISE if job.is_first() else 1.0)
 	if not _is_same_floor(at):
 		amount *= THROUGH_FLOOR
 	if job.tools.quirk:

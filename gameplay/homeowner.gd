@@ -263,7 +263,7 @@ func _look_for_player(delta: float) -> void:
 			_speech.text = "!"
 		elif not _speech.text in Emotes.RUG_LINES:
 			_speech.text = Emotes.RUG_LINES.pick_random()
-		if suspicion >= 1.0 and Skills.knows(who, "talker") and not _talked.has(who):
+		if suspicion >= 1.0 and (Skills.knows(who, "talker") or job.is_first()) and not _talked.has(who):
 			_talked[who] = true
 			_believe()
 		elif suspicion >= 1.0:

@@ -25,6 +25,8 @@ const EXTRA_ROOM_SECONDS := 30.0
 const WALK_SECONDS := 45.0
 ## And up and down the stairs.
 const STAIRS_SECONDS := 25.0
+## The very first night is longer.
+const FIRST_JOB_SECONDS := 60.0
 const REACH := 4.5
 const SYNCS_PER_SECOND := 20.0
 const PHOTO_SIZE := Vector2i(2304, 1296)
@@ -164,7 +166,7 @@ func _process(delta: float) -> void:
 	elif is_near_computer():
 		help = "[E] use the computer"
 	hud.set_work(time_left, Career.money, peeks_left, _held_text(), help)
-	if player.held_item and Skills.has("gut") and HousePlan.is_indoors(house_id, player.global_position):
+	if player.held_item and (Skills.has("gut") or is_first()) and HousePlan.is_indoors(house_id, player.global_position):
 		hud.heat.feel(player.held_item.global_position.distance_to(player.held_item.home))
 	else:
 		hud.heat.stop()
@@ -230,6 +232,11 @@ func perfect_distance() -> float:
 	return STEADY_DISTANCE if Skills.crew_knows("steady") else PERFECT_DISTANCE
 
 
+## The very first job is kinder: more time, softer steps, a warm feeling near the right spot, and one free excuse.
+func is_first() -> bool:
+	return _round == 1
+
+
 ## Item number -> peer id of whoever carries it now. Only the host knows.
 func holders() -> Dictionary:
 	return _holders
@@ -284,7 +291,7 @@ func _start_work() -> void:
 	if phase != Phase.PHOTO:
 		return
 	phase = Phase.WORK
-	time_left = _round_seconds + WALK_SECONDS + EXTRA_ROOM_SECONDS * (rooms.size() - 1) + STAIRS_SECONDS * (HousePlan.stories(house_id) - 1)
+	time_left = _round_seconds + WALK_SECONDS + EXTRA_ROOM_SECONDS * (rooms.size() - 1) + STAIRS_SECONDS * (HousePlan.stories(house_id) - 1) + (FIRST_JOB_SECONDS if is_first() else 0.0)
 	peeks_left = Career.peeks()
 	hud.hide_photo()
 	if pause.is_open:
@@ -349,7 +356,7 @@ func _end(distances: PackedFloat32Array, caught: bool, was_quiet: bool) -> void:
 	var stars: Array[bool] = [not any_wrong, results.all(func(result): return result["grade"] == "PERFECT"), was_quiet and not caught]
 	Career.stars[house_id] = maxi(Career.stars.get(house_id, 0), stars.count(true))
 	var is_insured := any_wrong and Skills.has("insured") and randf() < 0.5
-	var lost := Career.downgrade() if any_wrong and not is_insured else ""
+	var lost := Career.downgrade() if any_wrong and not is_insured and not is_first() else ""
 	var xp := Skills.earned(results, stars, Houses.ALL[house_id]["pay"])
 	if Burglars.mine() == Burglars.ROOKIE:
 		xp = roundi(xp * Burglars.LEARNER)
