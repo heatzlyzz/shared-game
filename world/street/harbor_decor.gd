@@ -10,7 +10,7 @@ const SHORE := 9.0
 const PIERS := [[-2.5, -10.0, 5.0, 19.0, true], [-7.4, -4.6, 4.9, 3.2, false], [-7.0, -14.5, 14.0, 4.5, true], [2.5, -5.0, 5.4, 4.0, false], [7.1, -5.0, 1.6, 14.0, true], [-17.0, 1.5, 2.2, 7.5, true]]
 const HARBOR_SHOPS := [["har_bait", -1, 31.0, "WORM WELCOME"], ["har_anchor", 1, 33.4, "ANCHORS AWAY  (SALE)"], ["har_chips", -1, 38.2, "THE CODFATHER"], ["har_knots", 1, 40.6, "KNOT A SHOP"], ["har_anchor", -1, 45.4, "SHIP HAPPENS"], ["har_bait", 1, 47.8, "MASTER BAITS & CO."]]
 const LETTERS := [["LOST:\none toupee\n(ginger)\n-the captain", Color("f2e6c4")], ["FOR SALE:\nboat. Slightly\nunder water.", Color("cfe3ea")], ["SWIMMING\nLESSONS\nfor fish", Color("f3cfc4")], ["TIDE TABLE\nin, out,\nin, out", Color("e9e2b8")]]
-const LANTERNS := [Vector3(-2.2, 0, 6.2), Vector3(2.2, 0, 1.6), Vector3(-2.2, 0, -6.6), Vector3(2.2, 0, -8.2), Vector3(-6.6, 0, -10.4), Vector3(6.6, 0, -10.4), Vector3(8.4, 0, 3.4), Vector3(-5.2, 0, -4.35), Vector3(-15.2, 0, 4.0)]
+const LANTERNS := [Vector3(-2.2, 0, 6.2), Vector3(2.2, 0, 1.6), Vector3(-2.2, 0, -6.6), Vector3(-6.6, 0, -10.4), Vector3(6.6, 0, -10.4), Vector3(8.4, 0, 3.4), Vector3(-5.2, 0, -4.35), Vector3(-15.2, 0, 4.0)]
 
 
 func _ready() -> void:
@@ -188,13 +188,13 @@ func _add_clutter() -> void:
 
 
 func _add_corner() -> void:
-	_add_board(LETTERS)
+	_add_board(LETTERS, Vector3(-5.4, 0, 18.0))
 	_set.piece("post_box", Vector3(-4.65, 0, 15.6), PI / 2.0)
 	_set.wall_cylinder(Vector3(-4.65, 0, 15.6), 0.3, 1.3)
 	for at in [Vector3(3.15, 0, 16.4), Vector3(3.25, 0, 14.9), Vector3(6.4, 0, 14.6)]:
 		_set.piece("cone", at, at.x)
 		_set.wall_cylinder(at, 0.2, 0.7)
-	for at: Vector3 in [Vector3(-3.6, 0, 20.0), Vector3(-12.0, 0, 20.5), Vector3(13.4, 0, 19.5), Vector3(3.4, 0, 12.6)]:
+	for at: Vector3 in [Vector3(-3.6, 0, 20.0), Vector3(-12.0, 0, 20.5), Vector3(13.4, 0, 19.5), Vector3(6.7, 0, 10.0)]:
 		_set.piece("lamp_post", at, 0.0)
 		_set.wall_cylinder(at, 0.16, 3.0)
 		_lamp(at + Vector3.UP * 3.2, 3.0, 9.0)

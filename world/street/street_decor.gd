@@ -157,8 +157,7 @@ func _add_corner() -> void:
 	_set.wall_cylinder(bin, 0.4, 0.9)
 
 
-func _add_board(posters: Array) -> void:
-	var board := Vector3(-5.3, 0, 13.3)
+func _add_board(posters: Array, board := Vector3(-5.3, 0, 13.3)) -> void:
 	var turn := 2.13
 	_set.piece("notice_board", board, turn)
 	_set.wall_box(board + Vector3.UP, Vector3(1.7, 2.0, 0.25), turn)

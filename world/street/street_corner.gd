@@ -88,7 +88,7 @@ func _park() -> void:
 		var at := _on_ring(spot[1], RING)
 		var turn := deg_to_rad(spot[1]) + (PI if spot[2] else 0.0)
 		var car := _set.piece(spot[0], at, turn)
-		_set.wall_box(at + Vector3.UP * 0.8, Vector3(3.2, 1.6, 1.45), turn)
+		_set.wall_box(at + Vector3.UP * 0.8, Vector3(3.6, 1.6, 2.1) if spot[0] == "car_mound" else Vector3(3.2, 1.6, 1.45), turn)
 		if PLATES.has(spot[0]):
 			var plate := _words(car, PLATES[spot[0]], Vector3(1.69 if spot[0] == "car_pickle" else 1.62 if spot[0] == "car_snooze" else 1.47, 0.36 if spot[0] == "car_snooze" else 0.42 if spot[0] == "car_pickle" else 0.5, 0.0), 0.0013, Color(0.16, 0.13, 0.12))
 			plate.rotation.y = PI / 2.0
@@ -203,6 +203,7 @@ func _add_lane(side: float) -> void:
 	_set.piece("lamp_post", Vector3(side * 34.0, 0, 1.9), 0.0)
 	var block := _set.piece("road_block", Vector3(side * 26.4, 0, 0), -side * PI / 2.0)
 	StreetSet.keep_small(block, 60.0)
+	_set.wall_box(Vector3(side * 26.4, 1.0, 0), Vector3(0.5, 2.0, 3.8), 0.0)
 	_words(block, "ROAD ASLEEP" if side < 0.0 else "MIND THE CAT", Vector3(0, 0.5, 0.108), 0.0022, Color(0.32, 0.12, 0.12)).rotation.z = deg_to_rad(4.0)
 	# washing over the lane, on two crooked poles
 	for x: float in [21.6]:

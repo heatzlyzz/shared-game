@@ -155,6 +155,7 @@ func _add_sky() -> void:
 	moon.light_volumetric_fog_energy = 0.15
 	moon.shadow_enabled = true
 	moon.directional_shadow_max_distance = 40.0
+	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	add_child(moon)
 	moon.look_at_from_position(Vector3(-0.45, 0.8, 0.5) * 10.0, Vector3.ZERO)
 
