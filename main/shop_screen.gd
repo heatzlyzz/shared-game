@@ -357,9 +357,10 @@ func _top() -> Control:
 	_money.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
 	_purse.add_child(_money)
 	bar.add_child(_purse)
-	var done := _button("Done", close, "Gold")
+	var done := _button("Done", close, "SmallTab")
 	done.name = "Done"
 	done.custom_minimum_size = Vector2(112, 48)
+	UiLook.add_picture(done, "back")
 	UiLook.make_lively(done)
 	bar.add_child(done)
 	return bar

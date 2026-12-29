@@ -37,6 +37,8 @@ var _magnifier := Magnifier.new()
 
 
 func _ready() -> void:
+	# A trophy waits until the photo is away, or it would lie on the list.
+	_photo.add_to_group("covers_toasts")
 	add_child(_photo)
 	_photo.picked.connect(func(index): photo_picked.emit(index))
 	_photo.button_pressed.connect(func(): photo_button_pressed.emit())

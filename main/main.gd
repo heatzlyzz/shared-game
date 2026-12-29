@@ -455,7 +455,7 @@ func _multi_page() -> Control:
 		Career.save())
 	name_row.add_child(player_name)
 	page.add_child(SideSheet.dashes())
-	page.add_child(_choice("Your place", "Friends come to you. You get an address to give them.", "house", _button("Host a game", host, "Gold")))
+	page.add_child(_choice("Your place", "Friends come to you with your address.", "house", _button("Host a game", host, "Gold")))
 	page.add_child(SideSheet.dashes())
 	var visit := _row(10)
 	_address.text = Career.last_address
@@ -524,6 +524,10 @@ func _settings_page() -> Control:
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	page.add_child(left)
 	left.add_child(SettingsBox.new(24))
+	var help := UiLook.ink_label("Fancy has reflections and light in the air. Fast is for slower computers.", 15, UiLook.FADED, false)
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	left.add_child(SideSheet.gap())
+	left.add_child(help)
 	left.add_child(SideSheet.gap())
 	var again := _button("Start over", Callable(), "Poor")
 	again.pressed.connect(func():
