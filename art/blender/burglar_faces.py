@@ -316,5 +316,9 @@ def make_mask(name, face, head):
 def shrink(objects):
     """Heads, hats and faces are modeled around their own neck: this puts them on the body, big."""
     bpy.context.view_layer.update()
-    for obj in objects:
-        obj.data.transform(obj.matrix_world.inverted() @ BIG @ obj.matrix_world)
+    was = {obj: obj.matrix_world.copy() for obj in objects}
+    for obj in objects:  # what they turn around has to come along, or a lid would open where it should shut
+        place = Matrix.Translation(BIG @ was[obj].translation)
+        obj.data.transform(place.inverted() @ BIG @ was[obj])
+        obj.matrix_world = place
+        bpy.context.view_layer.update()
