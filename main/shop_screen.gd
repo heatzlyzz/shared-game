@@ -174,6 +174,9 @@ func open(kind: String) -> void:
 func choose(id: String, words := "") -> void:
 	chosen[tab] = id
 	_room.chosen = tab + "/" + id
+	# Whoever comes next does not cheer for what was bought before.
+	_cheer = 0.0
+	_room.cheering = 0.0
 	if _on_show:
 		_on_show.queue_free()
 	_on_show = ShopRoom.model_of(tab, id)
