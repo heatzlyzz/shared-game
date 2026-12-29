@@ -12,6 +12,7 @@ var _send_timer := 0.0
 
 
 func _ready() -> void:
+	Voice.crew = self
 	Net.roster_changed.connect(_refresh)
 	_refresh()
 

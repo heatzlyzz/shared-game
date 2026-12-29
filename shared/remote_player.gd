@@ -76,6 +76,11 @@ func _physics_process(delta: float) -> void:
 		sounds.play_at("footstep_%d" % randi_range(1, 4), global_position, -14.0 if is_sneaking else -4.0, 0.08)
 
 
+## Moves the mouth. 0 is silent, 1 is shouting.
+func talk(how_loud: float) -> void:
+	_avatar.face.is_talking = how_loud > 0.02
+
+
 func eye_position() -> Vector3:
 	return global_position + Vector3.UP * _eyes()
 
