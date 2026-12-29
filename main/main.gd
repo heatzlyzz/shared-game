@@ -4,11 +4,11 @@ extends Control
 const LOOK_AWAY := deg_to_rad(-3.0)
 const SWAY := deg_to_rad(0.8)
 const ZOOM_SECONDS := 0.65
-## Where the wardrobe camera looks for each kind of clothing: at the "head" or at "all" of the burglar, how far above the
-## middle of that, how much fits (both in heights of it), and how far the burglar turns.
-const CLOSE_UPS := {"hat": ["head", 0.37, 2.85, 0.25], "face": ["head", 0.19, 2.45, 0.12], "outfit": ["all", 0.05, 1.63, 0.25], "back": ["all", 0.05, 1.63, PI - 0.6]}
+## By then the camera is close enough to walk into the hideout.
+const HIDEOUT_AFTER := 0.36
 ## Every model of a burglar is shown this tall in the menu.
 const TALL := 1.56
+const CLOSE_SIZE := 1.7
 const EDGE := 32
 const GOLD := UiLook.SUN
 const CORAL := UiLook.CORAL
@@ -34,10 +34,6 @@ var _time := 0.0
 var _is_dressing := false
 ## 0 is the normal menu, 1 is close to the burglar.
 var _zoom := 0.0
-var _look_height := 1.5
-var _look_size := 1.3
-var _turn := 0.0
-var _worn := {}
 var _wave := 0.0
 var _pointed_at := ""
 var _lean := 0.0
@@ -50,7 +46,6 @@ var _avatar := Avatar.new()
 var _key_light: SpotLight3D
 var _touch := Button.new()
 var _hint := Label.new()
-var _drag_hint := Label.new()
 var _shade := TextureRect.new()
 var _tabs := {}
 var _skills_button: SignButton
@@ -63,7 +58,7 @@ var _address := LineEdit.new()
 var _status := Label.new()
 var _side := VBoxContainer.new()
 var _money: Label
-var _wardrobe := WardrobePanel.new()
+var _wardrobe := HideoutScreen.new()
 var _corner_logo := _logo()
 var _sounds := SoundBox.new()
 
@@ -113,7 +108,7 @@ func _process(delta: float) -> void:
 ## Follows the mouse with their eyes.
 func _burglar_looks_at() -> Vector3:
 	if _is_dressing:
-		return _camera.global_position if absf(_turn) < 1.2 else Vector3.INF
+		return _camera.global_position
 	return _camera.project_position(get_viewport().get_mouse_position(), 1.6)
 
 
@@ -124,9 +119,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("ui_cancel"):
 		close_wardrobe()
-	elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
-		_stop("turn")
-		_turn += event.relative.x * 0.01
 
 
 ## Opens "single", "multi", "trophies" or "settings".
@@ -213,7 +205,7 @@ func open_skills() -> void:
 func open_shop() -> void:
 	var shop := ShopScreen.new()
 	shop.bought.connect(func(): _money.text = "$%d" % Career.money)
-	shop.closed.connect(_wardrobe.put_back)
+	shop.closed.connect(_show_look)
 	add_child(shop)
 
 
@@ -223,6 +215,7 @@ func _name_skills() -> void:
 	_tabs["trophies"].badge = Trophies.waiting()
 
 
+## Zooms in on the burglar and walks on into the hideout.
 func open_wardrobe() -> void:
 	if _is_dressing:
 		return
@@ -230,27 +223,23 @@ func open_wardrobe() -> void:
 	get_viewport().gui_release_focus()
 	_touch.hide()
 	_sounds.play("whoosh", -8.0)
-	_tween_to("zoom", self, "_zoom", 1.0)
+	_tween_to("zoom", self, "_zoom", 1.0).parallel().tween_callback(func():
+		if _is_dressing:
+			_wardrobe.open("hat")).set_delay(HIDEOUT_AFTER)
 	_slide(_side, Vector2(-120, 0), false)
 	_slide(_corner_logo, Vector2(0, -60), false)
-	_slide(_wardrobe, Vector2(120, 0), true)
-	_wardrobe.open("hat")
 
 
-## Clothes that were only tried on stay behind.
 func close_wardrobe() -> void:
 	if not _is_dressing:
 		return
 	_is_dressing = false
-	_wardrobe.put_back()
+	_wardrobe.close()
+	_show_look()
 	_touch.show()
-	_sounds.play("whoosh", -10.0)
-	_turn = wrapf(_turn, -PI, PI)
 	_tween_to("zoom", self, "_zoom", 0.0)
-	_tween_to("turn", self, "_turn", 0.0)
 	_slide(_side, Vector2(-120, 0), true)
 	_slide(_corner_logo, Vector2(0, -60), true)
-	_slide(_wardrobe, Vector2(120, 0), false)
 
 
 func _on_failed(why: String) -> void:
@@ -275,20 +264,19 @@ func _place_camera() -> void:
 	_touch.size = Vector2(0.42, 0.86) * size.y
 	_touch.position = Vector2(head.x - _touch.size.x / 2.0, size.y * 0.97 - _touch.size.y)
 
-	var distance := _look_size / 2.0 / tan(deg_to_rad(_camera.fov / 2.0))
-	var aside := (0.5 - _wardrobe.position.x / 2.0 / size.x) * _look_size * size.x / size.y
-	var close := _stage.position + Vector3.UP * _look_height * _avatar.build.y + _camera.basis * Vector3(aside, 0, distance)
+	# From here on the hideout goes on with the same view.
+	var distance := CLOSE_SIZE / 2.0 / tan(deg_to_rad(_camera.fov / 2.0))
+	var aside := (0.5 - (HideoutScreen.TABS + size.x - HideoutScreen.SHEET) / 2.0 / size.x) * CLOSE_SIZE * size.x / size.y
+	var close := _stage.position + Vector3.UP * 0.95 + _camera.basis * Vector3(aside, 0, distance)
 	_camera.position = _camera_home.lerp(close, _zoom)
 	_camera.rotation.y += (_lean + SWAY * sin(_time * 0.35)) * (1.0 - _zoom)
 
 	var to_camera := _camera_home - _stage.position
-	_avatar.rotation.y = lerp_angle(atan2(to_camera.x, to_camera.z), LOOK_AWAY, _zoom) + _turn + 0.08 * sin(_time * 0.7)
+	_avatar.rotation.y = lerp_angle(atan2(to_camera.x, to_camera.z), LOOK_AWAY, _zoom) + 0.08 * sin(_time * 0.7)
 	_shade.modulate.a = 1.0 - _zoom
 	_hint.modulate.a = 1.0 - _zoom
 	# Above the head, but not over the logo.
 	_hint.position.x = minf((_touch.size.x - _hint.size.x) / 2.0, _corner_logo.position.x - 6.0 - _hint.size.x - _touch.position.x)
-	_drag_hint.modulate.a = _zoom
-	_drag_hint.position = Vector2((_wardrobe.position.x - _drag_hint.size.x) / 2.0, size.y - 52.0)
 	_camera.attributes.dof_blur_amount = 0.03 + 0.05 * _zoom
 
 
@@ -310,10 +298,6 @@ func _add_burglar() -> void:
 	_hint.theme_type_variation = "Hint"
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_touch.add_child(_hint)
-	_drag_hint.text = "Drag to turn"
-	_drag_hint.theme_type_variation = "Hint"
-	_drag_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_drag_hint)
 	_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_touch.mouse_entered.connect(func():
 		_hint.theme_type_variation = "HintOn"
@@ -581,44 +565,20 @@ func _heading(text: String) -> Label:
 
 func _add_wardrobe() -> void:
 	add_child(_wardrobe)
-	_wardrobe.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-	_wardrobe.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_wardrobe.grow_vertical = Control.GROW_DIRECTION_BOTH
-	_wardrobe.offset_right = -EDGE
-	_wardrobe.modulate.a = 0.0
-	_wardrobe.hide()
-	_wardrobe.look_changed.connect(_dress)
-	_wardrobe.slot_opened.connect(_frame)
 	_wardrobe.closed.connect(close_wardrobe)
-	_wardrobe.bought.connect(func():
-		_sounds.play("cash")
-		_hop(0.85))
-	_wardrobe.too_expensive.connect(func(): _sounds.play("locked"))
 
 
-func _dress(look: Dictionary) -> void:
-	if look != _worn:
-		_worn = look.duplicate()
-		_mugshot.take(Career.look)
-		_avatar.set_look(look)
-		_hop(0.92)
+## The burglar in the menu wears what you have on.
+func _show_look() -> void:
+	_mugshot.take(Career.look)
+	_avatar.set_look(Career.look)
+	_hop(0.92)
 
 
 ## Squashes the burglar for a moment.
 func _hop(height: float) -> void:
 	_avatar.scale = _avatar.build * Vector3(2.0 - height, height, 2.0 - height)
 	_tween_to("hop", _avatar, "scale", _avatar.build, 0.6, Tween.TRANS_ELASTIC)
-
-
-## Points the camera at the part of the burglar that is being dressed.
-func _frame(slot: String) -> void:
-	_turn = wrapf(_turn, -PI, PI)
-	var spot: Array = CLOSE_UPS[slot]
-	var box: AABB = Mugshot.measure()[spot[0]]
-	var grow := _stage.scale.x
-	_tween_to("height", self, "_look_height", (box.get_center().y + box.size.y * spot[1]) * grow)
-	_tween_to("size", self, "_look_size", maxf(box.size.y * spot[2], box.size.x * 1.9) * grow)
-	_tween_to("turn", self, "_turn", spot[3])
 
 
 func _add_corner_logo() -> void:
