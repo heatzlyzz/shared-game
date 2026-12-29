@@ -1,0 +1,125 @@
+class_name EmoteView
+extends Node3D
+## Does the funny moves of the player at this computer: opens the wheel, and looks at them from the front meanwhile.
+## The eyes of the player stay where they are, so nothing changes for who can see them.
+
+const GLIDE_SECONDS := 0.32
+const DISTANCE := 2.7
+const LOOK_AT := Vector3(0, 1.08, 0)
+## Closer than this to the eyes, the camera would be inside the head.
+const HEAD_ROOM := 0.75
+
+var player: Player
+var wheel := EmoteWheel.new()
+
+var _camera := Camera3D.new()
+var _light := OmniLight3D.new()
+## Only needed when nobody sees the player otherwise.
+var _avatar: Avatar
+var _out := 0.0
+var _turn := 0.0
+var _height := 0.35
+var _left := 0.0
+var _last := "dance"
+
+
+func _ready() -> void:
+	top_level = true
+	_camera.fov = 52.0
+	_camera.current = false
+	add_child(_camera)
+	_light.light_energy = 0.55
+	_light.omni_range = 5.0
+	_light.light_color = Color(1.0, 0.93, 0.82)
+	_camera.add_child(_light)
+	_light.hide()
+	add_child(wheel)
+	wheel.can_open = func(): return player.can_act and not player.is_hidden and not player.is_climbing
+	wheel.has_full_hands = func(): return player.held_item != null
+	wheel.picked.connect(func(id): start(id if id != "" else _last))
+
+
+func start(id: String) -> void:
+	if player.held_item or not player.can_act or player.is_hidden or player.is_climbing or not Emotes.ALL.has(id):
+		return
+	if player.emote == "" and _out == 0.0:
+		_turn = _best_side()
+		_height = 0.35
+	_last = id
+	player.emote = id
+	_left = Emotes.ALL[id]["seconds"]
+	if not player.third_person and _avatar == null:
+		_avatar = Avatar.new()
+		_avatar.steps_to_turn = true
+		_avatar.hide()
+		add_child(_avatar)
+	if _avatar and _out == 0.0:
+		_avatar.set_look(Career.look)
+	_camera.make_current()
+
+
+func stop() -> void:
+	player.emote = ""
+
+
+## The mouse walks around the burglar instead of turning them.
+func look(by: Vector2) -> void:
+	_turn -= by.x
+	_height = clampf(_height + by.y, -0.05, 1.1)
+
+
+func is_showing() -> bool:
+	return _out > 0.0
+
+
+func _physics_process(delta: float) -> void:
+	if player.emote == "":
+		return
+	_left -= delta
+	var is_leaving := player.can_act and Input.get_vector("move_left", "move_right", "move_forward", "move_back") != Vector2.ZERO
+	if _left <= 0.0 or is_leaving or not player.can_act or player.is_hidden or player.is_climbing or player.held_item:
+		stop()
+
+
+func _process(delta: float) -> void:
+	var was_out := _out
+	_out = move_toward(_out, 1.0 if player.emote != "" else 0.0, delta / GLIDE_SECONDS)
+	if _out == 0.0:
+		if was_out > 0.0:
+			player.camera.make_current()
+			_light.hide()
+			if player.hands and not player.is_hidden:
+				player.hands.show()
+			if _avatar:
+				_avatar.hide()
+		return
+	var feet := player.global_position
+	var middle := feet + LOOK_AT * (0.55 if player.emote == "dead" else 1.0)
+	var way := Vector3(sin(_turn), _height, cos(_turn)).normalized()
+	var goal := Transform3D(Basis.IDENTITY, middle + way * maxf(0.5, player.free_part(middle, way * DISTANCE) * DISTANCE)).looking_at(middle)
+	_camera.global_transform = player.camera.global_transform.interpolate_with(goal, smoothstep(0.0, 1.0, _out))
+	if player.hands:
+		player.hands.hide()
+	_light.visible = not player.third_person
+	if _avatar:
+		_avatar.global_position = feet
+		_avatar.global_rotation = Vector3(0, player.global_rotation.y + PI, 0)
+		_avatar.emotes.goal = player.emote
+		_avatar.animate(delta, 0.0)
+		_avatar.visible = _camera.global_position.distance_to(player.camera.global_position) > HEAD_ROOM
+
+
+## In front of the burglar when there is room, or else as close to it as possible.
+func _best_side() -> float:
+	var front := player.facing()
+	var middle := player.global_position + LOOK_AT
+	var best := front
+	var most := -INF
+	for i in 12:
+		var side := front + i * TAU / 12.0
+		var room := player.free_part(middle, Vector3(sin(side), 0.35, cos(side)).normalized() * DISTANCE)
+		var score := room + 0.35 * cos(side - front)
+		if score > most:
+			most = score
+			best = side
+	return best

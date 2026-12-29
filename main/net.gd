@@ -16,7 +16,7 @@ const MENU := "res://main/main.tscn"
 
 ## Peer id -> {"name", "look", "skills", "gear"}. The host is always id 1.
 var players := {}
-## Peer id -> [position, yaw, pitch, sneaking, light on, holding].
+## Peer id -> [position, yaw, pitch, sneaking, light on, holding, hidden, funny move].
 var moves := {}
 var is_online := false
 var job_args := {}
@@ -164,7 +164,7 @@ func send_move(move: Array) -> void:
 
 @rpc("any_peer", "call_remote", "unreliable_ordered")
 func _receive_move(move: Array) -> void:
-	if move.size() == 7 and move[0] is Vector3 and move[0].is_finite() and move[1] is float and move[2] is float:
+	if move.size() == 8 and move[0] is Vector3 and move[0].is_finite() and move[1] is float and move[2] is float:
 		moves[sender()] = move
 
 

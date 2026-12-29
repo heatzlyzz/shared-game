@@ -402,8 +402,9 @@ smaller = BIG
 for obj in HEAD + BODY:
     obj.data.transform((smaller if obj in HEAD else Matrix()) @ obj.matrix_world)
     obj.matrix_world = Matrix()
-    if len(obj.data.polygons) > 5000:
-        slim(obj, 7000)
+    most = 7000 if obj in HEAD or obj.name.startswith("Back_") else 3600
+    if len(obj.data.polygons) > most * 0.8:
+        slim(obj, most)
 shade_corners()
 count()
 save(OUT)

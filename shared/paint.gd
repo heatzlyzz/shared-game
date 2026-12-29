@@ -46,6 +46,8 @@ static func dress(parts: Dictionary, look: Dictionary) -> void:
 	var colors := colors_of(look)
 	var pattern := pattern_of(look)
 	var painted := {}
+	# A coat hides the patch on the jumper under it.
+	var has_coat: bool = Wardrobe.ITEMS["outfit"][look["outfit"]].has("thick")
 	for part_name: String in parts:
 		var part: MeshInstance3D = parts[part_name]
 		var is_sleeve := part_name.begins_with("Arm") or part_name.begins_with("Fore")
@@ -56,6 +58,12 @@ static func dress(parts: Dictionary, look: Dictionary) -> void:
 			var key := paint_name
 			# Trimmings stay the color of the stripes, only what is knitted gets the pattern.
 			var is_print := is_printed and (paint_name == "Shirt" or (paint_name == "Stripe" and not part_name.begins_with("Outfit_")))
+			if has_coat and part_name == "Body" and paint_name in ["Denim", "Thread"]:
+				if not painted.has("patch"):
+					painted["patch"] = material.duplicate()
+					painted["patch"].albedo_color = colors["Shirt"]
+				part.set_surface_override_material(i, painted["patch"])
+				continue
 			if is_print:
 				key = "sleeve" if is_sleeve else "body"
 			if not painted.has(key):

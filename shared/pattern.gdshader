@@ -15,9 +15,10 @@ void vertex() {
 }
 
 float star(vec2 p, float size) {
-	float turn = atan(p.x, p.y);
-	float part = abs(mod(turn + PI / 5.0, TAU / 5.0) - PI / 5.0);
-	return length(p) * cos(part - 0.55) / size;
+	// Below 1 inside. A star is ten straight edges between tips and dents.
+	float turn = abs(mod(atan(p.x, p.y) + TAU / 10.0, TAU / 5.0) - TAU / 10.0);
+	vec2 q = length(p) * vec2(cos(turn), sin(turn)) / size;
+	return q.x + q.y * 1.12;
 }
 
 void fragment() {
@@ -41,7 +42,7 @@ void fragment() {
 		float row = floor(cell.y);
 		cell.x += 0.5 * mod(row, 2.0);
 		vec2 p = (fract(cell) - 0.5) * (kind == 3 ? vec2(0.063, 0.055) : vec2(0.09, 0.08));
-		on = kind == 3 ? 1.0 - smoothstep(0.0165, 0.0185, length(p)) : 1.0 - smoothstep(0.95, 1.05, star(p, 0.017));
+		on = kind == 3 ? 1.0 - smoothstep(0.0165, 0.0185, length(p)) : 1.0 - smoothstep(0.95, 1.05, star(p, 0.03));
 	} else if (kind == 4) {
 		on = mod(floor(spot.x / 0.063) + floor(spot.y / 0.06), 2.0);
 	}

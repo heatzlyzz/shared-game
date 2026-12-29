@@ -33,19 +33,19 @@ const PEOPLE := {
 	"professor": {"size": 0.92, "legs": 0.86, "leg": 0.66, "apart": 0.74, "feet": 1.12, "torso": 1.02, "wide": [0.8, 0.74, 0.7, 0.68, 0.7], "deep": [0.8, 0.8, 0.8, 0.8, 0.8], "hunch": [0, -0.03, -0.035, 0.02, 0.1], "arms": 1.12, "arm": 0.64, "hands": 1.05,
 		"neck": 0.05, "head": 1.12, "tall_head": 1.16, "skull": [0.7, 0.78, 0.98, 1.16, 1.18], "eyes": [1.14, 0.84]},
 	"acrobat": {"size": 1.0, "legs": 2.0, "leg": 0.66, "apart": 0.8, "feet": 1.0, "torso": 0.92, "wide": [0.76, 0.62, 0.6, 0.78, 0.7], "deep": [0.76, 0.66, 0.64, 0.7, 0.72], "arms": 1.46, "arm": 0.66, "hands": 0.95,
-		"neck": 0.12, "head": 0.84, "tall_head": 1.12, "skull": [0.84, 0.9, 0.96, 0.98, 1.0], "eyes": [0.98, 0.98]},
-	"granny": {"size": 0.98, "legs": 0.56, "leg": 0.96, "apart": 1.05, "feet": 0.92, "torso": 1.06, "wide": [1.72, 1.5, 1.12, 0.92, 0.86], "deep": [1.55, 1.4, 1.1, 0.95, 0.9], "hunch": [0, 0, -0.01, 0.0, 0.05], "arms": 0.96, "arm": 0.82, "hands": 0.95,
+		"neck": 0.12, "head": 0.84, "tall_head": 1.1, "skull": [1.16, 1.0, 0.94, 0.98, 1.0], "eyes": [0.98, 0.98]},
+	"granny": {"size": 0.98, "legs": 0.64, "leg": 0.96, "apart": 1.05, "feet": 0.92, "torso": 1.06, "wide": [1.72, 1.5, 1.12, 0.92, 0.86], "deep": [1.55, 1.4, 1.1, 0.95, 0.9], "hunch": [0, 0, -0.01, 0.0, 0.05], "arms": 0.96, "arm": 0.82, "hands": 0.95,
 		"head": 0.98, "tall_head": 0.88, "skull": [1.1, 1.2, 1.04, 0.98, 1.0], "eyes": [0.74, 0.74]},
-	"baker": {"size": 1.06, "legs": 0.5, "leg": 1.0, "apart": 1.2, "feet": 1.0, "torso": 1.3, "wide": [1.5, 2.05, 2.15, 1.75, 1.1], "deep": [1.5, 2.1, 2.2, 1.7, 1.1], "arms": 0.86, "arm": 1.06, "hands": 0.96,
-		"neck": -0.05, "head": 0.8, "tall_head": 0.92, "skull": [1.22, 1.24, 1.0, 0.86, 0.8], "eyes": [0.82, 0.82]},
-	"dot": {"size": 0.7, "legs": 0.62, "leg": 0.78, "apart": 0.8, "feet": 1.25, "torso": 0.78, "wide": [0.95, 0.88, 0.76, 0.7, 0.74], "deep": [0.95, 0.88, 0.78, 0.74, 0.78], "arms": 0.82, "arm": 0.8, "hands": 1.0,
+	"baker": {"size": 1.06, "legs": 0.6, "leg": 1.0, "apart": 1.2, "feet": 1.0, "torso": 1.3, "wide": [1.5, 2.05, 2.15, 1.75, 1.1], "deep": [1.5, 2.1, 2.2, 1.7, 1.1], "arms": 0.86, "arm": 1.06, "hands": 0.96,
+		"neck": -0.05, "head": 0.8, "tall_head": 0.92, "skull": [1.16, 1.16, 1.0, 0.88, 0.82], "eyes": [0.82, 0.82]},
+	"dot": {"size": 0.7, "legs": 0.7, "leg": 0.78, "apart": 0.8, "feet": 1.25, "torso": 0.78, "wide": [0.95, 0.88, 0.76, 0.7, 0.74], "deep": [0.95, 0.88, 0.78, 0.74, 0.78], "arms": 0.82, "arm": 0.8, "hands": 1.0,
 		"head": 1.24, "tall_head": 0.94, "skull": [0.86, 1.06, 1.08, 1.04, 1.02], "eyes": [1.12, 1.24]},
 }
 ## The bodies anybody can choose, over their own.
 const BUILDS := {
-	"tiny": {"size": 0.74, "legs": 0.66, "leg": 0.8, "apart": 0.82, "feet": 1.2, "torso": 0.8, "wide": [0.95, 0.88, 0.78, 0.72, 0.76], "deep": [0.95, 0.88, 0.8, 0.76, 0.8], "arms": 0.84, "arm": 0.8, "hands": 1.0, "head": 1.18},
+	"tiny": {"size": 0.74, "legs": 0.72, "leg": 0.8, "apart": 0.82, "feet": 1.2, "torso": 0.8, "wide": [0.95, 0.88, 0.78, 0.72, 0.76], "deep": [0.95, 0.88, 0.8, 0.76, 0.8], "arms": 0.84, "arm": 0.8, "hands": 1.0, "head": 1.18},
 	"slim": {"size": 1.0, "legs": 1.45, "leg": 0.62, "apart": 0.7, "feet": 1.05, "torso": 1.16, "wide": [0.66, 0.62, 0.6, 0.66, 0.68], "deep": [0.68, 0.66, 0.64, 0.68, 0.72], "arms": 1.32, "arm": 0.62, "hands": 1.0, "neck": 0.06, "head": 0.9},
-	"round": {"size": 1.0, "legs": 0.62, "leg": 1.0, "apart": 1.1, "feet": 1.0, "torso": 1.12, "wide": [1.6, 1.62, 1.26, 0.94, 0.86], "deep": [1.5, 1.6, 1.24, 0.95, 0.9], "arms": 0.96, "arm": 0.9, "hands": 1.0, "head": 0.94},
+	"round": {"size": 1.0, "legs": 0.74, "leg": 1.0, "apart": 1.1, "feet": 1.0, "torso": 1.12, "wide": [1.6, 1.62, 1.26, 0.94, 0.86], "deep": [1.5, 1.6, 1.24, 0.95, 0.9], "arms": 0.96, "arm": 0.9, "hands": 1.0, "head": 0.94},
 	"strong": {"size": 1.1, "legs": 0.8, "leg": 0.95, "apart": 0.98, "feet": 0.98, "torso": 1.26, "wide": [0.94, 1.08, 1.45, 1.78, 1.32], "deep": [0.92, 1.0, 1.3, 1.42, 1.1], "arms": 1.34, "arm": 1.36, "hands": 1.36, "neck": -0.03, "head": 0.86},
 	"tall": {"size": 1.04, "legs": 1.95, "leg": 0.7, "apart": 0.8, "feet": 1.12, "torso": 1.1, "wide": [0.76, 0.7, 0.7, 0.8, 0.74], "deep": [0.76, 0.72, 0.7, 0.74, 0.76], "arms": 1.5, "arm": 0.7, "hands": 1.05, "neck": 0.08, "head": 0.84},
 }
@@ -68,6 +68,8 @@ var reach := 1.0
 var out := 0.0
 ## How far the belly sticks out more than the arms are longer.
 var belly := 0.0
+## How far out an arm may turn before the hand would go through the head.
+var highest := 3.0
 var eyes := [1.0, 1.0]
 
 var _all := {}
@@ -113,6 +115,9 @@ func _init(who: String, body: String) -> void:
 	for y in [0.5, 0.56, 0.62, 0.68]:
 		side = maxf(side, 0.236 * _at(_body, y)[0] * _k)
 	out = clampf((side - hand) / (0.36 * _all["arms"] * _k), 0.0, 0.9)
+	var beside: float = 0.262 * maxf(_at(_head, 0.2)[0], _at(_head, 0.35)[0]) * head_size() + 0.05 * _all["hands"] * _k - shoulder().x
+	var up: float = neck().y + 0.2 * head_size() * _all["tall_head"] - shoulder().y
+	highest = PI - 0.58 - maxf(0.0, atan2(beside, up))
 	belly = maxf(0.0, 0.235 * maxf(_at(_body, 0.6)[1], _at(_body, 0.72)[1]) / maxf(0.3, _all["arms"]) - 0.235)
 
 
@@ -180,8 +185,10 @@ func bend_arm(mesh: Mesh, is_lower: bool, way: float) -> Mesh:
 			var wrist := along * length
 			var arm := v * thick + along * far * (long - thick)
 			return [arm.lerp(wrist * long + (v - wrist) * hand, part), n]
-		if far < 0.0:
-			return [v * thick, n]
+		# The round end inside the jumper is small, or it would stick out of the chest when the arm goes up.
+		if far < 0.045:
+			var small := thick * lerpf(0.55, 1.0, smoothstep(-0.05, 0.045, far))
+			return [v * small + along * maxf(0.0, far) * (long - thick), n]
 		return [v * thick + along * far * (long - thick), (n / thick + along * n.dot(along) * (1.0 / long - 1.0 / thick)).normalized()], Vector3.ZERO)
 
 
@@ -268,9 +275,9 @@ func _bend_both(v: Vector3, n: Vector3, table: Array, most: float, on_head: bool
 	if on_head:
 		tall = _all["tall_head"]
 		size *= _all["head"]
-		y = v.y * tall + smoothstep(0.0, 0.1, v.y) * _all["neck"] / _all["head"]
-		if v.y < 0.1:
-			tall += _all["neck"] / _all["head"] * 10.0
+		y = v.y * tall + smoothstep(-0.005, 0.045, v.y) * _all["neck"] / _all["head"]
+		if v.y < 0.045:
+			tall += _all["neck"] / _all["head"] * 20.0
 	else:
 		tall = _all["torso"]
 		y = hip / _k + (v.y - HIP) * tall

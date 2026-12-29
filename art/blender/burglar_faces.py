@@ -18,13 +18,13 @@ EYE_AT = {s: Vector((s * 0.086, -0.152, 1.405)) for s in (1, -1)}
 SIDES = ((1, "L"), (-1, "R"))
 CROWN = Vector((0, 0.01, 1.42))
 FACES = {
-    "rookie": {"nose": [((0.003, -0.262, -0.052), 0.042), ((0.008, -0.292, -0.066), 0.062)], "wings": 0.0, "ears": 1.15, "cheeks": 1.05},
+    "rookie": {"nose": [((0.004, -0.262, -0.05), 0.044), ((0.014, -0.298, -0.066), 0.066)], "wings": 0.0, "ears": 1.25, "cheeks": 1.15, "chin": 0.9},
     "cat": {"jaw": 0.86, "chin": 0.62, "drop": 0.012, "cheeks": 0.9, "nose": [((0, -0.246, -0.056), 0.022), ((0, -0.268, -0.054), 0.021)], "wings": 0.012, "brow": 0.8},
     "muscle": {"jaw": 1.08, "chin": 1.7, "drop": 0.016, "cheeks": 0.95, "ears": 0.86, "nose": [((-0.014, -0.25, -0.035), 0.04), ((0.006, -0.272, -0.07), 0.055)], "wings": 0.036},
     "professor": {"jaw": 0.86, "chin": 0.75, "drop": -0.008, "cheeks": 0.86, "ears": 1.25, "nose": [((0, -0.256, -0.062), 0.027), ((0, -0.288, -0.088), 0.031), ((0, -0.288, -0.106), 0.03)], "wings": 0.019, "old": 0.55},
-    "acrobat": {"jaw": 0.93, "chin": 0.95, "drop": 0.018, "cheeks": 1.0, "nose": [((0, -0.254, -0.04), 0.025), ((0, -0.268, -0.074), 0.027), ((0, -0.262, -0.088), 0.024)], "wings": 0.018, "ears": 0.9, "brow": 0.8},
+    "acrobat": {"jaw": 0.96, "chin": 1.5, "drop": 0.026, "cheeks": 1.0, "nose": [((0, -0.254, -0.04), 0.025), ((0, -0.268, -0.074), 0.027), ((0, -0.262, -0.088), 0.024)], "wings": 0.018, "ears": 0.9, "brow": 0.8},
     "granny": {"jaw": 1.1, "chin": 0.8, "drop": -0.012, "cheeks": 1.2, "nose": [((0, -0.256, -0.066), 0.03), ((0, -0.27, -0.074), 0.037)], "wings": 0.02, "old": 0.8, "ears": 1.05},
-    "baker": {"jaw": 1.16, "chin": 0.55, "drop": -0.004, "cheeks": 1.35, "ears": 0.8, "nose": [((0.0, -0.25, -0.05), 0.03), ((-0.004, -0.27, -0.052), 0.046)], "wings": 0.0},
+    "baker": {"jaw": 1.16, "chin": 0.55, "drop": -0.004, "cheeks": 1.12, "ears": 0.8, "nose": [((0.0, -0.25, -0.05), 0.03), ((-0.004, -0.27, -0.052), 0.046)], "wings": 0.0},
     "dot": {"jaw": 0.84, "chin": 0.6, "drop": 0.0, "cheeks": 0.95, "ears": 1.1, "nose": [((0, -0.25, -0.05), 0.022), ((0.004, -0.29, -0.036), 0.024), ((0.006, -0.315, -0.022), 0.018)], "wings": 0.0, "old": 0.3},
 }
 # Noses, brows and hair anybody can choose, by their names in shared/looks.gd.
@@ -37,7 +37,7 @@ NOSES = {
 }
 HAIRS = ("messy", "curly", "bun", "pony", "bob", "mohawk", "braids", "afro")
 # How thick, how arched, how many loose hairs, and how much higher the inner and the outer end are.
-BROWS = {"rookie": (1.25, 0.021, 2, 0, 0), "cat": (0.62, 0.028, 0, 0, 0.014), "muscle": (1.7, 0.008, 3, -0.004, 0), "professor": (1.15, 0.018, 5, 0, 0), "acrobat": (0.6, 0.032, 0, 0, 0), "granny": (0.62, 0.022, 0, 0, 0),
+BROWS = {"rookie": (1.45, 0.018, 3, 0, 0), "cat": (0.62, 0.028, 0, 0, 0.014), "muscle": (1.7, 0.008, 3, -0.004, 0), "professor": (1.15, 0.018, 5, 0, 0), "acrobat": (0.6, 0.032, 0, 0, 0), "granny": (0.62, 0.022, 0, 0, 0),
          "baker": (0.95, 0.034, 0, 0.004, -0.006), "dot": (0.75, 0.012, 2, 0.006, 0),
          "thin": (0.5, 0.036, 0, 0.018, 0.012), "thick": (1.9, 0.016, 7, 0, 0), "angry": (1.35, 0.0, 0, -0.026, 0.03), "one": (1.35, 0.004, 4, -0.004, 0)}
 
@@ -79,12 +79,14 @@ def brows_of(kind, on, hair, light, name, head=None):
     thick, arch, bushy, inner, outer = BROWS[kind]
     for s, side in SIDES:
         lift = 0.016 if s == 1 else 0.0  # one a little higher than the other
+        if kind == "rookie":  # as if he had an idea
+            lift, arch = (0.002, 0.024) if s == 1 else (-0.027, 0.002)
         start = 0.004 if kind == "one" else 0.024
-        brow = [on.front(s * x, z + lift * (0.4 if kind == "one" else 1), 0.013) for x, z in ((start, 1.474 + inner), (0.085, 1.474 + arch + (inner + outer) / 2), (0.154, 1.468 + outer))]
+        brow = [on.front(s * x, z + lift * (0.4 if kind == "one" else 1), 0.021) for x, z in ((start, 1.474 + inner), (0.085, 1.474 + arch + (inner + outer) / 2), (0.154, 1.468 + outer))]
         hairs = [strand(brow, [0.012 * thick, 0.0175 * thick, 0.005 * thick], hair, 8, 6, 0.8)]
         for i in range(bushy):
             t = (i + 1) / (bushy + 1)
-            hairs.append(tuft(on.front(s * (0.03 + 0.12 * t), 1.474 + arch * math.sin(t * math.pi) + lift, 0.014), (s * 0.8, -0.25, 0.55 - i * 0.12), 0.045 if kind == "professor" else 0.03, 0.0095 * thick, light if i % 2 else hair, (0, 0, -0.004), 5))
+            hairs.append(tuft(on.front(s * (0.03 + 0.12 * t), 1.474 + arch * math.sin(t * math.pi) + lift, 0.022), (s * 0.8, -0.25, 0.55 - i * 0.12), 0.045 if kind == "professor" else 0.03, 0.0095 * thick, light if i % 2 else hair, (0, 0, -0.004), 5))
         part(name("Brow" + side), hairs, (s * 0.085, -0.2, 1.48), head)
 
 
@@ -354,7 +356,7 @@ def make_head(who, body=None):
 
     mats = (inside, white, fold, red, gold)
     lips = (lipstick, 0.0075) if lipstick else None
-    smile = {"rookie": dict(z=1.252, x=0.014, wide=0.094, opened=0.05, curve_=0.026, tilt=0.008, teeth=((-0.62, -0.03), (0.05, 0.62))),
+    smile = {"rookie": dict(z=1.25, x=0.018, wide=0.104, opened=0.06, curve_=0.03, tilt=0.014, teeth=((-0.62, -0.13), (0.1, 0.62))),
              "cat": dict(z=1.243, x=0.01, wide=0.07, opened=0.0, curve_=0.02, tilt=0.011),
              "muscle": dict(z=1.25, x=0.0, wide=0.09, opened=0.036, curve_=0.014, teeth=((-0.6, -0.33), (-0.31, -0.02), (0.0, 0.29), (0.31, 0.6)), gold=2),
              "professor": dict(z=1.247, x=0.0, wide=0.066, opened=0.036, curve_=0.02, tilt=-0.004, teeth=((-0.32, -0.02), (0.02, 0.32))),

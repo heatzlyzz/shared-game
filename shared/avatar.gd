@@ -60,6 +60,8 @@ var shape: BodyShape
 var build := Vector3.ONE
 ## One of GESTURES, or "" to just swing the arms.
 var gesture := ""
+## A funny move, see emotes.gd. Goes over everything else.
+var emotes := Emotes.new()
 ## Wave and think with one arm only.
 var one_arm := false
 ## Shuffles the feet when turning on the spot. Not for a burglar on a turntable.
@@ -88,6 +90,7 @@ var _step := 1.0
 var _lean := Vector2.ZERO
 var _late := Vector2.ZERO
 var _late_speed := Vector2.ZERO
+var _was_acting := false
 var _until_fidget := randf_range(3.0, 9.0)
 ## Side -> arm forward, arm out, elbow forward, elbow in.
 var _arms := {"L": Vector4.ZERO, "R": Vector4.ZERO}
@@ -229,11 +232,17 @@ func animate(delta: float, speed: float, sneaking := false, holding := false) ->
 	_gait.update(delta, went[0], turned)
 	var amount := _gait.amount
 	var angle := _gait.phase * TAU
+	emotes.update(delta)
+	if emotes.mood != "":
+		face.mood = emotes.mood
+	elif _was_acting:
+		face.mood = "calm"
+	_was_acting = emotes.mood != ""
 	_place_body(angle, amount)
 	var pose := gesture
 	if pose == "":
 		pose = "hold" if holding else ("tiptoe" if _crouch > 0.5 else "")
-	var bored := _fidget(delta, pose == "" and amount == 0.0)
+	var bored := _fidget(delta, pose == "" and amount == 0.0 and emotes.id == "")
 	for side in ["L", "R"]:
 		_move_arm(side, pose if not one_arm or side == "L" else "", angle, amount, bored, delta)
 	face.nod = bored * FIDGETS.get(_who, FIDGETS["rookie"])[4]
@@ -241,7 +250,9 @@ func animate(delta: float, speed: float, sneaking := false, holding := false) ->
 	if not face.target.is_finite():
 		# The head stays steadier than the body.
 		face.head.rotation -= _upper.rotation * 0.75
+	face.head.rotation += emotes.head
 	_move_loose(delta, amount)
+	emotes.lie_down([_upper, _parts["LegL"], _parts["LegR"]])
 
 
 ## Leans into speeding up, stopping and turning.
@@ -256,6 +267,9 @@ func _lean_along(delta: float, speed: float, turned: float) -> void:
 func _plan_steps(speed: float) -> void:
 	var legs := shape.reach
 	speed /= legs
+	# Big shoes on short legs roll less, or the heel would come up to the hip.
+	var roll := minf(1.0, 0.95 * legs / shape.foot)
+	roll *= roll
 	var run := smoothstep(1.6, 3.4, speed) * (1.0 - _crouch)
 	_gait.stride = legs * lerpf(clampf(0.55 + 0.34 * speed, 0.6, 2.2) * float(_walk["step"]), clampf(0.4 + 0.36 * speed, 0.5, 1.2), _crouch)
 	_gait.duty = lerpf(lerpf(0.62, 0.36, run), 0.66, _crouch)
@@ -263,11 +277,11 @@ func _plan_steps(speed: float) -> void:
 	_gait.stride = minf(_gait.stride, legs * lerpf(0.5, 0.42, _crouch) / _gait.duty)
 	_gait.behind = 0.1 * run
 	_gait.lift = legs * lerpf(float(_walk["lift"]) * (1.0 + 0.5 * run), 0.17, _crouch)
-	_gait.strike = lerpf(0.42, 0.0, _crouch)
-	_gait.push = lerpf(0.5, 0.62, run)
-	_gait.tiptoe = lerpf(float(_walk["toes"]) * _gait.amount, 0.3, _crouch)
+	_gait.strike = roll * lerpf(0.42, 0.0, _crouch)
+	_gait.push = roll * lerpf(0.5, 0.62, run)
+	_gait.tiptoe = roll * lerpf(float(_walk["toes"]) * _gait.amount, 0.3, _crouch)
 	_gait.ball = 0.27 * shape.foot
-	_gait.steepest = lerpf(0.55, 0.42, _crouch)
+	_gait.steepest = roll * lerpf(0.55, 0.42, _crouch)
 	_gait.highest = ANKLE.y * shape.foot + legs * lerpf(0.127, 0.1, _crouch)
 	_gait.heel = 0.09 * shape.foot
 	_gait.ankle = ANKLE.y * shape.foot
@@ -279,17 +293,18 @@ func _place_body(angle: float, amount: float) -> void:
 	var run := inverse_lerp(0.62, 0.36, _gait.duty) * (1.0 - _crouch)
 	var beat := fposmod(_gait.phase * 2.0, 1.0)
 	var idle := 1.0 - amount
-	var sway := cos(angle - PI * _gait.duty) * float(_walk["sway"]) * amount * (1.0 - 0.4 * run) + clampf(sin(_time * 0.55) * 1.6, -1.0, 1.0) * 0.016 * idle
+	var sway := cos(angle - PI * _gait.duty) * float(_walk["sway"]) * amount * (1.0 - 0.4 * run) + clampf(sin(_time * 0.55) * 1.6, -1.0, 1.0) * 0.016 * idle + emotes.hips.x * shape.reach
 	var twist := cos(angle) * (0.14 + 0.08 * run) * amount
 	var height := lerpf(lerpf(shape.hip - 0.004, shape.hip - 0.028 * shape.reach, amount), shape.hip - 0.105 * shape.reach, _crouch)
 	height -= cos(TAU * (beat - lerpf(0.12, 0.38, run))) * float(_walk["bob"]) * shape.reach * amount * (1.0 - 0.4 * _crouch)
+	height += emotes.hips.y * shape.reach
 	height -= float(_walk["stomp"]) * shape.reach * 1.7 * minf(1.0, beat * 7.0) * exp(-beat * 6.0) * amount * (1.0 - _crouch)
 	var hips := {}
 	var i := 0
 	for side in ["L", "R"]:
 		var way := 1.0 if i == 0 else -1.0
-		var hip := Vector3(0.1 * shape.leg_apart * way + sway, 0.0, -0.1 * shape.leg_apart * way * sin(-twist * 0.7) - 0.05 * _crouch)
-		hips[side] = [hip, _gait.ankle_at(i)]
+		var hip := Vector3(0.1 * shape.leg_apart * way + sway, 0.0, -0.1 * shape.leg_apart * way * sin(-twist * 0.7) - 0.05 * _crouch + emotes.hips.z * shape.reach)
+		hips[side] = [hip, _gait.ankle_at(i) + emotes.feet[i] * shape.reach]
 		height = minf(height, Gait.highest_hip(hip, hips[side][1], 2.0 * shape.thigh - 0.01))
 		i += 1
 	if _height > 0.0:
@@ -305,10 +320,10 @@ func _place_body(angle: float, amount: float) -> void:
 		shin.quaternion = was.slerp(shin.quaternion, minf(1.0, 24.0 * _step / maxf(0.001, was.angle_to(shin.quaternion))))  # no knee snaps
 		i += 1
 	var breath := sin(_time * 1.8)
-	_upper.rotation = Vector3(0.34 * _crouch + (float(_walk["lean"]) + 0.1 * run) * amount + _lean.x, twist * 1.1, -sway * 1.6 + _lean.y)
+	_upper.rotation = Vector3(0.34 * _crouch + (float(_walk["lean"]) + 0.1 * run) * amount + _lean.x, twist * 1.1, -sway * 1.6 + _lean.y) + emotes.lean
 	_upper.scale = Vector3(1.0, 1.0 + 0.006 * breath, 1.0)
 	# Bends at the hips, not at the floor.
-	_upper.position = Vector3(sway, height, -0.05 * _crouch) - _upper.basis * Vector3(0, shape.hip, 0)
+	_upper.position = Vector3(sway, height, -0.05 * _crouch + emotes.hips.z * shape.reach) - _upper.basis * Vector3(0, shape.hip, 0)
 
 
 ## From 0 to 1 and back, now and then, while nothing happens.
@@ -342,8 +357,10 @@ func _move_arm(side: String, pose: String, angle: float, amount: float, bored: f
 	elif bored > 0.0 and side == "L":
 		var idea: Array = FIDGETS.get(_who, FIDGETS["rookie"])
 		goal = goal.lerp(Vector4(idea[0], idea[1], idea[2] + 0.12 * sin(_time * 10.0), idea[3]), bored)
-	# Arms go around a belly, not through it.
-	goal.y += shape.out * (1.0 if pose in ["", "tiptoe", "hold"] else 0.3)
+	goal = emotes.arm(side, goal)
+	# Arms that hang go around a belly, not through it.
+	goal.y += shape.out * clampf(1.0 - goal.y / 1.5, 0.0, 1.0)
+	goal.y = minf(goal.y, shape.highest)
 	var by: Vector4 = (goal - _arms[side]) * (1.0 - exp(-13.0 * delta))
 	# Quick, but never a snap.
 	_arms[side] += by * minf(1.0, 15.0 * delta / maxf(by.length(), 0.001))

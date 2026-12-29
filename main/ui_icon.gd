@@ -152,6 +152,36 @@ func _draw() -> void:
 		"back":
 			draw_line(Vector2(6, 16), Vector2(28, 16), color, 4.6, true)
 			draw_polyline(PackedVector2Array([Vector2(14, 7), Vector2(5, 16), Vector2(14, 25)]), color, 4.6, true)
+		"body":
+			_shape([Vector2(9, 11), Vector2(23, 11), Vector2(25, 21), Vector2(21, 22), Vector2(20.4, 29.5), Vector2(11.6, 29.5), Vector2(11, 22), Vector2(7, 21)])
+			_dot(Vector2(16, 6.6), 5.2)
+		"hair":
+			_dot(Vector2(16, 18.5), 9.4)
+			for i in 7:
+				_dot(Vector2(16, 17.5) + Vector2.from_angle(PI + PI * i / 6.0) * 9.6, 4.6)
+			for s: float in [-1.0, 1.0]:
+				draw_circle(Vector2(16 + s * 3.6, 20), 1.6, color, true, -1.0, true)
+		"dye":
+			_shape([Vector2(9, 10), Vector2(23, 10), Vector2(25, 14), Vector2(25, 28.5), Vector2(7, 28.5), Vector2(7, 14)])
+			_shape([Vector2(8.4, 18), Vector2(13, 16.4), Vector2(19, 19.4), Vector2(23.6, 17.6), Vector2(23.6, 27.2), Vector2(8.4, 27.2)], Color("d1532a"), false)
+			_shape([Vector2(10.5, 3.6), Vector2(21.5, 3.6), Vector2(21.5, 10), Vector2(10.5, 10)], Color("b98250"))
+		"move":
+			for line: Array in [[Vector2(16, 13), Vector2(16, 20)], [Vector2(16, 13.5), Vector2(6.5, 6)], [Vector2(16, 13.5), Vector2(25, 9), Vector2(28, 3)], [Vector2(16, 20), Vector2(9, 24), Vector2(10, 30)], [Vector2(16, 20), Vector2(23, 23), Vector2(27, 28)]]:
+				draw_polyline(PackedVector2Array(line), color, 4.4, true)
+			_dot(Vector2(16, 7), 4.8)
+		"dice":
+			_shape([Vector2(16, 2.6), Vector2(28.6, 9), Vector2(28.6, 22.6), Vector2(16, 29.4), Vector2(3.4, 22.6), Vector2(3.4, 9)])
+			draw_polyline(PackedVector2Array([Vector2(3.4, 9), Vector2(16, 15.4), Vector2(28.6, 9)]), color, 2.4, true)
+			draw_line(Vector2(16, 15.4), Vector2(16, 29.4), color, 2.4, true)
+			for at: Vector2 in [Vector2(16, 9), Vector2(7.4, 15.6), Vector2(11.8, 22.6), Vector2(20.4, 18.4), Vector2(24.6, 16.4), Vector2(20.4, 24.6), Vector2(24.6, 22.4)]:
+				draw_circle(at, 1.8, color, true, -1.0, true)
+		"undo":
+			draw_arc(Vector2(17, 18), 9.0, -PI * 0.75, PI * 0.72, 24, color, 4.2, true)
+			draw_colored_polygon(PackedVector2Array([Vector2(3, 11.6), Vector2(15, 3), Vector2(15.6, 17)]), color)
+		"lock":
+			draw_arc(Vector2(16, 12), 6.4, PI, TAU, 18, color, 3.4, true)
+			_shape([Vector2(6, 13), Vector2(26, 13), Vector2(26, 28.5), Vector2(6, 28.5)])
+			draw_circle(Vector2(16, 20.5), 2.6, color, true, -1.0, true)
 		"again":
 			draw_arc(Vector2(16, 17), 10.0, -0.9, PI * 1.35, 26, color, 4.0, true)
 			draw_colored_polygon(PackedVector2Array([Vector2(3.6, 11.6), Vector2(8.4, 1.6), Vector2(15.4, 10.4)]), color)

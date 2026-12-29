@@ -258,9 +258,12 @@ func _look_for_player(delta: float) -> void:
 		if suspicion == 0.0:
 			job.play_for_all("alert", watched.eye_position(), 2.0)
 		var who := job.crew.id_of(seen)
-		suspicion += delta / info["spot"] * (0.5 if Skills.knows(who, "pajamas") else 1.0) * Burglars.suspicion(who)
-		_speech.text = "!"
-		if suspicion >= 1.0 and Skills.knows(who, "talker") and not _talked.has(who):
+		suspicion += delta / info["spot"] * (0.5 if Skills.knows(who, "pajamas") else 1.0) * Burglars.suspicion(who) * (Emotes.DEAD_DOUBT if seen.emote == "dead" else 1.0)
+		if seen.emote != "dead":
+			_speech.text = "!"
+		elif not _speech.text in Emotes.RUG_LINES:
+			_speech.text = Emotes.RUG_LINES.pick_random()
+		if suspicion >= 1.0 and (Skills.knows(who, "talker") or job.is_first()) and not _talked.has(who):
 			_talked[who] = true
 			_believe()
 		elif suspicion >= 1.0:
