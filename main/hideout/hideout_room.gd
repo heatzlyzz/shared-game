@@ -6,7 +6,7 @@ extends Node3D
 const MODEL := preload("res://main/hideout/hideout.glb")
 const FOV := 30.0
 ## Further back is the wall behind the camera.
-const MOST := 2.95
+const MOST := 3.0
 ## Where the feet are, on top of the turntable.
 const FLOOR := 0.168
 ## The three pieces of glass: middle of the lower edge, turn, size.

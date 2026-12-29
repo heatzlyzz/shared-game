@@ -31,7 +31,7 @@ const TABS := 128.0
 const LIFT := 0.075
 const COLUMNS := 3
 ## Pages with few things on them have taller cards.
-const CARDS := {"who": 124.0, "body": 172.0, "back": 158.0, "move": 158.0, "outfit": 158.0}
+const CARDS := {"who": 116.0, "body": 172.0, "back": 158.0, "move": 158.0, "outfit": 158.0}
 ## The room begins behind the ends of the tabs, and stops at the paper.
 const ROOM_FROM := 98.0
 const MOST_UNDO := 40
@@ -256,6 +256,8 @@ func try_on(slot: String, id: String) -> void:
 	_react(slot, id)
 	if CLOSER.has(slot):
 		_frame(CLOSER[slot])
+	elif slot == "build":
+		_frame(PAGES[_page][3])
 	_refresh()
 	# The other pictures show the burglar as they are now.
 	_shoot_all(slot)
@@ -347,6 +349,7 @@ func _pick_burglar(id: String) -> void:
 		_tried = Wardrobe.clean(Burglars.first_look(id))
 	_dress()
 	_react("who", id)
+	_frame(PAGES[_page][3])
 	_refresh()
 
 
@@ -467,6 +470,7 @@ func _describe() -> void:
 
 ## What the burglar on show is good and bad at.
 func _tell_facts() -> void:
+	_facts.add_theme_constant_override("separation", -1)
 	for old in _facts.get_children():
 		old.queue_free()
 	var about: Dictionary = Burglars.ALL[_tried["who"]]
@@ -476,8 +480,8 @@ func _tell_facts() -> void:
 			continue
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
-		row.add_child(UiLook.ink_label(line[2], 24, line[1]))
-		var words := UiLook.ink_label(line[0], 16, UiLook.INK, false)
+		row.add_child(UiLook.ink_label(line[2], 20, line[1]))
+		var words := UiLook.ink_label(line[0], 15, UiLook.INK, false)
 		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(words)
@@ -657,8 +661,11 @@ func _frame(view: Array) -> void:
 	_zoom = 1.0
 	_room.turn = wrapf(_room.turn, -PI, PI)
 	_glide = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_glide.tween_property(_room, "height", view[0] * lerpf(1.0, avatar.build.y, 0.8), GLIDE_SECONDS)
-	_glide.tween_property(_room, "fits", view[1], GLIDE_SECONDS)
+	# Up to the head of tall and small people. A view of everything steps back a little instead.
+	var rise := Mugshot.rise(avatar)
+	var is_head: bool = view[0] > 1.2
+	_glide.tween_property(_room, "height", view[0] + rise * (1.0 if is_head else 0.45), GLIDE_SECONDS)
+	_glide.tween_property(_room, "fits", view[1] + (0.0 if is_head else maxf(0.0, rise) * 0.8), GLIDE_SECONDS)
 	_glide.tween_property(_room, "turn", view[2], GLIDE_SECONDS)
 
 
@@ -730,7 +737,7 @@ func _fit() -> void:
 func _place_bubble() -> void:
 	if not _bubble.visible:
 		return
-	var head := _room.camera.unproject_position(avatar.to_global(Vector3(0, 1.62, 0))) / Vector2(_window.size) * _view.size + _view.position
+	var head := _room.camera.unproject_position(avatar.to_global(Vector3(0, 1.62 + Mugshot.rise(avatar), 0))) / Vector2(_window.size) * _view.size + _view.position
 	var free := size.x - SHEET - 12.0
 	var is_close := head.y < 60.0 and not _slot in ["hat", "face", "hair", "eyes", "nose", "brows", "hair_color", "skin"]
 	if is_close:
