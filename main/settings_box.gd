@@ -5,8 +5,8 @@ extends VBoxContainer
 const PICTURES := {"Music": "music", "Sounds": "sound", "Mouse": "mouse"}
 
 
-func _init() -> void:
-	add_theme_constant_override("separation", 5)
+func _init(space := 7) -> void:
+	add_theme_constant_override("separation", space)
 	for bus: String in ["Music", "Sounds"]:
 		_slider(bus, 0.0, 1.0, Career.volumes[bus], func(value): Settings.set_volume(bus, value))
 	_slider("Mouse", 0.3, 2.5, Career.mouse_speed, func(value): Career.mouse_speed = value)
@@ -42,6 +42,7 @@ func _page_button(id: String, text: String, open: Callable) -> Button:
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.theme_type_variation = "SmallTab"
 	button.focus_mode = Control.FOCUS_NONE
+	button.custom_minimum_size.y = 46
 	button.add_theme_font_size_override("font_size", 15)
 	button.pressed.connect(func(): open.call(self))
 	return button
@@ -54,7 +55,7 @@ func _switch(row: Control, picture: String, is_on: bool) -> Button:
 	button.button_pressed = is_on
 	button.theme_type_variation = "SmallTab"
 	button.focus_mode = Control.FOCUS_NONE
-	button.custom_minimum_size.y = 42
+	button.custom_minimum_size.y = 46
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.add_theme_font_size_override("font_size", 15)
 	UiLook.add_picture(button, picture)
@@ -66,11 +67,11 @@ func _slider(title: String, least: float, most: float, value: float, change: Cal
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	add_child(row)
-	var icon := UiIcon.new(PICTURES.get(title, "sound"), 24)
+	var icon := UiIcon.new(PICTURES.get(title, "sound"), 28)
 	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(icon)
-	var words := UiLook.ink_label(title, 16, UiLook.INK, false)
-	words.custom_minimum_size.x = 58
+	var words := UiLook.ink_label(title, 17, UiLook.INK, false)
+	words.custom_minimum_size.x = 64
 	row.add_child(words)
 	var slider := PaperSlider.new(least, most, value)
 	slider.value_changed.connect(change)

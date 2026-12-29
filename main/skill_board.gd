@@ -1,16 +1,19 @@
 class_name SkillBoard
 extends Control
-## The skills as a star map: five columns of six, joined by lines that light up. Only draws; SkillTree does the rest.
+## The skills as a plan in chalk on blue paper: five columns of six stickers, joined by lines. Only draws; SkillTree does the rest.
 ## Everything is placed on a sheet of 868 by 648.
 
 const SHEET := Vector2(868, 648)
 const COLUMN := 164.0
-const PITCH := 172.0
+const PITCH := 168.0
 const ASIDE := 41.0
 const ROWS: Array[float] = [166.0, 277.0, 388.0, 522.0]
 const RADIUS := 29.0
 const BIG_RADIUS := 41.0
 const LEARN_SECONDS := 1.3
+const CHALK := Color("dfe9f7")
+const BLUE := Color("1f4272")
+const DULL := Color("7f9cc4")
 
 ## The skill under the mouse, or "".
 var hovered := ""
@@ -115,28 +118,12 @@ func _process(delta: float) -> void:
 	_front.queue_redraw()
 
 
-## Panels, and the pattern of tiny stars behind the lines.
+## Every column has a number, like the steps of a plan, and a chalk line towards the next.
 func _draw_back() -> void:
-	var column := 0
-	for branch: String in Skills.BRANCHES:
-		var color: Color = Skills.BRANCHES[branch]["color"]
-		var rect := Rect2(middle_of(column) - COLUMN / 2.0, 14, COLUMN, SHEET.y - 28)
-		var box := StyleBoxFlat.new()
-		box.bg_color = Color("161c44e6")
-		box.set_corner_radius_all(20)
-		box.corner_detail = 12
-		box.set_border_width_all(2)
-		box.border_color = Color(color.lerp(Color("39457f"), 0.55), 0.8)
-		box.shadow_color = Color(0.02, 0.03, 0.1, 0.5)
-		box.shadow_size = 8
-		_back.draw_style_box(box, rect)
-		_back.draw_texture_rect(_fade_picture, rect.grow_individual(-2, -4, -2, -20), false, Color(color, 0.75))
-		var random := RandomNumberGenerator.new()
-		random.seed = hash(branch)
-		for i in 34:
-			var at := Vector2(random.randf_range(rect.position.x + 10, rect.end.x - 10), random.randf_range(130, rect.end.y - 80))
-			_back.draw_circle(at, random.randf_range(0.6, 1.5), Color(color.lightened(0.6), random.randf_range(0.15, 0.55)), true, -1.0, true)
-		column += 1
+	for column in 4:
+		var x := (middle_of(column) + middle_of(column + 1)) / 2.0
+		for i in 27:
+			_back.draw_line(Vector2(x + 1.5 * sin(i * 1.3), 34 + i * 22.0), Vector2(x + 1.5 * sin(i * 1.3 + 0.5), 44 + i * 22.0), Color(CHALK, 0.22), 2.0, true)
 
 
 func _draw_glows() -> void:
@@ -144,7 +131,7 @@ func _draw_glows() -> void:
 	for branch: String in Skills.BRANCHES:
 		var color: Color = Skills.BRANCHES[branch]["color"]
 		var known := Skills.in_branch(branch).filter(Skills.has).size() / 6.0
-		_shine(Vector2(middle_of(column), 52), 62.0, Color(color, 0.22 + 0.4 * known))
+		_shine(Vector2(middle_of(column), 52), 62.0, Color(color, 0.05 + 0.2 * known))
 		if _mastered.has(branch):
 			var part: float = _mastered[branch] / 2.6
 			for i in 5:
@@ -154,9 +141,9 @@ func _draw_glows() -> void:
 		var color := color_of(id)
 		var reach := radius(id)
 		if _lit[id] > 0.0:
-			_shine(_spots[id], reach * (2.15 + 0.1 * sin(_time * 1.8 + _spots[id].x)), Color(color, 0.6 * _lit[id]))
+			_shine(_spots[id], reach * (2.15 + 0.1 * sin(_time * 1.8 + _spots[id].x)), Color(color, 0.22 * _lit[id]))
 		elif Skills.can_learn(id):
-			_shine(_spots[id], reach * 2.1, Color(color, 0.3 + 0.14 * sin(_time * 3.6)))
+			_shine(_spots[id], reach * 2.1, Color(color, 0.16 + 0.1 * sin(_time * 3.6)))
 		if _near[id] > 0.01:
 			_shine(_spots[id], reach * 2.0, Color(1, 1, 1, 0.2 * _near[id]))
 		if _fresh.has(id):
@@ -192,12 +179,12 @@ func _draw_header(branch: String, x: float) -> void:
 	var color: Color = Skills.BRANCHES[branch]["color"]
 	var ids := Skills.in_branch(branch)
 	var is_done := Skills.is_mastered(branch)
-	SkillIcon.draw(_front, branch, Vector2(x, 50), 44.0, color, Color("1c2350"))
-	_text(Skills.BRANCHES[branch]["name"], Vector2(x, 95), 19, UiLook.SUN if is_done else UiLook.CREAM, 160.0)
+	SkillIcon.draw(_front, branch, Vector2(x, 50), 44.0, color, BLUE)
+	_text(Skills.BRANCHES[branch]["name"], Vector2(x, 96), 21, UiLook.SUN if is_done else UiLook.CREAM, 160.0)
 	for i in ids.size():
 		var at := Vector2(x + (i - 2.5) * 15.0, 111)
 		_front.draw_circle(at, 5.4, UiLook.INK, true, -1.0, true)
-		_front.draw_circle(at, 3.8, color if i < ids.filter(Skills.has).size() else Color("3a4683"), true, -1.0, true)
+		_front.draw_circle(at, 3.8, color if i < ids.filter(Skills.has).size() else Color("42689c"), true, -1.0, true)
 
 
 func _draw_link(from_id: String, to_id: String) -> void:
@@ -208,8 +195,9 @@ func _draw_link(from_id: String, to_id: String) -> void:
 	to -= way * (radius(to_id) - 2.0)
 	var color := color_of(to_id)
 	var flow := minf(_lit[from_id], _lit[to_id])
-	_front.draw_line(from, to, Color(UiLook.INK, 0.85), 9.0, true)
-	_front.draw_line(from, to, Color("38437c"), 4.0, true)
+	# Drawn by hand, so never quite straight.
+	var bend := (from + to) / 2.0 + way.orthogonal() * 4.0
+	_front.draw_polyline(PackedVector2Array([from, from.lerp(bend, 0.6), bend, to.lerp(bend, 0.6), to]), Color(CHALK, 0.38), 3.0, true)
 	if Skills.has(from_id) and flow < 1.0:
 		# A path that is open: dashes wander along it.
 		var length := from.distance_to(to)
@@ -220,9 +208,8 @@ func _draw_link(from_id: String, to_id: String) -> void:
 				_front.draw_line(from + way * a, from + way * b, Color(color, 0.85), 3.4, true)
 	if flow > 0.0:
 		var end := from.lerp(to, flow)
-		_front.draw_line(from, end, Color(color, 0.35), 9.0, true)
-		_front.draw_line(from, end, color, 4.4, true)
-		_front.draw_line(from, end, color.lightened(0.6), 1.6, true)
+		_front.draw_line(from, end, UiLook.INK, 8.5, true)
+		_front.draw_line(from, end, color, 4.6, true)
 		var part := fposmod(_time * 0.55 + from.x * 0.013, 1.0)
 		_front.draw_circle(from.lerp(end, part), 3.2, Color(1, 1, 1, sin(part * PI)), true, -1.0, true)
 
@@ -239,36 +226,40 @@ func _draw_node(id: String) -> void:
 	if can_learn:
 		var beat := fposmod(_time * 0.7, 1.0)
 		_outline(at, wide * (1.02 + 0.42 * beat), Color(color, 0.9 * (1.0 - beat)), 2.6)
-	var edge := color if is_open else Color("4a5590")
+	var edge := color if is_open else DULL
 	if is_open and not can_learn:
-		edge = color.lerp(Color("4a5590"), 0.45)
+		edge = color.lerp(DULL, 0.45)
 	edge = edge.lerp(UiLook.CREAM, maxf(lit, 0.55 * _near[id]))
-	_hexagon(at + Vector2(0, 4), wide + 3.0, Color(0.02, 0.03, 0.1, 0.55))
-	_hexagon(at, wide + 2.5, UiLook.INK)
-	_hexagon(at, wide, edge)
-	_hexagon(at, wide - 3.2, UiLook.INK)
-	var dark := Color("2a3570") if is_open else Color("1d2450")
-	var fill := dark.lerp(color, lit)
-	_hexagon(at, wide - 4.6, fill.darkened(0.16))
-	_hexagon(at - Vector2(0, wide * 0.07), wide - 8.0, fill)
-	_hexagon(at - Vector2(0, wide * 0.16), wide * 0.6, fill.lightened(0.05 + 0.2 * lit))
+	var paper := Color("f3e6cb") if is_open else Color("37608f")
+	var fill := paper.lerp(color, lit)
+	if is_open:
+		# A sticker with a white rim that casts a shadow.
+		_cut(at + Vector2(1.5, 5), wide + 3.0, Color(0.03, 0.07, 0.16, 0.5))
+		_cut(at, wide + 3.0, UiLook.INK)
+		_cut(at, wide + 1.0, edge.lerp(Color.WHITE, lit))
+		_cut(at, wide - 4.0, fill)
+		_cut(at - Vector2(0, wide * 0.1), wide * 0.72, fill.lightened(0.16))
+	else:
+		# Only sketched so far.
+		_cut(at, wide, fill)
+		_outline(at, wide, edge, 2.2)
 	if _big[id]:
 		# The big ones wear a second frame with a star on every corner.
-		_outline(at, wide + 7.5, edge if is_open else Color("4a5590"), 2.2)
+		_outline(at, wide + 7.5, edge if is_open else DULL, 2.2)
 		for i in 6:
 			var corner: Vector2 = at + Vector2.from_angle(PI / 6.0 + i * PI / 3.0) * (wide + 7.5)
 			StarRow.star(_front, corner, 7.5, UiLook.INK)
 			StarRow.star(_front, corner, 5.2, UiLook.SUN if lit > 0.5 else edge)
-	var ink := UiLook.INK if lit > 0.5 else (UiLook.CREAM if is_open else Color("7682bd"))
+	var ink := UiLook.INK if lit > 0.5 else (UiLook.INK if is_open else Color("a9c0dd"))
 	SkillIcon.draw(_front, id, at, wide * 1.02, ink, fill)
 	if lit < 0.5:
 		_draw_cost(id, at + Vector2(0.72, -0.72) * wide, can_learn, is_open)
 	var words: PackedStringArray = _lines(Skills.ALL[id]["name"])
-	var tone := UiLook.CREAM if is_open else Color("98a3d6")
+	var tone := UiLook.CREAM if is_open else Color("c3d3e8")
 	if lit > 0.5:
 		tone = color.lightened(0.45)
 	var under := at + Vector2(0, radius(id) + (26.0 if _big[id] else 17.0))
-	var letters := 15 if _big[id] else (13 if words[0].length() < 12 else 12)
+	var letters := 15 if _big[id] else 13
 	if not _big[id]:
 		# A plate, so the lines do not run through the letters.
 		var longest := 0.0
@@ -277,7 +268,7 @@ func _draw_node(id: String) -> void:
 		var middle: float = _spots[Skills.in_branch(Skills.ALL[id]["branch"])[0]].x
 		var room := COLUMN / 2.0 - 8.0 - longest / 2.0
 		under.x = clampf(under.x, middle - room, middle + room)
-		_plate.bg_color = Color("171e49") if lit < 0.5 else Color("171e49").lerp(color, 0.12)
+		_plate.bg_color = BLUE
 		_front.draw_style_box(_plate, Rect2(under + Vector2(-longest / 2.0 - 5.0, -12), Vector2(longest + 10.0, words.size() * 14.0 + 3.0)))
 	for i in words.size():
 		_text(words[i], under + Vector2(0, i * 14.0), letters, tone, 150.0)
@@ -287,12 +278,12 @@ func _draw_node(id: String) -> void:
 func _draw_cost(id: String, at: Vector2, can_learn: bool, is_open: bool) -> void:
 	_front.draw_circle(at, 11.5, UiLook.INK, true, -1.0, true)
 	if is_open:
-		_front.draw_circle(at, 9.4, UiLook.SUN if can_learn else Color("8d98cc"), true, -1.0, true)
+		_front.draw_circle(at, 9.4, UiLook.SUN if can_learn else Color("b5c4da"), true, -1.0, true)
 		_front.draw_string(UiLook.heading(), at + Vector2(-12, 5), str(Skills.ALL[id]["cost"]), HORIZONTAL_ALIGNMENT_CENTER, 24, 14, UiLook.INK)
 	else:
-		_front.draw_circle(at, 9.4, Color("39457f"), true, -1.0, true)
-		_front.draw_arc(at + Vector2(0, -1.5), 3.0, PI, TAU, 10, Color("b4bde6"), 1.8, true)
-		_front.draw_rect(Rect2(at + Vector2(-4.2, -1.5), Vector2(8.4, 6.2)), Color("b4bde6"))
+		_front.draw_circle(at, 9.4, Color("55789f"), true, -1.0, true)
+		_front.draw_arc(at + Vector2(0, -1.5), 3.0, PI, TAU, 10, Color("dbe5f2"), 1.8, true)
+		_front.draw_rect(Rect2(at + Vector2(-4.2, -1.5), Vector2(8.4, 6.2)), Color("dbe5f2"))
 
 
 func _draw_sparks(id: String) -> void:
@@ -341,34 +332,29 @@ static func _lines(name: String) -> PackedStringArray:
 	return best
 
 
-func _hexagon(at: Vector2, wide: float, color: Color) -> void:
-	hexagon(_front, at, wide, color)
+func _cut(at: Vector2, wide: float, color: Color) -> void:
+	cut(_front, at, wide, color)
 
 
 func _outline(at: Vector2, wide: float, color: Color, line: float) -> void:
-	var points := hexagon_points(at, wide)
+	var points := cut_points(at, wide)
 	points.append(points[0])
 	points.append(points[1])
 	_front.draw_polyline(points, color, line, true)
 
 
-static func hexagon(on: CanvasItem, at: Vector2, wide: float, color: Color) -> void:
-	var points := hexagon_points(at, wide)
+static func cut(on: CanvasItem, at: Vector2, wide: float, color: Color) -> void:
+	var points := cut_points(at, wide)
 	on.draw_colored_polygon(points, color)
 	points.append(points[0])
 	on.draw_polyline(points, color, 1.0, true)
 
 
-## Standing on a corner, with all corners rounded off.
-static func hexagon_points(at: Vector2, wide: float) -> PackedVector2Array:
+## The outline of a sticker that was cut out by hand: nearly round.
+static func cut_points(at: Vector2, wide: float) -> PackedVector2Array:
 	var points := PackedVector2Array()
-	for i in 6:
-		var corner := Vector2.from_angle(PI / 6.0 + i * PI / 3.0) * wide * 1.06
-		var before := Vector2.from_angle(PI / 6.0 + (i - 1) * PI / 3.0) * wide * 1.06
-		var after := Vector2.from_angle(PI / 6.0 + (i + 1) * PI / 3.0) * wide * 1.06
-		var a := corner.lerp(before, 0.2)
-		var b := corner.lerp(after, 0.2)
-		for k in 5:
-			var t := k / 4.0
-			points.append(at + a.lerp(corner, t).lerp(corner.lerp(b, t), t))
+	for i in 36:
+		var angle := TAU * i / 36.0
+		# Everything at the same place is cut in the same way.
+		points.append(at + Vector2.from_angle(angle) * wide * (1.0 + 0.022 * sin(angle * 3.0 + at.x) + 0.02 * sin(angle * 5.0 + at.y)))
 	return points
