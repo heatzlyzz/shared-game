@@ -4,14 +4,14 @@ extends CanvasLayer
 
 signal closed
 
-const SIDE := 250.0
+const SIDE := 288.0
 
 var _sounds := SoundBox.new()
 var _board := SkillBoard.new()
-var _points := UiLook.ink_label("", 40, UiLook.RUST)
-var _points_words := UiLook.ink_label("", 15)
-var _card := PanelContainer.new()
-var _box := UiLook.paper("pad")
+var _points := UiLook.ink_label("", 54, UiLook.RUST)
+var _points_words := UiLook.ink_label("", 17)
+var _card := VBoxContainer.new()
+var _sheet := SideSheet.new("Skills", SIDE, false)
 var _picture := Control.new()
 var _branch := _words(14)
 var _name := _words(23, UiLook.RUST)
@@ -23,23 +23,16 @@ var _shown := ""
 func _init() -> void:
 	layer = 6
 	add_to_group("covers_toasts")
-	var sky := TextureRect.new()
-	var colors := GradientTexture2D.new()
-	colors.fill_to = Vector2(0, 1)
-	colors.gradient = Gradient.new()
-	colors.gradient.colors = PackedColorArray([Color("0d1130"), Color("222a63")])
-	sky.texture = colors
-	sky.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	add_child(sky)
-	sky.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	sky.draw.connect(_draw_stars.bind(sky))
+	var paper := ColorRect.new()
+	paper.color = SkillBoard.BLUE
+	add_child(paper)
+	paper.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	paper.draw.connect(_draw_grid.bind(paper))
 	var center := CenterContainer.new()
 	add_child(center)
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var all := HBoxContainer.new()
-	all.add_theme_constant_override("separation", 6)
-	center.add_child(all)
-	all.add_child(_board)
+	center.offset_right = 4.0 - SIDE
+	center.add_child(_board)
 	for id: String in Skills.ALL:
 		var button := Button.new()
 		button.name = id
@@ -54,14 +47,16 @@ func _init() -> void:
 				_board.hovered = "")
 		button.pressed.connect(learn.bind(id))
 		_board.add_child(button)
-	_build_side(all)
+	_build_side()
 
 
 func _ready() -> void:
 	add_child(_sounds)
 	_refresh()
 	_show_help()
-	UiLook.pop(_card)
+	_sheet.offset_transform_enabled = true
+	_sheet.offset_transform_position.x = SIDE
+	create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).tween_property(_sheet, "offset_transform_position:x", 0.0, 0.35)
 
 
 func _process(_delta: float) -> void:
@@ -97,53 +92,27 @@ static func _words(font_size: int, color := UiLook.INK, fat := true) -> Label:
 	return made
 
 
-func _build_side(all: Control) -> void:
-	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_top", 14)
-	margin.add_theme_constant_override("margin_bottom", 16)
-	all.add_child(margin)
-	var side := VBoxContainer.new()
-	side.custom_minimum_size.x = SIDE
-	side.add_theme_constant_override("separation", 10)
-	margin.add_child(side)
-	var sheet := PanelContainer.new()
-	sheet.add_theme_stylebox_override("panel", UiLook.sign_paper())
-	side.add_child(sheet)
-	var title := _words(27, UiLook.RUST)
-	title.text = "Skills"
-	var top := VBoxContainer.new()
-	top.add_theme_constant_override("separation", 5)
-	sheet.add_child(top)
-	top.add_child(title)
-	top.add_child(XpBar.new(Career.xp, SIDE - 36.0))
+func _build_side() -> void:
+	add_child(_sheet)
+	_sheet.done.connect(close)
 	var purse := HBoxContainer.new()
-	purse.alignment = BoxContainer.ALIGNMENT_CENTER
-	purse.add_theme_constant_override("separation", 12)
+	purse.add_theme_constant_override("separation", 14)
 	purse.add_child(_points)
 	purse.add_child(_points_words)
-	top.add_child(purse)
-	_card.add_theme_stylebox_override("panel", _box)
+	_sheet.body.add_child(purse)
+	_sheet.body.add_child(XpBar.new(Career.xp, SIDE - 66.0))
+	_sheet.body.add_child(SideSheet.dashes())
 	_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	side.add_child(_card)
-	var words := VBoxContainer.new()
-	words.add_theme_constant_override("separation", 7)
-	words.alignment = BoxContainer.ALIGNMENT_CENTER
-	_card.add_child(words)
-	_picture.custom_minimum_size = Vector2(0, 122)
+	_card.add_theme_constant_override("separation", 8)
+	_card.alignment = BoxContainer.ALIGNMENT_CENTER
+	_sheet.body.add_child(_card)
+	_picture.custom_minimum_size = Vector2(0, 150)
 	_picture.draw.connect(_draw_picture)
 	for part: Control in [_picture, _branch, _name, _info, _state]:
-		words.add_child(part)
+		_card.add_child(part)
 	for label: Label in [_name, _info, _state]:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		label.custom_minimum_size.x = SIDE - 38.0
-	var done := Button.new()
-	done.name = "Done"
-	done.text = "Done"
-	done.theme_type_variation = "Gold"
-	done.custom_minimum_size = Vector2(0, 54)
-	done.pressed.connect(close)
-	UiLook.make_lively(done)
-	side.add_child(done)
+		label.custom_minimum_size.x = SIDE - 66.0
 
 
 func _point_at(id: String) -> void:
@@ -157,7 +126,6 @@ func _describe(id: String) -> void:
 	_shown = id
 	var skill: Dictionary = Skills.ALL[id]
 	var color := SkillBoard.color_of(id)
-	_box.edge = color.darkened(0.35)
 	if is_new:
 		UiLook.swing(_card, 0.02 if randf() > 0.5 else -0.02)
 	_branch.text = Skills.BRANCHES[skill["branch"]]["name"]
@@ -181,7 +149,6 @@ func _describe(id: String) -> void:
 
 func _show_help() -> void:
 	_shown = ""
-	_box.edge = UiLook.KRAFT_EDGE
 	_branch.text = ""
 	_name.text = "Pick a skill"
 	_info.text = "Every level gives you a point. Click a skill to learn it. It is yours for good."
@@ -194,16 +161,14 @@ func _draw_picture() -> void:
 	var id := _shown
 	var color := SkillBoard.color_of(id) if id != "" else UiLook.SUN
 	var is_lit := id == "" or Skills.has(id)
-	var fill := color if is_lit else Color("2a3570")
-	SkillBoard.hexagon(_picture, at + Vector2(0, 5), 58.0, Color(0.02, 0.03, 0.1, 0.5))
-	SkillBoard.hexagon(_picture, at, 58.0, UiLook.INK)
-	SkillBoard.hexagon(_picture, at, 55.0, UiLook.CREAM if is_lit else color)
-	SkillBoard.hexagon(_picture, at, 50.0, UiLook.INK)
-	SkillBoard.hexagon(_picture, at, 47.5, fill.darkened(0.16))
-	SkillBoard.hexagon(_picture, at - Vector2(0, 4), 41.0, fill)
-	SkillBoard.hexagon(_picture, at - Vector2(0, 9), 29.0, fill.lightened(0.2 if is_lit else 0.05))
+	var fill := color if is_lit else Color("f3e6cb")
+	SkillBoard.cut(_picture, at + Vector2(2, 7), 68.0, Color(0.2, 0.12, 0.05, 0.3))
+	SkillBoard.cut(_picture, at, 68.0, UiLook.INK)
+	SkillBoard.cut(_picture, at, 65.5, Color.WHITE if is_lit else color)
+	SkillBoard.cut(_picture, at, 57.0, fill)
+	SkillBoard.cut(_picture, at - Vector2(0, 7), 43.0, fill.lightened(0.2))
 	if id != "":
-		SkillIcon.draw(_picture, id, at, 60.0, UiLook.INK if is_lit else UiLook.CREAM, fill)
+		SkillIcon.draw(_picture, id, at, 72.0, UiLook.INK, fill)
 	else:
 		StarRow.star(_picture, at, 27.0, UiLook.INK, sin(Time.get_ticks_msec() / 700.0) * 0.2)
 
@@ -215,11 +180,10 @@ func _refresh() -> void:
 	_points_words.text = "skill point%s\nto spend" % ("" if left == 1 else "s")
 
 
-func _draw_stars(sky: Control) -> void:
-	var random := RandomNumberGenerator.new()
-	random.seed = 4
-	for i in 160:
-		var at := Vector2(random.randf(), random.randf()) * sky.size
-		if absf(at.x - sky.size.x / 2.0 - 438.0) < SIDE / 2.0:
-			continue # behind words they look like stray dots
-		sky.draw_circle(at, random.randf_range(0.5, 1.6), Color(1, 0.97, 0.88, random.randf_range(0.15, 0.7)), true, -1.0, true)
+## Squared paper, like for the plan of a house, with a line of chalk around it.
+func _draw_grid(on: Control) -> void:
+	for along: Array in [[on.size.x, true], [on.size.y, false]]:
+		for i in ceili(along[0] / 27.0):
+			var at := i * 27.0
+			var color := Color(SkillBoard.CHALK, 0.1 if i % 5 == 0 else 0.045)
+			on.draw_line(Vector2(at, 0) if along[1] else Vector2(0, at), Vector2(at, on.size.y) if along[1] else Vector2(on.size.x, at), color, 1.5)

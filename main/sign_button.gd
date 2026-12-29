@@ -55,6 +55,28 @@ func _init(words: String, picture: String, is_large := false, style := "SmallTab
 	_dot.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 
 
+## Makes it a really big one, with a smaller line under the words. Returns that line.
+func add_line(text_below: String, tall: float, font_size := 32) -> Label:
+	custom_minimum_size.y = tall
+	alignment = HORIZONTAL_ALIGNMENT_LEFT
+	add_theme_font_size_override("font_size", font_size)
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var box := get_theme_stylebox(state)
+		box.content_margin_left = 112
+		box.content_margin_bottom += 26
+	icon_picture.custom_minimum_size = Vector2(64, 64)
+	icon_picture.size = Vector2(64, 64)
+	icon_picture.position = Vector2(30, -36)
+	var line := UiLook.ink_label(text_below, 16, UiLook.INK, false)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(line)
+	line.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	line.offset_left = 113
+	line.offset_top = 3.0 - tall / 2.0
+	line.offset_bottom = line.offset_top + 24.0
+	return line
+
+
 func _ready() -> void:
 	offset_transform_enabled = true
 	offset_transform_rotation = hang

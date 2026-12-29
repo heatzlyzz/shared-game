@@ -5,17 +5,16 @@ extends VBoxContainer
 signal collected
 
 const COLUMNS := 6
-const CELL := Vector2(92, 77)
+const CELL := Vector2(97, 140)
 
-var _title := UiLook.ink_label("", 18, UiLook.INK)
-var _state := UiLook.ink_label("", 15, UiLook.RUST)
-var _info := UiLook.ink_label("", 15, UiLook.FADED, false)
-var _note := UiIcon.new("trophy", 36)
+var _title := UiLook.ink_label("", 23, UiLook.INK)
+var _state := UiLook.ink_label("", 17, UiLook.RUST)
+var _info := UiLook.ink_label("", 17, UiLook.FADED, false)
+var _note := UiIcon.new("trophy", 50)
 
 
 func _init() -> void:
-	alignment = BoxContainer.ALIGNMENT_CENTER
-	add_theme_constant_override("separation", 6)
+	add_theme_constant_override("separation", 10)
 	var grid := GridContainer.new()
 	grid.columns = COLUMNS
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -24,22 +23,17 @@ func _init() -> void:
 	add_child(grid)
 	for id in Trophies.ALL:
 		grid.add_child(_make_button(id))
+	add_child(SideSheet.gap())
+	add_child(SideSheet.dashes())
 	add_child(_make_note())
 	_show_count()
 
 
 ## A strip of paper along the bottom, where the one under the mouse is explained.
 func _make_note() -> Control:
-	var strip := PanelContainer.new()
-	var look := CutPaper.make(Color("fffaf0"), 12, 3)
-	look.shadow = 2.0
-	look.edge = Color("b79f76")
-	look.edge_width = 1.2
-	strip.add_theme_stylebox_override("panel", look)
-	strip.custom_minimum_size.y = 46
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	strip.add_child(row)
+	row.custom_minimum_size.y = 62
+	row.add_theme_constant_override("separation", 16)
 	_note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_note.paint(UiLook.INK, UiLook.SUN)
 	row.add_child(_note)
@@ -54,7 +48,7 @@ func _make_note() -> Control:
 	words.add_child(top)
 	words.add_child(_info)
 	row.add_child(words)
-	return strip
+	return row
 
 
 func _make_button(id: String) -> Button:
@@ -69,22 +63,22 @@ func _make_button(id: String) -> Button:
 		spot.grain = 0.0
 		button.add_theme_stylebox_override(state, spot)
 	var is_fresh: bool = Career.trophies.get(id, true) == false
-	var icon := TrophyIcon.new(Career.trophies.has(id), 48, is_fresh, id)
+	var icon := TrophyIcon.new(Career.trophies.has(id), 88, is_fresh, id)
 	button.add_child(icon)
 	icon.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	var title := UiLook.ink_label(Trophies.ALL[id]["name"], 13, UiLook.INK if Career.trophies.has(id) else UiLook.FADED, false)
+	var title := UiLook.ink_label(Trophies.ALL[id]["name"], 14, UiLook.INK if Career.trophies.has(id) else UiLook.FADED, false)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title.add_theme_constant_override("line_spacing", -4)
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(title)
 	title.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	title.offset_top = 46.0 - CELL.y
+	title.offset_top = 92.0 - CELL.y
 	var money := UiLook.chip("$%d" % Trophies.ALL[id]["pay"], Color("d93a2b"), 13, Color.WHITE)
 	money.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	money.visible = is_fresh
 	button.add_child(money)
-	money.position = Vector2(56, -2)
+	money.position = Vector2(60, 0)
 	button.mouse_entered.connect(_describe.bind(id))
 	button.mouse_exited.connect(_show_count)
 	button.pressed.connect(func():
@@ -99,9 +93,9 @@ func _make_button(id: String) -> Button:
 
 ## A stamp comes down on what was just paid.
 func _stick(button: Button) -> void:
-	var paid := InkStamp.new("PAID", UiLook.LEAF, 17)
+	var paid := InkStamp.new("PAID", UiLook.LEAF, 24)
 	button.add_child(paid)
-	paid.position = (CELL - paid.size) / 2.0 - Vector2(0, 10)
+	paid.position = (CELL - paid.size) / 2.0 - Vector2(0, 18)
 	paid.slam()
 	var tween := paid.create_tween()
 	tween.tween_interval(1.6)

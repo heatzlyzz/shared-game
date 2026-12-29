@@ -5,11 +5,11 @@ extends SubViewport
 ## What to look at: the "head", the "body" or "all" of a burglar, how far above its middle, how much fits (in heights of it), and which way to turn.
 const VIEWS := {
 	"who": ["all", 0.02, 1.1, 0.3], "build": ["all", 0.02, 1.16, 0.3], "hat": ["head", 0.42, 1.62, 0.4], "face": ["head", 0.08, 1.14, 0.3],
-	"nose": ["head", 0.0, 0.92, 0.75], "brows": ["head", 0.16, 0.86, 0.12], "hair": ["head", 0.2, 1.42, 0.5], "outfit": ["body", -0.05, 1.5, 0.3], "pattern": ["body", 0.02, 1.02, 0.25],
-	"back": ["all", -0.02, 0.82, PI - 0.55], "move": ["all", 0.04, 1.22, 0.3],
+	"nose": ["head", 0.0, 0.92, 0.75], "brows": ["head", 0.16, 0.86, 0.12], "hair": ["head", 0.2, 1.42, 0.5], "outfit": ["all", 0.02, 1.08, 0.3], "pattern": ["body", 0.02, 1.02, 0.25],
+	"back": ["all", 0.02, 1.08, PI - 0.55], "move": ["all", 0.02, 1.08, 0.3],
 }
 ## Everybody gets the same picture size, but a tall hat needs room.
-const PIXELS := Vector2i(264, 216)
+const PIXELS := Vector2i(330, 270)
 
 var model := Avatar.new()
 ## Keeps moving, for the card under the mouse.

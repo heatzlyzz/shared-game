@@ -7,7 +7,7 @@ signal resumed
 var is_open := false
 
 var _player: Player
-var _panel := PanelContainer.new()
+var _sheet := SideSheet.new("Taking a breather", 744.0)
 var _mug := Control.new()
 var _tip := UiLook.ink_label("", 16, UiLook.INK, false)
 
@@ -21,45 +21,44 @@ func _init(player: Player, can_leave_job := false) -> void:
 	shade.color = Color(UiLook.INK, 0.65)
 	add_child(shade)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var center := CenterContainer.new()
-	add_child(center)
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	# A clipboard with two sheets.
-	var board := CutPaper.make(Color("a06a3a"), 20, 18)
-	board.content_margin_top = 42
-	board.content_margin_bottom = 26
-	board.lip = 8.0
-	board.corner = 14.0
-	board.edge = Color("3f2410")
-	board.edge_width = 2.6
-	board.shadow = 12.0
-	_panel.add_theme_stylebox_override("panel", board)
-	center.add_child(_panel)
+	add_child(_sheet)
+	_sheet.done_button.hide()
 	var columns := HBoxContainer.new()
-	columns.add_theme_constant_override("separation", 14)
-	_panel.add_child(columns)
-	var clip := Control.new()
-	clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	clip.draw.connect(_draw_clip.bind(clip))
-	_panel.add_child(clip)
-
-	var box := _sheet(columns, "Taking a breather", 290)
-	_mug.custom_minimum_size.y = 104
+	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	columns.add_theme_constant_override("separation", 28)
+	_sheet.body.add_child(columns)
+	var box := VBoxContainer.new()
+	box.custom_minimum_size.x = 312
+	box.add_theme_constant_override("separation", 14)
+	columns.add_child(box)
+	box.add_child(SideSheet.gap())
+	_mug.custom_minimum_size.y = 118
 	_mug.draw.connect(_draw_mug.bind(_mug))
 	box.add_child(_mug)
 	if Net.is_online:
-		var note := UiLook.ink_label("Your friends keep playing!", 16, UiLook.PLUM)
+		var note := UiLook.ink_label("Your friends keep playing!", 18, UiLook.PLUM)
 		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(note)
-	_button(box, "Keep going", close, "Gold")
+	_button(box, "Keep going", close, "Gold", 76, 27)
+	box.add_child(SideSheet.gap())
 	if can_leave_job and Net.is_host():
 		_button(box, "Give up this job (no pay)", Net.go_to_street)
 	_button(box, "Main menu", func(): Net.quit_to_menu())
-	var settings := _sheet(columns, "Settings", 270)
-	settings.add_child(SettingsBox.new())
-	settings.add_child(_reminder())
-	var keys := _sheet(columns, "Keys", 0)
-	keys.add_child(ControlsList.new(15))
+	columns.add_child(SideSheet.dashes(true))
+	var rest := VBoxContainer.new()
+	rest.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rest.add_theme_constant_override("separation", 14)
+	columns.add_child(rest)
+	rest.add_child(SettingsBox.new())
+	rest.add_child(SideSheet.gap())
+	rest.add_child(ControlsList.new(15, 3))
+	var reminder := _reminder()
+	add_child(reminder)
+	reminder.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	reminder.offset_left = -314
+	reminder.offset_right = -52
+	reminder.offset_top = -176
+	reminder.offset_bottom = -48
 
 
 func _process(_delta: float) -> void:
@@ -73,7 +72,9 @@ func open() -> void:
 	Pointer.borrow(self)
 	show()
 	_tip.text = Curtain.TIPS.pick_random()
-	UiLook.pop(_panel)
+	_sheet.offset_transform_enabled = true
+	_sheet.offset_transform_position.x = -_sheet.wide
+	create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).tween_property(_sheet, "offset_transform_position:x", 0.0, 0.3)
 
 
 ## Whoever opened it decides on "resumed" whether the player may move again.
@@ -116,53 +117,15 @@ func _reminder() -> Control:
 	return note
 
 
-## A piece of paper on the clipboard with a title. Returns what to fill.
-func _sheet(parent: Control, title: String, wide: float) -> VBoxContainer:
-	var paper := PanelContainer.new()
-	var look := CutPaper.make(UiLook.PAPER, 18, 16)
-	look.shadow = 4.0
-	look.corner = 4.0
-	paper.add_theme_stylebox_override("panel", look)
-	parent.add_child(paper)
-	var box := VBoxContainer.new()
-	box.custom_minimum_size.x = wide
-	box.add_theme_constant_override("separation", 10)
-	paper.add_child(box)
-	box.add_child(UiLook.ink_label(title, 25, UiLook.RUST))
-	return box
-
-
-func _button(box: Control, text: String, action: Callable, style := "") -> void:
+func _button(box: Control, text: String, action: Callable, style := "", tall := 48.0, font_size := 19) -> void:
 	var button := Button.new()
 	button.theme_type_variation = style
 	button.text = text
 	button.focus_mode = Control.FOCUS_NONE
-	button.custom_minimum_size.y = 50
+	button.custom_minimum_size.y = tall
+	button.add_theme_font_size_override("font_size", font_size)
 	button.pressed.connect(action)
 	box.add_child(button)
-
-
-## The metal clip in the middle of the upper edge.
-func _draw_clip(on: Control) -> void:
-	var at := Vector2(on.size.x / 2.0, -26)
-	var ink := Color("2c3046")
-	for part: Array in [[Rect2(-92, 0, 184, 24), Color("8d95ad")], [Rect2(-40, -22, 80, 28), Color("a9b1c8")]]:
-		var rect: Rect2 = part[0]
-		rect.position += at
-		var plate := CutPaper.make(part[1])
-		plate.edge = ink
-		plate.edge_width = 2.4
-		plate.wobble = 0.0
-		plate.grain = 0.0
-		plate.corner = 9.0
-		plate.shadow = 4.0
-		on.draw_style_box(plate, rect)
-		on.draw_line(rect.position + Vector2(12, 6), Vector2(rect.end.x - 12, rect.position.y + 6), Color(1, 1, 1, 0.5), 3.0, true)
-	on.draw_circle(at + Vector2(0, -8), 8.0, ink, true, -1.0, true)
-	on.draw_circle(at + Vector2(0, -8), 5.4, Color("a06a3a"), true, -1.0, true)
-	for s: float in [-1.0, 1.0]:
-		on.draw_circle(at + Vector2(s * 74, 13), 4.6, ink, true, -1.0, true)
-		on.draw_circle(at + Vector2(s * 74, 12.4), 3.0, Color("d9deeb"), true, -1.0, true)
 
 
 ## A mug of coffee and a donut that somebody already tasted.

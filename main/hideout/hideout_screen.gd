@@ -14,12 +14,12 @@ const PAGES := {
 	"hair": ["Hair", "hair", ["hair_color", "hair"], [1.42, 1.3, 0.5]],
 	"hat": ["Hats", "hat", ["hat"], [1.5, 1.42, 0.3]],
 	"outfit": ["Clothes", "shirt", ["outfit", "pattern"], [0.85, 1.95, 0.28]],
-	"dye": ["Colors", "dye", ["dye_shirt", "dye_stripe", "dye_pants", "dye_glove", "dye_shoe"], [0.8, 2.15, 0.2]],
+	"dye": ["Colors", "dye", ["dye_shirt", "dye_stripe", "dye_pants", "dye_glove", "dye_shoe"], [0.86, 2.3, 0.2]],
 	"back": ["Back", "sack", ["back"], [0.9, 2.1, PI - 0.6]],
 	"move": ["Moves", "move", ["move"], [0.9, 2.7, 0.1]],
 }
 ## Some slots are worth a closer look than their page.
-const CLOSER := {"dye_shoe": [0.2, 1.05, 0.55], "dye_pants": [0.42, 1.3, 0.2], "nose": [1.34, 0.9, 0.75]}
+const CLOSER := {"dye_shoe": [0.62, 1.75, 0.55], "dye_pants": [0.7, 1.9, 0.2], "nose": [1.34, 0.9, 0.75]}
 const HEADINGS := {"skin": "Skin", "build": "Build", "eyes": "Eyes", "face": "On the face", "nose": "Nose", "brows": "Eyebrows", "hair_color": "Hair color", "hair": "Haircut", "outfit": "Outfit", "pattern": "Pattern",
 	"dye_shirt": "Shirt", "dye_stripe": "Stripes", "dye_pants": "Pants", "dye_glove": "Gloves", "dye_shoe": "Shoes"}
 const SWATCHES := ["skin", "eyes", "hair_color", "dye_shirt", "dye_stripe", "dye_pants", "dye_glove", "dye_shoe"]
@@ -30,6 +30,10 @@ const TABS := 128.0
 ## Room for the tools below the burglar.
 const LIFT := 0.075
 const COLUMNS := 3
+## Pages with few things on them have taller cards.
+const CARDS := {"who": 124.0, "body": 172.0, "back": 158.0, "move": 158.0, "outfit": 158.0}
+## The room begins behind the ends of the tabs, and stops at the paper.
+const ROOM_FROM := 98.0
 const MOST_UNDO := 40
 const GLIDE_SECONDS := 0.7
 const REACT_SECONDS := 1.9
@@ -71,7 +75,7 @@ var _last_money := Career.money
 var _scroll := ScrollContainer.new()
 var _shelf := VBoxContainer.new()
 var _name := UiLook.ink_label("", 21)
-var _note := UiLook.ink_label("", 14, UiLook.FADED, false)
+var _note := UiLook.ink_label("", 16, UiLook.FADED, false)
 var _buy := Button.new()
 var _tabs := {}
 var _tab_column := Control.new()
@@ -115,11 +119,28 @@ func _ready() -> void:
 	_room.process_mode = Node.PROCESS_MODE_DISABLED
 	_room.lift = LIFT
 	avatar = _room.avatar
+	var wall := ColorRect.new()
+	wall.color = Color("3a2a22")
+	wall.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(wall)
+	wall.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_view.texture = _window.get_texture()
 	_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_view)
 	_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_view.offset_left = ROOM_FROM
+	_view.offset_right = TABS - ROOM_FROM - SHEET
+	# The tabs stick to a board along the edge.
+	var board := CutPaper.make(Color("8a5a34"))
+	board.edge = Color("3f2410")
+	board.edge_width = 2.2
+	board.shadow = 10.0
+	var plank := Control.new()
+	plank.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(plank)
+	plank.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+	plank.draw.connect(func(): plank.draw_style_box(board, Rect2(-60, -30, ROOM_FROM + 66.0, plank.size.y + 60)))
 	_add_tabs()
 	_add_tools()
 	add_child(_bubble)
@@ -424,7 +445,7 @@ func _describe() -> void:
 	_buy.theme_type_variation = "Gold"
 	if _slot == "move":
 		_name.text = _name_of(_slot, id) if id != "" else "Funny moves"
-		_note.text = "Hold G in the game, and everybody sees it."
+		_note.text = "Hold G in the game. Everybody sees it."
 		_buy.hide()
 		return
 	_name.text = _name_of(_slot, id)
@@ -502,7 +523,7 @@ func _fill_shelf() -> void:
 				choice.mouse_entered.connect(func(): _names[slot].text = _name_of(slot, id))
 				choice.mouse_exited.connect(func(): _names[slot].text = _name_of(slot, _worn_in(_tried, slot)))
 			else:
-				choice = ChoiceCard.new(_name_of(slot, id), _picture(number), number)
+				choice = ChoiceCard.new(_name_of(slot, id), _picture(number), number, CARDS.get(_page, ChoiceCard.WIDE.y))
 				number += 1
 			choice.name = "%s_%s" % [slot, id]
 			choice.pressed.connect(try_on.bind(slot, id))
@@ -699,18 +720,23 @@ func _fit() -> void:
 	if _room == null:
 		return
 	var sharp := clampf(get_viewport().get_screen_transform().get_scale().x, 1.0, 2.0) if is_inside_tree() else 1.0
-	_window.size = Vector2i(size.max(Vector2(64, 64)) * sharp)
-	# The burglar stands in the middle of what the paper leaves free.
+	_window.size = Vector2i(_view.size.max(Vector2(64, 64)) * sharp)
 	var free := (TABS + size.x - SHEET) / 2.0
-	_room.aside = free / maxf(1.0, size.x) * 2.0 - 1.0
+	# The burglar stands in the middle of the room.
+	_room.aside = (free - _view.position.x) / maxf(1.0, _view.size.x) * 2.0 - 1.0
 	_tools.position = Vector2(free - _tools.get_combined_minimum_size().x / 2.0, size.y - _tools.get_combined_minimum_size().y - 12.0)
 
 
 func _place_bubble() -> void:
 	if not _bubble.visible:
 		return
-	var head := _room.camera.unproject_position(avatar.to_global(Vector3(0, 1.62, 0))) / Vector2(_window.size) * size
+	var head := _room.camera.unproject_position(avatar.to_global(Vector3(0, 1.62, 0))) / Vector2(_window.size) * _view.size + _view.position
 	var free := size.x - SHEET - 12.0
+	var is_close := head.y < 60.0 and not _slot in ["hat", "face", "hair", "eyes", "nose", "brows", "hair_color", "skin"]
+	if is_close:
+		# The head is out of sight. Stay in the corner, away from what is new.
+		_bubble.position = Vector2(TABS + 20.0, 14.0)
+		return
 	_bubble.position = Vector2(clampf(head.x - 80.0, TABS + 14.0, free - _bubble.size.x), clampf(head.y - 162.0, 14.0, size.y * 0.5))
 
 
