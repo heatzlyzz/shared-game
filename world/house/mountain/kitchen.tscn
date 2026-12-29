@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://world/furniture/strudel_sled.tscn" id="joke_strudel_sled"]
 [ext_resource type="PackedScene" path="res://world/furniture/stove.tscn" id="1"]
 [ext_resource type="PackedScene" path="res://world/furniture/hood.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://world/furniture/kitchen_counter.tscn" id="3"]
@@ -224,3 +225,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.81, 2.5, 2.089)
 
 [node name="PhotoTarget" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.23, 0.305, 0.197)
+
+[node name="StrudelSled" parent="Furniture" instance=ExtResource("joke_strudel_sled")]
+transform = Transform3D(0.707107, 0, -0.707107, 0, 1, 0, 0.707107, 0, 0.707107, -0.1, 0, -0.15)

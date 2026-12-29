@@ -8,7 +8,7 @@ const MODEL := preload("res://shared/models/burglar.glb")
 const MORE := preload("res://shared/models/burglar_more.glb")
 ## The heads of those burglars: Head_cat, BrowL_cat and so on.
 const PEOPLE := preload("res://shared/models/burglar_people.glb")
-const HEAD_PARTS := ["Head", "BrowL", "BrowR", "LidL", "LidR", "MouthSmile", "MouthOh", "MouthWorry", "Hat_none"]
+const HEAD_PARTS := ["Head", "BrowL", "BrowR", "LidL", "LidR", "MouthSmile", "MouthOh", "MouthWorry", "Hat_none", "Face_mask"]
 const HIP_HEIGHT := 0.46
 const THIGH := 0.181
 const SHIN := 0.181
@@ -41,7 +41,7 @@ const GESTURES := {
 	"wave": [-0.1, 2.1, -0.2, 0.5],
 	"cheer": [-0.35, 2.55, -0.3, 0.1],
 	"scared": [-1.15, 0.42, -1.55, -0.45],
-	"hands_up": [-0.2, 1.75, -0.1, 1.2],
+	"hands_up": [-0.45, 1.8, -0.35, 0.8],
 	"think": [-0.75, 0.0, -1.85, -0.75],
 	"tiptoe": [-0.85, 0.3, -1.25, 0.15],
 	"hero": [0.15, 0.62, -0.75, -1.25],
@@ -104,7 +104,7 @@ func _init() -> void:
 		_heads[part_name + "_" + Burglars.ROOKIE] = _parts[part_name].mesh
 	for part_name: String in LOOSE:
 		Face.hang(_parts[part_name], _parts[LOOSE[part_name]])
-	face = Face.new(_parts, 1.04)
+	face = Face.new(_parts, 1.2)
 	for part_name: String in _parts:
 		if part_name.begins_with("Hat_") or part_name.begins_with("Face_"):
 			Face.hang(_parts[part_name], face.head)
@@ -120,6 +120,12 @@ func set_look(look: Dictionary) -> void:
 		var split := part_name.split("_")
 		if split.size() == 2:
 			_parts[part_name].visible = look.get(split[0].to_lower(), "") == split[1]
+	# A beard and a cape cover what somebody wears round the neck.
+	for part_name: String in _parts:
+		if part_name.begins_with("Front_"):
+			_parts[part_name].visible = part_name.ends_with("_" + look["outfit"]) and look["face"] != "beard"
+		elif part_name.begins_with("Rear_"):
+			_parts[part_name].visible = part_name.ends_with("_" + look["outfit"]) and look["back"] != "cape"
 	# These hats sit on top of the hair, the others squash it.
 	_parts["Hat_none"].visible = look["hat"] in ["none", "party", "plume"]
 	var who: Dictionary = Burglars.ALL[look.get("who", Burglars.ROOKIE)]
@@ -234,7 +240,10 @@ func _place_body(angle: float, amount: float) -> void:
 	for side in ["L", "R"]:
 		var leg: Node3D = _parts["Leg" + side]
 		leg.position = hips[side][0] + Vector3(0, height, 0)
+		var shin: Node3D = _parts["Shin" + side]
+		var was := shin.quaternion
 		Gait.reach(leg, _parts["Shin" + side], _parts["Foot" + side], hips[side][1], THIGH, SHIN, _gait.foot_basis(i))
+		shin.quaternion = was.slerp(shin.quaternion, minf(1.0, 24.0 * _step / maxf(0.001, was.angle_to(shin.quaternion))))  # no knee snaps
 		i += 1
 	var breath := sin(_time * 1.8)
 	_upper.rotation = Vector3(0.34 * _crouch + (float(_walk["lean"]) + 0.1 * run) * amount + _lean.x, twist * 1.1, -sway * 1.6 + _lean.y)

@@ -5,6 +5,8 @@ const Decor := preload("res://world/street/street_decor.gd")
 const DRIFT := preload("res://world/street/drift.gdshader")
 const GOOSE_LAWN := TAU / 6.0 * 4.0
 const STARE := 7.0
+## Closer than this and they make themselves big.
+const TOO_CLOSE := 3.2
 ## Windows where a grandpa may pass: house, right of the door, height, size, how far in front of the house's middle.
 const SHADOWS := [["cottage", -2.75, 1.65, Vector2(1.35, 1.25), 3.2], ["townhouse", 2.2, 6.3, Vector2(0.95, 1.15), 3.1], ["manor", -2.2, 4.45, Vector2(0.95, 1.4), 3.3], ["lighthouse", 2.1, 1.65, Vector2(1.0, 1.1), 2.8], ["mansion", 0.0, 4.75, Vector2(1.3, 1.7), 4.5]]
 
@@ -13,6 +15,7 @@ var _geese: Array[Dictionary] = []
 var _raccoon: Node3D
 var _cat: Node3D
 var _sleeper: Node3D
+var _bubble: Node3D
 var _bin: Vector3
 var _time := 0.0
 var _random := RandomNumberGenerator.new()
@@ -23,9 +26,13 @@ func _ready() -> void:
 	_random.seed = 5
 	_add_water()
 	for i in 4:
-		var goose := _set.piece("goose_awake", Decor.spot(GOOSE_LAWN, -5.2 - i * 0.5, 13.8 + i * 0.4), 0.0, _random.randf_range(0.85, 1.0))
-		_geese.append({"node": goose, "goal": goose.position, "wait": i * 1.3, "step": 0.0})
+		var goose := GooseModel.new(false, i == 1)
+		goose.position = Decor.spot(GOOSE_LAWN, -5.2 - i * 0.5, 13.8 + i * 0.4)
+		goose.scale = Vector3.ONE * _random.randf_range(0.85, 1.0)
+		add_child(goose)
+		_geese.append({"node": goose, "goal": goose.position, "wait": i * 1.3, "honk": 0.0})
 	_sleeper = _set.piece("goose_asleep", Vector3(-3.3, 0, -3.1), 2.0)
+	_bubble = _sleeper.find_child("Bubble", true, false)
 	var on_bench := TAU / 6.0 * 1.5 - 0.05
 	_cat = _set.piece("cat", Vector3(sin(on_bench), 0, cos(on_bench)) * 13.22 + Vector3(-0.35, 0.49, 0.2), on_bench + PI + 0.4)
 	var beside := TAU * 0.758
@@ -40,6 +47,9 @@ func _process(delta: float) -> void:
 	_time += delta
 	_cat.scale = Vector3.ONE * Vector3(1.0, 1.0 + 0.035 * sin(_time * 1.9), 1.0)
 	_sleeper.scale = Vector3(1.0, 1.0 + 0.03 * sin(_time * 1.5), 1.0)
+	# Her snore blows a bubble, and now and then it pops.
+	var snore := fmod(_time / TAU * 1.5, 3.0) / 3.0
+	_bubble.scale = Vector3.ONE * maxf(0.02, (snore * 1.25 + 0.16 * sin(_time * 1.5)) if snore < 0.96 else 0.0)
 	var camera := get_viewport().get_camera_3d()
 	var eye := camera.global_position if camera else Vector3.UP * 100.0
 	for goose in _geese:
@@ -52,26 +62,35 @@ func _process(delta: float) -> void:
 		_raccoon.rotation.y += sin(_time * 0.8) * 0.25 * delta
 
 
-## Geese waddle about their lawn, and stop to stare at anyone near.
+## Geese waddle about their lawn, stop to stare at anyone near, and hiss at anyone nearer.
 func _walk(goose: Dictionary, eye: Vector3, delta: float) -> void:
-	var node: Node3D = goose["node"]
+	var node: GooseModel = goose["node"]
 	var to_eye := eye - node.global_position
 	to_eye.y = 0.0
-	if to_eye.length() < STARE:
-		node.rotation.y = lerp_angle(node.rotation.y, atan2(to_eye.x, to_eye.z), minf(delta * 5.0, 1.0))
-		node.rotation.z = move_toward(node.rotation.z, 0.0, delta)
-		return
 	var way: Vector3 = goose["goal"] - node.position
-	if way.length() < 0.1:
+	var goal_yaw := node.rotation.y
+	var speed := 0.0
+	node.face.target = eye if to_eye.length() < STARE else Vector3.INF
+	goose["honk"] -= delta
+	if to_eye.length() < STARE:
+		node.pose = "charge" if to_eye.length() < TOO_CLOSE else "stare"
+		goal_yaw = atan2(to_eye.x, to_eye.z)
+		if to_eye.length() < TOO_CLOSE and goose["honk"] < 0.0:
+			goose["honk"] = _random.randf_range(2.5, 6.0)
+			node.honk()
+	elif way.length() < 0.1:
 		goose["wait"] -= delta
-		node.rotation.x = 0.35 * maxf(0.0, sin(goose["wait"] * 2.2)) # nibbles grass
+		node.pose = "nibble" if fmod(goose["wait"], 3.4) < 2.2 else "calm"
 		if goose["wait"] < 0.0:
 			goose["wait"] = _random.randf_range(2.0, 7.0)
 			goose["goal"] = Decor.spot(GOOSE_LAWN, _random.randf_range(-7.4, -4.9), _random.randf_range(13.5, 14.9))
-		return
-	goose["step"] += delta * 9.0
-	node.rotation = Vector3(0, lerp_angle(node.rotation.y, atan2(way.x, way.z), minf(delta * 3.0, 1.0)), 0.09 * sin(goose["step"]))
-	node.position += way.normalized() * 0.45 * delta
+	else:
+		node.pose = "calm"
+		goal_yaw = atan2(way.x, way.z)
+		speed = 0.45 * maxf(0.0, cos(angle_difference(node.rotation.y, goal_yaw)))
+	node.rotation.y = rotate_toward(node.rotation.y, goal_yaw, minf(delta * 2.4, absf(angle_difference(node.rotation.y, goal_yaw)) * delta * 5.0))
+	node.position = node.position.move_toward(goose["goal"], speed * delta)
+	node.animate(delta, speed)
 
 
 func _add_water() -> void:

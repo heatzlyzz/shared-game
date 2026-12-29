@@ -109,9 +109,9 @@ func _photo(look: Dictionary) -> Control:
 	flash.rotation = Vector3(-0.35, 0.25, 0)
 	view.add_child(flash)
 	var camera := Camera3D.new()
-	camera.position = Vector3(0, 1.4, 3.3)
+	camera.position = Vector3(0, 0.96 * burglar.build.y + 0.4, 3.3)
 	camera.rotation.x = -0.03
-	camera.fov = 25
+	camera.fov = 21
 	view.add_child(camera)
 	return frame
 

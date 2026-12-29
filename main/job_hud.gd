@@ -93,13 +93,13 @@ func is_photo_visible() -> bool:
 	return _photo.visible
 
 
-func show_results(results: Array, pay: int, lost: String, caught: bool, stars: Array[bool], before: Texture2D, after: Texture2D, xp := 0, is_insured := false) -> void:
+func show_results(results: Array, pay: int, lost: String, caught: bool, stars: Array[bool], before: Texture2D, after: Texture2D, xp := 0, is_insured := false, complaints := []) -> void:
 	for part: Control in [_clock, _money, _peeks, _tip]:
 		part.hide()
 	heat.stop()
 	var file := CaseFile.new()
 	_results.add_child(file)
-	file.fill(results, pay, lost, caught, stars, before, after, xp, is_insured)
+	file.fill(results, pay, lost, caught, stars, before, after, xp, is_insured, complaints)
 	file.next_pressed.connect(func(): continue_pressed.emit())
 	file.menu_pressed.connect(func(): menu_pressed.emit())
 	file.bought.connect(func(): bought.emit())

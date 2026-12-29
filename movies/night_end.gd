@@ -18,6 +18,8 @@ const READ_SECONDS := 4.6
 var job: Job
 ## What MorningPaper wrote, or nothing.
 var news := {}
+## Peer id -> [title, line], or nothing.
+var awards := {}
 
 var _crew: Array[Avatar] = []
 var _truck: Truck
@@ -47,6 +49,8 @@ func play(caught: bool) -> void:
 		await _drive_off()
 	if not news.is_empty():
 		await _read_paper()
+	if not awards.is_empty():
+		await _hand_out()
 	end()
 	_hide_players(false)
 	for burglar in _crew:
@@ -85,16 +89,29 @@ func _read_paper() -> void:
 	table.queue_free()
 
 
+## Silly prizes for the crew.
+func _hand_out() -> void:
+	is_skipped = false
+	_time = 0.0
+	var table := AwardTable.new(awards, job.sounds)
+	add_child(table)
+	put_behind(table)
+	fade(false, 0.15)
+	await wait(AwardTable.seconds(awards.size()))
+	_black.modulate.a = 1.0
+	table.queue_free()
+
+
 func _drive_off() -> void:
 	var door := job.yard.exit_point()
-	var eye := door + Vector3(-3.4, 1.35, -2.6)
+	var eye := door + Vector3(-2.7, 1.75, -1.9)
 	var ids := Net.players.keys()
 	for i in ids.size():
 		var burglar := _add_burglar(ids[i], door + Vector3(-0.15 - 0.25 * (i % 2), 0, 0.3 - 0.85 * i), eye)
 		burglar.gesture = "cheer" if i % 2 == 0 else "hero"
 		burglar.face.mood = "happy"
 	focus(6.0)
-	await shoot(CHEER_SECONDS, eye, eye + Vector3(0.5, 0.0, 0.4), door + Vector3.UP * 1.05, door + Vector3.UP * 1.15, 44, 40)
+	await shoot(CHEER_SECONDS, eye, eye + Vector3(0.5, 0.0, 0.4), door + Vector3.UP * 1.0, door + Vector3.UP * 1.1, 50, 45)
 	if is_skipped:
 		return
 	for burglar in _crew:
