@@ -77,7 +77,7 @@ func _draw() -> void:
 				draw_line(way * far, way * (far + 11.0), UiLook.INK, 7.0, true)
 				draw_line(way * far, way * (far + 11.0), UiLook.SUN, 3.4, true)
 	draw_set_transform(Vector2(ROOM.x / 2.0, ROOM.y + 7.0), -0.015)
-	if words != "":
+	if words != "" or is_ringing:
 		var note := CutPaper.make(UiLook.SUN if is_ringing else UiLook.PAPER)
 		note.shadow = 3.0
 		note.corner = 3.0

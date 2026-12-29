@@ -9,6 +9,7 @@ const TRUCK := "truck"
 const SHOP := "shop"
 const SHOP_DISTANCE := 2.3
 const FIRST_HOUSE := "cottage"
+const BOARD := "board"
 
 var sounds := SoundBox.new()
 
@@ -31,6 +32,7 @@ var _welcome := PanelContainer.new()
 var _newcomer_time := 0.0
 var _pause: PauseMenu
 var _shop: ShopScreen
+var _board: BoardScreen
 
 @onready var street: StreetSet = $StreetSet
 @onready var player: Player = $Player
@@ -63,6 +65,7 @@ func _ready() -> void:
 	add_child(_toys)
 	for id in street.doors:
 		_add_sign(id)
+	add_child(JobBoard.new())
 	_build_hud()
 	_refresh()
 	Net.roster_changed.connect(_refresh)
@@ -90,6 +93,8 @@ func _process(delta: float) -> void:
 		near = SHOP
 	if near == "":
 		near = _toys.near()
+	if near == "" and player.global_position.distance_to(JobBoard.SPOT) < JobBoard.DISTANCE:
+		near = BOARD
 	if near != _near:
 		_near = near
 		_refresh()
@@ -109,7 +114,10 @@ func _lead_newcomer(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		_pause.toggle()
-	elif event.is_action_pressed("finish") and not _pause.is_open and _shop == null and _near != "":
+	elif event.is_action_pressed("finish") and not _pause.is_open and _shop == null and _board == null and _near != "":
+		if _near == BOARD:
+			read_board()
+			return
 		if _near == SHOP:
 			open_shop()
 			return
@@ -136,6 +144,18 @@ func open_shop() -> void:
 		_refresh())
 	add_child(_shop)
 	Pointer.borrow(_shop)
+
+
+## The Long Night and the job of the day.
+func read_board() -> void:
+	player.can_act = false
+	_board = BoardScreen.new()
+	_board.closed.connect(func():
+		Pointer.give_back(_board)
+		_board = null
+		player.can_act = true)
+	add_child(_board)
+	Pointer.borrow(_board)
 
 
 ## Takes everybody to the next town, once there are enough stars.
@@ -222,6 +242,12 @@ func _refresh() -> void:
 		return
 	if _near == TRUCK:
 		_describe_truck()
+		return
+	if _near == BOARD:
+		_title.text = "The job board"
+		_info.text = "The Long Night, and the job of the day. No house keys needed."
+		_stars.visible = false
+		_action.text = "[E] read the board"
 		return
 	if _near == SHOP:
 		_title.text = "The Crooked Crowbar"

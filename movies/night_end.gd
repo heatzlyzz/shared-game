@@ -13,7 +13,7 @@ const GAIN := 2.3
 const TOP_SPEED := 6.5
 const SCOLD_SECONDS := 1.7
 const SORRY_SECONDS := 1.8
-const READ_SECONDS := 4.6
+const READ_SECONDS := 5.6
 
 var job: Job
 ## What MorningPaper wrote, or nothing.
@@ -63,9 +63,7 @@ func _read_paper() -> void:
 	is_skipped = false
 	_time = 0.0
 	_line_left = 0.0
-	var table := ColorRect.new()
-	table.color = Color("1b2147")
-	table.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var table := Desk.new()
 	add_child(table)
 	table.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var holder := CenterContainer.new()

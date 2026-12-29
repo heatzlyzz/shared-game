@@ -22,7 +22,11 @@ const CALM := UiLook.MINT
 const WORRIED := UiLook.SUN
 const DANGER := UiLook.CORAL
 ## Distance of the badges from the clock in the middle.
-const SIDE := 186.0
+const SIDE := 189.0
+## At the start of a night both strips of paper are out for a while, so everybody knows who is who.
+const HELLO_SECONDS := 7.0
+## Quieter than this is not worth any words.
+const QUIET := 24.0
 const MESSAGE_SECONDS := 3.5
 
 var _grandpa := MoodBadge.new()
@@ -36,6 +40,9 @@ var _name := ""
 var _line := ""
 var _message_time := 0.0
 var _alarm := ColorRect.new()
+var _hello := HELLO_SECONDS
+var _news := 0.0
+var _dog_state := -1
 
 
 func _init(grandpa_name: String, _dog_name: String, warning_level: float, fur: Color) -> void:
@@ -50,7 +57,8 @@ func _init(grandpa_name: String, _dog_name: String, warning_level: float, fur: C
 		add_child(badge)
 		badge.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 		badge.position.x += -SIDE if badge == _grandpa else SIDE
-		badge.position.y = 14
+		badge.position.y = 10
+	_grandpa.is_flipped = true
 	_grandpa.notch = warning_level / 100.0
 	_dog.tint = Color.WHITE.lerp(fur, 0.7)
 
@@ -58,8 +66,8 @@ func _init(grandpa_name: String, _dog_name: String, warning_level: float, fur: C
 	_message.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_message.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_message.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_message.offset_top = -76
-	_message.offset_bottom = -76
+	_message.offset_top = -70
+	_message.offset_bottom = -70
 	var note := UiLook.paper("note")
 	note.tape = ["tl", "tr"]
 	note.content_margin_left = 32
@@ -146,11 +154,18 @@ func update(noise: float, warning_level: float, homeowner: Homeowner, dog: Dog, 
 	_dog.color = {Dog.State.GROWLING: DANGER, Dog.State.HAPPY: UiLook.PINK}.get(dog.state, CALM)
 	_dog.is_alarmed = dog.state == Dog.State.GROWLING
 	_dog.bones = treats
-	_dog.words = "Press Q" if treats > 0 and dog.state in [Dog.State.GROWLING, Dog.State.WANDERING] else ""
+	_dog.words = {Dog.State.GROWLING: "Q: biscuit, now!" if treats > 0 else "Back away slowly", Dog.State.HAPPY: "Best friends"}.get(dog.state, "Q: give a biscuit")
+	if dog.state != _dog_state:
+		_dog_state = dog.state
+		_news = 3.0
+	_grandpa.is_open = _hello > 0.0 or noise > QUIET or homeowner.state != Homeowner.State.ASLEEP
+	_dog.is_open = _hello > 0.0 or dog.state == Dog.State.GROWLING or _news > 0.0 and dog.state == Dog.State.HAPPY
 	_alarm.material.set_shader_parameter("amount", clampf(homeowner.suspicion * 1.2, 0.0, 0.9))
 
 
 func _process(delta: float) -> void:
+	_hello -= delta
+	_news -= delta
 	_message_time -= delta
 	_message.visible = _message_time > 0.0 and _message_text.text != ""
 	_speech.visible = _message_time > 0.0 and _message_text.text == ""

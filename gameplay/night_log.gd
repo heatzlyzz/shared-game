@@ -47,14 +47,20 @@ func _physics_process(delta: float) -> void:
 func publish() -> void:
 	var places := PackedStringArray()
 	for i in job.items.size():
-		places.append(_place_of(i))
-	var lying := job.tools.knocks.things.filter(func(thing): return thing.is_lying() and not thing.is_painting)
+		places.append(place_of(i))
 	for id: int in Net.players:
 		note(id)["knocks"] = job.tools.knocks.count.get(id, 0)
-	_receive.rpc(places, lying[0].what if not lying.is_empty() else "", NightAwards.pick(_notes, Net.players.keys()) if Net.players.size() > 1 else {})
+	_receive.rpc(places, lying(), NightAwards.pick(_notes, Net.players.keys()) if Net.players.size() > 1 else {})
 
 
-func _place_of(index: int) -> String:
+## Furniture that was knocked over and still lies there.
+func lying() -> String:
+	var found := job.tools.knocks.things.filter(func(thing): return thing.is_lying() and not thing.is_painting)
+	return found[0].what if not found.is_empty() else ""
+
+
+## Where a thing is now: a room, "garden", "truck" or "hands".
+func place_of(index: int) -> String:
 	var at := job.items[index].global_position
 	if job.holders().has(index):
 		return "hands"
@@ -65,9 +71,9 @@ func _place_of(index: int) -> String:
 
 
 @rpc("authority", "call_local", "reliable")
-func _receive(places: PackedStringArray, lying: String, prizes: Dictionary) -> void:
+func _receive(places: PackedStringArray, fallen: String, prizes: Dictionary) -> void:
 	_places = places
-	_lying = lying
+	_lying = fallen
 	awards = prizes
 
 

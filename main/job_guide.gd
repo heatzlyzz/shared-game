@@ -1,12 +1,15 @@
 class_name JobGuide
 extends CanvasLayer
-## On the left while working: a notepad with what still has to go inside. On the very first job a note and an arrow
-## say what to do next, and on the next two jobs a note tells about each new thing once.
+## On the left while working: a notepad with what still has to go inside. It folds up when nothing changes.
+## On the very first job a note and an arrow say what to do next, and on the next two jobs a note tells about each new thing once.
 ## Never tells whether something stands in the right place. That is what the photo is for.
 
 const REFRESH := 0.2
 const TIP_SECONDS := 8.0
 const LAST_TIP_ROUND := 3
+## How long the list stays open after something changed.
+const OPEN_SECONDS := 6.0
+const FOLDS_PER_SECOND := 5.0
 
 var job: Job
 
@@ -22,25 +25,33 @@ var _arrow := GuideArrow.new()
 ## Tips already given, and how long the current one stays.
 var _told := {}
 var _tip_left := 0.0
+var _open_left := 10.0
+## 1 is the whole list, 0 only the title.
+var _open := 1.0
+var _state := ""
+var _fold := Control.new()
+var _panel := PanelContainer.new()
 
 
 func _ready() -> void:
 	layer = 1
-	var panel := PanelContainer.new()
 	var pad := UiLook.paper("pad")
 	pad.lines = 0.0
 	pad.content_margin_top = 20
 	pad.shadow = 8.0
 	pad.behind = [Color("efe0c0")]
-	panel.add_theme_stylebox_override("panel", pad)
-	panel.position = Vector2(18, 20)
-	panel.rotation_degrees = -1.2
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(panel)
-	panel.add_child(_box)
+	_panel.add_theme_stylebox_override("panel", pad)
+	_panel.position = Vector2(18, 20)
+	_panel.rotation_degrees = -1.2
+	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_panel)
+	_panel.add_child(_box)
 	_box.add_theme_constant_override("separation", 2)
 	_box.add_child(_title)
-	_box.add_child(_list)
+	_box.add_child(_fold)
+	_fold.clip_contents = true
+	_fold.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fold.add_child(_list)
 	_list.add_theme_constant_override("separation", 0)
 	for item in job.items:
 		var row := Row.new(item.item_name.capitalize())
@@ -71,6 +82,14 @@ func _process(delta: float) -> void:
 	visible = job.phase == Job.Phase.WORK and not job.hud.is_photo_visible() and not job.pc.is_open and not job.pause.is_open
 	_tip_left -= delta
 	_timer -= delta
+	_open_left -= delta
+	var near_truck := job.player.global_position.distance_to(Yard.TRUCK_AT) < 3.2
+	var goal := 1.0 if _open_left > 0.0 or near_truck or is_coaching() else 0.0
+	_open = move_toward(_open, goal, delta * FOLDS_PER_SECOND)
+	var room := _list.get_combined_minimum_size()
+	_list.size = room
+	_fold.custom_minimum_size = Vector2(maxf(172.0, room.x), room.y * smoothstep(0.0, 1.0, _open))
+	_panel.size = Vector2.ZERO
 	if visible and _timer <= 0.0:
 		_timer = REFRESH
 		_refresh()
@@ -85,6 +104,11 @@ func _refresh() -> void:
 		_rows[i].show_state(is_in and not is_mine, is_mine)
 		inside += int(is_in and not is_mine)
 	_title.text = "Brought inside  %d / %d" % [inside, _rows.size()]
+	var state := "%d %s" % [inside, job.player.held_item]
+	if state != _state:
+		if _state != "":
+			_open_left = maxf(_open_left, OPEN_SECONDS)
+		_state = state
 	if is_coaching():
 		var is_up := job.extras.homeowner.is_awake()
 		_show_coach("He is up! Go to a wardrobe, bed or desk: [E] hides you" if is_up else _next_step(inside))
@@ -94,7 +118,7 @@ func _refresh() -> void:
 
 
 func is_coaching() -> bool:
-	return _round() == 1
+	return job.is_first()
 
 
 func _round() -> int:
