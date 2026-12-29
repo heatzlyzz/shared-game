@@ -131,7 +131,7 @@ func _add_sky() -> void:
 	settings.ssao_enabled = true
 	settings.ssao_intensity = 2.4
 	settings.ssr_enabled = true
-	settings.ssr_max_steps = 32
+	settings.ssr_max_steps = 20
 	settings.fog_enabled = true
 	settings.fog_light_color = Color(0.12, 0.16, 0.34)
 	settings.fog_density = 0.0085 if is_harbor() else 0.0045
@@ -154,7 +154,7 @@ func _add_sky() -> void:
 	moon.light_energy = 0.7
 	moon.light_volumetric_fog_energy = 0.15
 	moon.shadow_enabled = true
-	moon.directional_shadow_max_distance = 60.0
+	moon.directional_shadow_max_distance = 46.0
 	add_child(moon)
 	moon.look_at_from_position(Vector3(-0.45, 0.8, 0.5) * 10.0, Vector3.ZERO)
 
@@ -322,6 +322,13 @@ func wire(from: Vector3, to: Vector3, sag: float) -> void:
 	node.material_override.albedo_color = Color(0.03, 0.03, 0.05)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
+
+
+## For small things: no shadow, and gone when nobody could make them out.
+static func keep_small(node: Node3D, far := 34.0) -> void:
+	for part: GeometryInstance3D in node.find_children("*", "GeometryInstance3D", true, false):
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		part.visibility_range_end = far
 
 
 ## For things far away: no shadow, and simpler shapes sooner.

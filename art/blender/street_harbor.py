@@ -12,6 +12,7 @@ COLORS.update({
     "WoodGrey": ((0.47, 0.43, 0.4), 0.9), "WoodWet": ((0.27, 0.22, 0.2), 0.7), "WoodTar": ((0.13, 0.12, 0.14), 0.7), "WoodSand": ((0.68, 0.55, 0.4), 0.85), "WoodSea": ((0.28, 0.5, 0.52), 0.8), "WoodRose": ((0.74, 0.36, 0.32), 0.8), "WoodSun": ((0.87, 0.66, 0.3), 0.8),
     "PickleSkin": ((0.35, 0.56, 0.2), 0.4), "PickleDark": ((0.22, 0.41, 0.15), 0.45), "PickleWart": ((0.5, 0.68, 0.28), 0.4), "PlasterPink": ((0.93, 0.7, 0.58), 0.8),
     "FishBlue": ((0.27, 0.5, 0.66), 0.35), "FishDeep": ((0.17, 0.35, 0.53), 0.35), "FishPale": ((0.86, 0.85, 0.76), 0.4), "FishFin": ((0.93, 0.5, 0.22), 0.5),
+    "HullCream": ((0.95, 0.89, 0.76), 0.8), "HullBlue": ((0.2, 0.39, 0.53), 0.6), "HullBlue2": ((0.27, 0.48, 0.62), 0.6), "BandRed": ((0.8, 0.3, 0.24), 0.6),
     "Barnacle": ((0.72, 0.7, 0.63), 0.95), "Weed": ((0.2, 0.36, 0.2), 0.8), "Rust": ((0.6, 0.29, 0.14), 0.9), "Octopus": ((0.83, 0.36, 0.45), 0.45), "Worm": ((0.93, 0.5, 0.5), 0.5), "Chips": ((0.97, 0.77, 0.3), 0.75), "IceWhite": ((0.8, 0.9, 0.96), 0.3),
 })
 
@@ -183,22 +184,22 @@ def gull_sit():
 
 def houseboat():
     """Two crooked cabins on a hull that is mostly patches. A duck looks where it is going."""
-    out = hull(11.0, 5.0, 0.12, -1.9, ("Rust", "Rust", "TrimWhite", "WoodSea", "WoodSea", "WoodSea", "WoodSun"), 0.55, 6.0, 9)
+    out = hull(11.0, 5.0, 0.12, -1.9, ("Rust", "Rust", "TrimWhite", "HullBlue", "HullBlue", "BandRed", "WoodSun"), 0.55, 6.0, 9)
     out += [block((-0.3, 0, 0.05), (9.4, 4.2, 0.12), "WoodGrey", 0.02)] + [block((-0.3, -2.05 + i * 0.3, 0.12), (9.3, 0.27, 0.05), rng.choice(("WoodGrey", "WoodSand")), 0.012) for i in range(14)]
     # lower cabin
     w, d, h, f = 7.0, 3.5, 2.75, -1.75
-    out += [block((-0.6, 0, 0.14 + h / 2), (w - 0.1, d - 0.1, h), "WoodRose", 0)]
+    out += [block((-0.6, 0, 0.14 + h / 2), (w - 0.1, d - 0.1, h), "HullCream", 0)]
     for s, y in ((0, f), (2, -f)):
-        out += boards(-0.6, y, 0.14, w, h, ("WoodRose", "WoodRose", "Pink"), 0.29, s)
+        out += boards(-0.6, y, 0.14, w, h, ("HullCream", "HullCream", "White"), 0.29, s)
     for s in (-1, 1):
-        out += boards(-0.6 + s * w / 2, 0, 0.14, d, h, ("WoodRose", "WoodRose", "Pink"), 0.29, s)
+        out += boards(-0.6 + s * w / 2, 0, 0.14, d, h, ("HullCream", "HullCream", "White"), 0.29, s)
         out += [block((-0.6 + s * w / 2, e * d / 2, 0.14 + h / 2), (0.17, 0.17, h + 0.05), "Trim", 0.03) for e in (-1, 1)]
     out += [block((0, f - 0.05, 1.3), (1.35, 0.16, 2.4), "Trim", 0.03), block((0, f - 0.12, 1.25), (1.08, 0.1, 2.16), "DoorTeal", 0.03), ring((0, f - 0.18, 1.72), 0.27, 0.05, M("Gold"), (90, 0, 0)), ball((0, f - 0.165, 1.72), (0.26, 0.02, 0.26), M("WindowGlow"), detail=20), ball((0.4, f - 0.2, 1.15), 0.05, M("Gold"), detail=10)]
     out += [block((0, f - 0.5, 0.18), (1.1, 0.6, 0.05), "Rope", 0.015), block((0, -2.7, 0.03), (1.5, 1.7, 0.09), "WoodSand", 0.02, (2, 0, 1))] + [block((0, -2.2 - i * 0.26, 0.09 - i * 0.008), (1.4, 0.05, 0.04), "WoodWet", 0.01) for i in range(5)]
     for x in (-2.7, 1.75):
         out += window(x, f, 1.72, 1.0, 0.95, "DoorTeal", curtain="CurtainCream")
     out += window(-0.6 + w / 2, 0.1, 1.72, 0.9, 0.95, None, box=False, side=1, curtain="CurtainBlue") + window(-0.6 - w / 2, 0.1, 1.72, 0.9, 0.95, None, box=False, side=-1, curtain="CurtainRed")
-    out += put(tin_roof(w, d, 0, 0.75, ("Rust", "Zinc", "Zinc", "Teal"), 0.32), -0.6, 0, 2.98)
+    out += put(tin_roof(w, d, 0, 0.75, ("HullBlue", "HullBlue", "HullBlue2", "Zinc"), 0.32), -0.6, 0, 2.98)
     # the wheelhouse on top never quite lined up
     up = [block((0, 0, 0.95), (2.7, 2.1, 1.9), "WoodSun", 0)] + boards(0, -1.05, 0, 2.7, 1.9, ("WoodSun", "Cream"), 0.27) + boards(0, 1.05, 0, 2.7, 1.9, ("WoodSun", "Cream"), 0.27, 2)
     for s in (-1, 1):
@@ -215,7 +216,7 @@ def houseboat():
     out += put(duck(), 5.45, 0, 0.95, 1)
     for x in (-4.0, -2.2, 2.6):
         out += tyre((x, -2.62, -0.45))
-    out += [block((x, -2.5, z), (k, 0.05, 0.34), m, 0.02, (0, t, 0)) for x, z, k, m, t in ((-3.1, -0.15, 0.7, "WoodSand", 5), (1.5, -0.2, 0.55, "Steel", -7), (3.3, 0.02, 0.6, "WoodRose", 11))]
+    out += [block((x, -2.5, z), (k, 0.05, 0.34), m, 0.02, (0, t, 0)) for x, z, k, m, t in ((-3.1, -0.15, 0.7, "WoodSand", 5), (1.5, -0.2, 0.55, "Steel", -7), (3.3, 0.02, 0.6, "HullCream", 11))]
     out += buoy_ring((-3.75, f - 0.14, 2.35), 0.3) + put(lamp_arm(), 0.95, f - 0.05, 2.35)
     for x, m in ((-1.5, "Petal"), (1.0, "Violet")):  # tubs of flowers, a gnome on holiday
         out += [lathe((x, -1.75 - 0.42, 0.14), [(0.2, 0), (0.26, 0.3), (0.23, 0.3)], "Teal", 14)] + flower_heap((x, -2.17, 0.42), (0.45, 0.4, 0.2), 9, 0.08, (m, "Feather"))

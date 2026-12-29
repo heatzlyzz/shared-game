@@ -105,6 +105,7 @@ func _park() -> void:
 				lid.get_parent().remove_child(lid)
 				lid.position = Vector3(1.3, 0.83, side * 0.4)
 				car.add_child(lid)
+				StreetSet.keep_small(lid)
 				_lids.append(lid)
 			var snore := Snore.new()
 			snore.position = Vector3(1.1, 1.35, 0)
@@ -200,10 +201,11 @@ func _add_lane(side: float) -> void:
 		_set.lamp_at(Vector3(side * x, 3.2, z), 2.4, 8.0)
 	_set.piece("lamp_post", Vector3(side * 34.0, 0, 1.9), 0.0)
 	var block := _set.piece("road_block", Vector3(side * 26.4, 0, 0), -side * PI / 2.0)
+	StreetSet.keep_small(block, 60.0)
 	_words(block, "ROAD ASLEEP" if side < 0.0 else "MIND THE CAT", Vector3(0, 0.5, 0.108), 0.0022, Color(0.32, 0.12, 0.12)).rotation.z = deg_to_rad(4.0)
 	# washing over the lane, on two crooked poles
 	for x: float in [21.6]:
-		_set.piece("washing", Vector3(side * x, 0, 0), PI / 2.0 * side)
+		StreetSet.keep_small(_set.piece("washing", Vector3(side * x, 0, 0), PI / 2.0 * side), 60.0)
 		for z: float in [-3.5, 3.5]:
 			var pole := MeshInstance3D.new()
 			pole.mesh = CylinderMesh.new()
@@ -248,6 +250,7 @@ func _add_watch() -> void:
 	add_child(watchman)
 	var cap := _set.piece("watch_cap", Vector3.ZERO, 0.0)
 	watchman.wear(cap)
+	StreetSet.keep_small(watchman, 30.0)
 
 
 func _add_bus() -> void:
