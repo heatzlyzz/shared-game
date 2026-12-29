@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://world/furniture/clock_grave.tscn" id="joke_clock_grave"]
+[ext_resource type="PackedScene" path="res://world/furniture/sheep_hurdle.tscn" id="joke_sheep_hurdle"]
 [ext_resource type="Script" path="res://world/lib/room.gd" id="1_de4eh"]
 [ext_resource type="Script" path="res://world/lib/room_shell.gd" id="2_80g3c"]
 [ext_resource type="PackedScene" path="res://world/furniture/fireplace.tscn" id="3_4m53p"]
@@ -302,3 +304,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.13, 2.5, 3.76)
 
 [node name="PhotoTarget" type="Marker3D" parent="." unique_id=1671381462]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.365, 0.305, 0.645)
+
+[node name="ClockGrave" parent="Furniture" instance=ExtResource("joke_clock_grave")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0.85, 0, 1.25)
+
+[node name="SheepHurdle" parent="Furniture" instance=ExtResource("joke_sheep_hurdle")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1.85, 0, -0.15)
