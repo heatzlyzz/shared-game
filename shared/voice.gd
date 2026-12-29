@@ -338,11 +338,17 @@ func _is_near(one: Node3D, other: Node3D) -> bool:
 
 
 func _forget_the_gone() -> void:
+	_loud.clear()
 	for id: int in _mouths.keys():
-		if not Net.players.has(id):
+		if _is_gone(id):
 			_mouths[id].player.queue_free()
 			_mouths.erase(id)
-	for list: Dictionary in [_allowance, _loud, muted]:
+	for list: Dictionary in [_allowance, muted]:
 		for id: int in list.keys():
-			if not Net.players.has(id):
+			if _is_gone(id):
 				list.erase(id)
+
+
+## Back home alone we are number 1 ourselves, just like the host was.
+func _is_gone(id: int) -> bool:
+	return not Net.players.has(id) or id == Net.my_id()
