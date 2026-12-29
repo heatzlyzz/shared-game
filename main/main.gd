@@ -506,6 +506,8 @@ func _multi_page() -> Control:
 	var visit := VBoxContainer.new()
 	visit.add_theme_constant_override("separation", 7)
 	_address.text = Career.last_address
+	_address.secret = Career.hides_address
+	_address.add_to_group("addresses")
 	visit.add_child(_address)
 	visit.add_child(_button("Join", join, "Gold"))
 	choices.add_child(_choice("Their place", "Type their address", "crew", Color("fbdcd0"), visit))

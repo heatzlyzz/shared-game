@@ -39,7 +39,7 @@ static func over_head() -> Sprite3D:
 
 
 func _init() -> void:
-	layer = 30
+	layer = 95
 	_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_chip.draw.connect(_draw_chip)
 	add_child(_chip)

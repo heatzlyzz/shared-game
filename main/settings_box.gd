@@ -2,16 +2,14 @@ class_name SettingsBox
 extends VBoxContainer
 ## Volume, mouse speed and full screen, for on paper. Used by the start menu and the pause menu.
 
-const PICTURES := {"Music": "music", "Sounds": "sound", "Mouse": "mouse", "Voice": "crew", "Mic": "mic"}
+const PICTURES := {"Music": "music", "Sounds": "sound", "Mouse": "mouse"}
 
 
 func _init() -> void:
 	add_theme_constant_override("separation", 5)
-	for bus: String in Career.volumes:
+	for bus: String in ["Music", "Sounds"]:
 		_slider(bus, 0.0, 1.0, Career.volumes[bus], func(value): Settings.set_volume(bus, value))
 	_slider("Mouse", 0.3, 2.5, Career.mouse_speed, func(value): Career.mouse_speed = value)
-	_slider("Mic", 0.3, 4.0, Career.mic_gain, func(value): Career.mic_gain = value)
-	add_child(VoiceBox.new())
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	add_child(row)
@@ -29,6 +27,24 @@ func _init() -> void:
 		Settings.set_fancy(is_on)
 		fancy.text = "Fancy" if is_on else "Fast"
 		Career.save())
+	var pages := HBoxContainer.new()
+	pages.add_theme_constant_override("separation", 8)
+	add_child(pages)
+	pages.add_child(_page_button("Voice", "Voice...", VoicePage.open))
+	pages.add_child(_page_button("Stream", "Streaming...", StreamPage.open))
+
+
+## Opens a page of its own: one for talking, one for people who stream.
+func _page_button(id: String, text: String, open: Callable) -> Button:
+	var button := Button.new()
+	button.name = id
+	button.text = text
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.theme_type_variation = "SmallTab"
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_size_override("font_size", 15)
+	button.pressed.connect(func(): open.call(self))
+	return button
 
 
 ## A button with a small picture that stays down while it is on.
