@@ -18,6 +18,8 @@ const READ_SECONDS := 4.6
 var job: Job
 ## What MorningPaper wrote, or nothing.
 var news := {}
+## Peer id -> [title, line], or nothing.
+var awards := {}
 
 var _crew: Array[Avatar] = []
 var _truck: Truck
@@ -47,6 +49,8 @@ func play(caught: bool) -> void:
 		await _drive_off()
 	if not news.is_empty():
 		await _read_paper()
+	if not awards.is_empty():
+		await _hand_out()
 	end()
 	_hide_players(false)
 	for burglar in _crew:
@@ -82,6 +86,19 @@ func _read_paper() -> void:
 	await wait(READ_SECONDS * 0.45)
 	_black.modulate.a = 1.0
 	holder.queue_free()
+	table.queue_free()
+
+
+## Silly prizes for the crew.
+func _hand_out() -> void:
+	is_skipped = false
+	_time = 0.0
+	var table := AwardTable.new(awards, job.sounds)
+	add_child(table)
+	put_behind(table)
+	fade(false, 0.15)
+	await wait(AwardTable.seconds(awards.size()))
+	_black.modulate.a = 1.0
 	table.queue_free()
 
 

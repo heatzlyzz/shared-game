@@ -20,10 +20,15 @@ var _lights: Array[Light3D] = []
 var _held := 0.0
 var _is_spent := false
 var _hud := UseHud.new()
+var knocks := Knocks.new()
 
 
 func _ready() -> void:
 	add_child(_hud)
+	knocks.name = "Knocks"
+	knocks.job = job
+	knocks.tools = self
+	add_child(knocks)
 	# Furniture can only be felt out once the physics engine knows about it.
 	for i in 2:
 		await get_tree().physics_frame
@@ -39,6 +44,8 @@ func _ready() -> void:
 				_add_hiding_spot(node, skip)
 	_add_boards(skip)
 	_add_goose(skip)
+	knocks.collect()
+	things.append_array(knocks.things)
 	if job.night.id == "power_cut":
 		for thing in things:
 			if thing is LightSwitch:
