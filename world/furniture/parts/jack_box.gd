@@ -11,7 +11,7 @@ func _build() -> void:
 				kit.box("wood", Vector3(0.05, 0.64, 0.05), Vector3(x, 0, 0.29), Color("c99f67"), 0.012)
 			for k in 8:
 				var a := k * TAU / 8.0
-				kit.box("paint", Vector3(0.09, 0.2, 0.012), Vector3(sin(a) * 0.09, cos(a) * 0.09, 0.309), CREAM if k % 2 else YELLOW, 0.004, Vector3(0, 0, -rad_to_deg(a)))
+				kit.box("paint", Vector3(0.09, 0.2, 0.012), Vector3(sin(a) * 0.09, cos(a) * 0.09, 0.309 + 0.003 * (k % 2)), CREAM if k % 2 else YELLOW, 0.004, Vector3(0, 0, -rad_to_deg(a)))
 			kit.box("paint", Vector3(0.1, 0.1, 0.02), Vector3(0, 0, 0.316), RED, 0.03))
 	kit.box("paint", Vector3(0.56, 0.02, 0.56), Vector3(0, 0.55, 0), Color("2b2430"), 0.0)
 	group(Vector3(0, 0.64, -0.3), Vector3(-65, 0, 0), 1.0, func():

@@ -367,13 +367,13 @@ TEXT = {
             "@ armchair -2.1 .95 a85; E rocking_horse 1.3 a30 +.15; S grandfather_clock 1.1; N bookshelf 1.4; "
             "N:lamp .15; W low_bookcase 2.1; W:picture2 2.1 .9x.6; W floor_lamp -2.4; E:picture1 1.4 .7x.8; "
             "S side_table 1.9; S:bunting -.6 3.0; W blanket_chest -1.6; W:picture -1.6 .8x.6; E:lamp -1.2; S:lamp 1.9; "
-            "E half_cabinet -1.75; @ jack_box 1.4 0.85 a-45; "
+            "E half_cabinet -1.75; "
         ),
         "Hallway": (
             "@ shop_counter .9 -.3 a180; @ stool .9 -1.0; W indoor_nutcracker -1.6; W toy_shelf 1.5; E toy_shelf 1.45; "
             "S indoor_nutcracker -1.2; S indoor_nutcracker .9; E toy_blocks -1.6; N:bunting 0 5.2; S:bunting 0 5.2; "
             "N:lamp -.4; S:lamp -2.0; S:lamp 1.7; pendant .9 -.3 d.6; S indoor_parcels 1.88; S blanket_chest -2.2; "
-            "rug -.2 1.6 2.6x1.6; E:lamp -1.2; "
+            "rug -.2 1.6 2.6x1.6; E:lamp -1.2; @ jack_box 1.25 1.05 a180; "
         ),
         "Kitchen": (
             "E kitchen_counter -2.35; E stove -1.5; E hood -1.5 y1.5; E kitchen_counter -.65; S kitchen_sideboard -1.1; "
