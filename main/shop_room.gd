@@ -17,7 +17,7 @@ const FOV := 33.0
 ## through the counter, the walls, the floor or the burglars. Behind the counter he stands on a box to reach over it.
 const KEEPER_SPOTS := {"gear": [Vector3(-2.77, 0.34, 0.19), 1.02, -1.75, 0.1], "burglars": [ASIDE + Vector3(-2.1, 0.012, 1.5), 1.0, 1.7, 0.2]}
 const SLIDE_SECONDS := 0.55
-const STANCES := {"rookie": "", "cat": "tiptoe", "muscle": "hero", "professor": "think", "acrobat": "cheer", "granny": "wave"}
+const STANCES := {"rookie": "", "cat": "tiptoe", "muscle": "hero", "professor": "think", "acrobat": "cheer", "granny": "wave", "baker": "cheer", "dot": "think"}
 
 var camera := Camera3D.new()
 ## "gear/ladder" -> what stands there.

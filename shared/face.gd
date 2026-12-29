@@ -64,6 +64,12 @@ static func hang(part: Node3D, onto: Node3D) -> void:
 	part.position = at
 
 
+## Where a part is when it does not move.
+func stay_at(part_name: String, at: Vector3) -> void:
+	if _homes.has(part_name):
+		_homes[part_name] = at
+
+
 func update(delta: float) -> void:
 	var feeling: Array = MOODS[mood]
 	var weight := minf(1.0, delta * 11.0)

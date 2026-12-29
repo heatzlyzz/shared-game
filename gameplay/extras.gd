@@ -279,7 +279,7 @@ func _say(line: String) -> void:
 func _step(sneaking: bool) -> void:
 	var somebody := job.crew.find(Net.sender())
 	if somebody:
-		add_noise((SNEAK_STEP_NOISE if sneaking else WALK_STEP_NOISE) * (0.6 if Skills.knows(Net.sender(), "soles") else 1.0) * (Burglars.HEAVY_FEET if Burglars.of(Net.sender()) == "muscle" else 1.0), somebody.global_position)
+		add_noise((SNEAK_STEP_NOISE if sneaking else WALK_STEP_NOISE) * (0.6 if Skills.knows(Net.sender(), "soles") else 1.0) * (Burglars.HEAVY_FEET if Burglars.of(Net.sender()) == "muscle" else 1.0) * (Burglars.SHUSH if Burglars.crew_has("dot") else 1.0), somebody.global_position)
 
 
 @rpc("authority", "call_local", "unreliable")

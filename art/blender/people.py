@@ -503,7 +503,7 @@ class Surface:
         return at + normal * lift if at else Vector(center) + toward * 0.2
 
 
-def eye(at, size, white, iris, dark, shine, look=(0, 0)):
+def eye(at, size, white, iris, dark, shine, look=(0, 0), glints=((0.17, 0.2, 0.15), (-0.17, -0.2, 0.07))):
     """Eyeball that can turn around its center."""
     at = Vector(at)
     turn = Euler((math.radians(look[1]), 0, math.radians(look[0]))).to_matrix()
@@ -524,7 +524,7 @@ def eye(at, size, white, iris, dark, shine, look=(0, 0)):
         if disc.data.polygons[0].normal.y > 0:
             disc.data.flip_normals()
         parts.append(disc)
-    for x, z, r in ((0.17, 0.2, 0.15), (-0.17, -0.2, 0.07)):  # flat, so they stay behind a shut lid
+    for x, z, r in glints:  # flat, so they stay behind a shut lid
         points = [at + turn @ Vector((x, -math.sqrt(1 - x * x - z * z) * 1.045, z)) * size] + [at + turn @ Vector((x + math.cos(a) * r, -math.sqrt(max(0.0, 1 - (x + math.cos(a) * r) ** 2 - (z + math.sin(a) * r) ** 2)) * 1.043, z + math.sin(a) * r)) * size for a in [math.tau * j / 12 for j in range(12)]]
         spot = shape(points, [(0, 1 + j, 1 + (j + 1) % 12) for j in range(12)], shine)
         if spot.data.polygons[0].normal.y > 0:
