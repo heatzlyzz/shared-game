@@ -38,6 +38,7 @@ const HOLD_STRENGTH := 14.0
 const MAX_HOLD_DISTANCE := 1.8
 ## Something that lags behind this long is stuck, and slips out of the hands. A quick turn does not count.
 const SLIP_AWAY_SECONDS := 0.3
+const WEDGED_SECONDS := 0.3
 const STEP_LENGTH := 1.3
 const STAND_HEIGHT := 1.55
 const CROUCH_HEIGHT := 0.7
@@ -68,6 +69,10 @@ var is_hidden := false
 var _hidden_yaw := 0.0
 ## 0 to 1 while slipping in or out, and where the camera came from.
 var slip := 1.0
+## Seconds of trying to walk without getting anywhere.
+var _going_nowhere := 0.0
+## Out of a hiding place, the body has to arrive first. Solid at once, it would sweep things off the desk on its way.
+var _steps_to_solid := 0
 var _slip_from := Transform3D.IDENTITY
 var _slip_pitch := 0.0
 ## How well the feet hold on the floor. Ice makes it small.
@@ -219,6 +224,10 @@ func _move(delta: float) -> void:
 		_carry_held_item()
 		_update_hint(delta)
 		return
+	if _steps_to_solid > 0:
+		_steps_to_solid -= 1
+		_shape.disabled = _steps_to_solid > 0
+		return
 	var input := Vector2.ZERO
 	if can_act:
 		input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
@@ -239,11 +248,39 @@ func _move(delta: float) -> void:
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 	move_and_slide()
+	_going_nowhere = _going_nowhere + delta if input != Vector2.ZERO and global_position.distance_to(_step_from) < 0.001 else 0.0
+	if _going_nowhere > WEDGED_SECONDS:
+		_going_nowhere = 0.0
+		_wriggle_free()
 	if not third_person:
 		_update_height(delta)
 	_count_steps(delta)
 	_carry_held_item()
 	_update_hint(delta)
+
+
+## Squeezed in between furniture, the physics engine sometimes allows no way out at all. Then this finds the nearest free spot.
+func _wriggle_free() -> void:
+	var ways: Array = range(16).map(func(i: int): return Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 16.0))
+	if ways.any(func(way: Vector3): return not test_move(global_transform, way * 0.1)):
+		return
+	var space := get_world_3d().direct_space_state
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = _shape.shape
+	query.collision_mask = collision_mask
+	query.exclude = [get_rid()]
+	for step in 10:
+		for way: Vector3 in ways:
+			var at := global_position + way * 0.1 * (step + 1)
+			query.transform = Transform3D(Basis.IDENTITY, at + _shape.position + Vector3.UP * 0.05)
+			if not space.intersect_shape(query, 1).is_empty():
+				continue
+			# Never to the other side of a wall.
+			var line := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.9, at + Vector3.UP * 0.9, collision_mask, [get_rid()])
+			if space.intersect_ray(line).is_empty():
+				global_position = at + Vector3.UP * 0.02
+				velocity = Vector3.ZERO
+				return
 
 
 ## Moves along the points, over whatever is in the way.
@@ -295,7 +332,7 @@ func come_out(at: Vector3) -> void:
 	_start_slip(camera.rotation.x)
 	is_hidden = false
 	_jump_to(at)
-	_shape.disabled = false
+	_steps_to_solid = 2
 	_crouch = 1.0
 	_eyes = CROUCH_HEIGHT
 	if hands:
