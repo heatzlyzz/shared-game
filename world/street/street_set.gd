@@ -76,6 +76,12 @@ func _process(_delta: float) -> void:
 	lighthouse_beam.rotate_y(0.6 * _delta)
 
 
+## Only a town with a lighthouse uses it.
+func _exit_tree() -> void:
+	if lighthouse_beam.get_parent() == null:
+		lighthouse_beam.queue_free()
+
+
 func _add_sky() -> void:
 	var sky := Sky.new()
 	sky.sky_material = ShaderMaterial.new()

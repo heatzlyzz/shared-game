@@ -233,7 +233,7 @@ func _add_lights() -> void:
 		light.light_energy = lamp[2]
 		light.omni_range = lamp[3]
 		add_child(light)
-	for i in 5:
+	for i in range(1, 5):
 		for side: float in [-1.09, 1.71]:
 			var mark := Label3D.new()
 			mark.text = "%d cm" % (i * 50)
@@ -243,8 +243,7 @@ func _add_lights() -> void:
 			mark.outline_size = 0
 			mark.modulate = Color("17121f")
 			mark.position = ASIDE + Vector3(side, 0.33 + i * 0.5, -0.3)
-			if i > 0:
-				add_child(mark)
+			add_child(mark)
 	_spot.light_energy = 2.4
 	_spot.light_color = Color(1.0, 0.93, 0.76)
 	_spot.spot_range = 7.0
