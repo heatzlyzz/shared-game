@@ -222,7 +222,7 @@ func _move(delta: float) -> void:
 	is_sneaking = can_act and Input.is_action_pressed("sneak")
 	var speed := RUN_SPEED
 	if is_sneaking:
-		speed = SNEAK_SPEED * (TIPTOE if Skills.has("tiptoe") else 1.0) * (Burglars.SNEAK if Burglars.mine() == "cat" else 1.0)
+		speed = SNEAK_SPEED * (TIPTOE if Skills.has("tiptoe") else 1.0) * {"cat": Burglars.SNEAK, "baker": Burglars.ROUND_TIPTOE}.get(Burglars.mine(), 1.0)
 	elif not third_person:
 		speed = WALK_SPEED * (QUICK if Skills.has("quick") else 1.0) * Burglars.WALK.get(Burglars.mine(), 1.0)
 	var flat := Vector2(velocity.x, velocity.z)

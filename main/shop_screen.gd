@@ -11,7 +11,7 @@ const STAGE := Vector2(1152, 648)
 const CARD := Rect2(790, 84, 338, 546)
 const PREVIEW := Vector2(302, 232)
 const TABS := {"gear": "Gear", "burglars": "Burglars"}
-const AREAS := {"gear": Vector2(158, 146), "burglars": Vector2(146, 340)}
+const AREAS := {"gear": Vector2(158, 146), "burglars": Vector2(128, 330)}
 const SOFT := Color("c3cdf2")
 const SHARPEST := 2.0
 ## What Fingers says about everything.
@@ -33,6 +33,8 @@ const TALK := {
 	"professor": "He forgets his keys, but never a photo.",
 	"acrobat": "Bring a net. Or do not, she never falls.",
 	"granny": "Sweet old lady. Count your spoons afterwards.",
+	"baker": "He pays rent in buns. I have not seen my feet since May.",
+	"dot": "Shh. She fined me four dollars for breathing.",
 	"bought": ["Sold! No refunds, I do not know you.", "A fine choice! Now I can buy a door.", "Pleasure doing business. Which business? Exactly."],
 	"hired": ["Off you go! Bring back nothing!", "Great pick. The others are only a little hurt."],
 	"poor": ["Come back when your pockets jingle.", "I take money. That there is a button."],
@@ -90,7 +92,7 @@ func _init() -> void:
 		for id: String in _all(kind):
 			var tag := PriceTag.new(_all(kind)[id]["name"], AREAS[kind])
 			tag.name = id
-			tag.pick_wide = 92.0 if kind == "burglars" else 0.0
+			tag.pick_wide = 66.0 if kind == "burglars" else 0.0
 			tag.pressed.connect(func():
 				_sounds.play("button", -6.0)
 				choose(id))
@@ -248,7 +250,7 @@ func _place_tags() -> void:
 		var kind := key.get_slice("/", 0)
 		tag.visible = kind == tab and _room.has_arrived()
 		if tag.visible:
-			tag.position = _room.spot_of(key) / sharp - _stage.position + Vector2(-tag.size.x / 2.0, -tag.size.y + (40.0 if kind == "gear" else 58.0 + 40.0 * (Burglars.ALL.keys().find(key.get_slice("/", 1)) % 2)))
+			tag.position = _room.spot_of(key) / sharp - _stage.position + Vector2(-tag.size.x / 2.0, -tag.size.y + (40.0 if kind == "gear" else 52.0))
 
 
 func _refresh() -> void:

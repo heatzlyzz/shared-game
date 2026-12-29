@@ -11,13 +11,15 @@ const THINGS := preload("res://world/street/models/gear.glb")
 ## Where the line-up stands, far to the right of the shelves.
 const ASIDE := Vector3(9.4, 0, 0)
 const SPACE := Vector2(0.62, 0.52)
-const VIEWS := {"gear": [Vector3(-0.14, 1.86, 7.45), Vector3(-0.14, 1.79, 0)], "burglars": [ASIDE + Vector3(1.0, 1.75, 8.75), ASIDE + Vector3(1.0, 1.1, 0)]}
+const VIEWS := {"gear": [Vector3(-0.14, 1.86, 7.45), Vector3(-0.14, 1.79, 0)], "burglars": [ASIDE + Vector3(1.15, 1.75, 8.75), ASIDE + Vector3(1.15, 1.1, 0)]}
 const FOV := 33.0
 ## Where Fingers stands: place, size, how far his tail is turned aside, how far it wags. Measured so that nothing of him goes
 ## through the counter, the walls, the floor or the burglars. Behind the counter he stands on a box to reach over it.
 const KEEPER_SPOTS := {"gear": [Vector3(-2.77, 0.34, 0.19), 1.02, -1.75, 0.1], "burglars": [ASIDE + Vector3(-2.1, 0.012, 1.5), 1.0, 1.7, 0.2]}
 const SLIDE_SECONDS := 0.55
-const STANCES := {"rookie": "", "cat": "tiptoe", "muscle": "hero", "professor": "think", "acrobat": "cheer", "granny": "wave"}
+const STANCES := {"rookie": "", "cat": "tiptoe", "muscle": "hero", "professor": "think", "acrobat": "cheer", "granny": "wave", "baker": "cheer", "dot": "think"}
+## The short ones stand in front, between the tall ones on the step.
+const LINE_UP := ["rookie", "cat", "granny", "muscle", "baker", "acrobat", "dot", "professor"]
 
 var camera := Camera3D.new()
 ## "gear/ladder" -> what stands there.
@@ -75,12 +77,12 @@ func _init() -> void:
 		add_child(thing)
 		_fit(thing, ids[i])
 		_remember("gear/" + ids[i], thing)
-	var who := Burglars.ALL.keys()
-	for i in who.size():
-		var burglar := model_of("burglars", who[i])
-		burglar.position = ASIDE + Vector3(-1.44 + i * 0.7, 0.225, 0.45)
+	for i in LINE_UP.size():
+		var burglar := model_of("burglars", LINE_UP[i])
+		var is_in_front := i % 2 == 0
+		burglar.position = ASIDE + Vector3(-1.22 + i * 0.48, 0.012 if is_in_front else 0.225, 1.3 if is_in_front else 0.4)
 		add_child(burglar)
-		_remember("burglars/" + who[i], burglar)
+		_remember("burglars/" + LINE_UP[i], burglar)
 
 
 ## The model of one thing or burglar, standing on its origin. Burglars you hired wear what they wear now.

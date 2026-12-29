@@ -150,7 +150,7 @@ for i in range(13):  # combed over the top
 wear("Hat_curlers", rolls)
 
 # --- a beard to be proud of ---
-chin = Surface(skull("muscle", None, 4500, False))
+chin = Surface(skull("muscle", None, 4500, False, False))
 bpy.data.objects.remove(bpy.context.object)
 out = lambda a, z, lift: chin.out((0, 0, z), (math.sin(a), -math.cos(a), 0), lift)
 hairs = [fuse([ball(out(a, 1.27 - 0.045 * math.cos(a), -0.022), (0.056, 0.05, 0.075)) for a in [math.radians(-88 + i * 11) for i in range(17)]] + [ball((0, -0.15, 1.165), (0.13, 0.075, 0.06))], brown, 0.011, 4, 1500)]
@@ -210,6 +210,46 @@ for piece in bag:
 bag.append(strand(STRAP[:-1] + [(-0.17, 0.325, 0.6)], [0.013] * 2, leather, 8, 5, 0.4))
 wear("Back_handbag", bag, BODY)
 
+# --- Rollo's baker's hat, risen a little too much on one side ---
+flour = cloth(material("ChefWhite", (0.95, 0.93, 0.89), 0.95), "weave", 0.25)
+puffs = [ball((0.03, 0.012, 1.79), (0.2, 0.19, 0.12))] + [ball((0.03 + math.sin(a) * 0.165, 0.012 + math.cos(a) * 0.155, 1.775 + 0.035 * math.sin(a + 0.4)), 0.1 + 0.014 * math.sin(3 * a)) for a in [math.tau * i / 8 for i in range(8)]]
+wear("Hat_chef", [lathe([(0.246, 1.475), (0.258, 1.478), (0.262, 1.55), (0.262, 1.64), (0.25, 1.72), (0.17, 1.76)], flour, 96, (0, 0.012, 0), (1, 0.95, 1), ribs=16, depth=0.006),
+                  fuse(puffs, flour, 0.012, 5, 2600), ball((0.26, -0.02, 1.86), (0.03, 0.03, 0.028), red, detail=16), strand([(0.262, -0.02, 1.88), (0.275, -0.01, 1.92), (0.3, 0.0, 1.935)], [0.004] * 3, brown, 6, 3)])
+
+# --- Dot's glasses, thick as jam jars ---
+jars = []
+glass = material("JarGlass", (0.72, 0.88, 0.9), 0.15)
+for s in (-1, 1):
+    at = Vector((s * 0.097, -0.285, 1.4))
+    jars += [ring(at, 0.086, 0.017, red, (90, 0, s * 10)), ring(at + Vector((s * 0.002, -0.014, 0)), 0.071, 0.005, glass, (90, 0, s * 10))]
+    jars.append(strand([at + Vector((s * 0.085, 0.02, 0.01)), Vector((s * 0.25, -0.13, 1.41)), Vector((s * 0.265, 0.01, 1.402)), Vector((s * 0.258, 0.06, 1.37))], [0.011] * 4, red, 8, 5))
+jars += [strand([(-0.025, -0.292, 1.412), (0, -0.304, 1.42), (0.025, -0.292, 1.412)], [0.012] * 3, red, 8, 4), ball((0.012, -0.306, 1.42), (0.017, 0.01, 0.022), cream, (0, 24, 0), 12)]
+wear("Face_jars", jars)
+
+# --- a rolling pin on a string, and overdue books ---
+dough = material("PinWood", (0.8, 0.58, 0.34), 0.75)
+tilt = Matrix.Translation((0, 0.285, 0.9)) @ Matrix.Rotation(math.radians(58), 4, "Y")
+pin = [strand([tilt @ Vector((0, 0, a)), tilt @ Vector((0, 0, b))], [r] * 2, m, 16, 1) for a, b, r, m in ((-0.22, 0.22, 0.062, dough), (-0.27, 0.27, 0.021, dough), (-0.38, -0.26, 0.033, red), (0.26, 0.38, 0.033, red))]
+for piece in pin:
+    piece.location += BACK
+wear("Back_pin", pin + [rope(STRAP, 0.0125, twine)], BODY)
+paper = material("BookPaper", (0.94, 0.89, 0.76), 0.95)
+pile = []
+for i, (w, h, turn, tone) in enumerate(((0.3, 0.07, 4, (0.62, 0.17, 0.14)), (0.26, 0.052, -9, (0.16, 0.4, 0.42)), (0.28, 0.082, 7, (0.87, 0.6, 0.16)), (0.21, 0.045, -14, (0.36, 0.24, 0.5)), (0.25, 0.06, 5, (0.25, 0.42, 0.24)))):
+    z = 0.6 + sum((0.07, 0.052, 0.082, 0.045, 0.06)[:i]) + h / 2
+    at, cover = (0.006 * (-1) ** i, 0.3, z), material("Book%d" % i, tone, 0.8)
+    pile += [box(at, (w * 0.95, 0.165, h * 0.72), paper, (0, 0, turn))]
+    pile += [box((at[0], at[1], z + s * h * 0.42), (w, 0.185, h * 0.17), cover, (0, 0, turn)) for s in (-1, 1)]
+    a = math.radians(turn)
+    pile.append(box((at[0] - math.sin(a) * 0.09, at[1] + math.cos(a) * 0.09, z), (w, 0.016, h), cover, (0, 0, turn)))
+pile += [strand([(s, 0.2, 0.6), (s, 0.2, 0.92), (s, 0.41, 0.92), (s, 0.41, 0.6)], [0.009] * 4, twine, 7, 1) for s in (-0.05, 0.05)]
+pile.append(strand([(0.05, 0.4, 0.75), (0.07, 0.425, 0.7), (0.09, 0.425, 0.62)], [0.02, 0.022, 0.02], red, 8, 3, 0.25))
+for piece in pile:
+    piece.location += BACK
+for s in (-1, 1):
+    pile.append(webbing(on_top, (0, 0, 0.8), [(s * 0.8, 1, -0.3), (s * 0.75, 0.5, 0.5), (s * 0.7, 0, 0.8), (s * 0.75, -0.6, 0.4), (s * 0.95, -0.6, -0.5), (s * 1, 0.1, -0.7)], 0.02, 0.01, leather, 0.004))
+wear("Back_books", pile, BODY)
+
 # --- what makes an outfit theirs: Front_* hides under a beard and Rear_* under a cape, Outfit_* is always there ---
 neck_at = lambda a, r, z: Vector((math.sin(a) * r, -math.cos(a) * r * 0.95, z))
 SEAM = math.radians(86)
@@ -246,13 +286,125 @@ for half, start, end in HALVES:
         pieces += [ball(on_top.front(0.02 * math.sin(i), 0.842 - 0.027 * i, 0.012), 0.0165, pearl, detail=10) for i in range(5)] + [ball(on_top.front(-0.09, 0.8, 0.008), (0.03, 0.012, 0.022), gem, detail=16)]
     wear(half + "granny", pieces, BODY)
 
+# --- the two newest: a baker's scarf, a librarian's collar ---
+for half, start, end in HALVES:
+    wear(half + "baker", [strand([neck_at(a, 0.188, 0.9 + 0.012 * math.sin(5 * a)) for a in arc(start, end, 20)], [0.03] * 2, red, 12, 1, 0.8)]
+         + ([ball(neck_at(0.25, 0.215, 0.885), 0.032, red, detail=14)] + [strand([neck_at(0.25, 0.215, 0.885), neck_at(0.25 + w * 0.12, 0.24, 0.82), neck_at(0.25 + w * 0.3, 0.235, 0.74 + w * 0.02)], [0.018, 0.045, 0.03], red, 10, 4, 0.3) for w in (1, -1)] if half == "Front_" else []), BODY)
+    rows = [[neck_at(a, r, z - drop * math.exp(-(a / 0.5) ** 2) * (start < 0)) for a in arc(start, end, 40)] for r, z, drop in ((0.16, 0.925, 0.0), (0.2, 0.905, 0.02), (0.235, 0.855, 0.05))]
+    collar_ = shape([p for row in rows for p in row], [(k * 41 + j, k * 41 + j + 1, k * 41 + 42 + j, k * 41 + 41 + j) for k in range(2) for j in range(40)], cream)
+    collar_.modifiers.new("s", "SOLIDIFY").thickness = 0.01
+    select(collar_)
+    bpy.ops.object.modifier_apply(modifier="s")
+    wear(half + "dot", [collar_] + ([ball(neck_at(0, 0.235, 0.86), 0.026, teal, detail=14)] if half == "Front_" else []), BODY)
+
+# --- clothes with a cut of their own. They lie on the jumper, so they bend with every body. "Shirt", "Stripe" and "Pants" take the dyes ---
+base = jumper(None, 3600)
+shirt, pants = cloth(material("Shirt", (0.2, 0.2, 0.3), 0.95), "knit", 0.8), cloth(material("Pants", (0.2, 0.2, 0.3), 0.9), "weave", 0.5)
+stripe_ = material("Stripe", (0.9, 0.9, 0.85), 0.95)
+black = material("SatinBlack", (0.06, 0.06, 0.08), 0.45)
+
+
+def skirt(mat, rows, split_=0.0, thick=0.012, waves=9, depth=0.012):
+    """A coat below the belt. rows are radius and height, split_ is how far it stands open in front at the lowest row."""
+    grid = []
+    for k, (r, z) in enumerate(rows):
+        gap = 0.03 + split_ * k / (len(rows) - 1) if split_ else 0.0
+        for j in range(61):
+            a = gap + (math.tau - 2 * gap) * j / 60
+            w = r + depth * k / (len(rows) - 1) * math.sin(a * waves)
+            grid.append(Vector((math.sin(a) * w, -0.008 - math.cos(a) * w * 0.94, z)))
+    new = shape(grid, [(k * 61 + j, k * 61 + 61 + j, k * 61 + 62 + j, k * 61 + 1 + j) for k in range(len(rows) - 1) for j in range(60)], mat)
+    new.modifiers.new("s", "SOLIDIFY").thickness = thick
+    select(new)
+    bpy.ops.object.modifier_apply(modifier="s")
+    boxwrap(new)
+    return new
+
+
+def buttons(spots, r, mat, lift=0.016):
+    return [ball(on_top.front(x, z, lift), (r, r * 0.45, r), mat, detail=12) for x, z in spots]
+
+
+def collar_roll(start, end, r, z, thick, mat, flat=1.0):
+    return strand([neck_at(a, r, z) for a in arc(start, end, 24)], [thick] * 2, mat, 12, 1, flat)
+
+
+# hoodie: a hood that hangs like a sack, a pocket for both hands, strings of unequal length
+wear("Rear_hoodie", [boxwrap(fuse([ball(neck_at(a, 0.2, 0.9 - 0.05 * math.cos(a - math.pi) * 0), (0.062, 0.062, 0.055)) for a in arc(1.2, math.tau - 1.2, 18)] + [ball((0, 0.215, 0.83), (0.15, 0.075, 0.12)), ball((0, 0.24, 0.755), (0.08, 0.055, 0.08))], shirt, 0.011, 4, 1800))], BODY)
+wear("Front_hoodie", [boxwrap(fuse([ball(neck_at(a, 0.2, 0.9 - 0.05 * math.exp(-(a / 0.5) ** 2)), 0.045) for a in arc(-1.5, 1.5, 18)], shirt, 0.011, 4, 900))]
+     + [strand([on_top.front(x, z, lift) for z, lift in ((0.845, 0.045), (0.79, 0.02), (end, 0.014))], [0.0085] * 3, cream, 7, 4) for x, end in ((0.05, 0.69), (-0.045, 0.735))]
+     + [ball(on_top.front(x, z, 0.014), 0.014, gold, detail=10) for x, z in ((0.05, 0.69), (-0.045, 0.735))], BODY)
+pouch = lambda x, y, z: min(0.14 - abs(x) - max(0.0, z - 0.56) * 0.75, z - 0.505, 0.665 - z) if y < 0 else -1
+wear("Outfit_hoodie", [boxwrap(patch(base, shirt, pouch, 0.004, 0.022))], BODY)
+
+# overalls: a bib with a pocket, and one strap that will not stay up
+bib = lambda x, y, z: max(0.57 - z, min(0.125 - abs(x), 0.775 - z) if y < 0 else -1, min(0.09 - abs(x), 0.66 - z) if y > 0 else -1)
+denims = [boxwrap(patch(base, pants, bib, 0.004, 0.013))]
+denims.append(webbing(on_top, (0, 0, 0.76), [(0.42, -1, 0.02), (0.6, -0.55, 0.75), (0.6, 0.0, 1.0), (0.45, 0.6, 0.6), (0.2, 1, -0.35), (0.1, 1, -0.7)], 0.024, 0.013, pants, 0.004))
+denims.append(webbing(on_top, (0, 0, 0.72), [(-0.42, -1, 0.2), (-0.95, -0.7, 0.5), (-1, 0.0, 0.42), (-0.6, 0.7, 0.2), (-0.2, 1, -0.2)], 0.024, 0.013, pants, 0.012))
+denims += buttons(((0.1, 0.752), (-0.1, 0.752)), 0.023, gold, 0.03)
+denims.append(boxwrap(patch(base, pants, lambda x, y, z: min(0.06 - abs(x), z - 0.62, 0.72 - z) if y < 0 else -1, 0.018, 0.01)))
+denims.append(strand([on_top.front(0.03, 0.705, 0.03), on_top.front(0.034, 0.79, 0.034)], [0.011] * 2, material("PencilYellow", (0.95, 0.7, 0.15), 0.6), 6, 1))
+wear("Outfit_overalls", denims, BODY)
+
+# pajamas: a big soft collar, buttons one hole off, a moon on the pocket
+piping = [strand([on_top.front(0.012, z, 0.008) for z in (0.84, 0.76, 0.68, 0.6, 0.53, 0.47)], [0.007] * 2, stripe_, 7, 3)] + buttons(((0.0, 0.79), (-0.004, 0.7), (0.004, 0.61), (0.0, 0.52)), 0.021, stripe_, 0.012)
+piping += [boxwrap(patch(base, shirt, lambda x, y, z: min(0.05 - abs(x - 0.1), z - 0.67, 0.765 - z) if y < 0 else -1, 0.004, 0.012)), strand([on_top.front(x, 0.76, 0.02) for x in (0.055, 0.1, 0.145)], [0.008] * 2, stripe_, 7, 2)]
+moon = [(0.1 + math.cos(t) * r + 0.004, 0.715 + math.sin(t) * r) for t, r in [(1.0 + 4.3 * i / 8, 0.024) for i in range(9)]]
+piping.append(strand([on_top.front(x, z, 0.02) for x, z in moon], [0.002, 0.008, 0.011, 0.008, 0.002], gold, 7, 1))
+piping.append(boxwrap(skirt(shirt, ((0.243, 0.5), (0.268, 0.43), (0.285, 0.37)), 0.16)))
+wear("Outfit_pajamas", piping, BODY)
+for half, start, end in HALVES:
+    flaps = [strand([neck_at(a, 0.2, 0.895) for a in arc(max(start, 0.2) if start > 0 else 0.22, end, 16)], [0.042] * 2, stripe_, 12, 1, 0.45)]
+    if half == "Front_":
+        flaps.append(strand([neck_at(a, 0.2, 0.895) for a in arc(start, -0.22, 16)], [0.042] * 2, stripe_, 12, 1, 0.45))
+        flaps += [strand([neck_at(w * 0.35, 0.2, 0.9), neck_at(w * 0.28, 0.235, 0.84), neck_at(w * 0.36, 0.245, 0.785)], [0.04, 0.045, 0.006], stripe_, 10, 4, 0.35) for w in (1, -1)]
+    wear(half + "pajamas", flaps, BODY)
+
+# tuxedo: black jacket, white front, bow tie, tails and somebody else's flower
+front_open = lambda x, y, z: abs(x) - max(0.0, (z - 0.56) * 0.42) if y < 0 else 1
+jacket = [boxwrap(patch(base, pants, lambda x, y, z: min(front_open(x, y, z), z - 0.465, 0.885 - z), 0.004, 0.013))]
+for w in (1, -1):
+    lapel = [(0.012, 0.575), (0.05, 0.66), (0.1, 0.75), (0.125, 0.82)]
+    jacket.append(strand([on_top.front(w * x, z, 0.02) for x, z in lapel], [0.008, 0.03, 0.044, 0.02], black, 10, 4, 0.3))
+    jacket.append(boxwrap(strand([(w * 0.09, 0.19, 0.53), (w * 0.095, 0.235, 0.42), (w * 0.085, 0.25, 0.3), (w * 0.07, 0.262, 0.235)], [0.09, 0.085, 0.07, 0.012], pants, 12, 5, 0.2)))
+jacket += buttons(((0.0, 0.8), (0.0, 0.73), (0.0, 0.66)), 0.012, black, 0.006) + buttons(((0.028, 0.55), (0.03, 0.49)), 0.019, gold, 0.024)
+bloom = on_top.front(0.125, 0.765, 0.04)
+jacket += [ball(bloom + Vector((math.sin(a) * 0.021, -0.004, math.cos(a) * 0.021)), (0.016, 0.009, 0.016), red, detail=10) for a in [math.tau * i / 6 for i in range(6)]] + [ball(bloom + Vector((0, -0.01, 0)), 0.012, gold, detail=10)]
+wear("Outfit_tuxedo", jacket, BODY)
+wear("Front_tuxedo", [ball(tie, (0.022, 0.018, 0.026), black, detail=14)] + [ball(tie + Vector((w * 0.058, 0.004, 0)), (0.052, 0.02, 0.046), black, (0, w * 8, w * 10), 20) for w in (1, -1)], BODY)
+
+# raincoat: a yellow bell with toggles
+coat = [boxwrap(patch(base, shirt, lambda x, y, z: min(z - 0.47, 0.9 - z), 0.004, 0.014)), skirt(shirt, ((0.252, 0.52), (0.275, 0.44), (0.31, 0.35), (0.335, 0.28)), 0.1, waves=7, depth=0.02)]
+coat.append(strand([on_top.front(0.022, z, 0.02) for z in (0.86, 0.78, 0.7, 0.62, 0.55, 0.49)], [0.014] * 2, shirt, 8, 3, 0.6))
+for z in (0.79, 0.68, 0.57):
+    coat += [strand([on_top.front(-0.035, z, 0.026), on_top.front(0.055, z, 0.032)], [0.007] * 2, twine, 7, 3), strand([on_top.front(0.035, z - 0.018, 0.036), on_top.front(0.035, z + 0.018, 0.036)], [0.012] * 2, dough, 8, 1)]
+coat += [boxwrap(patch(base, shirt, lambda x, y, z: min(0.05 - abs(abs(x) - 0.13), z - 0.53, 0.6 - z) if y < 0 else -1, 0.019, 0.012))]
+wear("Outfit_raincoat", coat, BODY)
+for half, start, end in HALVES:
+    wear(half + "raincoat", [boxwrap(collar_roll(start, end, 0.19, 0.9, 0.047, shirt, 0.7))], BODY)
+
+# bathrobe: fluffy collar, a belt tied in a hurry
+robe = [boxwrap(patch(base, shirt, lambda x, y, z: min(front_open(x, y, z) + (0.02 if z < 0.6 else 0.0), z - 0.47, 0.9 - z), 0.004, 0.016)), skirt(shirt, ((0.252, 0.53), (0.268, 0.45), (0.288, 0.36), (0.3, 0.26)), 0.22, 0.016)]
+for w in (1, -1):
+    robe.append(strand([on_top.front(w * x, z, 0.024) for x, z in ((0.0, 0.555), (0.045, 0.66), (0.09, 0.76), (0.125, 0.84))], [0.03, 0.036, 0.042, 0.045], stripe_, 12, 4, 0.7))
+belt = [on_top.out((0, 0, 0.555), (math.sin(a), -math.cos(a), 0), 0.026) for a in [math.tau * i / 30 for i in range(31)]]
+knot_ = on_top.front(0.02, 0.555, 0.045)
+robe += [strand(belt, [0.022] * 2, stripe_, 10, 1, 0.6), ball(knot_, 0.034, stripe_, detail=14)]
+robe += [strand([knot_, knot_ + Vector((w * 0.05, -0.02, -0.06)), knot_ + Vector((w * 0.07, 0.0, long))], [0.018, 0.02, 0.022], stripe_, 9, 4, 0.6) for w, long in ((1, -0.2), (-1, -0.15))]
+wear("Outfit_bathrobe", robe, BODY)
+for half, start, end in HALVES:
+    wear(half + "bathrobe", [collar_roll(start, end, 0.19, 0.895, 0.05, stripe_)], BODY)
+bpy.data.objects.remove(base)
+
 bpy.context.view_layer.update()
 smaller = BIG
 for obj in HEAD + BODY:
     obj.data.transform((smaller if obj in HEAD else Matrix()) @ obj.matrix_world)
     obj.matrix_world = Matrix()
-    if len(obj.data.polygons) > 5000:
-        slim(obj, 7000)
+    most = 7000 if obj in HEAD or obj.name.startswith("Back_") else 3600
+    if len(obj.data.polygons) > most * 0.8:
+        slim(obj, most)
 shade_corners()
 count()
 save(OUT)
