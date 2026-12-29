@@ -71,7 +71,8 @@ func _spot(along: float, y: float, z := 0.0) -> Vector3:
 
 
 func _box(mat: String, size: Vector3, along: float, y: float, z: float, color: Color, tilt := 0.0) -> void:
-	_kit.box(mat, size, _spot(along, y, z), color, minf(0.012, size.z * 0.3), Vector3(0, _yaw, tilt))
+	# Hundreds of thin boards: only the thick pieces get round edges.
+	_kit.box(mat, size, _spot(along, y, z), color, 0.012 if size.z > 0.1 else 0.0, Vector3(0, _yaw, tilt))
 
 
 func _tall(length: float) -> void:
