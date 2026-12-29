@@ -16,7 +16,7 @@ var _time := 0.0
 var _open := 0.0
 var _bars: Array[ColorRect] = []
 var _black := ColorRect.new()
-var _line := Label.new()
+var _line: Label
 var _line_left := 0.0
 var _hint := KeyHints.new(15)
 var _hidden: Array[Node] = []

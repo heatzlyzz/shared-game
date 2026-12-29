@@ -9,7 +9,7 @@ const PAPER := Color("efe6d0")
 const MOST_HEIGHT := 500.0
 const PHOTO := Vector2(270, 230)
 
-var _note := Label.new()
+var _note: Label
 var _is_news := false
 
 

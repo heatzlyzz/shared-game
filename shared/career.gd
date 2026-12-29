@@ -78,58 +78,64 @@ static func save() -> void:
 	var file := ConfigFile.new()
 	for key in ["money", "round_number", "levels", "houses", "stars", "owned", "look", "player_name", "volumes", "voice_mode", "mic_gain", "voice_wakes", "mouse_speed", "is_fullscreen", "is_fancy", "trophies", "geese", "seen_intro", "last_address", "town", "xp", "skills", "gear", "burglars", "looks", "outfits", "stream_channel", "hides_address"]:
 		file.set_value(SECTION, key, _values()[key])
-	file.save(_path())
+	# First next to the old save, so a crash halfway never costs anything. The one before stays as a spare.
+	var path := _path()
+	if file.save(path + ".new") != OK:
+		return
+	if FileAccess.file_exists(path):
+		DirAccess.rename_absolute(path, path + ".old")
+	DirAccess.rename_absolute(path + ".new", path)
 
 
 static func load_save() -> void:
-	var file := ConfigFile.new()
-	if file.load(_path()) != OK:
+	var file := _open_save()
+	if file == null:
 		return
-	money = maxi(0, int(file.get_value(SECTION, "money", money)))
-	round_number = maxi(1, int(file.get_value(SECTION, "round_number", round_number)))
-	player_name = str(file.get_value(SECTION, "player_name", player_name))
-	_merge(levels, file.get_value(SECTION, "levels", {}))
-	_merge(volumes, file.get_value(SECTION, "volumes", {}))
-	mouse_speed = clampf(float(file.get_value(SECTION, "mouse_speed", 1.0)), 0.2, 3.0)
-	voice_mode = str(file.get_value(SECTION, "voice_mode", "off"))
+	money = maxi(0, int(_read(file, "money", money)))
+	round_number = maxi(1, int(_read(file, "round_number", round_number)))
+	player_name = str(_read(file, "player_name", player_name))
+	_merge(levels, _read(file, "levels", {}), MAX_LEVEL)
+	_merge(volumes, _read(file, "volumes", {}), 1.0)
+	mouse_speed = clampf(float(_read(file, "mouse_speed", 1.0)), 0.2, 3.0)
+	voice_mode = str(_read(file, "voice_mode", "off"))
 	if voice_mode not in ["push", "open"]:
 		voice_mode = "off"
-	mic_gain = clampf(float(file.get_value(SECTION, "mic_gain", 1.0)), 0.3, 4.0)
-	voice_wakes = bool(file.get_value(SECTION, "voice_wakes", true))
-	is_fullscreen = bool(file.get_value(SECTION, "is_fullscreen", false))
-	is_fancy = bool(file.get_value(SECTION, "is_fancy", true))
-	seen_intro = bool(file.get_value(SECTION, "seen_intro", false))
-	geese = maxi(0, int(file.get_value(SECTION, "geese", 0)))
-	last_address = str(file.get_value(SECTION, "last_address", "")).left(64)
-	stream_channel = StreamChat.clean(str(file.get_value(SECTION, "stream_channel", "")))
-	hides_address = bool(file.get_value(SECTION, "hides_address", false))
-	town = str(file.get_value(SECTION, "town", town))
-	xp = maxi(0, int(file.get_value(SECTION, "xp", xp)))
-	skills = Skills.clean(file.get_value(SECTION, "skills", []))
+	mic_gain = clampf(float(_read(file, "mic_gain", 1.0)), 0.3, 4.0)
+	voice_wakes = bool(_read(file, "voice_wakes", true))
+	is_fullscreen = bool(_read(file, "is_fullscreen", false))
+	is_fancy = bool(_read(file, "is_fancy", true))
+	seen_intro = bool(_read(file, "seen_intro", false))
+	geese = maxi(0, int(_read(file, "geese", 0)))
+	last_address = str(_read(file, "last_address", "")).left(64)
+	stream_channel = StreamChat.clean(str(_read(file, "stream_channel", "")))
+	hides_address = bool(_read(file, "hides_address", false))
+	town = str(_read(file, "town", town))
+	xp = maxi(0, int(_read(file, "xp", xp)))
+	skills = Skills.clean(_read(file, "skills", []))
 	if Skills.points() < 0:
 		skills = []
 	if not Towns.ALL.has(town):
 		town = "snooze"
-	var won: Dictionary = file.get_value(SECTION, "trophies", {})
+	var won: Dictionary = _read(file, "trophies", {})
 	for id in won:
 		if Trophies.ALL.has(id):
-			trophies[id] = bool(won[id])
-	for id in file.get_value(SECTION, "houses", []):
+			trophies[id] = bool(_same_kind(won[id], false))
+	for id in _read(file, "houses", []):
 		if Houses.ALL.has(id) and not houses.has(id):
 			houses.append(id)
-	var kept: Dictionary = file.get_value(SECTION, "stars", {})
+	var kept: Dictionary = _read(file, "stars", {})
 	for id in kept:
 		if Houses.ALL.has(id):
-			stars[id] = clampi(int(kept[id]), 0, 3)
-	for id in file.get_value(SECTION, "owned", []):
-		if not owned.has(id):
+			stars[id] = clampi(int(_same_kind(kept[id], 0)), 0, 3)
+	for id in _read(file, "owned", []):
+		if id is String and not owned.has(id):
 			owned.append(id)
-	look = Wardrobe.clean(file.get_value(SECTION, "look", look))
-	gear = Gear.clean(file.get_value(SECTION, "gear", []))
-	for id in file.get_value(SECTION, "burglars", []):
+	look = Wardrobe.clean(_read(file, "look", look))
+	gear = Gear.clean(_read(file, "gear", []))
+	for id in _read(file, "burglars", []):
 		if Burglars.ALL.has(id) and not burglars.has(id):
 			burglars.append(id)
-	var worn: Dictionary = file.get_value(SECTION, "looks", {})
+	var worn: Dictionary = _read(file, "looks", {})
 	for id in worn:
 		if Burglars.ALL.has(id):
 			looks[id] = Wardrobe.clean(worn[id])
@@ -139,6 +145,30 @@ static func load_save() -> void:
 		outfits[i] = Wardrobe.clean(aside[i]) if aside[i] is Dictionary and not aside[i].is_empty() else {}
 	if not burglars.has(look["who"]):
 		look["who"] = Burglars.ROOKIE
+
+
+## The save, or the spare when that one is broken. Null when there is nothing to read.
+static func _open_save() -> ConfigFile:
+	var path := _path()
+	for place: String in [path, path + ".old"]:
+		var file := ConfigFile.new()
+		if FileAccess.file_exists(place) and file.load(place) == OK and file.has_section_key(SECTION, "money"):
+			return file
+		if place == path and FileAccess.file_exists(path):
+			# Out of the way, or it would take the place of the good spare.
+			DirAccess.rename_absolute(path, path + ".broken")
+	return null
+
+
+## One value of the save, or the usual one if somebody wrote something else there.
+static func _read(file: ConfigFile, key: String, usual: Variant) -> Variant:
+	return _same_kind(file.get_value(SECTION, key, usual), usual)
+
+
+static func _same_kind(value: Variant, usual: Variant) -> Variant:
+	if typeof(usual) in [TYPE_BOOL, TYPE_INT, TYPE_FLOAT]:
+		return value if typeof(value) in [TYPE_BOOL, TYPE_INT, TYPE_FLOAT] and is_finite(value) else usual
+	return value if typeof(value) == typeof(usual) else usual
 
 
 static func star_count() -> int:
@@ -280,10 +310,10 @@ static func _values() -> Dictionary:
 		"stream_channel": stream_channel, "hides_address": hides_address}
 
 
-static func _merge(into: Dictionary, from: Dictionary) -> void:
+static func _merge(into: Dictionary, from: Dictionary, most: float) -> void:
 	for key in into:
-		if from.has(key):
-			into[key] = from[key]
+		var value: float = clampf(_same_kind(from.get(key), into[key]), 0.0, most)
+		into[key] = int(value) if into[key] is int else value
 
 
 ## Tests point this somewhere else, so they never touch a real save.

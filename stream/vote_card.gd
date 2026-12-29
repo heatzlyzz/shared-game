@@ -10,7 +10,7 @@ var _names: Array[Label] = []
 var _numbers: Array[Label] = []
 var _bars: Array[ProgressBar] = []
 var _rows: Array[Control] = []
-var _clock := ProgressBar.new()
+var _clock: ProgressBar
 var _tween: Tween
 
 
