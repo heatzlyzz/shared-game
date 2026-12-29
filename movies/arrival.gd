@@ -19,7 +19,7 @@ static func play(street: StreetSet, player: Player, sounds: SoundBox) -> void:
 	movie.fade(false, 0.7)
 	movie.say("Soggy Bottom. Population: 3. Gulls: all of them.", 3.2)
 	sounds.play("whistle", -14.0)
-	await movie.shoot(3.8, Vector3(-3.4, 0.6, -5.6), Vector3(-1.4, 2.6, -8.4), Vector3(-20, 4.5, -46), Vector3(-17, 8.5, -46), 46, 40)
+	await movie.shoot(3.8, Vector3(-6.7, 0.7, -12.2), Vector3(-6.3, 2.3, -13.6), Vector3(-19, 5.0, -46), Vector3(-15, 9.0, -46), 48, 42)
 	movie.say("We came the usual way. Backwards.", 2.8)
 	sounds.play("truck_start", -8.0)
 	var state := {"at": far, "honked": false}
@@ -42,7 +42,7 @@ static func play(street: StreetSet, player: Player, sounds: SoundBox) -> void:
 	life.start_theft()
 	await movie.shoot(3.9, Vector3(-3.6, 3.0, 14.4), Vector3(-3.0, 3.2, 14.0), Vector3(-5.3, 3.1, 12.0), Vector3(-4.2, 3.9, 10.6), 40, 46)
 	movie.say("Three homes. One floats, one fries, one used to dive.", 3.8)
-	await movie.shoot(4.2, Vector3(0.6, 6.5, 13.0), Vector3(0.0, 3.4, 4.5), Vector3(-1.5, 1.5, -6), Vector3(0.5, 2.2, -16), 52, 46)
+	await movie.shoot(4.2, Vector3(0.6, 9.4, 15.0), Vector3(0.0, 4.4, 3.4), Vector3(-1.5, 1.5, -6), Vector3(0.5, 2.2, -16), 52, 46)
 	if not movie.is_skipped:
 		await movie.fade(true, 0.3)
 	truck.position = home

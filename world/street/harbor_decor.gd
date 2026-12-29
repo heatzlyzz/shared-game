@@ -10,7 +10,7 @@ const SHORE := 9.0
 const PIERS := [[-2.5, -10.0, 5.0, 19.0, true], [-7.4, -4.6, 4.9, 3.2, false], [-7.0, -14.5, 14.0, 4.5, true], [2.5, -5.0, 5.4, 4.0, false], [7.1, -5.0, 1.6, 14.0, true], [-17.0, 1.5, 2.2, 7.5, true]]
 const HARBOR_SHOPS := [["har_bait", -1, 31.0, "WORM WELCOME"], ["har_anchor", 1, 33.4, "ANCHORS AWAY  (SALE)"], ["har_chips", -1, 38.2, "THE CODFATHER"], ["har_knots", 1, 40.6, "KNOT A SHOP"], ["har_anchor", -1, 45.4, "SHIP HAPPENS"], ["har_bait", 1, 47.8, "MASTER BAITS & CO."]]
 const LETTERS := [["LOST:\none toupee\n(ginger)\n-the captain", Color("f2e6c4")], ["FOR SALE:\nboat. Slightly\nunder water.", Color("cfe3ea")], ["SWIMMING\nLESSONS\nfor fish", Color("f3cfc4")], ["TIDE TABLE\nin, out,\nin, out", Color("e9e2b8")]]
-const LANTERNS := [Vector3(-2.2, 0, 6.2), Vector3(2.2, 0, 1.6), Vector3(-2.2, 0, -6.6), Vector3(2.2, 0, -8.2), Vector3(-6.6, 0, -10.4), Vector3(6.6, 0, -10.4), Vector3(8.4, 0, 3.4), Vector3(-5.2, 0, -4.35), Vector3(-15.2, 0, 4.0)]
+const LANTERNS := [Vector3(-2.2, 0, 6.2), Vector3(2.2, 0, 1.6), Vector3(-2.2, 0, -6.6), Vector3(-6.6, 0, -10.4), Vector3(6.6, 0, -10.4), Vector3(8.4, 0, 3.4), Vector3(-5.2, 0, -4.35), Vector3(-15.2, 0, 4.0)]
 
 
 func _ready() -> void:
@@ -150,7 +150,7 @@ func _add_edges() -> void:
 
 func _add_clutter() -> void:
 	# [model, place, turn in degrees, wall radius]
-	for thing: Array in [["captain", Vector3(-5.6, 0, 12.2), 20.0, 0.9], ["net_rack", Vector3(-10.5, 0, 11.2), 8.0, 0.0], ["fish_crates", Vector3(-4.4, 0, 9.9), 25.0, 0.6], ["barrels", Vector3(5.2, 0, 10.4), 10.0, 0.7],
+	for thing: Array in [["captain", Vector3(-5.6, 0, 12.2), 20.0, 0.9], ["net_rack", Vector3(-10.5, 0, 11.2), 8.0, 0.0], ["fish_crates", Vector3(-4.4, 0, 9.9), 25.0, 0.6], ["barrels", Vector3(11.4, 0, 13.6), 10.0, 1.0],
 			["net_hut", Vector3(-15.2, 0, 13.4), 78.0, 1.6], ["net_hut", Vector3(-15.6, 0, 16.1), 96.0, 1.6], ["net_hut", Vector3(14.8, 0, 15.4), -82.0, 1.6], ["crane", Vector3(12.0, 0, 10.6), 100.0, 1.1], ["fish_crates", Vector3(10.0, 0, 12.4), -40.0, 0.7],
 			["bollard", Vector3(-3.6, 0, 9.5), 0.0, 0.3], ["bollard", Vector3(3.5, 0, 9.5), 40.0, 0.3], ["bollard", Vector3(-12.2, 0, 9.5), 0.0, 0.3], ["bollard", Vector3(-2.15, 0, -2.0), 0.0, 0.25], ["barrels", Vector3(-6.2, 0, -13.6), 40.0, 0.6], ["fish_crates", Vector3(6.0, 0, -13.3), 15.0, 0.6],
 			["net_rack", Vector3(16.8, 0, 11.6), -12.0, 0.0], ["fish_crates", Vector3(1.75, 0, 4.3), 80.0, 0.5], ["barrels", Vector3(8.2, 0, -10.0), 0.0, 0.4]]:
@@ -158,7 +158,7 @@ func _add_clutter() -> void:
 		if thing[3] > 0.0:
 			_set.wall_cylinder(thing[1], thing[3], 1.6)
 		else:
-			_set.wall_box(thing[1] + Vector3.UP, Vector3(3.0, 2.0, 0.3), deg_to_rad(thing[2]))
+			_set.wall_box(thing[1] + Vector3.UP, Vector3(3.3, 2.0, 1.1), deg_to_rad(thing[2]))
 	_set.piece("welcome_arch", Vector3(0, 0, 9.15), 0.0)
 	for side: float in [-2.76, 2.76]:
 		_set.wall_cylinder(Vector3(side, 0, 9.15), 0.22, 3.0)
@@ -181,20 +181,20 @@ func _add_clutter() -> void:
 		_set.piece("pile", at + Vector3.UP * 3.6, 0.0)
 		_set.wall_cylinder(at, 0.2, 3.0)
 	_set.piece("rowboat", Vector3(10.6, 0.32, 20.2), 0.5)
-	_set.wall_box(Vector3(10.6, 0.5, 20.2), Vector3(3.6, 1.0, 1.5), 0.5)
+	_set.wall_box(Vector3(10.6, 0.5, 20.2), Vector3(3.9, 1.0, 1.8), 0.5)
 	for bench: Array in [[Vector3(-8.2, 0, 13.0), PI], [Vector3(8.6, 0, 11.0), PI], [Vector3(-1.9, 0, -13.7), 0.0]]:
 		_set.piece("bench", bench[0], bench[1])
 		_set.wall_box(bench[0] + Vector3.UP * 0.4, Vector3(1.8, 0.8, 0.7), bench[1])
 
 
 func _add_corner() -> void:
-	_add_board(LETTERS)
+	_add_board(LETTERS, Vector3(-5.4, 0, 18.0))
 	_set.piece("post_box", Vector3(-4.65, 0, 15.6), PI / 2.0)
 	_set.wall_cylinder(Vector3(-4.65, 0, 15.6), 0.3, 1.3)
 	for at in [Vector3(3.15, 0, 16.4), Vector3(3.25, 0, 14.9), Vector3(6.4, 0, 14.6)]:
 		_set.piece("cone", at, at.x)
 		_set.wall_cylinder(at, 0.2, 0.7)
-	for at: Vector3 in [Vector3(-3.6, 0, 20.0), Vector3(-12.0, 0, 20.5), Vector3(13.4, 0, 19.5), Vector3(3.4, 0, 12.6)]:
+	for at: Vector3 in [Vector3(-3.6, 0, 20.0), Vector3(-12.0, 0, 20.5), Vector3(13.4, 0, 19.5), Vector3(6.7, 0, 10.0)]:
 		_set.piece("lamp_post", at, 0.0)
 		_set.wall_cylinder(at, 0.16, 3.0)
 		_lamp(at + Vector3.UP * 3.2, 3.0, 9.0)

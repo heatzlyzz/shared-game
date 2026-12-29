@@ -144,10 +144,10 @@ func _add_corner() -> void:
 	_lamp(stop + Vector3(0.1, 2.0, 0), 1.2, 4.0)
 	_text_on("BUS", stop + Vector3(0.42, 3.05, 1.95), PI / 2.0, 0.004, Color(0.15, 0.12, 0.1))
 	_text_on("NEXT BUS:\nMAYBE", stop + Vector3(0.43, 1.5, 1.95), PI / 2.0, 0.0014, Color(0.15, 0.12, 0.1))
-	_set.piece("street_sign", Vector3(4.45, 0, 12.2), 0.12)
-	_set.wall_cylinder(Vector3(4.45, 0, 12.2), 0.1, 2.6)
+	_set.piece("street_sign", Vector3(-3.35, 0, 11.1), 0.12)
+	_set.wall_cylinder(Vector3(-3.35, 0, 11.1), 0.1, 2.6)
 	for back: float in [0.0, PI]:
-		_text_on("SNOOZE CIRCLE", Vector3(4.45, 2.28, 12.2) + Vector3(0.6, 0, 0.05 if back == 0.0 else -0.05).rotated(Vector3.UP, 0.12), 0.12 + back, 0.0019, Color(0.1, 0.25, 0.18))
+		_text_on("SNOOZE CIRCLE", Vector3(-3.35, 2.28, 11.1) + Vector3(0.6, 0, 0.05 if back == 0.0 else -0.05).rotated(Vector3.UP, 0.12), 0.12 + back, 0.0019, Color(0.1, 0.25, 0.18))
 	_set.piece("round_sign", Vector3(-4.0, 0, 3.0), 0.5)
 	for at in [Vector3(3.15, 0, 16.4), Vector3(3.25, 0, 14.9), Vector3(6.4, 0, 14.6)]:
 		_set.piece("cone", at, at.x)
@@ -157,8 +157,7 @@ func _add_corner() -> void:
 	_set.wall_cylinder(bin, 0.4, 0.9)
 
 
-func _add_board(posters: Array) -> void:
-	var board := Vector3(-5.3, 0, 13.3)
+func _add_board(posters: Array, board := Vector3(-5.3, 0, 13.3)) -> void:
 	var turn := 2.13
 	_set.piece("notice_board", board, turn)
 	_set.wall_box(board + Vector3.UP, Vector3(1.7, 2.0, 0.25), turn)
@@ -317,22 +316,22 @@ func _add_grass() -> void:
 	var tuft: Mesh = model.find_children("*", "MeshInstance3D", true, false)[0].mesh
 	model.free()
 	var grass := StreetSet.living("lawn", preload("res://world/street/grass.gdshader"))
-	for sector in 6:
+	for sector in 14:
 		var spots: Array[Transform3D] = []
 		var extra: Array[Transform3D] = []
-		for i in 3000:
-			var a := TAU / 6.0 * (sector + _random.randf())
-			var r := sqrt(_random.randf_range(12.8 * 12.8, 27.0 * 27.0)) if i > 360 else _random.randf_range(3.7, 4.7)
+		for i in 1150:
+			var a := TAU / 14.0 * (sector + _random.randf())
+			var r := sqrt(_random.randf_range(12.8 * 12.8, 27.0 * 27.0)) if i > 150 else _random.randf_range(3.7, 4.7)
 			var at := Vector3(sin(a), 0, cos(a)) * r
 			if not _is_lawn(at):
 				continue
-			var size := _random.randf_range(0.8, 1.7) * (1.0 if i > 360 else 0.75)
+			var size := _random.randf_range(0.8, 1.7) * (1.0 if i > 150 else 0.75)
 			(spots if i % 2 else extra).append(Transform3D(Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3(size, size, size)), at))
 		_many(tuft, spots, grass)
 		# Every other one only shows from close by.
 		_many(tuft, extra, grass)
 		var last: GeometryInstance3D = get_child(-1)
-		last.visibility_range_end = 25.0
+		last.visibility_range_end = 17.0
 
 
 func _is_lawn(at: Vector3) -> bool:
@@ -424,4 +423,7 @@ func _lamp(at: Vector3, energy: float, reach: float) -> void:
 	light.light_color = Color(1, 0.74, 0.42)
 	light.light_energy = energy
 	light.omni_range = reach
+	light.distance_fade_enabled = true
+	light.distance_fade_begin = 24.0
+	light.distance_fade_length = 8.0
 	add_child(light)

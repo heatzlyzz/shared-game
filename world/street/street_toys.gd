@@ -5,8 +5,8 @@ extends Node3D
 
 const ON_BENCH := Vector3(0.42, 0.0, 0.06)
 ## Where things stand: the hoop, its turn, the ball, the bell. The harbor has a layout of its own.
-const PLACES := [Vector3(-1.75, 0, 4.55), -0.05, Vector3(-0.9, 0.4, 9.6), Vector3(5.1, 0, 11.25)]
-const HARBOR_PLACES := [Vector3(-8.6, 0, 17.4), PI / 2.0, Vector3(-2.2, 0.4, 16.6), Vector3(4.9, 0, 12.3)]
+const PLACES := [Vector3(-1.75, 0, 4.55), -0.05, Vector3(-0.9, 0.4, 9.6), Vector3(7.0, 0, 12.7)]
+const HARBOR_PLACES := [Vector3(-8.6, 0, 17.4), PI / 2.0, Vector3(-2.2, 0.4, 16.6), Vector3(7.0, 0, 12.7)]
 const CAPTAIN := Vector3(-5.6, 0, 12.2)
 const RING := Vector3(0, 2.35, 0.55)
 const RING_SIZE := 0.33
