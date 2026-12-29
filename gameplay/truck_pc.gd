@@ -7,6 +7,12 @@ const FIRST_LOOK_COST := 15
 const EXTRA_LOOK_COST := 10
 ## How often the little screen in the truck refreshes while nobody is using it.
 const IDLE_REFRESH := 0.25
+const STAGE := Vector2(1152, 648)
+const VIEW := Vector2(816, 459)
+## The column beside the screen, and how much room the names of the cameras have.
+const SIDE := 902.0
+const WIDE := 232.0
+const LIST_ROOM := 370.0
 
 var is_open := false
 
@@ -22,10 +28,11 @@ var _camera := Camera3D.new()
 var _feed := TextureRect.new()
 var _photo := TextureRect.new()
 var _panel := Control.new()
-var _name := UiLook.ink_label("", 16, UiLook.CREAM)
-var _live := UiLook.label(16, UiLook.CORAL)
-var _clock := UiLook.ink_label("", 16)
-var _money := UiLook.ink_label("", 16)
+var _title := PanelContainer.new()
+var _name := UiLook.ink_label("", 18)
+var _live := UiLook.label(18, UiLook.CORAL)
+var _clock := UiLook.ink_label("", 22)
+var _money := MoneyTag.new(150.0)
 var _tabs: Array[Button] = []
 var _buy: Button
 var _map := HouseMap.new()
@@ -191,10 +198,11 @@ func show_map(story := 0) -> void:
 func _update_text() -> void:
 	var looking := _look != null
 	if looking:
-		_name.text = "Photo %d of %d: %s   %d seconds" % [_photo_index + 1, _job.photos.size(), Job.room_name(_job.rooms[_photo_index]), ceili(_look.left[_photo_index])]
 		_strip.update(_photo_index, _seen, _look)
 	else:
 		_name.text = _map_name(_map.story) if _map.visible else "Camera %d: %s" % [_index + 1, Job.room_name(_job.house.get_node("Rooms").get_child(_index))]
+	_title.visible = not looking
+	_title.reset_size()
 	_live.visible = not looking and fmod(Time.get_ticks_msec() / 1000.0, 1.2) < 0.8
 	for i in _tabs.size():
 		_tabs[i].set_pressed_no_signal(i == _index and not looking and not _map.visible)
@@ -202,7 +210,7 @@ func _update_text() -> void:
 		_map_tabs[i].set_pressed_no_signal(_map.visible and _map.story == i and not looking)
 	var left := maxi(0, ceili(_job.time_left))
 	_clock.text = "Sunrise in %d:%02d" % [floori(left / 60.0), left % 60]
-	_money.text = "You have $%d" % Career.money
+	_money.set_money(Career.money)
 	var missing := look_cost() - Career.money
 	_buy.text = "See the photos\nagain  $%d" % look_cost() if missing <= 0 or looking else "Photos: $%d\nYou need $%d more" % [look_cost(), missing]
 	_buy.disabled = looking or missing > 0
@@ -214,39 +222,57 @@ func _map_name(story: int) -> String:
 	return ["Map downstairs", "Map upstairs"][story]
 
 
-## An old computer that fills most of the screen: a window with the picture, a list of rooms, and a bar with the time below.
+## The computer stands on the wooden table: a large picture on the left, and beside it a notepad with the rooms, the money
+## and what more photos cost. Below the screen it says how long the night still is.
 func _build() -> void:
-	var shade := ColorRect.new()
-	shade.color = Color(UiLook.INK, 0.82)
-	add_child(shade)
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_panel.size = Vector2(1128, 634)
-	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_KEEP_SIZE)
+	var table := Desk.new()
+	table.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(table)
+	_panel.size = STAGE
 	add_child(_panel)
+	_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_KEEP_SIZE)
+	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var case := PcCase.new()
 	_panel.add_child(case)
-	case.size = _panel.size
-	var desktop := Panel.new()
-	desktop.position = Vector2(PcCase.RIM, PcCase.RIM)
-	desktop.size = _panel.size - Vector2(PcCase.RIM * 2.0, PcCase.RIM + PcCase.CHIN)
-	var teal := StyleBoxFlat.new()
-	teal.bg_color = Color("3f8f8c")
-	teal.set_corner_radius_all(8)
-	desktop.add_theme_stylebox_override("panel", teal)
-	_panel.add_child(desktop)
-	var room := desktop.size
-	var count := _job.house.get_node("Rooms").get_child_count()
-	# More than six rooms go into two columns, beside a smaller picture.
-	var is_large := count > 6
-	var view := Vector2(720, 405) if is_large else Vector2(800, 450)
+	case.position = Vector2(14, 12)
+	case.size = VIEW + Vector2(PcCase.RIM * 2.0, PcCase.RIM + PcCase.CHIN)
+	_build_screen(case)
+	_build_list()
 
-	var window := _window(desktop, Rect2(10, 10, view.x + 12, view.y + 42), "")
-	_name.position = Vector2(12, 6)
-	window.add_child(_name)
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 14)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_panel.add_child(line)
+	line.position = Vector2(18, 562)
+	line.size = Vector2(case.size.x - 8.0, 58)
+	var keys := KeyHints.new(16)
+	keys.on_paper = true
+	keys.text = "[A][D] next camera [E] close"
+	_on_note(line, keys)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.add_child(gap)
+	_on_note(line, _clock)
+	add_child(_magnifier)
+
+
+func _on_note(row: Control, what: Control) -> void:
+	var note := PanelContainer.new()
+	note.add_theme_stylebox_override("panel", UiLook.paper("note"))
+	note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	note.add_child(what)
+	row.add_child(note)
+
+
+## The picture behind the glass, with the name of the room on a strip of paper.
+func _build_screen(case: PcCase) -> void:
 	var frame := Control.new()
-	frame.position = Vector2(6, 36)
-	frame.size = view
-	window.add_child(frame)
+	frame.position = Vector2(PcCase.RIM, PcCase.RIM)
+	frame.size = VIEW
+	frame.clip_contents = true
+	case.add_child(frame)
 	_paper.color = Color("2a2440")
 	for picture: Control in [_feed, _paper, _photo]:
 		if picture is TextureRect:
@@ -277,108 +303,83 @@ func _build() -> void:
 	_photo.hide()
 	_paper.hide()
 	_magnifier.pictures.append(_photo)
-	_live.position = Vector2(view.x - 82, 8)
-	_live.text = "● LIVE"
-	frame.add_child(_live)
-
-	var left := view.x + 32
-	var wide := room.x - left - 10
-	var stories := HousePlan.stories(_job.house_id) if Skills.has("map") else 0
-	var rows := ceili(count / 2.0) if is_large else count
-	var tall := 41.0
-	var list := _window(desktop, Rect2(left, 10, wide, 44 + rows * tall + ceili(stories / (2.0 if is_large else 1.0)) * tall), "Cameras")
-	var tabs := GridContainer.new()
-	tabs.columns = 2 if is_large else 1
-	tabs.position = Vector2(7, 38)
-	tabs.size.x = wide - 14
-	tabs.add_theme_constant_override("h_separation", 5)
-	tabs.add_theme_constant_override("v_separation", 5)
-	list.add_child(tabs)
-	for i in count:
-		var tab := _button(tabs, "%d %s" % [i + 1, Job.room_name(_job.house.get_node("Rooms").get_child(i)).capitalize()], pick_room.bind(i))
-		_tabs.append(tab)
-	for story in stories:
-		_map_tabs.append(_button(tabs, _map_name(story), show_map.bind(story)))
-	for tab in _tabs + _map_tabs:
-		tab.toggle_mode = true
-		tab.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		tab.custom_minimum_size = Vector2((wide - 14.0 - 5.0 * (tabs.columns - 1)) / tabs.columns, 36)
-		if is_large:
-			tab.add_theme_font_size_override("font_size", 14)
-	_buy = _button(desktop, "", buy_look, UiLook.SUN)
-	_buy.position = Vector2(left, room.y - 170)
-	_buy.size = Vector2(wide, 64)
-	var off := _button(desktop, "Close", close, Color("e58a78"))
-	off.position = Vector2(left, room.y - 98)
-	off.size = Vector2(wide, 46)
-
-	var bar := Panel.new()
-	bar.add_theme_stylebox_override("panel", PcBox.make(Color("d9d2c3")))
-	bar.position = Vector2(0, room.y - 42)
-	bar.size = Vector2(room.x, 42)
-	desktop.add_child(bar)
-	var line := HBoxContainer.new()
-	bar.add_child(line)
-	line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	line.offset_left = 14
-	line.offset_right = -16
-	line.add_theme_constant_override("separation", 26)
-	var keys := KeyHints.new(15)
-	keys.on_paper = true
-	keys.text = "[A][D] next camera [E] close"
-	line.add_child(keys)
-	var gap := Control.new()
-	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	line.add_child(gap)
-	for label: Label in [_clock, _money]:
-		line.add_child(label)
-
 	var glass := ColorRect.new()
 	glass.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	glass.material = ShaderMaterial.new()
 	glass.material.shader = preload("res://gameplay/pc_glass.gdshader")
-	glass.position = desktop.position
-	glass.size = desktop.size
-	_panel.add_child(glass)
-	add_child(_magnifier)
+	frame.add_child(glass)
+	glass.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_title.add_theme_stylebox_override("panel", UiLook.paper("note"))
+	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_title.position = Vector2(12, 10)
+	_title.add_child(_name)
+	frame.add_child(_title)
+	_live.position = Vector2(VIEW.x - 88, 14)
+	_live.text = "● LIVE"
+	frame.add_child(_live)
 
 
-## A window on the desktop, with a purple bar on top.
-func _window(parent: Control, place: Rect2, title: String) -> Panel:
-	var window := Panel.new()
-	window.add_theme_stylebox_override("panel", PcBox.make(Color("d9d2c3")))
-	window.position = place.position
-	window.size = place.size
-	parent.add_child(window)
-	var bar := ColorRect.new()
-	bar.color = Color("6a4a9c")
-	bar.position = Vector2(6, 6)
-	bar.size = Vector2(place.size.x - 12, 27)
-	window.add_child(bar)
-	var words := UiLook.ink_label(title, 16, UiLook.CREAM)
-	words.position = Vector2(12, 6)
-	window.add_child(words)
-	for i in 3:
-		var dot := Panel.new()
-		dot.add_theme_stylebox_override("panel", PcBox.make([UiLook.SUN, UiLook.MINT, UiLook.CORAL][i]))
-		dot.size = Vector2(17, 17)
-		dot.position = Vector2(place.size.x - 70 + i * 20, 11)
-		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		window.add_child(dot)
-	return window
+func _build_list() -> void:
+	var pad := PanelContainer.new()
+	var paper := UiLook.paper("pad")
+	paper.lines = 0.0
+	paper.shadow = 8.0
+	paper.behind = [Color("efe0c0")]
+	pad.add_theme_stylebox_override("panel", paper)
+	pad.position = Vector2(SIDE, 22)
+	pad.custom_minimum_size.x = WIDE
+	_panel.add_child(pad)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 2)
+	pad.add_child(list)
+	list.add_child(UiLook.ink_label("Cameras", 18, UiLook.RUST))
+	var count := _job.house.get_node("Rooms").get_child_count()
+	var stories := HousePlan.stories(_job.house_id) if Skills.has("map") else 0
+	var tall := clampf(floorf(LIST_ROOM / (count + stories)) - 2.0, 27.0, 38.0)
+	for i in count:
+		_tabs.append(_tab(list, "%d  %s" % [i + 1, Job.room_name(_job.house.get_node("Rooms").get_child(i)).capitalize()], tall, pick_room.bind(i)))
+	for story in stories:
+		_map_tabs.append(_tab(list, _map_name(story), tall, show_map.bind(story)))
+	_money.position = Vector2(SIDE + WIDE - _money.size.x - 14.0, 450)
+	_panel.add_child(_money)
+	_buy = _button("", "Gold", Rect2(SIDE, 506, WIDE, 66), buy_look)
+	_buy.add_theme_font_size_override("font_size", 17)
+	_button("Close", "SmallTab", Rect2(SIDE + 14, 584, WIDE - 82, 40), close)
 
 
-func _button(parent: Control, text: String, action: Callable, color := Color("d9d2c3")) -> Button:
+## A line on the notepad. The room on the screen is marked in yellow.
+func _tab(list: Control, text: String, tall: float, action: Callable) -> Button:
+	var tab := Button.new()
+	tab.text = text
+	tab.focus_mode = Control.FOCUS_NONE
+	tab.toggle_mode = true
+	tab.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	tab.clip_text = true
+	tab.custom_minimum_size = Vector2(0, tall)
+	tab.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	tab.add_theme_font_size_override("font_size", 16 if tall > 30.0 else 15)
+	for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
+		var marker := CutPaper.make(Color(UiLook.SUN, {"normal": 0.0, "hover": 0.35}.get(state, 0.95)), 9, 1)
+		marker.edge_width = 0.0
+		marker.shadow = 0.0
+		marker.grain = 0.0
+		marker.corner = 4.0
+		tab.add_theme_stylebox_override(state, marker)
+	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+		tab.add_theme_color_override(state, UiLook.INK)
+	tab.pressed.connect(action)
+	list.add_child(tab)
+	return tab
+
+
+func _button(text: String, style: String, place: Rect2, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
+	button.theme_type_variation = style
+	button.position = place.position
+	button.size = place.size
 	button.focus_mode = Control.FOCUS_NONE
-	button.clip_text = true
-	button.add_theme_font_size_override("font_size", 16)
-	for state: Array in [["normal", color, false], ["hover", color.lightened(0.35), false], ["pressed", UiLook.SUN, true], ["hover_pressed", UiLook.SUN, true], ["disabled", Color("b7b2a8"), true]]:
-		button.add_theme_stylebox_override(state[0], PcBox.make(state[1], state[2], 9, 4))
-	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
-		button.add_theme_color_override(state, UiLook.INK)
-	button.add_theme_color_override("font_disabled_color", Color("4b4850"))
 	button.pressed.connect(action)
-	parent.add_child(button)
+	UiLook.make_lively(button)
+	_panel.add_child(button)
 	return button

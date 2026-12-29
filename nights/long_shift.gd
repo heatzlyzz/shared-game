@@ -30,6 +30,7 @@ func _have(perk: String) -> bool:
 
 
 func _on_started(_items: Array) -> void:
+	job.hud.show_night(run["number"], run["strikes"])
 	_needs_bathroom = _have("milk")
 	if _have("parrot"):
 		job.peeks_left += Perks.MORE_LOOKS

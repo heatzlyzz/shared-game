@@ -41,19 +41,19 @@ func fill(day: String, results: Array, lines: Array, is_scored: bool, before: Te
 	_total = _words("0", 54, Rect2(772, 284, 324, 72), UiLook.INK, true, HORIZONTAL_ALIGNMENT_CENTER)
 	create_tween().tween_method(func(sum: float): _total.text = str(roundi(sum)), 0.0, float(score), 0.7).set_delay(end)
 	var stamp := InkStamp.new("IT COUNTS" if is_scored else "PRACTICE", UiLook.LEAF if is_scored else Color("2f62a8"), 24, 0.12)
-	stamp.position = Vector2(1066, 92) - stamp.size / 2.0
+	stamp.position = Vector2(1024, 92) - stamp.size / 2.0
 	_stage.add_child(stamp)
 	_slam(stamp, end + 0.7, -3.0)
 
 	_add_record(day, score, is_scored, results.size())
 	if Net.is_host():
-		var again := _button("Again", "Practice again" if not is_scored else "Practice it", "", Rect2(748, 514, 180, 56))
+		var again := _button("Again", "Practice again" if not is_scored else "Practice it", "", Rect2(796, 492, 276, 50))
 		again.pressed.connect(func(): again_pressed.emit())
-		var street := _button("Next", "Back to the street", "Gold", Rect2(940, 514, 180, 56))
+		var street := _button("Next", "Back to the street", "Gold", Rect2(748, 404, 372, 66))
 		street.pressed.connect(func(): street_pressed.emit())
 	else:
-		_wait_note("The host decides what is next...", Rect2(748, 514, 372, 54))
-	_add_menu_button(Rect2(859, 584, 150, 38))
+		_wait_note("The host decides what is next...", Rect2(748, 420, 372, 54))
+	_add_menu_button(Rect2(859, 564, 150, 38))
 
 
 func _add_record(day: String, score: int, is_scored: bool, items: int) -> void:
@@ -71,6 +71,6 @@ func _add_record(day: String, score: int, is_scored: bool, items: int) -> void:
 	_words("A new job at midnight", 15, Rect2(416, 572, 276, 26), UiLook.PLUM, true, HORIZONTAL_ALIGNMENT_CENTER)
 	if is_best:
 		var stamp := InkStamp.new("NEW BEST", UiLook.LEAF, 18, -0.12)
-		stamp.position = Vector2(690, 440) - stamp.size / 2.0
+		stamp.position = Vector2(556, 464) - stamp.size / 2.0
 		_stage.add_child(stamp)
 		_slam(stamp, 4.4, -4.0)

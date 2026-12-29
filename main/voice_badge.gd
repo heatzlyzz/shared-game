@@ -43,8 +43,8 @@ func _init() -> void:
 	_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_chip.draw.connect(_draw_chip)
 	add_child(_chip)
-	_chip.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_chip.position.y -= 40
+	_chip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_chip.position -= Vector2(30, 28)
 
 
 func _process(delta: float) -> void:
@@ -59,15 +59,16 @@ func _process(delta: float) -> void:
 func _draw_chip() -> void:
 	var font := UiLook.heading()
 	if not Voice.is_live and _broken > 0.0:
-		_draw_words(font, "No microphone found", 0.0)
+		_draw_words(font, "No mic", Vector2(22, 6), 1.0)
 		return
 	var ring := clampf(Voice.level * 5.0, 0.0, 1.0) if Voice.is_sending else 0.0
-	_chip.draw_circle(Vector2.ZERO, 25.0 + ring * 13.0, Color(LIVE, 0.34), true, -1.0, true)
-	_chip.draw_texture_rect(picture(LIVE), Rect2(-23, -23, 46, 46), false)
-	_draw_words(font, "LIVE" if Voice.is_sending else "listening", 30.0)
+	_chip.draw_circle(Vector2.ZERO, 20.0 + ring * 9.0, Color(LIVE, 0.34), true, -1.0, true)
+	_chip.draw_texture_rect(picture(LIVE), Rect2(-18, -18, 36, 36), false)
+	_draw_words(font, "LIVE" if Voice.is_sending else "", Vector2(0, -27), 0.5)
 
 
-func _draw_words(font: Font, words: String, x: float) -> void:
-	var at := Vector2(x if x > 0.0 else -font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x / 2.0, 6)
-	_chip.draw_string_outline(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 8, UiLook.INK)
-	_chip.draw_string(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiLook.CREAM)
+## "part" of the words is left of the place.
+func _draw_words(font: Font, words: String, place: Vector2, part: float) -> void:
+	var at := place - Vector2(font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x * part, 0)
+	_chip.draw_string_outline(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 8, UiLook.INK)
+	_chip.draw_string(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UiLook.CREAM)

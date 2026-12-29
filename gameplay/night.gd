@@ -4,12 +4,12 @@ extends Node3D
 
 const TWISTS := {
 	"calm": {"name": "A quiet night", "info": "Nothing special. Just you, a photo and a snoring grandpa.", "pay": 1.0},
-	"storm": {"name": "Thunderstorm", "info": "Nobody hears you while the thunder rolls. Wait for the flash, then run!", "pay": 1.0},
-	"power_cut": {"name": "Power cut", "info": "All the lights are out. Good for hiding, bad for reading labels. Pays 20% more.", "pay": 1.2},
-	"snack": {"name": "Midnight snack", "info": "%s skipped dinner. Somebody will come out for a snack, however quiet you are. Pays 30%% more.", "pay": 1.3},
-	"sleepwalk": {"name": "Sleepwalker", "info": "%s walks around fast asleep and sees nothing. Do not bump into him! Pays 30%% more.", "pay": 1.3},
-	"party": {"name": "Birthday leftovers", "info": "Balloons everywhere. Sneak and they float away. Run, and BANG! Pays 25% more.", "pay": 1.25},
-	"creaky": {"name": "Creaky old floor", "info": "Twice as many loose floorboards. Watch your step. Pays 20% more.", "pay": 1.2},
+	"storm": {"name": "Thunderstorm", "short": "Thunder hides every noise.", "info": "Nobody hears you while the thunder rolls. Wait for the flash, then run!", "pay": 1.0},
+	"power_cut": {"name": "Power cut", "short": "All the lights are out.", "info": "All the lights are out. Good for hiding, bad for reading labels. Pays 20% more.", "pay": 1.2},
+	"snack": {"name": "Midnight snack", "short": "Somebody comes out for a snack.", "info": "%s skipped dinner. Somebody will come out for a snack, however quiet you are. Pays 30%% more.", "pay": 1.3},
+	"sleepwalk": {"name": "Sleepwalker", "short": "Do not bump into the sleeper!", "info": "%s walks around fast asleep and sees nothing. Do not bump into him! Pays 30%% more.", "pay": 1.3},
+	"party": {"name": "Birthday leftovers", "short": "Balloons! Never run.", "info": "Balloons everywhere. Sneak and they float away. Run, and BANG! Pays 25% more.", "pay": 1.25},
+	"creaky": {"name": "Creaky old floor", "short": "Twice as many loose boards.", "info": "Twice as many loose floorboards. Watch your step. Pays 20% more.", "pay": 1.2},
 }
 const THUNDER_SECONDS := 4.0
 const FLASH_DELAY := 0.7
@@ -45,9 +45,9 @@ func has(twist: String) -> bool:
 	return id == twist or also.has(twist)
 
 
-## A title and a line for everything that is special tonight.
+## A title, a line and a short line for everything that is special tonight. The titles are short when there are many.
 func notes() -> Array:
-	return ([id] + also).filter(func(twist): return twist != "calm").map(func(twist): return ["Tonight: %s" % TWISTS[twist]["name"], _info(twist)])
+	return ([id] + also).filter(func(twist): return twist != "calm").map(func(twist): return [("Tonight: %s" if also.is_empty() else "%s") % TWISTS[twist]["name"], _info(twist), TWISTS[twist]["short"]])
 
 
 func _info(twist: String) -> String:

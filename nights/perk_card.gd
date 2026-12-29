@@ -48,7 +48,7 @@ func _init(what: String, turn: float) -> void:
 func take() -> void:
 	_is_taken = true
 	var stamp := InkStamp.new("TAKEN ALONG", UiLook.LEAF, 28, -0.12)
-	stamp.position = ROOM / 2.0 - stamp.size / 2.0
+	stamp.position = Vector2((ROOM.x - stamp.size.x) / 2.0, ROOM.y - stamp.size.y * 0.75)
 	add_child(stamp)
 	stamp.slam()
 

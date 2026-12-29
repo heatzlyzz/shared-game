@@ -58,6 +58,7 @@ var is_sneaking := false
 var is_climbing := false
 ## Faster or slower than usual, for a whole night.
 var pace := 1.0
+var _held_for := 0.0
 ## In a wardrobe, or under a bed.
 var is_hidden := false
 var _hidden_yaw := 0.0
@@ -372,8 +373,11 @@ func _update_hint(delta: float) -> void:
 	if not can_act:
 		hint.text = ""
 	elif held_item:
-		hint.text = "Left click: %s    Right click: throw" % ("put it here" if can_place else "drop")
+		_held_for += delta
+		# Everybody knows after a few seconds. Putting something down is worth saying again.
+		hint.text = "Left click: put it here" if can_place else ("Left click: drop    Right click: throw" if _held_for < 5.0 else "")
 	else:
+		_held_for = 0.0
 		var target := look_target()
 		hint.text = "Left click: pick up the %s" % target.item_name if target else ""
 	hint.visible = hint.text != ""
@@ -391,7 +395,7 @@ func _place_hint() -> void:
 	hint.grow_horizontal = Control.GROW_DIRECTION_BEGIN if is_carrying else Control.GROW_DIRECTION_BOTH
 	hint.offset_right = -22.0 if is_carrying else 0.0
 	hint.offset_left = hint.offset_right
-	hint.offset_top = -58.0 if is_carrying else 46.0
+	hint.offset_top = -152.0 if is_carrying else 46.0
 	hint.offset_bottom = hint.offset_top + 36.0
 
 

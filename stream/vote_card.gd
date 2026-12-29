@@ -23,6 +23,8 @@ func _init() -> void:
 	_card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_card.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_card.offset_right = -16
+	_card.offset_top += 26 # below the note beside a photo
+	_card.offset_bottom += 26
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation", 3)
 	list.custom_minimum_size.x = 226

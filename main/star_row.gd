@@ -6,8 +6,8 @@ const POINTS := 5
 
 var earned: Array[bool] = [false, false, false]
 var words: Array[String] = ["", "", ""]
-var radius := 27.0
-var gap := 128.0
+var radius := 33.0
+var gap := 126.0
 
 var _shown := 0.0
 
@@ -40,7 +40,7 @@ func _draw() -> void:
 			star(self, middle + Vector2(-2, -3), radius * 0.45 * big * minf(1.0, pop * 3.0), Color("ffe08a"), (i - 1) * 0.12)
 		var font := UiLook.heading()
 		var color := UiLook.INK if earned[i] else Color("7a5a35")
-		draw_string(font, Vector2(middle.x - gap / 2.0, radius * 2 + 28), words[i], HORIZONTAL_ALIGNMENT_CENTER, gap, 14, color)
+		draw_string(font, Vector2(middle.x - gap / 2.0, radius * 2 + 28), words[i], HORIZONTAL_ALIGNMENT_CENTER, gap, 13, color)
 
 
 ## A chubby star with rounded points.

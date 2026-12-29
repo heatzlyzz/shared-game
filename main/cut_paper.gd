@@ -113,6 +113,8 @@ func _outline(rect: Rect2) -> PackedVector2Array:
 			var at := from + along * lerpf(cut, way.length() - cuts[(side + 1) % 4], float(i) / count)
 			# The same every time it is drawn. Never outside the rectangle.
 			var stray := absf(sin(side * 12.7 + i * 4.31 + count * 1.9)) * wobble
+			if i == 0 or i == count: # further than the cut corner, and the outline crosses itself and is not filled
+				stray = minf(stray, cuts[(side + int(i == count)) % 4] * 0.5)
 			points.append(at + along.orthogonal() * -stray)
 	return points
 
