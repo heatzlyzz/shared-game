@@ -57,9 +57,8 @@ func _add_corner() -> void:
 func _add_high_street() -> void:
 	for shop: Array in ALPINE_SHOPS:
 		var side: int = shop[1]
-		_set.piece(shop[0], Vector3(side * 8.4, 0, shop[2]), -side * PI / 2.0)
+		_shop(shop[0], side, shop[2])
 		_text_on(shop[3], Vector3(side * 4.88, 3.19, shop[2]), -side * PI / 2.0, 0.0062, Color(1.0, 0.92, 0.72))
-		_lamp(Vector3(side * 3.9, 2.0, shop[2]), 1.3, 4.0)
 	for board: Array in BILLBOARDS:
 		for line: Array in board[3]:
 			_text_on(line[0], Vector3(board[0] * (8.4 + board[2]), line[1], board[1] - 0.03), PI, line[2], Color(0.32, 0.12, 0.12))
@@ -98,8 +97,8 @@ func _add_neighbours() -> void:
 		var at := Vector3(sin(angle), 0, cos(angle)) * _random.randf_range(38.0, 60.0)
 		if absf(at.x) < 14.0 and at.z > 0.0 or Vector2(at.x, at.z + 30.0).length() < 9.0:
 			continue
-		_set.piece("cabin", at, angle + PI + _random.randf_range(-0.7, 0.7), _random.randf_range(1.0, 1.4))
-	_set.piece("church", Vector3(sin(2.2), 0, cos(2.2)) * 54.0, 2.2 + PI, 1.25)
+		StreetSet.keep_cheap(_set.piece("cabin", at, angle + PI + _random.randf_range(-0.7, 0.7), _random.randf_range(1.0, 1.4)))
+	StreetSet.keep_cheap(_set.piece("church", Vector3(sin(2.2), 0, cos(2.2)) * 54.0, 2.2 + PI, 1.25))
 	for i in range(1, CABLE.size() - 1):
 		var foot: Vector3 = CABLE[i] - Vector3.UP * 9.12
 		var way: Vector3 = CABLE[i + 1] - CABLE[i - 1]

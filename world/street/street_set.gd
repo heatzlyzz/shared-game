@@ -253,6 +253,13 @@ func piece(model: String, at: Vector3, yaw: float, size := 1.0) -> Node3D:
 	return node
 
 
+## For things far away: no shadow, and simpler shapes sooner.
+static func keep_cheap(node: Node) -> void:
+	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mesh.lod_bias = 0.35
+
+
 ## Leaves (and washing) that move in the wind, and rooms behind the windows.
 static func bring_to_life(node: Node, strength := 0.012, hang := 0.0) -> void:
 	for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):

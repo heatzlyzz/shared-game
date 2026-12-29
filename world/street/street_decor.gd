@@ -92,7 +92,8 @@ func _add_gaps() -> void:
 		var angle: float = TAU / 6.0 * (thing[1] + 0.5)
 		var turn := angle + PI + deg_to_rad(thing[4])
 		var at := spot(angle, thing[2], thing[3])
-		_set.piece(thing[0], at, turn)
+		for mesh: MeshInstance3D in _set.piece(thing[0], at, turn).find_children("*", "MeshInstance3D", true, false):
+			mesh.lod_bias = 0.5
 		_set.wall_box(at + Vector3.UP * 0.6, Vector3(thing[5].x, 1.2 if thing[0] != "shed" else 4.0, thing[5].y), turn)
 		_covered.append(Vector3(at.x, thing[5].length() / 2.0, at.z))
 		if thing[0] == "duck_pond":
@@ -196,9 +197,8 @@ func _add_burglar_shop() -> void:
 func _add_high_street() -> void:
 	for shop in SHOPS:
 		var side: int = shop[1]
-		_set.piece(shop[0], Vector3(side * 8.4, 0, shop[2]), -side * PI / 2.0)
+		_shop(shop[0], side, shop[2])
 		_text_on(shop[3], Vector3(side * 4.88, 3.15, shop[2]), -side * PI / 2.0, 0.0072, Color(1.0, 0.92, 0.72))
-		_lamp(Vector3(side * 3.9, 2.0, shop[2]), 1.3, 4.0)
 	for advert: Array in GHOST_SIGNS:
 		var wall: float = advert[1] - (3.3 if advert[0] < 0 else 3.45)
 		for line: Array in advert[2]:
@@ -224,6 +224,21 @@ func _add_high_street() -> void:
 	_bunting(Vector3(-4.85, 3.35, 11.0), Vector3(-7.4, 5.2, 24.5))
 
 
+## One shop of the high street. Nobody gets close to most of them, so a plain block throws the shadow
+## and only the nearest two have a light of their own at the door.
+func _shop(model: String, side: int, z: float) -> void:
+	var shop := _set.piece(model, Vector3(side * 8.4, 0, z), -side * PI / 2.0)
+	StreetSet.keep_cheap(shop)
+	var shade := MeshInstance3D.new()
+	shade.mesh = BoxMesh.new()
+	shade.mesh.size = Vector3(6.4, 6.0, 5.6)
+	shade.position.y = 3.0
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	shop.add_child(shade)
+	if z < 36.0:
+		_lamp(Vector3(side * 3.9, 2.0, z), 1.3, 4.0)
+
+
 ## Simple houses behind the trees, and a church.
 func _add_neighbours() -> void:
 	var walls := [Color("e8c98f"), Color("a9cfc4"), Color("d99a86"), Color("c9b6dd"), Color("dfe0c8")]
@@ -234,6 +249,7 @@ func _add_neighbours() -> void:
 		if absf(at.x) < 14.0 and at.z > 0.0 or i == 8:
 			continue
 		var house := _set.piece("far_house", at, angle + PI + _random.randf_range(-0.7, 0.7), _random.randf_range(1.0, 1.45))
+		StreetSet.keep_cheap(house)
 		for mesh: MeshInstance3D in house.find_children("*", "MeshInstance3D", true, false):
 			for k in mesh.mesh.get_surface_count():
 				var id := mesh.mesh.surface_get_material(k).resource_name
@@ -241,7 +257,7 @@ func _add_neighbours() -> void:
 					mesh.set_surface_override_material(k, Textures.make("siding" if i % 2 else "plaster", walls[i % walls.size()]))
 				elif id == "ClayRoofRed":
 					mesh.set_surface_override_material(k, Textures.make("shingles", roofs[i % roofs.size()]))
-	_set.piece("church", Vector3(sin(2.62), 0, cos(2.62)) * 52.0, 2.62 + PI, 1.25)
+	StreetSet.keep_cheap(_set.piece("church", Vector3(sin(2.62), 0, cos(2.62)) * 52.0, 2.62 + PI, 1.25))
 
 
 ## Rolling hills all round, darker and bluer with distance, with the lights of other villages.

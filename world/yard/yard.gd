@@ -122,8 +122,7 @@ func piece(model: String, at: Vector3, yaw: float, size := 1.0, has_shadow := tr
 	model_node.rotation.y = yaw
 	model_node.scale = Vector3.ONE * size
 	if not has_shadow:
-		for mesh: GeometryInstance3D in model_node.find_children("*", "GeometryInstance3D", true, false):
-			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		StreetSet.keep_cheap(model_node)
 	add_child(model_node)
 
 
