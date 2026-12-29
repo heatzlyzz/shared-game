@@ -35,6 +35,7 @@ const CARDS := {"who": 116.0, "body": 172.0, "back": 158.0, "move": 158.0, "outf
 ## The room begins behind the ends of the tabs, and stops at the paper.
 const ROOM_FROM := 98.0
 const MOST_UNDO := 40
+const SHOOT_MS := 7
 const GLIDE_SECONDS := 0.7
 const REACT_SECONDS := 1.9
 ## What the burglar thinks of it: mood, gesture and words.
@@ -82,6 +83,8 @@ var _tab_column := Control.new()
 var _tools := HBoxContainer.new()
 var _undo_button: Button
 var _photos: Array[OutfitPhoto] = []
+## The photos hang beside the mirror, so that nothing stands in front of the feet.
+var _photo_strip := VBoxContainer.new()
 var _bubble := SpeechBubble.new()
 ## "hat/crown" -> its card or dab of color, on the open page.
 var _choices := {}
@@ -177,7 +180,7 @@ func open(page := "hat") -> void:
 	show_page(page)
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.22)
-	for part: Array in [[_sheet, Vector2(120, 0)], [_tab_column, Vector2(-120, 0)], [_tools, Vector2(0, 90)]]:
+	for part: Array in [[_sheet, Vector2(120, 0)], [_tab_column, Vector2(-120, 0)], [_tools, Vector2(0, 90)], [_photo_strip, Vector2(160, 0)]]:
 		_arrive(part[0], part[1])
 	get_tree().create_timer(0.25).timeout.connect(func():
 		if is_open:
@@ -591,10 +594,11 @@ func _shoot_all(except := "") -> void:
 func _process(delta: float) -> void:
 	if not visible:
 		return
-	for i in 2:
-		if not _to_shoot.is_empty():
-			var job: Array = _to_shoot.pop_front()
-			job[0].shoot(job[1], job[2], job[3])
+	# The first picture of a body takes longer, because all clothes have to be cut to fit.
+	var until := Time.get_ticks_msec() + SHOOT_MS
+	while not _to_shoot.is_empty() and Time.get_ticks_msec() < until:
+		var job: Array = _to_shoot.pop_front()
+		job[0].shoot(job[1], job[2], job[3])
 	_room.turn += _spin * delta
 	_spin *= exp(-3.2 * delta)
 	_react_left -= delta
@@ -729,6 +733,7 @@ func _fit() -> void:
 	var sharp := clampf(get_viewport().get_screen_transform().get_scale().x, 1.0, 2.0) if is_inside_tree() else 1.0
 	_window.size = Vector2i(_view.size.max(Vector2(64, 64)) * sharp)
 	var free := (TABS + size.x - SHEET) / 2.0
+	_photo_strip.position = size - Vector2(SHEET + 10.0, 14.0) - _photo_strip.get_combined_minimum_size()
 	# The burglar stands in the middle of the room.
 	_room.aside = (free - _view.position.x) / maxf(1.0, _view.size.x) * 2.0 - 1.0
 	_tools.position = Vector2(free - _tools.get_combined_minimum_size().x / 2.0, size.y - _tools.get_combined_minimum_size().y - 12.0)
@@ -857,7 +862,9 @@ func _add_tools() -> void:
 		photo.wear.connect(wear_outfit.bind(i))
 		photo.keep.connect(save_outfit.bind(i))
 		_photos.append(photo)
-		_tools.add_child(photo)
+		_photo_strip.add_child(photo)
+	_photo_strip.add_theme_constant_override("separation", 6)
+	add_child(_photo_strip)
 
 
 func _stamp_sold(card: Control) -> void:
