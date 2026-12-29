@@ -20,6 +20,8 @@ const HIDDEN_TURN := 0.75
 const HIDDEN_NOD := 0.38
 ## How long slipping in or out of a hiding place takes. It is dark in the middle, and then the inside appears.
 const SLIP_SECONDS := 0.46
+## One slow frame must not skip the dark part in the middle, so it never counts for more than this.
+const SLIP_LONGEST_FRAME := 0.05
 const RUN_SPEED := 5.0
 ## What the skills "tiptoe" and "quick" do.
 const TIPTOE := 1.35
@@ -279,7 +281,7 @@ func _start_slip(pitch: float) -> void:
 
 ## The camera moves over by itself, and looks where the player will look.
 func _slip(delta: float, glide: Vector3) -> void:
-	slip = minf(1.0, slip + delta / SLIP_SECONDS)
+	slip = minf(1.0, slip + minf(delta, SLIP_LONGEST_FRAME) / SLIP_SECONDS)
 	var goal := global_transform * Transform3D(Basis(Vector3.RIGHT, _slip_pitch), Vector3(0, _eyes, 0) + global_basis.inverse() * glide)
 	camera.global_transform = _slip_from.interpolate_with(goal, smoothstep(0.0, 1.0, slip))
 	if slip >= 1.0:

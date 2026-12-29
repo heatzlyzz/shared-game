@@ -91,7 +91,9 @@ func visibility(somebody: Node3D) -> float:
 			continue
 		if light is SpotLight3D and rad_to_deg((-light.global_basis.z).angle_to(-way)) > light.spot_angle:
 			continue
-		var amount := light.light_energy * pow(1.0 - distance / reach, 1.5)
+		# A flicker must not make somebody easier to see right after the lamp went off.
+		var energy: float = light.steady_energy if "steady_energy" in light else light.light_energy
+		var amount := energy * pow(1.0 - distance / reach, 1.5)
 		if LightSwitch.is_fire(light):
 			amount *= FIRE_SHARE
 		if amount < 0.04:
@@ -99,8 +101,17 @@ func visibility(somebody: Node3D) -> float:
 		var query := PhysicsRayQueryParameters3D.create(at, light.global_position - way.normalized() * minf(0.35, distance * 0.5))
 		query.exclude = [job.player.get_rid()]
 		var hit := space.intersect_ray(query)
-		sum += amount * (1.0 if hit.is_empty() or hit["collider"] is Grabbable else 0.12)
+		if hit.is_empty() or hit["collider"] is Grabbable:
+			sum += amount
+		# The moon is so strong that a little of it through every wall would light up the whole house.
+		elif not light is SpotLight3D or _is_in_room_of(light, at):
+			sum += amount * 0.12
 	return clampf(sum * 0.75, 0.0, 1.0) * (0.75 if somebody.is_sneaking else 1.0)
+
+
+func _is_in_room_of(light: Light3D, at: Vector3) -> bool:
+	var room := HousePlan.room_at(job.house_id, at)
+	return room != "" and job.house.get_node("Rooms/" + room).is_ancestor_of(light)
 
 
 func _physics_process(delta: float) -> void:
@@ -147,7 +158,8 @@ func _find_near() -> void:
 
 func _use(delta: float) -> void:
 	# One press does one thing: whoever comes out of a wardrobe must let go of E before they can hide again.
-	if not Input.is_action_pressed("finish"):
+	# A quick tap can be over again before the next step of a slow computer.
+	if not Input.is_action_pressed("finish") and not Input.is_action_just_pressed("finish"):
 		_held = 0.0
 		_is_spent = false
 		return

@@ -498,7 +498,7 @@ TEXT = {
             "N bed .2; N nightstand -1.0; N nightstand 1.4; N:lamp -1.0; N:lamp 1.4; N:picture1 .2 1.1x.7 y1.75; "
             "rug .2 -1.6 2.8x2.2; W wardrobe 1.7; E dresser 1.75; E:mirror 1.75; S blanket_chest 1.0; "
             "S:picture3 1.0 .8x.6; E:lamp 1.1; W:picture -1.6 .8x.6; planets .3 .8 d.45; W low_bookcase -1.4; "
-            "@ suitcase_alien 0.25 0.55; "
+            "@ suitcase_alien 1.52 0.7; "
         ),
         "MapRoom": (
             "@ chart_table .9 .3 a90; E desk -1.5; E:star_chart -1.5 1.4; @ office_chair 1.55 -1.5 a95; "
