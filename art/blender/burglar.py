@@ -406,7 +406,7 @@ for name in ("SackBag", "CapeCloth", "Teddy"):
     bpy.data.objects[name].location += BACK
 shrink([head] + list(head.children_recursive))
 
-settle({"Body": 6500, "Head": 8200, "MouthSmile": 500, "MouthOh": 700, "MouthWorry": 400, "Hat_none": 2600, "EyeL": 900, "EyeR": 900, "LidL": 420, "LidR": 420, "BrowL": 420, "BrowR": 420,
+settle({"Body": 6500, "Head": 5600, "Nose": 800, "Hair": 3000, "MouthSmile": 500, "MouthOh": 700, "MouthWorry": 400, "Hat_none": 2600, "EyeL": 900, "EyeR": 900, "LidL": 420, "LidR": 420, "BrowL": 420, "BrowR": 420,
          "ArmL": 2900, "ArmR": 2900, "LegL": 1900, "LegR": 1900, "FootL": 1900, "FootR": 1900, "Bobble": 1300, "Streamers": 1400, "Propeller": 500, "HenHead": 1800, "MaskTails": 500, "SackBag": 5200, "CapeCloth": 5200, "Teddy": 6000, "Hat_beanie": 3200, "Hat_party": 5000, "Hat_propeller": 5000, "Hat_top": 6000, "Hat_crown": 7000,
         "Hat_chicken": 8000, "Face_mask": 3500, "Face_shades": 2800, "Face_stars": 3000, "Face_mustache": 3500, "Back_sack": 1500, "Back_cape": 1200, "Back_teddy": 900})
 shade_corners()

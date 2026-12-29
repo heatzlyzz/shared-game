@@ -8,10 +8,12 @@ const MODEL := preload("res://shared/models/burglar.glb")
 const MORE := preload("res://shared/models/burglar_more.glb")
 ## The heads of those burglars: Head_cat, BrowL_cat and so on.
 const PEOPLE := preload("res://shared/models/burglar_people.glb")
-const HEAD_PARTS := ["Head", "BrowL", "BrowR", "LidL", "LidR", "MouthSmile", "MouthOh", "MouthWorry", "Hat_none", "Face_mask"]
-const HIP_HEIGHT := 0.46
-const THIGH := 0.181
-const SHIN := 0.181
+## Hair, noses and brows from which everybody may choose: Hair_afro, Nose_hook and so on.
+const STYLES := preload("res://shared/models/burglar_styles.glb")
+## Which head part is chosen by which slot of the look.
+const STYLED := {"Hair": "hair", "Hat_none": "hair", "Nose": "nose", "BrowL": "brows", "BrowR": "brows"}
+const HEAD_PARTS := ["Head", "BrowL", "BrowR", "LidL", "LidR", "MouthSmile", "MouthOh", "MouthWorry", "Hat_none", "Face_mask", "Nose", "Hair"]
+## Where an ankle is on the plain body.
 const ANKLE := Vector3(0.115, 0.1, -0.004)
 ## What hangs loose, and on what.
 const LOOSE := {"Bobble": "Hat_beanie", "Streamers": "Hat_party", "Propeller": "Hat_propeller", "HenHead": "Hat_chicken", "MaskTails": "Face_mask", "SackBag": "Back_sack", "CapeCloth": "Back_cape", "Teddy": "Back_teddy"}
@@ -24,6 +26,8 @@ const WALKS := {
 	"professor": {"step": 0.92, "lift": 0.08, "bob": 0.026, "sway": 0.014, "lean": 0.15, "arms": 0.5, "wide": 0.9, "stomp": 0.0, "toes": 0.0},
 	"acrobat": {"step": 1.12, "lift": 0.15, "bob": 0.055, "sway": 0.02, "lean": -0.03, "arms": 1.25, "wide": 0.8, "stomp": 0.0, "toes": 0.24},
 	"granny": {"step": 0.62, "lift": 0.04, "bob": 0.014, "sway": 0.038, "lean": 0.14, "arms": 0.45, "wide": 1.2, "stomp": 0.0, "toes": 0.0},
+	"baker": {"step": 0.8, "lift": 0.07, "bob": 0.034, "sway": 0.06, "lean": -0.06, "arms": 0.8, "wide": 1.15, "stomp": 0.02, "toes": 0.0},
+	"dot": {"step": 0.85, "lift": 0.12, "bob": 0.04, "sway": 0.012, "lean": 0.1, "arms": 0.35, "wide": 0.8, "stomp": 0.0, "toes": 0.1},
 }
 ## What the left arm does out of boredom, and how much the head tips. Like GESTURES.
 const FIDGETS := {
@@ -33,6 +37,8 @@ const FIDGETS := {
 	"professor": [-0.95, 0.1, -1.95, -0.55, 0.14],
 	"acrobat": [-0.2, 2.6, -0.25, 0.1, -0.15],
 	"granny": [-0.55, 0.5, -1.9, 0.3, 0.08],
+	"baker": [-0.7, 0.25, -1.1, -0.9, -0.08],
+	"dot": [-1.0, 0.1, -2.05, -0.5, 0.05],
 }
 const FIDGET_SECONDS := 1.9
 ## For the left side: how far the arm goes forward and out, and how far the elbow bends forward and in.
@@ -48,7 +54,9 @@ const GESTURES := {
 }
 
 var face: Face
-## How wide and tall this one is, set by the look.
+## The bent body, see body_shape.gd.
+var shape: BodyShape
+## How big this one is, set by the look. Before that everybody has their eyes at the same height.
 var build := Vector3.ONE
 ## One of GESTURES, or "" to just swing the arms.
 var gesture := ""
@@ -61,6 +69,11 @@ var _upper := Node3D.new()
 var _parts := {}
 ## Head parts of everybody, by name.
 var _heads := {}
+## The plain meshes, and where they are on the plain body or on the plain head.
+var _plain := {}
+var _rest := {}
+## How far straps lie off the body because of a coat.
+var _thick := 0.0
 var _time := randf() * 10.0
 var _crouch := 0.0
 var _gait := Gait.new(PackedVector3Array([Vector3(ANKLE.x, 0, ANKLE.z), Vector3(-ANKLE.x, 0, ANKLE.z)]), PackedFloat32Array([0.0, 0.5]))
@@ -96,17 +109,23 @@ func _init() -> void:
 		_parts[String(part.name)] = part
 		_upper.add_child(part)
 	more.free()
-	var people := PEOPLE.instantiate()
-	for part: MeshInstance3D in people.find_children("*", "MeshInstance3D", true, false):
-		_heads[String(part.name)] = part.mesh
-	people.free()
+	for scene: PackedScene in [PEOPLE, STYLES]:
+		var people := scene.instantiate()
+		for part: MeshInstance3D in people.find_children("*", "MeshInstance3D", true, false):
+			_heads[String(part.name)] = part.mesh
+		people.free()
+	for part_name in ["Hair_bald", "Hat_none_bald"]:
+		_heads[part_name] = ArrayMesh.new()
 	for part_name: String in HEAD_PARTS:
 		_heads[part_name + "_" + Burglars.ROOKIE] = _parts[part_name].mesh
+	for part_name: String in _parts:
+		_plain[part_name] = _parts[part_name].mesh
+		_rest[part_name] = _parts[part_name].position
 	for part_name: String in LOOSE:
 		Face.hang(_parts[part_name], _parts[LOOSE[part_name]])
 	face = Face.new(_parts, 1.2)
 	for part_name: String in _parts:
-		if part_name.begins_with("Hat_") or part_name.begins_with("Face_"):
+		if part_name.begins_with("Hat_") or part_name.begins_with("Face_") or part_name in ["Hair", "Nose"]:
 			Face.hang(_parts[part_name], face.head)
 	for side in ["L", "R"]:
 		Face.hang(_parts["Foot" + side], _parts["Shin" + side])
@@ -128,34 +147,72 @@ func set_look(look: Dictionary) -> void:
 			_parts[part_name].visible = part_name.ends_with("_" + look["outfit"]) and look["back"] != "cape"
 	# These hats sit on top of the hair, the others squash it.
 	_parts["Hat_none"].visible = look["hat"] in ["none", "party", "plume"]
-	var who: Dictionary = Burglars.ALL[look.get("who", Burglars.ROOKIE)]
 	_who = look.get("who", Burglars.ROOKIE)
-	_walk = WALKS[_who]
+	_walk = WALKS.get(_who, WALKS["rookie"])
 	for part_name: String in HEAD_PARTS:
-		_parts[part_name].mesh = _heads[part_name + "_" + _who]
-	_gait.homes = PackedVector3Array([Vector3(ANKLE.x * _walk["wide"], 0, ANKLE.z), Vector3(-ANKLE.x * _walk["wide"], 0, ANKLE.z)])
-	var body: Vector2 = who["size"]
-	build = Vector3(body.x, body.y, body.x)
+		var chosen: String = look.get(STYLED.get(part_name, ""), Looks.OWN)
+		_plain[part_name] = _heads.get(part_name + "_" + chosen, _heads[part_name + "_" + _who])
+	shape = BodyShape.of(_who, look.get("build", "own"))
+	_thick = Wardrobe.ITEMS["outfit"][look["outfit"]].get("thick", 0.0)
+	_put_on_shape()
+	Paint.dress(_parts, look)
+
+
+## Bends everything that shows into the shape of this burglar.
+func _put_on_shape() -> void:
+	var wide: float = ANKLE.x * shape.leg_apart * lerpf(1.0, float(_walk["wide"]), 0.6)
+	_gait.homes = PackedVector3Array([Vector3(wide, 0, ANKLE.z), Vector3(-wide, 0, ANKLE.z)])
+	build = Vector3.ONE * shape.build
 	scale = build
-	# Wide and small people still have a normal head.
-	face.head.scale = Vector3.ONE * body.y / build if body.x > body.y else Vector3.ONE
-	var colors: Dictionary = Wardrobe.ITEMS["outfit"][look["outfit"]].duplicate()
-	colors.merge(who.get("colors", {}))
-	var painted := {}
-	for part: MeshInstance3D in _parts.values():
-		for i in part.mesh.get_surface_count():
-			part.set_surface_override_material(i, null)
-			var material := part.mesh.surface_get_material(i)
-			if colors.has(material.resource_name):
-				if not painted.has(material.resource_name):
-					painted[material.resource_name] = material.duplicate()
-					painted[material.resource_name].albedo_color = colors[material.resource_name]
-				part.set_surface_override_material(i, painted[material.resource_name])
+	_height = 0.0
+	for part_name: String in _parts:
+		var part: MeshInstance3D = _parts[part_name]
+		var holder: String = LOOSE.get(part_name, "")
+		if part.visible and (holder == "" or _parts[holder].visible):
+			_bend(part, part_name, holder)
+
+
+func _bend(part: MeshInstance3D, part_name: String, holder: String) -> void:
+	var plain: Mesh = _plain[part_name]
+	var way := 1.0 if part_name.ends_with("L") else -1.0
+	var mirrored := Vector3(way, 1, 1)
+	match part_name.trim_suffix("L").trim_suffix("R"):
+		"Leg", "Shin":
+			part.mesh = shape.bend_leg(plain, part_name.begins_with("Shin"))
+			if part_name.begins_with("Shin"):
+				part.position = Vector3(0, -shape.thigh, 0)
+		"Foot":
+			part.mesh = shape.bend_foot(plain)
+			part.position = Vector3(0, -shape.thigh, 0)
+		"Arm", "Fore":
+			part.mesh = shape.bend_arm(plain, part_name.begins_with("Fore"), way)
+			part.position = (shape.elbow() if part_name.begins_with("Fore") else shape.shoulder()) * mirrored
+		"Eye", "Lid":
+			var size: float = shape.eyes[0 if way > 0.0 else 1]
+			part.mesh = plain
+			part.scale = Vector3.ONE * size * shape.head_size()
+			# Small eyes would drown in the head.
+			part.position = shape.head_point(_rest[part_name] - _rest["Head"]) + Vector3(0, 0, (1.0 - size) * 0.075) * shape.head_size()
+		_:
+			var on_head := part == face.head or face.head.is_ancestor_of(part)
+			var at: Vector3 = _rest[part_name] - (_rest["Head"] if on_head else Vector3.ZERO)
+			part.mesh = shape.bend(plain, at, on_head, _thick if part_name.begins_with("Back_") else 0.0)
+			if part == face.head:
+				part.position = shape.neck()
+			elif holder != "":
+				part.position = _place(at, on_head) - _place(_rest[holder] - (_rest["Head"] if on_head else Vector3.ZERO), on_head)
+			else:
+				part.position = _place(at, on_head)
+	face.stay_at(part_name, part.position)
+
+
+func _place(at: Vector3, on_head: bool) -> Vector3:
+	return shape.head_point(at) if on_head else shape.body_point(at)
 
 
 ## Where something carried in both hands belongs, in global space.
 func hands_position() -> Vector3:
-	return to_global(_upper.transform * Vector3(0, 0.74, 0.44))
+	return to_global(_upper.transform * (shape.body_point(Vector3(0, 0.74, 0)) + Vector3(0, 0, 0.44 + shape.belly)))
 
 
 ## Call every frame with how fast the burglar is moving.
@@ -179,7 +236,7 @@ func animate(delta: float, speed: float, sneaking := false, holding := false) ->
 	var bored := _fidget(delta, pose == "" and amount == 0.0)
 	for side in ["L", "R"]:
 		_move_arm(side, pose if not one_arm or side == "L" else "", angle, amount, bored, delta)
-	face.nod = bored * FIDGETS[_who][4]
+	face.nod = bored * FIDGETS.get(_who, FIDGETS["rookie"])[4]
 	face.update(delta)
 	if not face.target.is_finite():
 		# The head stays steadier than the body.
@@ -197,22 +254,24 @@ func _lean_along(delta: float, speed: float, turned: float) -> void:
 
 ## Longer, higher steps with both feet off the floor when fast, and careful high ones when sneaking.
 func _plan_steps(speed: float) -> void:
+	var legs := shape.reach
+	speed /= legs
 	var run := smoothstep(1.6, 3.4, speed) * (1.0 - _crouch)
-	_gait.stride = lerpf(clampf(0.55 + 0.34 * speed, 0.6, 2.2) * float(_walk["step"]), clampf(0.4 + 0.36 * speed, 0.5, 1.2), _crouch)
+	_gait.stride = legs * lerpf(clampf(0.55 + 0.34 * speed, 0.6, 2.2) * float(_walk["step"]), clampf(0.4 + 0.36 * speed, 0.5, 1.2), _crouch)
 	_gait.duty = lerpf(lerpf(0.62, 0.36, run), 0.66, _crouch)
 	# Never further than the legs can reach.
-	_gait.stride = minf(_gait.stride, lerpf(0.5, 0.42, _crouch) / _gait.duty)
+	_gait.stride = minf(_gait.stride, legs * lerpf(0.5, 0.42, _crouch) / _gait.duty)
 	_gait.behind = 0.1 * run
-	_gait.lift = lerpf(float(_walk["lift"]) * (1.0 + 0.5 * run), 0.17, _crouch)
+	_gait.lift = legs * lerpf(float(_walk["lift"]) * (1.0 + 0.5 * run), 0.17, _crouch)
 	_gait.strike = lerpf(0.42, 0.0, _crouch)
 	_gait.push = lerpf(0.5, 0.62, run)
 	_gait.tiptoe = lerpf(float(_walk["toes"]) * _gait.amount, 0.3, _crouch)
-	_gait.ball = 0.27
+	_gait.ball = 0.27 * shape.foot
 	_gait.steepest = lerpf(0.55, 0.42, _crouch)
-	_gait.highest = lerpf(0.227, 0.2, _crouch)
-	_gait.heel = 0.09
-	_gait.ankle = ANKLE.y
-	_gait.longest = 0.3
+	_gait.highest = ANKLE.y * shape.foot + legs * lerpf(0.127, 0.1, _crouch)
+	_gait.heel = 0.09 * shape.foot
+	_gait.ankle = ANKLE.y * shape.foot
+	_gait.longest = 0.3 * legs
 
 
 ## Hips sink when a foot lands and rise over the standing leg. Legs reach for their feet.
@@ -222,16 +281,16 @@ func _place_body(angle: float, amount: float) -> void:
 	var idle := 1.0 - amount
 	var sway := cos(angle - PI * _gait.duty) * float(_walk["sway"]) * amount * (1.0 - 0.4 * run) + clampf(sin(_time * 0.55) * 1.6, -1.0, 1.0) * 0.016 * idle
 	var twist := cos(angle) * (0.14 + 0.08 * run) * amount
-	var height := lerpf(lerpf(HIP_HEIGHT - 0.004, 0.432, amount), 0.355, _crouch)
-	height -= cos(TAU * (beat - lerpf(0.12, 0.38, run))) * float(_walk["bob"]) * amount * (1.0 - 0.4 * _crouch)
-	height -= float(_walk["stomp"]) * 1.7 * minf(1.0, beat * 7.0) * exp(-beat * 6.0) * amount * (1.0 - _crouch)
+	var height := lerpf(lerpf(shape.hip - 0.004, shape.hip - 0.028 * shape.reach, amount), shape.hip - 0.105 * shape.reach, _crouch)
+	height -= cos(TAU * (beat - lerpf(0.12, 0.38, run))) * float(_walk["bob"]) * shape.reach * amount * (1.0 - 0.4 * _crouch)
+	height -= float(_walk["stomp"]) * shape.reach * 1.7 * minf(1.0, beat * 7.0) * exp(-beat * 6.0) * amount * (1.0 - _crouch)
 	var hips := {}
 	var i := 0
 	for side in ["L", "R"]:
 		var way := 1.0 if i == 0 else -1.0
-		var hip := Vector3(0.1 * way + sway, 0.0, -0.1 * way * sin(-twist * 0.7) - 0.05 * _crouch)
+		var hip := Vector3(0.1 * shape.leg_apart * way + sway, 0.0, -0.1 * shape.leg_apart * way * sin(-twist * 0.7) - 0.05 * _crouch)
 		hips[side] = [hip, _gait.ankle_at(i)]
-		height = minf(height, Gait.highest_hip(hip, hips[side][1], THIGH + SHIN - 0.01))
+		height = minf(height, Gait.highest_hip(hip, hips[side][1], 2.0 * shape.thigh - 0.01))
 		i += 1
 	if _height > 0.0:
 		height = clampf(height, _height - _step, _height + _step)
@@ -242,14 +301,14 @@ func _place_body(angle: float, amount: float) -> void:
 		leg.position = hips[side][0] + Vector3(0, height, 0)
 		var shin: Node3D = _parts["Shin" + side]
 		var was := shin.quaternion
-		Gait.reach(leg, _parts["Shin" + side], _parts["Foot" + side], hips[side][1], THIGH, SHIN, _gait.foot_basis(i))
+		Gait.reach(leg, _parts["Shin" + side], _parts["Foot" + side], hips[side][1], shape.thigh, shape.thigh, _gait.foot_basis(i))
 		shin.quaternion = was.slerp(shin.quaternion, minf(1.0, 24.0 * _step / maxf(0.001, was.angle_to(shin.quaternion))))  # no knee snaps
 		i += 1
 	var breath := sin(_time * 1.8)
 	_upper.rotation = Vector3(0.34 * _crouch + (float(_walk["lean"]) + 0.1 * run) * amount + _lean.x, twist * 1.1, -sway * 1.6 + _lean.y)
 	_upper.scale = Vector3(1.0, 1.0 + 0.006 * breath, 1.0)
 	# Bends at the hips, not at the floor.
-	_upper.position = Vector3(sway, height, -0.05 * _crouch) - _upper.basis * Vector3(0, HIP_HEIGHT, 0)
+	_upper.position = Vector3(sway, height, -0.05 * _crouch) - _upper.basis * Vector3(0, shape.hip, 0)
 
 
 ## From 0 to 1 and back, now and then, while nothing happens.
@@ -281,8 +340,10 @@ func _move_arm(side: String, pose: String, angle: float, amount: float, bored: f
 			"tiptoe":
 				goal.x += 0.2 * cos(angle) * way * amount
 	elif bored > 0.0 and side == "L":
-		var idea: Array = FIDGETS[_who]
+		var idea: Array = FIDGETS.get(_who, FIDGETS["rookie"])
 		goal = goal.lerp(Vector4(idea[0], idea[1], idea[2] + 0.12 * sin(_time * 10.0), idea[3]), bored)
+	# Arms go around a belly, not through it.
+	goal.y += shape.out * (1.0 if pose in ["", "tiptoe", "hold"] else 0.3)
 	var by: Vector4 = (goal - _arms[side]) * (1.0 - exp(-13.0 * delta))
 	# Quick, but never a snap.
 	_arms[side] += by * minf(1.0, 15.0 * delta / maxf(by.length(), 0.001))
@@ -306,9 +367,9 @@ func _move_loose(delta: float, amount: float) -> void:
 	_parts["Streamers"].rotation = Vector3(-_late.x * 0.5, 0, _late.y)
 	_parts["HenHead"].rotation = Vector3(-_late.x * 0.5, 0.25 * sin(_time * 0.8), 0)
 	_parts["Propeller"].rotation.y += (0.8 + _speed * 5.0) * delta
-	_swing(_parts["Back_tail"], Vector3(0, 0.46, -0.205), Vector3(_late.x * 0.25, 0.28 * sin(_time * 1.5) - _late.y, _late.y * 0.6))
-	_swing(_parts["Back_ladder"], Vector3(0, 0.96, -0.245), Vector3(0, 0, _late.y * 0.25))
-	_swing(_parts["Back_handbag"], Vector3(-0.05, 0.76, -0.345), Vector3(maxf(0.0, _late.x * 0.5), 0, _late.y * 0.8))
+	_swing(_parts["Back_tail"], shape.body_point(Vector3(0, 0.46, -0.205)), Vector3(_late.x * 0.25, 0.28 * sin(_time * 1.5) - _late.y, _late.y * 0.6))
+	_swing(_parts["Back_ladder"], shape.body_point(Vector3(0, 0.96, -0.245)), Vector3(0, 0, _late.y * 0.25))
+	_swing(_parts["Back_handbag"], shape.body_point(Vector3(-0.05, 0.76, -0.345)), Vector3(maxf(0.0, _late.x * 0.5), 0, _late.y * 0.8))
 
 
 ## Turns a part around a point.

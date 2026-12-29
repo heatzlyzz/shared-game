@@ -1,6 +1,7 @@
 class_name Wardrobe
 extends RefCounted
-## Every piece of clothing. Hats, faces and backs are parts of burglar.glb and burglar_more.glb, outfits are colors.
+## Every piece of clothing. Hats, faces and backs are parts of burglar.glb and burglar_more.glb. Outfits are colors, a "pattern" (looks.gd), and for
+## some an Outfit_ part with a cut of its own; "thick" is how far that keeps straps off the body.
 ## Things with "from" arrive with that burglar and cannot be bought.
 
 const DEFAULT_LOOK := {"hat": "beanie", "face": "mask", "outfit": "classic", "back": "sack", "who": Burglars.ROOKIE}
@@ -20,6 +21,7 @@ const ITEMS := {
 		"wild": {"name": "Wild idea hair", "cost": 0, "from": "professor"},
 		"plume": {"name": "Circus plume", "cost": 0, "from": "acrobat"},
 		"curlers": {"name": "Hair curlers", "cost": 0, "from": "granny"},
+		"chef": {"name": "Risen dough hat", "cost": 0, "from": "baker"},
 	},
 	"face": {
 		"none": {"name": "Just a face", "cost": 0},
@@ -29,6 +31,7 @@ const ITEMS := {
 		"stars": {"name": "Star glasses", "cost": 110},
 		"beard": {"name": "Mighty beard", "cost": 0, "from": "muscle"},
 		"specs": {"name": "Reading glasses", "cost": 0, "from": "professor"},
+		"jars": {"name": "Jam jar glasses", "cost": 0, "from": "dot"},
 	},
 	"outfit": {
 		"classic": {"name": "Classic stripes", "cost": 0, "Shirt": Color("21212b"), "Stripe": Color("f0ede6"), "Pants": Color("292e45"), "Glove": Color("f2ac1e"), "Shoe": Color("d1332a")},
@@ -42,6 +45,14 @@ const ITEMS := {
 		"professor": {"name": "Tweedy", "cost": 0, "from": "professor", "Shirt": Color("8a6a3e"), "Stripe": Color("c9a86a"), "Pants": Color("4a3c30"), "Glove": Color("efe2c4"), "Shoe": Color("8c3b2e")},
 		"acrobat": {"name": "Big top", "cost": 0, "from": "acrobat", "Shirt": Color("0f8f8a"), "Stripe": Color("ffcf4a"), "Pants": Color("c2286a"), "Glove": Color("ffcf4a"), "Shoe": Color("ffcf4a")},
 		"granny": {"name": "Sunday knit", "cost": 0, "from": "granny", "Shirt": Color("a884c4"), "Stripe": Color("f3dcea"), "Pants": Color("6a5a7e"), "Glove": Color("e58aa6"), "Shoe": Color("7fb6d8")},
+		"baker": {"name": "Flour power", "cost": 0, "from": "baker", "pattern": "checks", "Shirt": Color("f3e9da"), "Stripe": Color("8fc3d6"), "Pants": Color("3f5a78"), "Glove": Color("f1a6b4"), "Shoe": Color("8a5a34")},
+		"dot": {"name": "Reading room", "cost": 0, "from": "dot", "pattern": "dots", "Shirt": Color("2f6e5c"), "Stripe": Color("f2dca0"), "Pants": Color("7a3b4c"), "Glove": Color("e8b04a"), "Shoe": Color("5a3140")},
+		"hoodie": {"name": "Lazy hoodie", "cost": 90, "pattern": "plain", "thick": 0.012, "Shirt": Color("d8692f"), "Stripe": Color("f6e3c4"), "Pants": Color("4a5568"), "Glove": Color("4a5568"), "Shoe": Color("f2ead8")},
+		"overalls": {"name": "Handy overalls", "cost": 120, "thick": 0.014, "Shirt": Color("c23b33"), "Stripe": Color("f5e6cf"), "Pants": Color("3d62a0"), "Glove": Color("e0b25a"), "Shoe": Color("7a4a2a")},
+		"pajamas": {"name": "Borrowed pajamas", "cost": 140, "pattern": "stars", "thick": 0.01, "Shirt": Color("4a63ad"), "Stripe": Color("fbe9a9"), "Pants": Color("4a63ad"), "Glove": Color("f3efe6"), "Shoe": Color("ee8fa8")},
+		"raincoat": {"name": "Puddle coat", "cost": 160, "pattern": "plain", "thick": 0.02, "Shirt": Color("f3b51f"), "Stripe": Color("ffe48a"), "Pants": Color("2f4a63"), "Glove": Color("2f4a63"), "Shoe": Color("d1332a")},
+		"bathrobe": {"name": "Sunday bathrobe", "cost": 180, "pattern": "plain", "thick": 0.022, "Shirt": Color("7fc0b4"), "Stripe": Color("f8f1e4"), "Pants": Color("d8cbe6"), "Glove": Color("f8f1e4"), "Shoe": Color("e58aa6")},
+		"tuxedo": {"name": "Best man's tuxedo", "cost": 250, "pattern": "plain", "thick": 0.018, "Shirt": Color("f4efe6"), "Stripe": Color("ffffff"), "Pants": Color("23232d"), "Glove": Color("f4efe6"), "Shoe": Color("23232d")},
 	},
 	"back": {
 		"none": {"name": "Nothing", "cost": 0},
@@ -51,6 +62,8 @@ const ITEMS := {
 		"tail": {"name": "Cat tail", "cost": 0, "from": "cat"},
 		"ladder": {"name": "Folding ladder", "cost": 0, "from": "acrobat"},
 		"handbag": {"name": "Heavy handbag", "cost": 0, "from": "granny"},
+		"pin": {"name": "Rolling pin", "cost": 0, "from": "baker"},
+		"books": {"name": "Overdue books", "cost": 0, "from": "dot"},
 	},
 }
 

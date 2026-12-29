@@ -136,7 +136,7 @@ func used_by(player: Player) -> void:
 
 ## The acrobat is quicker, and so is somebody with the climbing skill.
 func _haste() -> float:
-	return (0.5 if Skills.has("climber") else 1.0) * (Burglars.CLIMB if Burglars.mine() == "acrobat" else 1.0)
+	return (0.5 if Skills.has("climber") else 1.0) * {"acrobat": Burglars.CLIMB, "dot": Burglars.SHORT_LEGS}.get(Burglars.mine(), 1.0)
 
 
 func _climb_ladder(player: Player, is_leaving: bool) -> void:

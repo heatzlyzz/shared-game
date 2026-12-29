@@ -71,7 +71,7 @@ func _ready() -> void:
 
 
 func refresh() -> void:
-	Models.set_outfit(Career.look["outfit"])
+	Models.set_look(Career.look)
 
 
 ## Rooms limit which layers their lamps shine on. What is carried should still be lit by them.

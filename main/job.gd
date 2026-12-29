@@ -345,6 +345,8 @@ func _end(distances: PackedFloat32Array, caught: bool, was_quiet: bool) -> void:
 		pay = floori(pay * (0.9 if Skills.has("lawyer") else 0.5))
 	if Skills.has("tips"):
 		pay = roundi(pay * 1.2)
+	if Burglars.crew_has("baker"):
+		pay = roundi(pay * Burglars.CAKE)
 	Career.money += pay
 	var stars: Array[bool] = [not any_wrong, results.all(func(result): return result["grade"] == "PERFECT"), was_quiet and not caught]
 	Career.stars[house_id] = maxi(Career.stars.get(house_id, 0), stars.count(true))
