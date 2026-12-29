@@ -41,10 +41,10 @@ func _add_corner() -> void:
 	_add_board(NOTICES)
 	_set.piece("post_box", Vector3(-4.65, 0, 15.6), PI / 2.0)
 	_set.wall_cylinder(Vector3(-4.65, 0, 15.6), 0.3, 1.3)
-	_set.piece("street_sign", Vector3(4.45, 0, 12.2), 0.12)
-	_set.wall_cylinder(Vector3(4.45, 0, 12.2), 0.1, 2.6)
+	_set.piece("street_sign", Vector3(-3.35, 0, 11.1), 0.12)
+	_set.wall_cylinder(Vector3(-3.35, 0, 11.1), 0.1, 2.6)
 	for back: float in [0.0, PI]:
-		_text_on("MITTEN PEAK", Vector3(4.45, 2.28, 12.2) + Vector3(0.6, 0, 0.05 if back == 0.0 else -0.05).rotated(Vector3.UP, 0.12), 0.12 + back, 0.0019, Color(0.1, 0.25, 0.18))
+		_text_on("MITTEN PEAK", Vector3(-3.35, 2.28, 11.1) + Vector3(0.6, 0, 0.05 if back == 0.0 else -0.05).rotated(Vector3.UP, 0.12), 0.12 + back, 0.0019, Color(0.1, 0.25, 0.18))
 	for at in [Vector3(3.15, 0, 16.4), Vector3(3.25, 0, 14.9), Vector3(6.4, 0, 14.6)]:
 		_set.piece("cone", at, at.x)
 		_set.wall_cylinder(at, 0.2, 0.7)

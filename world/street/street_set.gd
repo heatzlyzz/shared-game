@@ -154,7 +154,7 @@ func _add_sky() -> void:
 	moon.light_energy = 0.7
 	moon.light_volumetric_fog_energy = 0.15
 	moon.shadow_enabled = true
-	moon.directional_shadow_max_distance = 46.0
+	moon.directional_shadow_max_distance = 40.0
 	add_child(moon)
 	moon.look_at_from_position(Vector3(-0.45, 0.8, 0.5) * 10.0, Vector3.ZERO)
 
@@ -219,7 +219,7 @@ func _add_lamp(angle: float) -> void:
 	light.position = at + Vector3.UP * 3.2
 	light.light_color = Color(1, 0.74, 0.42)
 	light.light_energy = 3.0
-	light.omni_range = 8.5
+	light.omni_range = 7.8
 	light.omni_attenuation = 1.3
 	light.light_volumetric_fog_energy = 1.6
 	add_child(light)

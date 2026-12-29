@@ -198,7 +198,8 @@ func _add_lane(side: float) -> void:
 		var z := 1.55 * (1.0 if x < 20.0 else -1.0) * side
 		_set.piece("lamp_post", Vector3(side * x, 0, z), 0.0)
 		_set.wall_cylinder(Vector3(side * x, 0, z), 0.16, 3.0)
-		_set.lamp_at(Vector3(side * x, 3.2, z), 2.4, 8.0)
+		if x < 20.0:
+			_set.lamp_at(Vector3(side * x, 3.2, z), 2.4, 7.0)
 	_set.piece("lamp_post", Vector3(side * 34.0, 0, 1.9), 0.0)
 	var block := _set.piece("road_block", Vector3(side * 26.4, 0, 0), -side * PI / 2.0)
 	StreetSet.keep_small(block, 60.0)
