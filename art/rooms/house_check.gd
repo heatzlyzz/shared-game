@@ -2,14 +2,19 @@ extends SceneTree
 ## Looks for mistakes in the finished houses, without opening a window. Run from the project folder:
 ##   godot --headless --path . --script res://art/rooms/house_check.gd [-- house ... | aim]
 ## Every visible triangle becomes a wall for rays, so it sees what the player sees. It reports
-## - photo cameras: a place for an item out of sight, or something closer than CLOSE to the lens;
+## - photo cameras: a place for an item out of sight, something closer than CLOSE to the lens, or one thing
+##   nearby (a chimney, a wall, a door) that fills more than MOST of a photo;
 ## - surfaces that flicker (two in one plane), holes in walls and ceilings, floating furniture;
 ## - boxes to bump into where nothing is seen.
-## With "aim" it looks for the best corner for each camera and writes art/rooms/cameras.json, which houses.py uses.
+## "house/Room" does only that room. With "aim" it looks for the best corner for each camera and writes art/rooms/cameras.json, which houses.py uses.
 
 const SEEN := 1 << 19
 const CLOSE := 0.6
 const FOV := 68.0
+const NEARBY := 1.7
+const MOST := 0.12
+## How much worse a camera may be in other ways when nothing stands in front of it.
+const LESS := 34.0
 const ASPECT := 16.0 / 9.0
 const FILE := "res://art/rooms/cameras.json"
 
@@ -28,7 +33,8 @@ func _run() -> void:
 	wanted.erase("aim")
 	var found: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE)) if FileAccess.file_exists(FILE) else {}
 	for id: String in load("res://shared/houses.gd").ALL:
-		if not wanted.is_empty() and not id in wanted:
+		var only := wanted.filter(func(text): return text.begins_with(id + "/")).map(func(text): return text.get_slice("/", 1))
+		if not wanted.is_empty() and not id in wanted and only.is_empty():
 			continue
 		var before := wrong
 		var house: Node3D = load("res://shared/houses.gd").build(id)
@@ -42,6 +48,8 @@ func _run() -> void:
 		await physics_frame
 		space = house.get_world_3d().direct_space_state
 		for room: Node3D in house.get_node("Rooms").get_children():
+			if not only.is_empty() and not str(room.name) in only:
+				continue
 			if is_aiming:
 				# places that were left out before stay on the list, because houses.py makes them again
 				var known: Dictionary = found.get_or_add(id, {})
@@ -54,7 +62,7 @@ func _run() -> void:
 				_check_camera(id, room)
 				_check_gaps(id, room)
 				_check_furniture(id, room)
-		if not is_aiming:
+		if not is_aiming and only.is_empty():
 			_check_flicker(id, house)
 		print("%s: %s" % [id, "aimed" if is_aiming else "%d to look at" % (wrong - before)])
 		house.free()
@@ -145,7 +153,7 @@ func _view(from: Vector3, view: Basis, columns := 17, rows := 11) -> Array:
 			var way := (view * Vector3((2.0 * i / (columns - 1) - 1.0) * high * ASPECT, (2.0 * k / (rows - 1) - 1.0) * high, -1.0)).normalized()
 			var hit := _hit(from, from + way * 14.0)
 			var far := 14.0 if hit.is_empty() else from.distance_to(hit["position"])
-			if far < nearest[0]:
+			if hit and far < nearest[0]:
 				nearest[0] = far
 				nearest[1] = _who(hit)
 			nearest[2] += 1.0 / columns / rows if far < 1.3 else 0.0
@@ -159,12 +167,61 @@ func _check_camera(id: String, room: Node3D) -> void:
 	var near := _view(from, view, 33, 19)
 	if near[0] < CLOSE:
 		_say(id, room, "%s is %.2f in front of the photo camera" % [near[1], near[0]])
+	var full := _most_covered(from, room.get_node("PhotoTarget").global_position, room.get_node("Spots").get_children())
+	if full[0] > MOST:
+		_say(id, room, "%s fills %d%% of a photo" % [full[1], roundi(full[0] * 100.0)])
 	for spot: Node3D in room.get_node("Spots").get_children():
 		if not _is_framed(view, spot.global_position + Vector3.UP * 0.1 - from, 1.0):
 			_say(id, room, "%s is outside the picture" % spot.name)
 		elif _seen(from, spot.global_position) < 0.5:
 			var hit := _hit(from, spot.global_position + Vector3.UP * 0.13)
 			_say(id, room, "%s is hidden behind %s" % [spot.name, _who(hit) if hit else "something"])
+
+
+## The job turns the camera to whatever lies in the room that night and zooms in, see Job._aim_photo.
+## Returns the direction and the angle of view.
+static func _photo(from: Vector3, target: Vector3, homes: Array) -> Array:
+	var view := Transform3D(Basis.looking_at(target - from), from)
+	var box := AABB()
+	for i in homes.size():
+		var at: Vector3 = view.affine_inverse() * (homes[i] + Vector3.UP * 0.15)
+		var flat := Vector3(at.x / -at.z, at.y / -at.z, 0.0)
+		box = AABB(flat, Vector3.ZERO) if i == 0 else box.expand(flat)
+	var middle := box.get_center()
+	var half := maxf(box.size.y / 2.0, box.size.x / 2.0 / ASPECT) * 1.3 + 0.16
+	return [Basis.looking_at(view.basis * Vector3(middle.x, middle.y, -1.0)), clampf(rad_to_deg(atan(half)) * 2.0, 34.0, FOV)]
+
+
+## Many possible photos of this room: the most that one thing nearby fills of any of them, and its name.
+func _most_covered(from: Vector3, target: Vector3, spots: Array, photos := 24) -> Array:
+	var worst := [0.0, "", null]
+	var random := RandomNumberGenerator.new()
+	random.seed = 5
+	var homes := spots.map(func(spot): return spot.global_position)
+	for n in photos:
+		var some := homes.duplicate()
+		if n > 0:
+			for i in homes.size() - mini(homes.size(), random.randi_range(2, 5)):
+				some.remove_at(random.randi() % some.size())
+		if some.is_empty():
+			continue
+		var photo := _photo(from, target, some)
+		var high := tan(deg_to_rad(photo[1] / 2.0))
+		var parts := {}
+		for i in 25:
+			for k in 15:
+				var way: Vector3 = (photo[0] * Vector3((i / 12.0 - 1.0) * high * ASPECT, (k / 7.0 - 1.0) * high, -1.0)).normalized()
+				var hit := _hit(from, from + way * NEARBY)
+				if hit:
+					var who := _who(hit)
+					# the walls of a room are one thing each
+					if who == "Shell":
+						who = "a wall" if absf(hit["normal"].y) < 0.5 else "the ceiling"
+					parts[who] = parts.get(who, 0.0) + 1.0 / 375.0
+		for who: String in parts:
+			if parts[who] > worst[0]:
+				worst = [parts[who], who, some]
+	return worst
 
 
 func _nice(near: Array) -> float:
@@ -202,15 +259,18 @@ func _aim(room: Node3D, stairs: Array) -> Dictionary:
 	var size: Vector2 = room.get_node("Shell").size
 	var spots := room.get_node("Spots").get_children()
 	var best := {"score": -INF}
+	var good := []
 	var steps_x := ceili(size.x / 0.45)
 	var steps_z := ceili(size.y / 0.45)
-	for high: float in [2.5, 2.25]:
+	# close to the walls, or a step away from them where a wall would be in the way
+	for place: Vector2 in [Vector2(2.5, 0.24), Vector2(2.25, 0.24), Vector2(2.45, 0.75)]:
+		var high := place.x
 		for i in steps_x + 1:
 			for k in steps_z + 1:
 				# only along the walls
 				if i > 0 and i < steps_x and k > 0 and k < steps_z:
 					continue
-				var from := room.global_position + Vector3(lerpf(-size.x / 2.0 + 0.24, size.x / 2.0 - 0.24, float(i) / steps_x), high, lerpf(-size.y / 2.0 + 0.24, size.y / 2.0 - 0.24, float(k) / steps_z))
+				var from := room.global_position + Vector3(lerpf(-size.x / 2.0 + place.y, size.x / 2.0 - place.y, float(i) / steps_x), high, lerpf(-size.y / 2.0 + place.y, size.y / 2.0 - place.y, float(k) / steps_z))
 				# not from behind the railing of the stairs
 				if stairs.any(func(rect): return rect.grow(0.35).has_point(Vector2(from.x, from.z))):
 					continue
@@ -221,7 +281,7 @@ func _aim(room: Node3D, stairs: Array) -> Dictionary:
 				for spot: Node3D in spots:
 					if _seen(from, spot.global_position) >= 0.6:
 						ways.append([str(spot.name), spot.global_position + Vector3.UP * 0.1 - from])
-				if ways.size() * 10.0 + 14.0 < best["score"]:
+				if ways.size() * 10.0 + 14.0 < best["score"] - LESS:
 					continue
 				var around := _look_around(from)
 				var inward := atan2(-(room.global_position.x - from.x), -(room.global_position.z - from.z))
@@ -229,21 +289,37 @@ func _aim(room: Node3D, stairs: Array) -> Dictionary:
 					for tilt: float in [-0.3, -0.42, -0.55]:
 						var view := Basis.from_euler(Vector3(tilt, inward + turn, 0.0))
 						var framed := ways.filter(func(way): return _is_framed(view, way[1]))
-						if framed.size() * 10.0 + 14.0 < best["score"]:
+						if framed.size() * 10.0 + 14.0 < best["score"] - LESS:
 							continue
 						# a rough look first, a sharp one for the best
 						var near := _glance(around, view)
-						if near[0] < CLOSE + 0.02 or framed.size() * 10.0 + _nice(near) + 0.5 < best["score"]:
+						if near[0] < CLOSE + 0.02 or framed.size() * 10.0 + _nice(near) + 0.5 < best["score"] - LESS:
 							continue
 						near = _view(from, view, 33, 19)
 						if near[0] < CLOSE + 0.02:
 							continue
 						var score: float = framed.size() * 10.0 + _nice(near)
+						good.append({"score": score, "at": from - room.global_position, "way": -view.z, "seen": framed.map(func(way): return way[0])})
 						if score > best["score"]:
-							best = {"score": score, "at": from - room.global_position, "way": -view.z, "seen": framed.map(func(way): return way[0])}
+							best = good[-1]
 	if not best.has("at"):
 		_say("", room, "no place for a camera")
 		return {}
+	# Of the best, the one with the least in front of it.
+	good.sort_custom(func(a, b): return a["score"] > b["score"])
+	var top := -INF
+	for one: Dictionary in good:
+		if one["score"] < top:
+			break
+		var places := spots.filter(func(spot): return str(spot.name) in one["seen"])
+		if places.size() < mini(3, spots.size()):
+			continue
+		var from: Vector3 = one["at"] + room.global_position
+		var full: float = _most_covered(from, from + one["way"] * 3.0, places)[0]
+		var score: float = one["score"] - maxf(0.0, full - 0.07) * 220.0 - (40.0 if full > MOST - 0.005 else 0.0)
+		if score > top:
+			top = score
+			best = one
 	# The target lies in the room, because the map and the truck use it as the middle of the room.
 	var far := 6.0
 	var at: Vector3 = best["at"]
