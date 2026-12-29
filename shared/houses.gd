@@ -43,7 +43,7 @@ const ALL := {
 	# Soggy Bottom. Not in Towns yet, so nobody finds it there. Its first house should cost 0 once the town is open;
 	# before that, 0 would count it as owned.
 	"houseboat": {"name": "Gulliver's Houseboat", "grandpa": "Grandpa Gulliver", "dog": "Anchovy", "cost": 2600, "pay": 2.8,
-		"speed": 1.5, "spot": 0.66, "hue": 0.0, "pajamas": Color("d9604c"), "fur": Color(0.95, 0.85, 0.66), "info": "Pays 180% more. The floor moves. So does everything on it.",
+		"speed": 1.5, "spot": 0.66, "hue": 0.0, "pajamas": Color("3c5f9a"), "fur": Color(0.95, 0.85, 0.66), "info": "Pays 180% more. The floor moves. So does everything on it.",
 		"quirk": "When the bell rings, a wave comes: crouch! Things on bare planks slide away, rugs hold them.", "lamps": Color(1.0, 0.9, 0.72)},
 }
 

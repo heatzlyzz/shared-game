@@ -176,6 +176,8 @@ func _slide_things(delta: float) -> void:
 		item.linear_velocity.z = move_toward(item.linear_velocity.z, clampf(lean / ROCK * SLIDE, -FASTEST, FASTEST), 12.0 * delta)
 		if item.global_basis.y.y > 0.95: # it slides, it does not fall over
 			item.angular_velocity = Vector3(0, item.angular_velocity.y, 0)
+			if item.global_basis.y.y < 0.99999:
+				item.global_basis = Basis(Vector3.UP, item.global_basis.get_euler().y)
 
 
 func is_on_rug(at: Vector3) -> bool:

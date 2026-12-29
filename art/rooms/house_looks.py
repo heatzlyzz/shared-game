@@ -524,7 +524,7 @@ TEXT = {
     },
     "houseboat": {
         "LivingRoom": (
-            "N lifeboat_sofa -1.3; @ coffee_table -1.3 -1.75; rug -1.1 -1.7 2.9x2.4; N:porthole -2.2; N:porthole -.35; "
+            "N lifeboat_sofa -1.3; @ coffee_table -1.2 -1.45; rug -1.1 -1.6 2.9x2.4; N:porthole -2.2; N:porthole -.35; "
             "N half_cabinet 1.4; E iron_stove -2.1; @ armchair 1.0 -1.6 a-60; E bottle_boat -.6; "
             "S land_patch 1.9; W desk 2.5; @ office_chair -1.75 2.5 a-100; W:ship_wheel 2.5; W:lamp -.1; "
             "lantern -.9 -1.6; lantern .6 1.4; rug .4 1.6 2.0x2.0; E:life_ring 2.4; @ parrot_perch .28 -3.1 a-14; "
