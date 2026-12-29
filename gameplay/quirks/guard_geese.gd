@@ -76,7 +76,17 @@ class GuardGoose extends Walker:
 			_body.honk()
 		_was_loud = not _speech.text.is_empty()
 		_body.pose = "charge" if _was_loud and is_moving else ("stare" if _was_loud else "calm")
+		_body.face.target = _nearest_eyes() if _was_loud else Vector3.INF
 		_body.animate(delta, (CHARGE if _was_loud else WALK) if is_moving else 0.0)
+
+	## Everybody gets the evil eye, on every computer.
+	func _nearest_eyes() -> Vector3:
+		var best := Vector3.INF
+		for somebody in job.crew.everyone():
+			var eyes: Vector3 = somebody.global_position + Vector3.UP * 1.3
+			if not best.is_finite() or global_position.distance_to(eyes) < global_position.distance_to(best):
+				best = eyes
+		return best
 
 	func _patrol(delta: float) -> void:
 		_rest -= delta
