@@ -11,7 +11,7 @@ const LEGS := ["Leg", "Shin", "Foot"]
 const POSES := {
 	"calm": [0.0, 0.02, -0.02, 0.0, 0.0, 0.0],
 	"stare": [-0.05, -0.12, 0.1, 0.05, 0.12, 0.0],
-	"nibble": [0.3, 1.25, 0.65, 1.25, 0.0, 0.12],
+	"nibble": [0.3, 1.12, 0.65, 1.25, 0.0, 0.12],
 	"charge": [0.2, 0.85, 0.3, 0.04, 1.0, 0.42],
 }
 const MOODS := {"calm": "calm", "stare": "sly", "nibble": "sleepy", "charge": "angry"}
@@ -51,10 +51,12 @@ func _init(is_guard := false, has_mask := false) -> void:
 	_gait.duty = 0.6
 	_gait.lift = 0.075
 	_gait.strike = 0.4
-	_gait.push = 0.9
-	_gait.ball = 0.11
+	_gait.push = 0.5
+	_gait.ball = 0.16
 	_gait.heel = 0.02
 	_gait.ankle = 0.04
+	_gait.longest = 0.2
+	_gait.highest = 0.16
 
 
 func honk() -> void:
@@ -95,6 +97,8 @@ func animate(delta: float, speed: float) -> void:
 	_move_wings()
 	face.mood = "angry" if _honk > 0.2 else MOODS[pose]
 	face.update(delta)
+	for side in ["L", "R"]:
+		_parts["Brow" + side].rotation.z *= -0.3  # they frown well enough already
 	face.head.rotation.z += _lean * 0.14
 
 

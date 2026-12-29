@@ -23,6 +23,7 @@ var _gait := Gait.new(PackedVector3Array([Vector3(0.12, 0, 0), Vector3(-0.12, 0,
 var _last := Transform3D.IDENTITY
 var _walked := 0.0
 var _lean := 0.0
+var _puff := 0.0
 
 
 func _init(pajamas := Color(0.42, 0.6, 0.9), view_angle := 32.0, who := "grandpa") -> void:
@@ -37,8 +38,10 @@ func _init(pajamas := Color(0.42, 0.6, 0.9), view_angle := 32.0, who := "grandpa
 		all.append(part)
 	source.free()
 	Walker._paint(all, "Pajamas", pajamas)
-	face = Face.new(_parts, 0.62)
-	Face.hang(_parts["Glasses"], face.head)
+	face = Face.new(_parts, 1.18)
+	for thing in ["Glasses", "Moustache"]:
+		if _parts.has(thing):
+			Face.hang(_parts[thing], face.head)
 	for side in ["L", "R"]:
 		Face.hang(_parts["Foot" + side], _parts["Shin" + side])
 		Face.hang(_parts["Shin" + side], _parts["Leg" + side])
@@ -52,6 +55,8 @@ func _init(pajamas := Color(0.42, 0.6, 0.9), view_angle := 32.0, who := "grandpa
 	_gait.ball = 0.12
 	_gait.heel = 0.08
 	_gait.ankle = ANKLE
+	_gait.longest = 0.38
+	_gait.highest = 0.26
 	light.position = Vector3(-0.05, -0.075, 0.54)
 	light.rotation_degrees = Vector3(-8, 180, 0)
 	light.light_color = Color(1, 0.9, 0.65)
@@ -92,8 +97,22 @@ func animate(delta: float, walked: float, _is_moving: bool) -> void:
 	_parts["ArmR"].rotation = -_body.rotation * 0.8
 	face.nod = 0.0
 	face.update(delta)
+	_flutter()
 	if not face.target.is_finite():
 		face.head.rotation -= _body.rotation * 0.7
+
+
+## Every snore blows the moustache up, and anger makes it bristle.
+func _flutter() -> void:
+	if not _parts.has("Moustache"):
+		return
+	var puff := 0.0
+	if face.mood == "snore":
+		puff = 0.3 + 0.12 * sin(_time * 43.0)
+	elif face.mood == "angry":
+		puff = 0.12 + 0.05 * sin(_time * 29.0)
+	_puff = lerpf(_puff, puff, 0.3)
+	_parts["Moustache"].rotation.x = -_puff
 
 
 ## Call after animate(). Arms out in front, eyes shut, and the flashlight stays off.
@@ -117,11 +136,13 @@ func lie_down() -> void:
 	_parts["ArmR"].rotation = Vector3(1.25, 0.0, 0.1)
 	if _parts.has("Glasses"):
 		_parts["Glasses"].hide()
+	_parts["Cord"].hide()  # its knot would poke through the quilt
 	face.mood = "asleep"
 
 
 ## "up" is 0 flat on the pillow, 1 sitting up in alarm. "breath" goes from -1 to 1.
 func rest(delta: float, up: float, breath: float) -> void:
+	_time += delta
 	var bend := Basis(Vector3.RIGHT, up * SIT_UP)
 	_body.transform = Transform3D(bend, Vector3(0, HIP_HEIGHT, 0) - bend * Vector3(0, HIP_HEIGHT, 0))
 	_body.position.z += 0.006 * breath * (1.0 - up)
@@ -131,5 +152,6 @@ func rest(delta: float, up: float, breath: float) -> void:
 	face.mood = ("snore" if breath > 0.25 else "asleep") if up < 0.1 else ("sleepy" if up < 0.6 else "scared")
 	face.nod = lerpf(-0.12 + 0.03 * breath, 0.0, up)
 	face.update(delta)
+	_flutter()
 	face.head.rotation.y += -0.42 * (1.0 - up)
 	face.head.rotation.z += 0.12 * (1.0 - up)

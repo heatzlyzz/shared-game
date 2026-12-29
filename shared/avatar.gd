@@ -104,7 +104,7 @@ func _init() -> void:
 		_heads[part_name + "_" + Burglars.ROOKIE] = _parts[part_name].mesh
 	for part_name: String in LOOSE:
 		Face.hang(_parts[part_name], _parts[LOOSE[part_name]])
-	face = Face.new(_parts, 1.04)
+	face = Face.new(_parts, 1.2)
 	for part_name: String in _parts:
 		if part_name.begins_with("Hat_") or part_name.begins_with("Face_"):
 			Face.hang(_parts[part_name], face.head)
@@ -240,7 +240,10 @@ func _place_body(angle: float, amount: float) -> void:
 	for side in ["L", "R"]:
 		var leg: Node3D = _parts["Leg" + side]
 		leg.position = hips[side][0] + Vector3(0, height, 0)
+		var shin: Node3D = _parts["Shin" + side]
+		var was := shin.quaternion
 		Gait.reach(leg, _parts["Shin" + side], _parts["Foot" + side], hips[side][1], THIGH, SHIN, _gait.foot_basis(i))
+		shin.quaternion = was.slerp(shin.quaternion, minf(1.0, 24.0 * _step / maxf(0.001, was.angle_to(shin.quaternion))))  # no knee snaps
 		i += 1
 	var breath := sin(_time * 1.8)
 	_upper.rotation = Vector3(0.34 * _crouch + (float(_walk["lean"]) + 0.1 * run) * amount + _lean.x, twist * 1.1, -sway * 1.6 + _lean.y)

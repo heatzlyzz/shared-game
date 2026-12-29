@@ -3,6 +3,7 @@ extends RefCounted
 ## Blinks, glances around and shows a mood on any model with a Head, eyes, lids and brows.
 
 ## How far the lids are shut (0 to 1), how angry the brows are (below 0 is worried), how high they are, and an open mouth.
+## Models may have the mouths Smile, Oh, Worry and Grit (clenched teeth), and one of them shows.
 const MOODS := {
 	"calm": [0.0, 0.0, 0.0, false],
 	"happy": [0.14, -0.1, 0.01, false],
@@ -13,7 +14,9 @@ const MOODS := {
 	"sleepy": [0.6, -0.08, -0.004, false],
 	"asleep": [1.0, -0.12, 0.0, false],
 	"snore": [1.0, -0.2, 0.006, true],
+	"searching": [0.3, 0.2, 0.01, false],
 }
+const MOUTHS := ["MouthOh", "MouthWorry", "MouthGrit"]
 const BLINK_SECONDS := 0.17
 const MOST_YAW := 1.05
 const MOST_PITCH := 0.55
@@ -41,15 +44,14 @@ var _until_blink := randf_range(1.0, 4.0)
 func _init(parts: Dictionary, shut_angle: float) -> void:
 	_shut_angle = shut_angle
 	head = parts["Head"]
-	for part_name in ["LidL", "LidR", "EyeL", "EyeR", "BrowL", "BrowR", "MouthSmile", "MouthOh", "MouthWorry"]:
+	for part_name in ["LidL", "LidR", "EyeL", "EyeR", "BrowL", "BrowR", "MouthSmile"] + MOUTHS:
 		if parts.has(part_name):
 			hang(parts[part_name], head)
 			_parts[part_name] = parts[part_name]
 			_homes[part_name] = parts[part_name].position
-	if _parts.has("MouthOh"):
-		_parts["MouthOh"].hide()
-	if _parts.has("MouthWorry"):
-		_parts["MouthWorry"].hide()
+	for mouth: String in MOUTHS:
+		if _parts.has(mouth):
+			_parts[mouth].hide()
 
 
 ## Makes a part follow another one, without moving it.
@@ -85,11 +87,11 @@ func update(delta: float) -> void:
 			_parts["Brow" + side].rotation.z = way * _brows
 			_parts["Brow" + side].position.y = _homes["Brow" + side].y + _lift - blink * 0.004
 	if _parts.has("MouthOh"):
-		var worried: bool = _parts.has("MouthWorry") and not feeling[3] and feeling[1] < -0.3
-		_parts["MouthOh"].visible = feeling[3]
-		_parts["MouthSmile"].visible = not feeling[3] and not worried
-		if _parts.has("MouthWorry"):
-			_parts["MouthWorry"].visible = worried
+		var shown := "MouthOh" if feeling[3] else ("MouthGrit" if mood == "angry" else ("MouthWorry" if feeling[1] < -0.3 else ""))
+		_parts["MouthSmile"].visible = not _parts.has(shown)
+		for mouth: String in MOUTHS:
+			if _parts.has(mouth):
+				_parts[mouth].visible = mouth == shown
 
 
 ## Yaw and pitch toward the target, or some idle direction.

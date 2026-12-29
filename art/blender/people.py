@@ -508,7 +508,7 @@ def eye(at, size, white, iris, dark, shine, look=(0, 0)):
     at = Vector(at)
     turn = Euler((math.radians(look[1]), 0, math.radians(look[0]))).to_matrix()
     parts = [ball(at, size, white, detail=28)]
-    for radius, mat, lift in ((0.6, iris, 1.03), (0.44, dark, 1.055)):
+    for radius, mat, lift in ((0.6, iris, 1.02), (0.44, dark, 1.034)):
         points, faces = [at + turn @ Vector((0, -lift, 0)) * size], []
         for i in range(1, 5):
             r = radius * i / 4
@@ -525,7 +525,7 @@ def eye(at, size, white, iris, dark, shine, look=(0, 0)):
             disc.data.flip_normals()
         parts.append(disc)
     for x, z, r in ((0.17, 0.2, 0.15), (-0.17, -0.2, 0.07)):  # flat, so they stay behind a shut lid
-        points = [at + turn @ Vector((x, -math.sqrt(1 - x * x - z * z) * 1.068, z)) * size] + [at + turn @ Vector((x + math.cos(a) * r, -math.sqrt(max(0.0, 1 - (x + math.cos(a) * r) ** 2 - (z + math.sin(a) * r) ** 2)) * 1.066, z + math.sin(a) * r)) * size for a in [math.tau * j / 12 for j in range(12)]]
+        points = [at + turn @ Vector((x, -math.sqrt(1 - x * x - z * z) * 1.045, z)) * size] + [at + turn @ Vector((x + math.cos(a) * r, -math.sqrt(max(0.0, 1 - (x + math.cos(a) * r) ** 2 - (z + math.sin(a) * r) ** 2)) * 1.043, z + math.sin(a) * r)) * size for a in [math.tau * j / 12 for j in range(12)]]
         spot = shape(points, [(0, 1 + j, 1 + (j + 1) % 12) for j in range(12)], shine)
         if spot.data.polygons[0].normal.y > 0:
             spot.data.flip_normals()

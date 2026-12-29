@@ -287,7 +287,6 @@ if not ASLEEP:
         for name in ("Mask", "Collar"):
             bpy.data.objects.remove(bpy.data.objects[name])
         for s, side in SIDES:  # a proper frown
-            bpy.data.objects["Brow" + side].rotation_euler.y = s * 0.5
             bpy.data.objects["Brow" + side].location.z -= 0.012
             bpy.data.objects["Lid" + side].rotation_euler.x = 0.3
     shade_corners(0.5, 0.05, skip=("Lid", "Mask"))
@@ -332,8 +331,8 @@ else:
     body = part("Goose", pieces)
     settle({"Goose": 13000})
     shade_corners(0.5, 0.05)
-    bubble = ball((0, 0, 0), 0.055, material("Bubble", (0.75, 0.92, 1.0), 0.05), detail=20)
-    glint = ball((0.02, -0.043, 0.024), (0.009, 0.006, 0.012), shine, detail=8)
+    bubble = ball((0, 0, 0), 0.042, material("Bubble", (0.75, 0.92, 1.0), 0.05), detail=20)
+    glint = ball((0.015, -0.033, 0.018), (0.009, 0.006, 0.012), shine, detail=8)
     bubble = join([bubble, glint], "Bubble")
     bubble.location = snout = V(0.05, -0.6, 0.6)
 count()
