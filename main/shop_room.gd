@@ -69,7 +69,7 @@ func _init() -> void:
 	var who := Burglars.ALL.keys()
 	for i in who.size():
 		var burglar := model_of("burglars", who[i])
-		burglar.position = ASIDE + Vector3(-1.42 + i * 0.73, 0.225, 0.45)
+		burglar.position = ASIDE + Vector3(-1.44 + i * 0.7, 0.225, 0.45)
 		add_child(burglar)
 		_remember("burglars/" + who[i], burglar)
 

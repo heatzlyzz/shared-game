@@ -10,6 +10,8 @@ const TOUCH := 0.44
 ## Meters per second. Slower than this only pushes them.
 const POP_SPEED := 2.0
 const LOUD := 15.0
+## Seconds between two squeaks of rubber.
+const RUB_REST := 0.9
 const SYNCS_PER_SECOND := 8.0
 const COLORS: Array[Color] = [Color("ff5d5d"), Color("ffc640"), Color("4fcf95"), Color("5fb4ff"), Color("ff8fc4"), Color("b07bff")]
 
@@ -22,6 +24,7 @@ var _goals := PackedVector3Array()
 var _before := {}
 var _time := 0.0
 var _sync_timer := 0.0
+var _rub_rest := 0.0
 
 
 ## Same places on every computer.
@@ -96,6 +99,7 @@ func _physics_process(delta: float) -> void:
 			if balloons[i].visible:
 				balloons[i].global_position = balloons[i].global_position.lerp(_goals[i], minf(1.0, delta * 9.0))
 		return
+	_rub_rest -= delta
 	for somebody: Node3D in job.crew.everyone():
 		var at := somebody.global_position
 		var speed: float = Vector2(at.x, at.z).distance_to(Vector2(_before.get(somebody, at).x, _before.get(somebody, at).z)) / delta
@@ -128,6 +132,9 @@ func _meet(index: int, at: Vector3, speed: float, is_sneaking: bool) -> void:
 		job.extras.add_noise(LOUD, balloon.global_position)
 		_pop.rpc(index)
 		return
+	if _rub_rest <= 0.0 and speed > 0.2:
+		_rub_rest = RUB_REST
+		job.play_for_all("balloon_rub", balloon.global_position, -4.0)
 	_moves[index] += (way.normalized() if way.length() > 0.02 else Vector3.RIGHT) * 0.12 + Vector3.UP * 0.02
 
 

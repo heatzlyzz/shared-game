@@ -1,6 +1,6 @@
 class_name JobGuide
 extends CanvasLayer
-## On the left while working: what still has to go inside, and on the very first job what to do next.
+## On the left while working: a notepad with what still has to go inside, and on the very first job what to do next.
 ## Never tells whether something stands in the right place. That is what the photo is for.
 
 const REFRESH := 0.2
@@ -10,23 +10,28 @@ var job: Job
 var _timer := 0.0
 var _box := VBoxContainer.new()
 var _list := VBoxContainer.new()
-var _title := UiLook.label(16, UiLook.SUN)
+var _title := UiLook.ink_label("", 15, UiLook.RUST)
 var _rows: Array[Row] = []
 var _coach := PanelContainer.new()
-var _coach_words := KeyHints.new(18)
+var _coach_words := KeyHints.new(17)
 var _has_lifted := false
 
 
 func _ready() -> void:
 	layer = 1
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UiLook.panel(UiLook.NIGHT, 16, 3))
-	panel.position = Vector2(20, 18)
+	var pad := UiLook.paper("pad")
+	pad.lines = 0.0
+	pad.content_margin_top = 20
+	pad.shadow = 8.0
+	pad.behind = [Color("efe0c0")]
+	panel.add_theme_stylebox_override("panel", pad)
+	panel.position = Vector2(18, 20)
+	panel.rotation_degrees = -1.2
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(panel)
 	panel.add_child(_box)
-	_box.add_theme_constant_override("separation", 3)
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_box.add_theme_constant_override("separation", 2)
 	_box.add_child(_title)
 	_box.add_child(_list)
 	_list.add_theme_constant_override("separation", 0)
@@ -34,12 +39,20 @@ func _ready() -> void:
 		var row := Row.new(item.item_name.capitalize())
 		_list.add_child(row)
 		_rows.append(row)
-	_coach.add_theme_stylebox_override("panel", UiLook.panel(UiLook.NIGHT, 18, 3, UiLook.SUN))
+	var note := UiLook.paper("note")
+	note.tape = ["tl", "tr"]
+	note.content_margin_left = 32
+	note.content_margin_right = 32
+	note.content_margin_top = 8
+	note.content_margin_bottom = 8
+	_coach.add_theme_stylebox_override("panel", note)
+	_coach.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_coach_words.on_paper = true
 	_coach.add_child(_coach_words)
 	add_child(_coach)
 	_coach.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_coach.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_coach.offset_top = 158
+	_coach.offset_top = 146
 	_coach.hide()
 	_refresh()
 
@@ -62,9 +75,11 @@ func _refresh() -> void:
 		inside += int(is_in and not is_mine)
 	_title.text = "Brought inside  %d / %d" % [inside, _rows.size()]
 	if is_coaching():
-		_coach_words.text = _next_step(inside)
+		var step := _next_step(inside)
+		if step != _coach_words.text:
+			_coach_words.text = step
+			_coach.reset_size()
 		_coach.visible = true
-		_coach.size = Vector2.ZERO
 
 
 func is_coaching() -> bool:
@@ -86,27 +101,47 @@ func _next_step(inside: int) -> String:
 	return "Get the next thing from the truck"
 
 
-## One thing to bring back, with a box that gets ticked.
+## One thing to bring back. A pencil ticks its box and crosses out the name. What is in the hands is marked in yellow.
 class Row extends Control:
 	var _name := ""
 	var _is_in := false
 	var _is_held := false
+	var _drawn := 0.0
+	var _long := 0.0
 
 	func _init(item_name: String) -> void:
 		_name = item_name
-		custom_minimum_size = Vector2(170, 23)
+		_long = UiLook.handwriting().get_string_size(_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+		custom_minimum_size = Vector2(maxf(172.0, _long + 32.0), 24)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func show_state(is_in: bool, is_held: bool) -> void:
 		if is_in != _is_in or is_held != _is_held:
 			_is_in = is_in
 			_is_held = is_held
+			_drawn = 0.0
+			queue_redraw()
+
+	func _process(delta: float) -> void:
+		if _is_in and _drawn < 1.0:
+			_drawn = minf(1.0, _drawn + delta * 2.2)
 			queue_redraw()
 
 	func _draw() -> void:
-		var color := UiLook.MINT if _is_in else (UiLook.SUN if _is_held else Color("8f9bd0"))
-		draw_circle(Vector2(8, 12), 7.0, color, _is_in or _is_held, -1.0 if _is_in or _is_held else 2.0, true)
+		var pencil := Color("3d4466")
+		if _is_held:
+			draw_colored_polygon(PackedVector2Array([Vector2(20, 4), Vector2(_long + 32, 2), Vector2(_long + 29, 21), Vector2(18, 22)]), Color(1.0, 0.83, 0.2, 0.75))
+		draw_polyline(PackedVector2Array([Vector2(2, 6), Vector2(14.6, 5), Vector2(15, 18), Vector2(2.6, 18.6), Vector2(1.6, 5.4)]), UiLook.INK, 1.9, true)
+		draw_string(UiLook.handwriting(), Vector2(25, 18), _name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(UiLook.INK, 0.55) if _is_in else UiLook.INK)
 		if _is_in:
-			draw_polyline(PackedVector2Array([Vector2(4.6, 12), Vector2(7.2, 14.8), Vector2(11.6, 8.8)]), UiLook.INK, 2.2, true)
-		var words := UiLook.CREAM if not _is_in else Color(UiLook.CREAM, 0.6)
-		draw_string(ThemeDB.get_project_theme().default_font if ThemeDB.get_project_theme().default_font else ThemeDB.fallback_font, Vector2(24, 17), _name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UiLook.SUN if _is_held else words)
+			_scribble([Vector2(4, 11), Vector2(8, 16), Vector2(18, 1)], minf(1.0, _drawn * 2.0), UiLook.LEAF, 3.2)
+			_scribble([Vector2(23, 13), Vector2(23 + _long * 0.5, 11), Vector2(29 + _long, 13.5)], clampf(_drawn * 2.0 - 1.0, 0.0, 1.0), pencil, 2.0)
+
+	## The first part of a line, as far as the pencil has come.
+	func _scribble(points: Array, part: float, color: Color, width: float) -> void:
+		var left := part * (points.size() - 1)
+		for i in points.size() - 1:
+			if left <= 0.0:
+				return
+			draw_line(points[i], points[i].lerp(points[i + 1], minf(1.0, left)), color, width, true)
+			left -= 1.0

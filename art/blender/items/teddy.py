@@ -37,10 +37,17 @@ for s in (-1, 1):
     for toe in range(4):
         rope([(s * (0.092 + toe * 0.0082), -0.1115, 0.088), (s * (0.092 + toe * 0.0082), -0.1155, 0.081), (s * (0.092 + toe * 0.0082), -0.118, 0.074)], [0.0009] * 3, thread, 5, 2)
     # Glass eyes sit close to the muzzle.
+    if s > 0:
+        continue
     ball((s * 0.0285, -0.0535, 0.2965), (0.0115, 0.0075, 0.0115), gloss("Amber", (0.3, 0.14, 0.04)), detail=14)
     ball((s * 0.0285, -0.0578, 0.2965), (0.0078, 0.0042, 0.0078), gloss("Ink", INK), detail=10)
+# The other eye went missing in 1962. A coat button does the job.
+button = plastic("Button", (0.12, 0.32, 0.5))
+B = turned(join([lathe([(0, 0), (0.0145, 0), (0.0155, 0.0015), (0.0155, 0.0038), (0.014, 0.0052), (0.0118, 0.0044), (0.0105, 0.0034), (0, 0.0034)], button, sides=28, steps=2, rotation=(90, 0, 0))]
+                + [ball((x * 0.0034, -0.0034, z * 0.0034), (0.0015, 0.0006, 0.0015), thread, detail=8) for x in (-1, 1) for z in (-1, 1)]
+                + [rope([(-0.0034, -0.0034, z * 0.0034), (0, -0.0052, 0), (0.0034, -0.0034, -z * 0.0034)], [0.0009] * 3, thread, 5, 3) for z in (-1, 1)]), (0.0295, -0.0568, 0.2965), (0, 0, 14))
 for part in parts:
-    tufts(part, int(700 + 15000 * sum(p.area for p in part.data.polygons)), 0.0062, hair, 0.35, 0.001,
+    tufts(part, int(700 + 13000 * sum(p.area for p in part.data.polygons)), 0.005, hair, 0.95, 0.0015,
           test=lambda x, y, z: not (x > 0.02 and y < -0.03 and 0.115 < z < 0.17) and not (y < -0.075 and 0.24 < z < 0.29))
 
 # The nose is a block of close stitches.

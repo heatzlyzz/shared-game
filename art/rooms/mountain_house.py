@@ -153,7 +153,7 @@ def hallway():
     r.put("door", 0.64, 3.98, 92, name="FrontDoor")
     r.decor("DoorCasing", "door_casing", 0.15, 0, 4, 180, backing=False)
     r.decor("Rug", "rug", 0.1, 0, 1.2, size=(2.4, 4.2), border=color("5b2130"), field=color("26364f"), accent=color("d9a441"))
-    r.decor("RugTable", "rug", 0.1, 0, -1.6, size=(1.9, 1.6), medallion=False, border=color("26364f"), field=color("8a4030"), accent=color("d9c08a"))
+    r.decor("RugTable", "rug", 0.1, 0.004, -1.6, size=(1.9, 1.6), medallion=False, border=color("26364f"), field=color("8a4030"), accent=color("d9c08a"))
     r.decor("CoatRail", "coat_rail", -1.35, 1.75, 4, 180, width=1.6)
     r.decor("FoodBowl", "food_bowl", 2.0, 0, -3.35, -90)
     r.decor("Mirror", "mirror", 2.3, 1.7, -1.2, -90)
@@ -293,3 +293,5 @@ def house():
 
 if __name__ == "__main__":
     living(), hallway(), kitchen(), study(), bathroom(), bedroom(), house()
+    import cameras
+    cameras.place("chalet", OUT)

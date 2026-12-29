@@ -78,7 +78,9 @@ void fragment() {
 	float paper = cloud(p * 0.7);
 	vec3 col = mix(base_color, motif_color, motif * 0.85);
 	col = mix(col, gold_color, gold * 0.6);
-	ALBEDO = col * (0.82 + 0.36 * paper);
+	ALBEDO = col * (0.9 + 0.2 * paper);
+	float seam = abs(fract(world_p.x / 1.06) - 0.5) * 1.06; // where two rolls of paper meet
+	ALBEDO *= 1.0 - 0.16 * (1.0 - smoothstep(0.0006, 0.0022 + aa, 0.53 - seam)) * clamp(0.006 / aa, 0.0, 1.0);
 	ROUGHNESS = mix(0.85, 0.5, gold);
-	NORMAL = bump(NORMAL, VERTEX, (motif * 0.0009 + cloud(p * 6.0) * 0.0006) * near_fade(VERTEX, 5.0));
+	NORMAL = bump(NORMAL, VERTEX, (motif * 0.0009 + cloud(p * 6.0) * 0.00015) * near_fade(VERTEX, 5.0));
 }

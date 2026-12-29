@@ -102,7 +102,7 @@ painting = 1
 size = Vector2(1.2, 0.8)
 
 [node name="Rug" type="Node3D" parent="Decor"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0.002, -1.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0.003, -1.6)
 script = ExtResource("5")
 size = Vector2(3.0, 3.2)
 medallion = true
@@ -121,7 +121,7 @@ painting = 0
 size = Vector2(0.9, 0.6)
 
 [node name="Rug2" type="Node3D" parent="Decor"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9, 0.004, 1.9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9, 0.005, 1.9)
 script = ExtResource("5")
 size = Vector2(3.0, 2.2)
 medallion = true
@@ -322,10 +322,6 @@ gizmo_extents = 0.15
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 0.45, 2.1)
 gizmo_extents = 0.15
 
-[node name="ArmchairA" type="Marker3D" parent="Spots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.935, 0.42, 3.6422)
-gizmo_extents = 0.15
-
 [node name="SideTableA" type="Marker3D" parent="Spots"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.95, 0.6, 4.18)
 gizmo_extents = 0.15
@@ -343,7 +339,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.404, 0.45, 0.6)
 gizmo_extents = 0.15
 
 [node name="PhotoCamera" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.35, 2.55, -4.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.008, 2.25, 4.26)
 
 [node name="PhotoTarget" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.636, 0.5, 1.08)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.12, 0.316, 1.932)

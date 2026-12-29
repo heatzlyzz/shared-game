@@ -104,7 +104,7 @@ transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 1.8, 1.75, 2.9)
 script = ExtResource("7")
 
 [node name="Rug" type="Node3D" parent="Decor"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.002, -0.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.003, -0.3)
 script = ExtResource("10")
 size = Vector2(3.0, 3.0)
 medallion = true
@@ -299,12 +299,8 @@ gizmo_extents = 0.15
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.354, 0.45, -1.88)
 gizmo_extents = 0.15
 
-[node name="StoolA" type="Marker3D" parent="Spots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 0.5, 2.71)
-gizmo_extents = 0.15
-
 [node name="PhotoCamera" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.3, 2.55, -2.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.573, 2.25, 2.66)
 
 [node name="PhotoTarget" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.624, 0.5, 0.696)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.42, 0.316, 0.215)

@@ -44,6 +44,8 @@ var _noise_at := Vector3.ZERO
 var _last_step := 0.0
 var _speech: Label3D
 var _excused := 0.0
+## In the movie he only stands there and scolds.
+var _scolds_at := Vector3.INF
 ## Peer ids of who has used up their excuse tonight.
 var _talked := {}
 
@@ -70,7 +72,12 @@ func wake(noise_at: Vector3) -> void:
 	was_woken = true
 	_timer = WAKE_SECONDS
 	spoke.emit("%s: Mmmh? Is somebody there?   HIDE!" % info["grandpa"])
-	job.play_for_all("mumble", bedroom, 4.0)
+	job.play_for_all(voice("surprised"), bedroom, 1.0)
+
+
+## His or her own nonsense: sleepy, dreaming, surprised, angry or huh. Everybody hears the same one.
+func voice(mood: String) -> String:
+	return SoundBox.variant("%s_%s" % [info.get("who", "grandpa"), mood])
 
 
 ## Really up, and not just walking in a dream?
@@ -115,6 +122,7 @@ func _dream_on(delta: float) -> void:
 	_timer = randf_range(1.5, 3.0)
 	_stops_left -= 1
 	_speech.text = Dreams.WALKING.pick_random()
+	job.play_for_all(voice("dreaming"), global_position, -3.0)
 	walk_to(bedroom if _stops_left == 0 else random_floor_point())
 
 
@@ -127,7 +135,7 @@ func _wake_on_his_feet() -> void:
 	stop()
 	_excused = 1.4
 	_speech.text = "HUH?!"
-	job.play_for_all("mumble", global_position, 4.0)
+	job.play_for_all(voice("huh"), global_position, 1.0)
 	spoke.emit("%s: %s   HIDE!" % [info["grandpa"], Dreams.WOKEN.pick_random() % _room_name()])
 
 
@@ -152,10 +160,17 @@ func scold(at: Vector3) -> void:
 	model.anger = 1.0
 	model.face.mood = "angry"
 	model.face.target = at + Vector3.UP * 1.4
+	_scolds_at = model.face.target
 	_speech.text = ""
 
 
 func _physics_process(delta: float) -> void:
+	if _scolds_at.is_finite():
+		model.face.mood = "angry"
+		model.face.target = _scolds_at
+		model.anger = 1.0
+		model.animate(delta, walked, false)
+		return
 	if is_puppet:
 		if visible:
 			_follow_host(delta)
@@ -199,6 +214,7 @@ func investigate(at: Vector3) -> void:
 	if state != State.SEARCHING or suspicion > 0.0:
 		return
 	_speech.text = "What was that?!"
+	job.play_for_all(voice("huh"), global_position, -2.0)
 	_timer = LOOK_SECONDS
 	walk_to(at)
 
@@ -220,9 +236,11 @@ func _search(delta: float) -> void:
 	_stops_left -= 1
 	if _stops_left > 0:
 		_speech.text = ["Hello?", "Must be the wind...", "%s? Is that you?" % info["dog"], "I heard that!", "I have a slipper and I will use it!", "If you are a ghost, wipe your feet!", "Barbara?... No. Barbara has a key.", "My knees make less noise than that!"].pick_random()
+		job.play_for_all(voice(["huh", "angry"].pick_random()), global_position, -4.0)
 		walk_to(random_floor_point())
 	else:
 		_speech.text = "Hmph. Back to bed."
+		job.play_for_all(voice("sleepy"), global_position, -2.0)
 		state = State.LEAVING
 		walk_to(bedroom)
 
@@ -271,6 +289,7 @@ func _believe() -> void:
 	suspicion = 0.0
 	_excused = EXCUSED_SECONDS
 	_speech.text = "Oh. Carry on, then."
+	job.play_for_all(voice("sleepy"), global_position)
 	spoke.emit("You: \"%s\"   %s: \"Oh. Carry on, then.\"" % [EXCUSES.pick_random(), info["grandpa"]])
 	state = State.LEAVING
 	walk_to(bedroom)

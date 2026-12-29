@@ -5,7 +5,12 @@ extends PanelContainer
 const INK := Color("2b2622")
 const PAPER := Color("efe6d0")
 
+## Taller than this does not fit between the black bars.
+const MOST_HEIGHT := 500.0
+const PHOTO := Vector2(270, 230)
+
 var _note := Label.new()
+var _is_news := false
 
 
 ## "news" can have a "headline", a "story" and the "note" for apologize().
@@ -16,7 +21,8 @@ func _init(look: Dictionary, news := {}) -> void:
 	paper.shadow_color = Color(0, 0, 0, 0.5)
 	paper.shadow_size = 24
 	add_theme_stylebox_override("panel", paper)
-	custom_minimum_size = Vector2(660, 0)
+	_is_news = not news.is_empty()
+	custom_minimum_size = Vector2(820 if _is_news else 660, 0)
 	var page := VBoxContainer.new()
 	page.add_theme_constant_override("separation", 8)
 	add_child(page)
@@ -37,7 +43,7 @@ func _init(look: Dictionary, news := {}) -> void:
 	story.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	story.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	columns.add_child(story)
-	_note = UiLook.label(58, UiLook.CORAL)
+	_note = UiLook.label(46 if _is_news else 58, UiLook.CORAL)
 	_note.add_theme_color_override("font_outline_color", PAPER)
 	_note.add_theme_constant_override("outline_size", 16)
 	_note.text = news.get("note", "Oops. Sorry!")
@@ -52,13 +58,17 @@ func _init(look: Dictionary, news := {}) -> void:
 ## Spins in from far away.
 func arrive() -> void:
 	pivot_offset = size / 2.0
+	var fit := minf(1.0, MOST_HEIGHT / size.y)
+	if _is_news:
+		# Across the bottom of the photo, so it covers none of the words.
+		_note.offset_transform_position = Vector2(26.0 + PHOTO.x / 2.0 - size.x / 2.0, size.y / 2.0 - 70.0)
 	var tween := create_tween().set_parallel()
 	scale = Vector2.ONE * 0.2
 	rotation = -TAU * 0.75
-	tween.tween_property(self, "scale", Vector2.ONE * 0.88, 0.75).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.tween_property(self, "scale", Vector2.ONE * 0.88 * fit, 0.75).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tween.tween_property(self, "rotation", -0.05, 0.75).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	# then drifts closer, like somebody leaning in to read
-	tween.chain().tween_property(self, "scale", Vector2.ONE * 0.95, 4.5)
+	tween.chain().tween_property(self, "scale", Vector2.ONE * 0.95 * fit, 4.5)
 
 
 func apologize() -> void:
@@ -69,7 +79,7 @@ func apologize() -> void:
 
 func _photo(look: Dictionary) -> Control:
 	var frame := SubViewportContainer.new()
-	frame.custom_minimum_size = Vector2(270, 230)
+	frame.custom_minimum_size = PHOTO
 	frame.stretch = true
 	var view := SubViewport.new()
 	view.own_world_3d = true

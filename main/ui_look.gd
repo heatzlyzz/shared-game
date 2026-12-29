@@ -1,6 +1,6 @@
 class_name UiLook
 extends RefCounted
-## Colors and shapes that every screen of the game shares: night blue, cream outlines, sunny buttons.
+## Colors and shapes that every screen of the game shares: paper, ink, tape and cardboard against the blue night.
 
 const INK := Color("141a38")
 const NIGHT := Color("232c5a")
@@ -18,8 +18,12 @@ const LEAF := Color("257548")
 const BLOOD := Color("b92f22")
 const PLUM := Color("7b3fa0")
 const FADED := Color("6d5d4c")
+## Plain cardboard, and its cut edge.
+const KRAFT := Color("cf9f68")
+const KRAFT_EDGE := Color("5a3717")
 
 static var _heading: Font
+static var _hand: Font
 
 
 ## The normal font, but fat.
@@ -27,6 +31,16 @@ static func heading() -> Font:
 	if _heading == null:
 		_heading = ThemeDB.get_project_theme().get_font("font", "Heading")
 	return _heading
+
+
+## Scribbled with a pen. For short notes, not under size 15.
+static func handwriting() -> Font:
+	if _hand == null:
+		var pen := SystemFont.new()
+		pen.font_names = PackedStringArray(["Segoe Print", "Bradley Hand", "Comic Neue", "Comic Sans MS", "Sans-Serif"])
+		pen.font_weight = 700
+		_hand = pen
+	return _hand
 
 
 static func panel(color := NIGHT, radius := 18, border := 3, border_color := CREAM) -> StyleBoxFlat:
@@ -98,37 +112,127 @@ static func on_paper(root: Node) -> void:
 
 ## The color on paper for one of the colors used on dark panels.
 static func ink(color: Color) -> Color:
-	for pair: Array in [[SUN, RUST], [MINT, LEAF], [CORAL, BLOOD], [PINK, PLUM], [SKY, Color("2f62a8")], [Color("c3cdf2"), FADED], [CREAM, INK], [Color.WHITE, INK]]:
+	for pair: Array in [[SUN, RUST], [MINT, LEAF], [CORAL, BLOOD], [PINK, PLUM], [SKY, Color("2f62a8")], [Color("c3cdf2"), FADED], [Color("9aa5d6"), FADED], [CREAM, INK], [Color.WHITE, INK]]:
 		if color.is_equal_approx(pair[0]):
 			return pair[1]
 	return color
 
 
+## Words in ink, for on paper.
+static func ink_label(text: String, font_size: int, color := INK, fat := true) -> Label:
+	var made := label(font_size, color, fat)
+	made.text = text
+	made.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	made.add_theme_constant_override("outline_size", 0)
+	return made
+
+
+## Cardboard for a button. kind: "Button", "SmallTab", "BigTab", "Gold" or "Poor", state: "normal", "hover", "pressed" or "disabled".
+static func cardboard(kind: String, state: String) -> CutPaper:
+	var look: Array = {"SmallTab": [KRAFT, 4.0], "BigTab": [KRAFT, 7.0], "Gold": [SUN, 6.0], "Poor": [Color("e0cdb4"), 3.0]}.get(kind, [KRAFT, 5.0])
+	var paint: Color = look[0]
+	var box := CutPaper.make(paint, 14, 5)
+	box.lip = look[1]
+	box.content_margin_bottom += box.lip
+	box.edge = Color("7a4a10") if kind == "Gold" else KRAFT_EDGE
+	box.edge_width = 2.0
+	box.shadow = 4.0
+	if state == "hover":
+		box.color = paint.lightened(0.25)
+		box.edge = INK
+	elif state.ends_with("pressed"):
+		box.color = paint.darkened(0.12) if kind == "Gold" else SUN
+		box.edge = Color("7a4a10")
+		box.is_down = kind == "Gold"
+	elif state == "disabled":
+		box.color = Color("cbbfab")
+		box.edge = Color("8b7d68")
+		box.lip = 2.0
+	return box
+
+
+## Puts a small picture at the left end of a button.
+static func add_picture(button: Button, picture: String, wide := 23.0) -> void:
+	var kind := String(button.theme_type_variation)
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var look := cardboard(kind, state)
+		look.content_margin_left = wide + 13.0
+		look.content_margin_right = 8
+		button.add_theme_stylebox_override(state, look)
+	var icon := UiIcon.new(picture, wide)
+	button.add_child(icon)
+	icon.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
+	icon.position += Vector2(10, -2)
+
+
+## Lets something that hangs swing until it is still again.
+static func swing(what: Control, far: float, rest := 0.0) -> void:
+	if what.has_meta("swing"):
+		(what.get_meta("swing") as Tween).kill()
+	var tween := what.create_tween()
+	what.set_meta("swing", tween)
+	tween.tween_property(what, "offset_transform_rotation", rest + far, 0.07)
+	tween.tween_property(what, "offset_transform_rotation", rest, 0.7).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+
 ## Turns the buttons of the whole game into cardboard. Settings calls this once at the start.
 static func dress_theme(theme: Theme) -> void:
-	var blue := Color("3a4a92")
-	for look: Array in [["Button", blue, 5.0], ["SmallTab", blue, 4.0], ["BigTab", Color("2f3a78"), 7.0], ["Gold", SUN, 6.0]]:
-		var paint: Color = look[1]
-		var is_gold: bool = look[0] == "Gold"
+	for kind in ["Button", "SmallTab", "BigTab", "Gold", "Poor"]:
 		for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-			var box := CutPaper.make(paint, 14, 5)
-			box.lip = look[2]
-			box.content_margin_bottom += look[2]
-			box.edge = Color("7a4a10") if is_gold else Color("141a38")
-			box.edge_width = 2.0
+			theme.set_stylebox(state, kind, cardboard(kind, state))
+		for color in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+			theme.set_color(color, kind, BLOOD if kind == "Poor" else INK)
+		theme.set_color("font_disabled_color", kind, Color("5f5546"))
+	for look: Array in [["Card", Color("fffaf0")], ["CardWorn", Color("d3f0d8")], ["CardTooExpensive", Color("e2d6c2")]]:
+		for state in ["normal", "hover", "pressed", "hover_pressed"]:
+			var box := CutPaper.make(look[1], 6, 6)
+			box.edge = LEAF if look[0] == "CardWorn" else Color("a48a62")
+			box.edge_width = 2.4 if look[0] == "CardWorn" else 1.4
 			box.shadow = 4.0
+			box.grain = 0.4
 			if state == "hover":
-				box.color = paint.lightened(0.16)
-				box.edge = CREAM
+				box.color = Color(look[1]).lerp(SUN, 0.22)
 			elif state.ends_with("pressed"):
-				box.color = paint.darkened(0.12) if is_gold else SUN
-				box.edge = Color("7a4a10")
-				box.is_down = is_gold
-			elif state == "disabled":
-				box.color = Color("8d8a94") if is_gold else Color("555a78")
-				box.lip = 2.0
+				box.color = Color(look[1]).lerp(SUN, 0.55)
+				box.edge = INK
+				box.edge_width = 3.0
+				if look[0] == "CardWorn":
+					box.color = Color("b4e6bf")
 			theme.set_stylebox(state, look[0], box)
-		theme.set_color("font_disabled_color", look[0], Color("2b2b38") if is_gold else Color("b9bdd0"))
+	var purse := cardboard("SmallTab", "normal")
+	purse.color = MINT
+	purse.edge = INK
+	theme.set_stylebox("normal", "Money", purse)
+	for look: Array in [["Hint", PAPER], ["HintOn", SUN]]:
+		var note := CutPaper.make(look[1], 14, 7)
+		note.tape = ["top"]
+		note.content_margin_top = 12
+		theme.set_stylebox("normal", look[0], note)
+		theme.set_color("font_color", look[0], INK)
+	var line := StyleBoxLine.new()
+	line.color = Color(Color("8a6a3c"), 0.6)
+	line.thickness = 2
+	for kind in ["HSeparator", "VSeparator"]:
+		var made := line.duplicate()
+		made.vertical = kind == "VSeparator"
+		theme.set_stylebox("separator", kind, made)
+	_dress_fields(theme)
+
+
+## Things to type in and thin lines, for on paper.
+static func _dress_fields(theme: Theme) -> void:
+	for state in ["normal", "focus", "read_only"]:
+		var field := CutPaper.make(Color("fffdf6"), 11, 7)
+		field.shadow = 0.0
+		field.corner = 3.0
+		field.grain = 0.0
+		field.edge = Color("d08a1c") if state == "focus" else INK
+		field.edge_width = 3.0 if state == "focus" else 1.8
+		theme.set_stylebox(state, "LineEdit", field)
+	theme.set_color("font_color", "LineEdit", INK)
+	theme.set_color("caret_color", "LineEdit", RUST)
+	theme.set_color("font_placeholder_color", "LineEdit", Color(FADED, 0.75))
+	theme.set_color("selection_color", "LineEdit", Color(SUN, 0.6))
 
 
 ## Buttons grow a little under the mouse and give way when pressed.

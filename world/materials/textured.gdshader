@@ -28,6 +28,9 @@ void fragment() {
 	uv /= metres;
 	vec3 r = texture(look_r, uv).rgb;
 	ALBEDO = texture(look_c, uv).rgb / 0.45 * to_linear(COLOR.rgb) * tint;
+	if (in_world) { // wide, soft differences in tone, so that the picture does not show its repeat
+		ALBEDO *= 0.86 + 0.28 * cloud((world.xz + world.y * vec2(0.7, 1.1)) * 0.13);
+	}
 	float edge = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 2.5);
 	ALBEDO *= 1.0 + glow_edge * edge;
 	ROUGHNESS = clamp(r.g * roughness, 0.05, 1.0);

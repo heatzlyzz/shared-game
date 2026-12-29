@@ -4,27 +4,44 @@ extends Control
 const LOOK_AWAY := deg_to_rad(-3.0)
 const SWAY := deg_to_rad(0.8)
 const ZOOM_SECONDS := 0.65
-## Where the wardrobe camera looks for each kind of clothing: height, how much fits, how far the burglar turns.
-const CLOSE_UPS := {"hat": [1.5, 1.3, 0.25], "face": [1.42, 1.12, 0.12], "outfit": [0.88, 2.4, 0.25], "back": [0.88, 2.4, PI - 0.6]}
+## Where the wardrobe camera looks for each kind of clothing: at the "head" or at "all" of the burglar, how far above the
+## middle of that, how much fits (both in heights of it), and how far the burglar turns.
+const CLOSE_UPS := {"hat": ["head", 0.37, 2.85, 0.25], "face": ["head", 0.19, 2.45, 0.12], "outfit": ["all", 0.064, 1.54, 0.25], "back": ["all", 0.064, 1.54, PI - 0.6]}
+## Every model of a burglar is shown this tall in the menu.
+const TALL := 1.56
 const EDGE := 32
 const GOLD := UiLook.SUN
 const CORAL := UiLook.CORAL
-const SOFT := Color("c3cdf2")
+## How wide the signs are, and the sheet of paper below them on the pages that need room.
+const SIGNS := 404.0
+const WIDE := 604.0
+const WIDE_PAGES: Array[String] = ["trophies", "settings"]
+const SHEET_HEIGHT := 314.0
 const LIGHT := 5.0
 const SPLASH_SECONDS := 2.0
 const INTRO := "res://movies/intro.tscn"
 
+## What the burglar does while the mouse is on a sign: gesture and mood.
+const REACTIONS := {"play": ["cheer", "happy"], "single": ["cheer", "happy"], "multi": ["wave", "happy"], "trophies": ["cheer", "happy"], "skills": ["", "sly"], "shop": ["", "sly"], "settings": ["", "worried"], "quit": ["scared", "scared"]}
+## How far the camera looks aside on every page.
+const LEANS := {"single": 0.0, "multi": 0.03, "trophies": -0.03, "settings": -0.015}
+
 static var _splash_shown := false
+## The menu opens where you left to play.
+static var _last_tab := "single"
 
 var _time := 0.0
 var _is_dressing := false
 ## 0 is the normal menu, 1 is close to the burglar.
 var _zoom := 0.0
-var _look_height: float = CLOSE_UPS["hat"][0]
-var _look_size: float = CLOSE_UPS["hat"][1]
+var _look_height := 1.5
+var _look_size := 1.3
 var _turn := 0.0
 var _worn := {}
 var _wave := 0.0
+var _pointed_at := ""
+var _lean := 0.0
+var _lean_goal := 0.0
 ## What is moving right now -> its tween.
 var _moves := {}
 ## Holds the burglar and the lights on them.
@@ -36,7 +53,11 @@ var _hint := Label.new()
 var _drag_hint := Label.new()
 var _shade := TextureRect.new()
 var _tabs := {}
-var _skills_button: Button
+var _skills_button: SignButton
+var _sheet := PanelContainer.new()
+## Where the free room for the burglar starts. Glides when the sheet gets wider.
+var _free_from := EDGE + SIGNS
+var _mugshot := Mugshot.new()
 var _pages := {}
 var _address := LineEdit.new()
 var _status := Label.new()
@@ -61,7 +82,7 @@ func _ready() -> void:
 	_add_wardrobe()
 	_add_corner_logo()
 	Net.failed.connect(_on_failed)
-	show_tab("single")
+	show_tab(_last_tab)
 	if Net.message != "":
 		_on_failed(Net.message)
 		Net.message = ""
@@ -74,12 +95,15 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	_free_from = lerpf(_free_from, _side.get_rect().end.x, 1.0 - exp(-9.0 * delta))
 	_place_camera()
 	var is_waving := not _is_dressing and (_touch.is_hovered() or fmod(_time, 11.0) > 9.4)
 	_wave = move_toward(_wave, float(is_waving), delta * 4.0)
-	_avatar.one_arm = true
-	_avatar.gesture = "wave" if _wave > 0.0 else ""
-	_avatar.face.mood = "happy" if _wave > 0.0 else "calm"
+	var reaction: Array = ["wave", "happy"] if _wave > 0.0 else REACTIONS.get(_pointed_at if not _is_dressing else "", ["", "calm"])
+	_avatar.one_arm = reaction[0] == "wave"
+	_avatar.gesture = reaction[0]
+	_avatar.face.mood = reaction[1]
+	_lean = lerpf(_lean, _lean_goal, 1.0 - exp(-4.0 * delta))
 	_avatar.face.target = _burglar_looks_at()
 	_avatar.animate(delta, 0.0)
 	_key_light.light_energy = move_toward(_key_light.light_energy, LIGHT * (1.7 if _touch.is_hovered() else 1.0), delta * 20.0)
@@ -94,6 +118,8 @@ func _burglar_looks_at() -> Vector3:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not _is_dressing:
+		if event.is_action_pressed("ui_cancel"):
+			show_tab(_last_tab)
 		return
 	if event.is_action_pressed("ui_cancel"):
 		close_wardrobe()
@@ -104,13 +130,49 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Opens "single", "multi", "trophies" or "settings".
 func show_tab(id: String) -> void:
+	if _pages[id].visible:
+		_tabs[id].set_pressed_no_signal(true)
+		return
+	if _sheet.is_inside_tree() and _sheet.modulate.a > 0.0 and _side.modulate.a == 1.0:
+		_sounds.play("whoosh", -20.0)
 	for other in _pages:
-		var is_new: bool = other == id and not _pages[other].visible
 		_pages[other].visible = other == id
 		_tabs[other].set_pressed_no_signal(other == id)
-		if is_new:
-			_pages[other].modulate.a = 0.0
-			_slide(_pages[other], Vector2(-18, 0), true, 0.25)
+	if id in ["single", "multi"]:
+		_last_tab = id
+	_lean_goal = LEANS[id]
+	_sheet.add_theme_stylebox_override("panel", _paper_for(id))
+	_sheet.custom_minimum_size.x = WIDE if id in WIDE_PAGES else SIGNS
+	_side.offset_right = EDGE + _sheet.custom_minimum_size.x
+	# A new sheet is pushed in from the left.
+	_sheet.modulate.a = 0.0
+	_slide(_sheet, Vector2(-46, 0), true, 0.32)
+	_sheet.offset_transform_rotation = -0.03
+	_tween_to("tilt", _sheet, "offset_transform_rotation", 0.0, 0.5, Tween.TRANS_BACK)
+
+
+## Every page is on its own kind of paper.
+func _paper_for(id: String) -> CutPaper:
+	var paper := CutPaper.make(UiLook.PAPER, 18, 16)
+	paper.tape = ["tl", "tr"]
+	paper.shadow = 7.0
+	match id:
+		"single":
+			paper.color = Color("f0dcae")
+			paper.behind = [Color("fffaf0")]
+			paper.stain = Vector2(0.86, 0.2)
+		"multi":
+			paper.lines = 23.0
+			paper.lines_from = 30.0
+		"trophies":
+			paper.color = Color("ecd9b4")
+			paper.behind = [Color("d6bd8e"), Color("e3cda3")]
+			paper.set_content_margin_all(12)
+			paper.content_margin_top = 15
+		"settings":
+			paper.fold = 20.0
+			paper.content_margin_top = 18
+	return paper
 
 
 func play_alone() -> void:
@@ -154,9 +216,10 @@ func open_shop() -> void:
 	add_child(shop)
 
 
+## The red dots on the signs.
 func _name_skills() -> void:
-	_skills_button.text = "Skills" if Skills.points() <= 0 else "Skills %d" % Skills.points()
-	_skills_button.theme_type_variation = "SmallTab" if Skills.points() <= 0 else "Gold"
+	_skills_button.badge = maxi(0, Skills.points())
+	_tabs["trophies"].badge = Trophies.waiting()
 
 
 func open_wardrobe() -> void:
@@ -197,14 +260,14 @@ func _on_failed(why: String) -> void:
 
 func _show_status(text: String, is_bad := false) -> void:
 	_status.text = text
-	_status.add_theme_color_override("font_color", Color(1, 0.6, 0.52) if is_bad else SOFT)
+	_status.add_theme_color_override("font_color", UiLook.BLOOD if is_bad else UiLook.FADED)
 
 
 ## Moves between the menu view and the close-up. Works for any window size.
 func _place_camera() -> void:
 	_camera.transform = Transform3D(Basis(Vector3.UP, LOOK_AWAY), _camera_home)
 	# The burglar stands on the street, in the middle of the free space on the right.
-	var free_x := (_side.get_rect().end.x + size.x) / 2.0 + 10.0
+	var free_x := (_free_from + size.x) / 2.0 + 10.0
 	var ray := _camera.project_ray_normal(Vector2(free_x, size.y * 0.94))
 	_stage.position = _camera_home - ray * _camera_home.y / ray.y
 	var head := _camera.unproject_position(_stage.position + Vector3.UP * 1.95)
@@ -213,14 +276,16 @@ func _place_camera() -> void:
 
 	var distance := _look_size / 2.0 / tan(deg_to_rad(_camera.fov / 2.0))
 	var aside := (0.5 - _wardrobe.position.x / 2.0 / size.x) * _look_size * size.x / size.y
-	var close := _stage.position + Vector3.UP * _look_height + _camera.basis * Vector3(aside, 0, distance)
+	var close := _stage.position + Vector3.UP * _look_height * _avatar.build.y + _camera.basis * Vector3(aside, 0, distance)
 	_camera.position = _camera_home.lerp(close, _zoom)
-	_camera.rotation.y += SWAY * sin(_time * 0.35) * (1.0 - _zoom)
+	_camera.rotation.y += (_lean + SWAY * sin(_time * 0.35)) * (1.0 - _zoom)
 
 	var to_camera := _camera_home - _stage.position
 	_avatar.rotation.y = lerp_angle(atan2(to_camera.x, to_camera.z), LOOK_AWAY, _zoom) + _turn + 0.08 * sin(_time * 0.7)
 	_shade.modulate.a = 1.0 - _zoom
 	_hint.modulate.a = 1.0 - _zoom
+	# Above the head, but not over the logo.
+	_hint.position.x = minf((_touch.size.x - _hint.size.x) / 2.0, _corner_logo.position.x - 6.0 - _hint.size.x - _touch.position.x)
 	_drag_hint.modulate.a = _zoom
 	_drag_hint.position = Vector2((_wardrobe.position.x - _drag_hint.size.x) / 2.0, size.y - 52.0)
 	_camera.attributes.dof_blur_amount = 0.03 + 0.05 * _zoom
@@ -229,6 +294,7 @@ func _place_camera() -> void:
 func _add_burglar() -> void:
 	add_child(_stage)
 	_stage.add_child(_avatar)
+	_stage.scale = Vector3.ONE * TALL / Mugshot.measure()["all"].end.y
 	_avatar.set_look(Career.look)
 	_key_light = _add_light(Vector3(-1.5, 2.4, 2.4), Color(1, 0.88, 0.72), LIGHT)
 	_add_light(Vector3(1.6, 2.2, -1.6), Color(0.55, 0.65, 1), 9.0)
@@ -283,36 +349,60 @@ func _add_shade() -> void:
 
 
 func _add_left_side() -> void:
-	_side.add_theme_constant_override("separation", 10)
-	_side.custom_minimum_size.x = 380
+	_side.add_theme_constant_override("separation", 8)
+	_side.custom_minimum_size.x = SIGNS
 	add_child(_side)
 	_side.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
 	_side.offset_left = EDGE
 	_side.alignment = BoxContainer.ALIGNMENT_CENTER
 	_side.add_child(_title())
-	for tab in [["single", "Single Player"], ["multi", "Multiplayer"]]:
-		_side.add_child(_tab(tab[0], tab[1], "BigTab"))
+	for tab in [["single", "Single Player", "one", -0.012], ["multi", "Multiplayer", "crew", 0.009]]:
+		var sign_post := _tab(tab[0], SignButton.new(tab[1], tab[2], true, "BigTab"))
+		sign_post.hang = tab[3]
+		sign_post.has_strings = tab[0] == "multi"
+		sign_post.custom_minimum_size.x = SIGNS
+		sign_post.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		_side.add_child(sign_post)
 
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size.y = 262
-	_side.add_child(panel)
+	_sheet.custom_minimum_size = Vector2(SIGNS, SHEET_HEIGHT)
+	_sheet.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_side.add_child(_sheet)
 	_pages = {"single": _single_page(), "multi": _multi_page(), "settings": _settings_page(), "trophies": TrophyPage.new()}
 	_pages["trophies"].collected.connect(func():
 		_sounds.play("cash")
 		_hop(0.85)
+		_name_skills()
 		_money.text = "$%d" % Career.money)
 	for id in _pages:
 		_pages[id].hide()
-		panel.add_child(_pages[id])
+		_sheet.add_child(_pages[id])
 
-	var bottom := _row(6)
+	var bottom := _row(8)
+	bottom.custom_minimum_size.x = SIGNS
+	bottom.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_side.add_child(bottom)
-	_skills_button = _button("Skills", open_skills, "SmallTab")
+	_skills_button = SignButton.new("Skills", "skills")
 	_skills_button.name = "Skills"
+	_skills_button.pressed.connect(open_skills)
+	var shop := SignButton.new("Shop", "shop")
+	shop.pressed.connect(open_shop)
+	var quit := SignButton.new("Quit", "quit")
+	quit.pressed.connect(get_tree().quit)
+	for small: SignButton in [_tab("trophies", SignButton.new("Trophies", "trophy")), _skills_button, shop, _tab("settings", SignButton.new("Settings", "settings")), quit]:
+		small.hang = 0.016 * sin(bottom.get_child_count() * 2.3 + 0.6)
+		small.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bottom.add_child(small)
 	_name_skills()
-	for button: Button in [_tab("trophies", "Trophies" if Trophies.waiting() == 0 else "Trophies !", "SmallTab"), _skills_button, _button("Shop", open_shop, "SmallTab"), _tab("settings", "Settings", "SmallTab"), _button("Quit", get_tree().quit, "SmallTab")]:
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		bottom.add_child(button)
+	for named: Array in [[_skills_button, "skills"], [shop, "shop"], [quit, "quit"]]:
+		_react_to(named[0], named[1])
+
+
+## Your burglar notices what you point at.
+func _react_to(button: Button, what: String) -> void:
+	button.mouse_entered.connect(func(): _pointed_at = what)
+	button.mouse_exited.connect(func():
+		if _pointed_at == what:
+			_pointed_at = "")
 
 
 ## "THE BURGLARS", corrected by somebody in a hurry.
@@ -330,43 +420,78 @@ func _title() -> Control:
 	return title
 
 
+## The case file of your burglar.
 func _single_page() -> Control:
 	var page := _page()
-	var numbers := _row(8)
-	page.add_child(numbers)
-	for number in [["Job", str(Career.round_number)], ["Money", "$%d" % Career.money], ["Houses", "%d / %d" % [Career.house_count(), Houses.ALL.size()]], ["Stars", "%d / %d" % [Career.star_count(), Houses.ALL.size() * 3]]]:
-		var stack := VBoxContainer.new()
-		stack.add_theme_constant_override("separation", -4)
-		stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var value := _text(number[1], 26, GOLD)
-		stack.add_child(value)
-		if number[0] == "Money":
+	var top := _row(18)
+	page.add_child(top)
+	top.add_child(_mugshot)
+	_mugshot.offset_transform_enabled = true
+	_mugshot.offset_transform_rotation = -0.05
+	_mugshot.take(Career.look)
+	var verdict := InkStamp.new("NOT GUILTY", UiLook.BLOOD, 14, -0.2)
+	verdict.position = Vector2(14, 84)
+	_mugshot.add_child(verdict)
+	var facts := VBoxContainer.new()
+	facts.add_theme_constant_override("separation", 1)
+	facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(facts)
+	for fact in [["job", "Job", str(Career.round_number)], ["money", "Money", "$%d" % Career.money], ["house", "Houses", "%d / %d" % [Career.house_count(), Houses.ALL.size()]], ["star", "Stars", "%d / %d" % [Career.star_count(), Houses.ALL.size() * 3]]]:
+		var value := _fact(facts, fact[0], fact[1], fact[2])
+		if fact[1] == "Money":
 			_money = value
-		stack.add_child(_text(number[0], 14, SOFT))
-		numbers.add_child(stack)
-	var about := _text("Sneak in at night and put the stolen things back exactly where the photo shows them.", 15, SOFT)
-	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	page.add_child(about)
-	var play := _button("Play" if Career.round_number == 1 else "Continue", play_alone, "Gold")
+	if Career.round_number == 1:
+		var about := UiLook.ink_label("Sneak in at night and put the stolen things back exactly where the photo shows them.", 15, UiLook.INK, false)
+		about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		page.add_child(about)
+	else:
+		page.add_child(XpBar.new(Career.xp, 0))
+	var play := SignButton.new("Play" if Career.round_number == 1 else "Continue", "play", true, "Gold")
 	play.name = "Play"
-	play.custom_minimum_size.y = 58
-	play.add_theme_font_size_override("font_size", 25)
+	play.pressed.connect(play_alone)
+	_react_to(play, "play")
+	play.icon_picture.paint(UiLook.INK, Color("ee5a45"))
+	play.custom_minimum_size.y = 64
+	play.add_theme_font_size_override("font_size", 27)
 	play.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var buttons := _row(8)
+	var buttons := _row(10)
 	buttons.add_child(play)
 	if Career.seen_intro:
-		var movie := _button("Intro movie", watch_intro, "SmallTab")
+		var movie := SignButton.new("Intro", "movie")
 		movie.name = "Intro"
+		movie.tooltip_text = "Watch the intro movie again"
+		movie.pressed.connect(watch_intro)
 		buttons.add_child(movie)
 	page.add_child(buttons)
 	return page
 
 
+## A line in the case file: picture, word and number over a dotted line. Returns the label of the number.
+func _fact(parent: Control, picture: String, title: String, text: String) -> Label:
+	var row := _row(9)
+	row.custom_minimum_size.y = 36
+	row.draw.connect(func():
+		var x := 0.0
+		while x < row.size.x:
+			row.draw_rect(Rect2(x, row.size.y - 2.0, 3.0, 2.0), Color(UiLook.KRAFT_EDGE, 0.38))
+			x += 7.0)
+	parent.add_child(row)
+	var icon := UiIcon.new(picture, 25, UiLook.INK, UiLook.SUN)
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(icon)
+	var words := UiLook.ink_label(title, 16, UiLook.FADED, false)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(words)
+	var value := UiLook.ink_label(text, 21, UiLook.LEAF if picture == "money" else UiLook.INK)
+	row.add_child(value)
+	return value
+
+
 func _multi_page() -> Control:
 	var page := _page()
-	var name_row := _row(8)
+	var name_row := _row(10)
 	page.add_child(name_row)
-	name_row.add_child(_text("Your name", 16, Color.WHITE))
+	name_row.add_child(UiLook.ink_label("Your name", 17))
 	var player_name := LineEdit.new()
 	player_name.text = Career.player_name
 	player_name.max_length = 16
@@ -375,61 +500,80 @@ func _multi_page() -> Control:
 		Career.player_name = text.strip_edges() if text.strip_edges() != "" else "Burglar"
 		Career.save())
 	name_row.add_child(player_name)
-	var choices := _row(8)
+	var choices := _row(12)
 	page.add_child(choices)
-	choices.add_child(_choice("Your place", "Friends come to you", _button("Host a game", host, "Gold")))
+	choices.add_child(_choice("Your place", "Friends come to you", "house", Color("d7efd6"), _button("Host a game", host, "Gold")))
 	var visit := VBoxContainer.new()
+	visit.add_theme_constant_override("separation", 7)
 	_address.text = Career.last_address
 	visit.add_child(_address)
 	visit.add_child(_button("Join", join, "Gold"))
-	choices.add_child(_choice("Their place", "Type their address", visit))
+	choices.add_child(_choice("Their place", "Type their address", "crew", Color("fbdcd0"), visit))
 	_address.placeholder_text = "192.168..."
 	_address.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_address.text_submitted.connect(func(_text): join())
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status.custom_minimum_size.y = 42
+	_status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_status.custom_minimum_size.y = 40
 	_status.add_theme_font_size_override("font_size", 15)
 	page.add_child(_status)
 	_show_status("Up to %d burglars on the same Wi-Fi." % Net.MAX_PLAYERS)
 	return page
 
 
-## A small card with a title, a line of help and something to click.
-func _choice(title: String, about: String, action: Control) -> Control:
+## A colored note with a picture, a title, a line of help and something to click.
+func _choice(title: String, about: String, picture: String, color: Color, action: Control) -> Control:
 	var card := PanelContainer.new()
-	var look := UiLook.panel(UiLook.INK, 14, 2, Color("4a5690"))
-	look.shadow_size = 0
-	look.content_margin_left = 9
-	look.content_margin_right = 9
+	var look := CutPaper.make(color, 10, 10)
+	look.content_margin_top = 13
+	look.tape = ["top"]
+	look.edge = color.darkened(0.45)
+	look.shadow = 4.0
 	card.add_theme_stylebox_override("panel", look)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.custom_minimum_size.x = 168
+	card.custom_minimum_size.x = 174
 	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 1)
 	card.add_child(box)
-	box.add_child(_text(title, 18, GOLD))
-	box.add_child(_text(about, 13, SOFT))
+	var icon := UiIcon.new(picture, 34)
+	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(icon)
+	for line: Label in [UiLook.ink_label(title, 19), UiLook.ink_label(about, 14, UiLook.FADED, false)]:
+		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(line)
 	action.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 	box.add_child(action)
 	return card
 
 
 func _settings_page() -> Control:
-	var page := _page()
-	page.add_theme_constant_override("separation", 9)
-	page.add_child(SettingsBox.new())
-	page.add_child(HSeparator.new())
-	var keys := ControlsList.new(12)
-	keys.add_theme_constant_override("v_separation", 2)
-	page.add_child(keys)
-	var again := _button("Start over")
+	var page := _row(20)
+	var left := _page()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	page.add_child(left)
+	left.add_child(_heading("Settings"))
+	left.add_child(SettingsBox.new())
+	var gap := Control.new()
+	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left.add_child(gap)
+	var again := _button("Start over", Callable(), "Poor")
 	again.pressed.connect(func():
 		if again.text == "Start over":
 			again.text = "Lose everything? Click again"
 		else:
 			Career.reset()
 			get_tree().reload_current_scene())
-	page.add_child(again)
+	left.add_child(again)
+	page.add_child(VSeparator.new())
+	var right := _page()
+	page.add_child(right)
+	right.add_child(_heading("Keys"))
+	right.add_child(ControlsList.new(14))
 	return page
+
+
+func _heading(text: String) -> Label:
+	return UiLook.ink_label(text, 21, UiLook.RUST)
 
 
 func _add_wardrobe() -> void:
@@ -452,6 +596,7 @@ func _add_wardrobe() -> void:
 func _dress(look: Dictionary) -> void:
 	if look != _worn:
 		_worn = look.duplicate()
+		_mugshot.take(Career.look)
 		_avatar.set_look(look)
 		_hop(0.92)
 
@@ -465,9 +610,12 @@ func _hop(height: float) -> void:
 ## Points the camera at the part of the burglar that is being dressed.
 func _frame(slot: String) -> void:
 	_turn = wrapf(_turn, -PI, PI)
-	_tween_to("height", self, "_look_height", CLOSE_UPS[slot][0])
-	_tween_to("size", self, "_look_size", CLOSE_UPS[slot][1])
-	_tween_to("turn", self, "_turn", CLOSE_UPS[slot][2])
+	var spot: Array = CLOSE_UPS[slot]
+	var box: AABB = Mugshot.measure()[spot[0]]
+	var grow := _stage.scale.x
+	_tween_to("height", self, "_look_height", (box.get_center().y + box.size.y * spot[1]) * grow)
+	_tween_to("size", self, "_look_size", maxf(box.size.y * spot[2], box.size.x * 1.9) * grow)
+	_tween_to("turn", self, "_turn", spot[3])
 
 
 func _add_corner_logo() -> void:
@@ -542,16 +690,17 @@ func _logo() -> TextureRect:
 	return logo
 
 
-func _tab(id: String, text: String, style: String) -> Button:
-	var tab := _button(text, show_tab.bind(id), style)
+func _tab(id: String, tab: SignButton) -> SignButton:
+	tab.pressed.connect(show_tab.bind(id))
 	tab.toggle_mode = true
+	_react_to(tab, id)
 	_tabs[id] = tab
 	return tab
 
 
 func _page() -> VBoxContainer:
 	var page := VBoxContainer.new()
-	page.add_theme_constant_override("separation", 12)
+	page.add_theme_constant_override("separation", 10)
 	page.alignment = BoxContainer.ALIGNMENT_CENTER
 	return page
 
@@ -562,13 +711,14 @@ func _row(gap: int) -> HBoxContainer:
 	return row
 
 
-## Styles are in ui_theme.tres.
+## Styles are in ui_theme.tres and UiLook.dress_theme().
 func _button(text: String, action := Callable(), style := "") -> Button:
 	var button := Button.new()
 	button.text = text
 	button.theme_type_variation = style
 	button.focus_mode = Control.FOCUS_NONE
 	button.custom_minimum_size.y = 42
+	button.add_theme_font_size_override("font_size", 17)
 	if action.is_valid():
 		button.pressed.connect(action)
 	return button

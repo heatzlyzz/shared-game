@@ -41,13 +41,15 @@ var _until_blink := randf_range(1.0, 4.0)
 func _init(parts: Dictionary, shut_angle: float) -> void:
 	_shut_angle = shut_angle
 	head = parts["Head"]
-	for part_name in ["LidL", "LidR", "EyeL", "EyeR", "BrowL", "BrowR", "MouthSmile", "MouthOh"]:
+	for part_name in ["LidL", "LidR", "EyeL", "EyeR", "BrowL", "BrowR", "MouthSmile", "MouthOh", "MouthWorry"]:
 		if parts.has(part_name):
 			hang(parts[part_name], head)
 			_parts[part_name] = parts[part_name]
 			_homes[part_name] = parts[part_name].position
 	if _parts.has("MouthOh"):
 		_parts["MouthOh"].hide()
+	if _parts.has("MouthWorry"):
+		_parts["MouthWorry"].hide()
 
 
 ## Makes a part follow another one, without moving it.
@@ -83,8 +85,11 @@ func update(delta: float) -> void:
 			_parts["Brow" + side].rotation.z = way * _brows
 			_parts["Brow" + side].position.y = _homes["Brow" + side].y + _lift - blink * 0.004
 	if _parts.has("MouthOh"):
+		var worried: bool = _parts.has("MouthWorry") and not feeling[3] and feeling[1] < -0.3
 		_parts["MouthOh"].visible = feeling[3]
-		_parts["MouthSmile"].visible = not feeling[3]
+		_parts["MouthSmile"].visible = not feeling[3] and not worried
+		if _parts.has("MouthWorry"):
+			_parts["MouthWorry"].visible = worried
 
 
 ## Yaw and pitch toward the target, or some idle direction.

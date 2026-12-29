@@ -25,6 +25,9 @@ COLORS = {
     "Skin": ((0.96, 0.75, 0.6), 0.7), "SignBlue": ((0.1, 0.3, 0.7), 0.4), "Sky": ((0.42, 0.66, 0.9), 0.8), "Soil": ((0.2, 0.13, 0.09), 1.0),
     "ClothRed": ((0.82, 0.22, 0.2), 0.95), "ClothWhite": ((0.95, 0.93, 0.88), 0.95), "ClothBlue": ((0.42, 0.6, 0.9), 0.95),
     "WindowGlow": ((1, 0.74, 0.36), 0.4, 0, 1.1), "LampGlow": ((1, 0.85, 0.55), 0.4, 0, 5), "WindowDark": ((0.13, 0.18, 0.3), 0.1), "EyeGlow": ((1, 0.86, 0.4), 0.2, 0, 1.2),
+    "WindowRoom": ((1, 0.74, 0.36), 0.2, 0, 1.0), "PaperCream": ((0.95, 0.9, 0.76), 0.95), "PaperPink": ((0.95, 0.66, 0.62), 0.95), "PaperBlue": ((0.68, 0.8, 0.92), 0.95), "BirchBark": ((0.86, 0.85, 0.8), 0.9),
+    "LeafPink": ((0.93, 0.56, 0.68), 0.95), "LeafPale": ((0.98, 0.78, 0.84), 0.95), "LeafGold": ((0.82, 0.66, 0.22), 0.95), "LeafBlue": ((0.13, 0.36, 0.34), 0.95), "Crust": ((0.8, 0.48, 0.2), 0.85), "CrustPale": ((0.95, 0.74, 0.42), 0.85),
+    "Pickle": ((0.36, 0.55, 0.16), 0.45), "Plastic Yellow": ((1.0, 0.8, 0.12), 0.35), "BrickDark": ((0.46, 0.2, 0.17), 0.9), "BrickPale": ((0.95, 0.6, 0.5), 0.9), "ClothPillow": ((0.93, 0.9, 1.0), 0.95), "Ghost Paint": ((0.93, 0.85, 0.7), 1.0), "Ghost Ink": ((0.27, 0.16, 0.2), 1.0),
     # Things seen against the light of a window.
     "CurtainRed": ((0.78, 0.33, 0.22), 0.9, 0, 0.26), "CurtainCream": ((1.0, 0.8, 0.52), 0.9, 0, 0.8), "CurtainGreen": ((0.55, 0.62, 0.38), 0.9, 0, 0.26), "CurtainBlue": ((0.4, 0.52, 0.72), 0.9, 0, 0.26),
     "CurtainPurple": ((0.72, 0.42, 0.6), 0.9, 0, 0.26), "Shadowy": ((0.42, 0.22, 0.1), 0.9, 0, 0.25),
@@ -49,6 +52,18 @@ def block(at, size, mat, bevel=0.03, turn=(0, 0, 0)):
         bpy.ops.object.modifier_apply(modifier="b")
     obj.data.materials.append(M(mat))
     bpy.ops.object.shade_auto_smooth()
+    return obj
+
+
+def pane(x, y, z, w, h, seed=None, kind=0):
+    """Window glass with a room behind it, drawn by window_room.gdshader: UVMap holds meters from the middle, Room (seed, kind).
+    Kind 0 is a home, 1 a shop, 2 a dark room."""
+    seed = rng.random() if seed is None else seed
+    obj = solid([(x + a * w / 2, y, z + b * h / 2) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))], [(0, 1, 2, 3)], "WindowRoom", smooth=False)
+    for name, spots in (("UVMap", [(a * w / 2, 1 - b * h / 2) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]), ("Room", [(seed, 1 - kind)] * 4)):
+        layer = obj.data.uv_layers.new(name=name)
+        for loop, spot in zip(layer.data, spots):
+            loop.uv = spot
     return obj
 
 

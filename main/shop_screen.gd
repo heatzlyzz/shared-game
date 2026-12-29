@@ -282,13 +282,11 @@ func _line(sign_text: String, words: String, color: Color) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	if sign_text != "":
-		var mark := UiLook.label(22, color)
-		mark.text = sign_text
+		var mark := UiLook.ink_label(sign_text, 22, UiLook.ink(color))
 		mark.custom_minimum_size.x = 18
 		mark.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		row.add_child(mark)
-	var text := UiLook.label(16, UiLook.CREAM if sign_text != "" else color, false)
-	text.text = words
+	var text := UiLook.ink_label(words, 16, UiLook.INK if sign_text != "" else UiLook.ink(color), false)
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if sign_text != "" else HORIZONTAL_ALIGNMENT_CENTER
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -348,7 +346,7 @@ func _top() -> Control:
 
 func _side() -> Control:
 	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", UiLook.panel(Color(UiLook.NIGHT, 0.97), 22, 3, UiLook.SUN))
+	card.add_theme_stylebox_override("panel", UiLook.paper("sheet"))
 	card.position = CARD.position
 	card.size = CARD.size
 	card.custom_minimum_size = CARD.size
@@ -380,6 +378,8 @@ func _side() -> Control:
 	_buy.pressed.connect(buy)
 	UiLook.make_lively(_buy)
 	column.add_child(_buy)
+	UiLook.on_paper(card)
+	_note.add_theme_color_override("font_color", UiLook.FADED)
 	return card
 
 

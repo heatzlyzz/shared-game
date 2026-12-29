@@ -24,6 +24,7 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	# Players look along -Z, but models face +Z.
 	_avatar.rotation.y = PI
+	_avatar.steps_to_turn = true
 	add_child(_avatar)
 	_name.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_name.position.y = 2.05

@@ -218,28 +218,34 @@ func _caught() -> void:
 	var burglar := _add_burglar(id, at, at - way)
 	burglar.gesture = "hands_up"
 	burglar.face.mood = "scared"
+	var lamp := SpotLight3D.new()
+	lamp.light_color = Color(1, 0.9, 0.65)
+	lamp.light_energy = 2.2
+	lamp.spot_angle = 38.0
+	camera.add_child(lamp)
+	job.extras.set_process(false)
+	job.extras._zs.is_asleep = false
 	if grandpa.visible:
-		grandpa.scold(at)
 		var face := grandpa.global_position + Vector3.UP * 1.42
-		burglar.hide()
-		job.sounds.play("mumble", -2.0)
-		say("%s: Put that... back?!" % grandpa.info["grandpa"], SCOLD_SECONDS, UiLook.SKY)
 		var side := _clear_side(face, way, 1.7)
-		await shoot(SCOLD_SECONDS, face + side + Vector3.UP * 0.05, face + side * 0.74, face, face + Vector3.UP * 0.02, 46, 40)
+		grandpa.scold(grandpa.global_position + side)
+		burglar.hide()
+		job.sounds.play(grandpa.voice("angry"), -2.0)
+		say("%s: Put that... back?!" % grandpa.info["grandpa"], SCOLD_SECONDS, UiLook.SKY)
+		await shoot(SCOLD_SECONDS, face + side + Vector3.UP * 0.03, face + side * 0.82, face, face + Vector3.UP * 0.02, _fov_for(side, 46.0, 1.7), _fov_for(side, 40.0, 1.7))
 		grandpa.hide()
 		burglar.show()
 	if is_skipped:
+		lamp.queue_free()
 		return
-	var lamp := SpotLight3D.new()
-	lamp.light_color = Color(1, 0.9, 0.65)
 	lamp.light_energy = 4.0
 	lamp.spot_angle = 32.0
-	camera.add_child(lamp)
 	job.sounds.play("alert", -3.0)
 	say("We were just... tidying up!", SORRY_SECONDS, UiLook.SUN)
 	var head := at + Vector3.UP * 1.25
-	var front := _clear_side(head, way * -1.0, 2.2)
-	await shoot(SORRY_SECONDS, head + front + Vector3.UP * 0.15, head + front * 0.82 + Vector3.UP * 0.12, head, head + Vector3.UP * 0.05, 50, 46)
+	var view := _clear_side(head, -way, 2.2)
+	burglar.rotation.y = atan2(view.x, view.z)
+	await shoot(SORRY_SECONDS, head + view + Vector3.UP * 0.04, head + view * 0.85, head, head + Vector3.UP * 0.05, _fov_for(view, 50.0, 2.2), _fov_for(view, 46.0, 2.2))
 	lamp.queue_free()
 
 
@@ -266,30 +272,35 @@ func _add_burglar(id: int, at: Vector3, looks_at: Vector3) -> Avatar:
 	return burglar
 
 
-## Where the camera can stand to see a face: as straight in front as possible, with no wall or door post in the way.
+## Where the camera can stand, seen from "from": as close to "way" and to "most" meters as the walls and the furniture allow.
 func _clear_side(from: Vector3, way: Vector3, most: float) -> Vector3:
-	var best := way * 0.6
-	var farthest := 0.0
-	for turn: float in [0.0, 25.0, -25.0, 50.0, -50.0, 75.0, -75.0]:
-		var side := way.rotated(Vector3.UP, deg_to_rad(turn))
-		var free := _free_way(from, side, most)
-		if free > farthest + 0.35:
-			farthest = free
-			best = side * free
+	var query := PhysicsShapeQueryParameters3D.new()
+	var ball := SphereShape3D.new()
+	ball.radius = 0.16
+	query.shape = ball
+	query.transform.origin = from
+	var people: Array[RID] = []
+	for body: Node in [job.player, job.extras.homeowner, job.extras.dog] + job.crew.everyone():
+		if body is CollisionObject3D:
+			people.append(body.get_rid())
+	query.exclude = people
+	var best := way * 0.75
+	var highest := -INF
+	for i in 24:
+		var turn := TAU * i / 24.0
+		var side := way.rotated(Vector3.UP, turn)
+		query.motion = side * most
+		var free := job.get_world_3d().direct_space_state.cast_motion(query)[0] * most
+		var score := free - 0.22 * absf(wrapf(turn, -PI, PI))
+		if score > highest:
+			highest = score
+			best = side * maxf(0.75, free)
 	return best
 
 
-## How far the camera can back away before it meets a wall. A ball, because the picture is wider than a line.
-func _free_way(from: Vector3, way: Vector3, most: float) -> float:
-	var query := PhysicsShapeQueryParameters3D.new()
-	var ball := SphereShape3D.new()
-	ball.radius = 0.24
-	query.shape = ball
-	query.transform.origin = from
-	query.motion = way * most
-	query.collision_mask = 1
-	query.exclude = [job.player.get_rid()]
-	return maxf(0.6, most * job.get_world_3d().direct_space_state.cast_motion(query)[0])
+## Closer to somebody, the picture gets wider, so they stay the same size.
+func _fov_for(side: Vector3, fov: float, usual: float) -> float:
+	return minf(78.0, rad_to_deg(2.0 * atan(tan(deg_to_rad(fov) / 2.0) * usual / side.length())))
 
 
 func _hide_players(is_hidden: bool) -> void:

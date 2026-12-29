@@ -1,6 +1,6 @@
 class_name Toasts
 extends CanvasLayer
-## Slides a card in from the right when a trophy is won. One at a time.
+## Slides a taped card in from the right when a trophy is won. One at a time.
 
 const SHOW_SECONDS := 3.6
 
@@ -38,25 +38,32 @@ func _show_next() -> void:
 	_is_showing = true
 	var trophy: Dictionary = Trophies.ALL[_waiting.pop_front()]
 	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", UiLook.panel(UiLook.NIGHT, 18, 3, UiLook.SUN))
+	var paper := CutPaper.make(UiLook.PAPER, 18, 10)
+	paper.behind = [UiLook.SUN]
+	paper.tape = ["tl", "tr"]
+	paper.edge_width = 2.0
+	card.add_theme_stylebox_override("panel", paper)
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(card)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	card.add_child(row)
-	row.add_child(TrophyIcon.new(true, 54))
+	var sticker := TrophyIcon.new(true, 72, true, Trophies.ALL.find_key(trophy))
+	sticker.custom_minimum_size.x = 84
+	row.add_child(sticker)
 	var words := VBoxContainer.new()
 	words.add_theme_constant_override("separation", -2)
 	row.add_child(words)
-	for line in [["Trophy won!", 14, UiLook.MINT], [trophy["name"], 21, UiLook.SUN], ["Collect $%d in the menu" % trophy["pay"], 14, UiLook.CREAM]]:
-		var label := UiLook.label(line[1], line[2])
-		label.text = line[0]
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		words.add_child(label)
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	for line in [["Trophy won!", 15, UiLook.LEAF], [trophy["name"], 23, UiLook.INK], ["Collect $%d in the menu" % trophy["pay"], 15, UiLook.RUST]]:
+		words.add_child(UiLook.ink_label(line[0], line[1], line[2]))
 	card.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	card.offset_right = 460
-	card.offset_top = 120
+	card.offset_top = 178 # below the tip
+	card.offset_transform_enabled = true
+	card.offset_transform_rotation = -0.02
+	UiLook.swing(card, 0.12, -0.02)
 	_tween = card.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_tween.tween_property(card, "offset_right", -20.0, 0.45)
 	_tween.tween_interval(SHOW_SECONDS)

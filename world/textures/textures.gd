@@ -5,16 +5,18 @@ extends RefCounted
 
 const DIR := "res://world/textures/%s_%s.webp"
 ## How many metres one picture covers.
-const METRES := {"wood": 1.0, "floor": 1.6, "siding": 1.2, "brick": 1.1, "plaster": 2.0, "shingles": 1.0,
+const METRES := {"wood": 1.0, "floor": 2.4, "siding": 1.2, "brick": 1.1, "plaster": 2.0, "shingles": 1.0,
 	"asphalt": 2.0, "concrete": 2.0, "paving": 2.0, "fabric": 0.6, "knit": 0.22, "carpet": 1.2, "leather": 0.5,
 	"metal": 1.2, "steel": 0.6, "tiles": 0.75, "bark": 0.8, "grass": 2.0, "soil": 1.0, "painted": 1.0}
 ## Average brightness of the colour pictures, so that a tint comes out as asked.
 const MEAN := 0.45
+## Surfaces with fibres, which should run along every board.
+const BOARDS := ["wood", "painted"]
 ## Beginning of a material's name (small letters) -> surface. Longer names go first.
 const RULES := [
 	["snow", "plaster"], ["roof", "shingles"], ["brick", "brick"], ["chimney", "brick"], ["wood", "wood"], ["bark", "bark"], ["door", "wood"],
 	["stone", "concrete"], ["clay stone", "concrete"], ["soil", "soil"], ["clay soil", "soil"], ["clay", "plaster"],
-	["iron", "steel"], ["brass", "steel"], ["gold", "steel"], ["steel", "steel"], ["metal", "steel"],
+	["iron", "steel"], ["clay_brick", "plaster"], ["brass", "steel"], ["gold", "steel"], ["steel", "steel"], ["metal", "steel"],
 	["trim", "painted"], ["plush", "fabric"], ["sack", "fabric"], ["pajamas", "knit"], ["stripes", "knit"], ["shirt", "knit"], ["stripe", "knit"],
 	["cream", "fabric"], ["mustard", "fabric"], ["red", "fabric"], ["teal", "fabric"], ["sky", "fabric"], ["pink", "fabric"],
 ]
@@ -27,12 +29,14 @@ static var _made := {}
 
 
 ## A material for shapes without texture positions: the picture is laid on from three sides.
-static func make(surface: String, color: Color, outside := false, roughness := 1.0) -> StandardMaterial3D:
-	var key := [surface, color, outside, roughness]
+## shaded: the model brings its own soft shade (vertex colours) and, for boards, its own texture positions.
+static func make(surface: String, color: Color, outside := false, roughness := 1.0, shaded := false) -> StandardMaterial3D:
+	var key := [surface, color, outside, roughness, shaded]
 	if not _made.has(key):
 		var material := StandardMaterial3D.new()
 		_fill(material, surface, color, roughness)
-		material.uv1_triplanar = true
+		material.uv1_triplanar = not (shaded and surface in BOARDS)
+		material.vertex_color_use_as_albedo = shaded
 		material.uv1_world_triplanar = outside
 		_made[key] = material
 	return _made[key]
@@ -47,7 +51,8 @@ static func dress(model: Node, outside := false) -> void:
 				continue
 			var surface := _surface_for(old.resource_name.to_lower(), outside, _is_soft(mesh))
 			if surface:
-				var new := make(surface, old.albedo_color)
+				var shaded := (mesh.mesh as ArrayMesh).surface_get_format(i) & Mesh.ARRAY_FORMAT_COLOR != 0 if mesh.mesh is ArrayMesh else false
+				var new := make(surface, old.albedo_color, false, 1.0, shaded)
 				new.resource_name = old.resource_name
 				mesh.set_surface_override_material(i, new)
 
