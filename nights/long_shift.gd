@@ -102,6 +102,10 @@ func pay_factor() -> float:
 	return LongNight.pay_factor(run) * job.night.pay()
 
 
+func money() -> int:
+	return run["money"]
+
+
 func remember(caught: bool) -> void:
 	_note.rpc(NightMoments.collect(job, caught))
 

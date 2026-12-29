@@ -33,6 +33,11 @@ func pay_factor() -> float:
 	return 1.0
 
 
+## What the money tag shows.
+func money() -> int:
+	return Career.money
+
+
 ## Host only, at the very end, while everything still stands where it stood.
 func remember(_caught: bool) -> void:
 	pass

@@ -171,7 +171,7 @@ func _process(delta: float) -> void:
 		help = "[E] drive off and get paid"
 	elif is_near_computer():
 		help = "[E] use the computer"
-	hud.set_work(time_left, Career.money, peeks_left, _held_text(), help)
+	hud.set_work(time_left, shift.money() if shift else Career.money, peeks_left, _held_text(), help)
 	if player.held_item and Skills.has("gut") and HousePlan.is_indoors(house_id, player.global_position):
 		hud.heat.feel(player.held_item.global_position.distance_to(player.held_item.home))
 	else:
