@@ -6,6 +6,7 @@ const WIDE := Vector2(124, 148)
 const PICTURE := Rect2(9, 9, 106, 104)
 
 static var _sizes := {}
+static var _neck := 0.0
 
 var _view := SubViewport.new()
 var _camera := Camera3D.new()
@@ -68,6 +69,7 @@ static func measure() -> Dictionary:
 		_sizes["all"] = _sizes["all"].merge(box) if _sizes.has("all") else box
 		if mesh.name in ["Head", "Body"]:
 			_sizes[String(mesh.name).to_lower()] = box
+	_neck = model.shape.neck().y * model.build.y
 	model.free()
 	var all: AABB = _sizes["all"]
 	if not _sizes.has("head"):
@@ -77,11 +79,17 @@ static func measure() -> Dictionary:
 	return _sizes
 
 
+## How much higher this one carries their head than the plain burglar of measure(). Short people have less than 0.
+static func rise(model: Avatar) -> float:
+	measure()
+	return model.shape.neck().y * model.build.y - _neck
+
+
 ## Takes a new photo.
 func take(look: Dictionary) -> void:
 	_model.set_look(look)
 	var head: AABB = measure()["head"]
-	_camera.position.y = (head.get_center().y + head.size.y * 0.15) * _model.build.y
+	_camera.position.y = head.get_center().y + head.size.y * 0.15 + rise(_model)
 	_camera.size = head.size.y * 2.14
 	_view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_name.text = Burglars.ALL[look.get("who", Burglars.ROOKIE)]["name"]
