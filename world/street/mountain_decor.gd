@@ -58,7 +58,7 @@ func _add_high_street() -> void:
 	for shop: Array in ALPINE_SHOPS:
 		var side: int = shop[1]
 		_set.piece(shop[0], Vector3(side * 8.4, 0, shop[2]), -side * PI / 2.0)
-		_text_on(shop[3], Vector3(side * 4.88, 3.15, shop[2]), -side * PI / 2.0, 0.0062, Color(1.0, 0.92, 0.72))
+		_text_on(shop[3], Vector3(side * 4.88, 3.19, shop[2]), -side * PI / 2.0, 0.0062, Color(1.0, 0.92, 0.72))
 		_lamp(Vector3(side * 3.9, 2.0, shop[2]), 1.3, 4.0)
 	for board: Array in BILLBOARDS:
 		for line: Array in board[3]:

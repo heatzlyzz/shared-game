@@ -104,7 +104,7 @@ func _slab(at: Vector3, size: Vector2) -> void:
 func _add_fence() -> void:
 	var fence := Fence.new(_kit, _random, yard.house_id, yard.is_snowy)
 	for side in [[Vector2(LEFT, FRONT), Vector2(LEFT, BACK)], [Vector2(LEFT, BACK), Vector2(RIGHT, BACK)], [Vector2(RIGHT, BACK), Vector2(RIGHT, FRONT)], [Vector2(LEFT, FRONT), Vector2(1.7, FRONT)], [Vector2(6.2, FRONT), Vector2(RIGHT, FRONT)]]:
-		var is_low: bool = side[0].y == FRONT and side[1].y == FRONT
+		var is_low := is_equal_approx(side[0].y, FRONT) and is_equal_approx(side[1].y, FRONT)
 		fence.build(side[0], side[1], is_low)
 		if is_low:
 			var middle: Vector2 = (side[0] + side[1]) / 2.0

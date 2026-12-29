@@ -48,9 +48,9 @@ def cap(x, y, z, w, d, k=0.16):
 
 def front(w, paint_, awning, door_mat, goods):
     """The shopfront of the other town, with winter on top."""
-    out = town.front(w, paint_, awning, door_mat, goods) + [cap(0, F - 0.32, 3.58, w + 0.4, 0.7, 0.13)] + icicles(-w / 2, w / 2, F - 0.66, 3.5, 22, 0.36)
+    out = town.front(w, paint_, awning, door_mat, goods) + [cap(0, F - 0.32, 3.58, w + 0.4, 0.7, 0.13)] + icicles(-w / 2, w / 2, F - 0.66, 3.5, 22, 0.15)
     for s in (-1, 1):
-        out += [cap(s * (w / 4 + 0.35), F - 0.78, 2.93, w / 2 - 1.1, 0.5, 0.1)] + heap((s * (w / 2 + 0.1), F - 0.3, 0), 0.6, 2)
+        out += heap((s * (w / 2 + 0.1), F - 0.3, 0), 0.6, 2)
     return out
 
 

@@ -175,7 +175,7 @@ func _low(length: float) -> void:
 				_kit.rod("wood", _spot((i + 0.06) * gap, 0.0, 0.03), _spot((i + 0.94) * gap, 0.72, 0.03), 0.055, color, 9)
 				_kit.rod("wood", _spot((i + 0.94) * gap, 0.0, -0.05), _spot((i + 0.06) * gap, 0.72, -0.05), 0.055, color.lightened(0.08), 9)
 				_kit.rod("wood", _spot((i - 0.02) * gap, 0.74), _spot((i + 1.02) * gap, 0.74 + _random.randf_range(-0.02, 0.02)), 0.07, paint[(i + 1) % 2], 9)
-				_cap((i + 0.5) * gap, 0.8, 0.3)
+				_kit.ball("paint", 0.42, _spot((i + 0.5) * gap, 0.79), SNOW, Vector3(1.0, 0.16, 0.22), 10)
 		"crayon":
 			for i in int(length / 0.2):
 				var along := (i + 0.5) * 0.2
