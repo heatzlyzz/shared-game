@@ -475,6 +475,21 @@ def har_bait():
     return out + side_things(w, "WoodSea", 1)
 
 
+def coil(at, r, t, mat):
+    """A ring of few corners, for ropes in a shop window."""
+    return tube([(at[0] + math.cos(math.tau * i / 16) * r, at[1] + math.sin(math.tau * i / 16) * r, at[2]) for i in range(17)], [t] * 17, mat, 6)
+
+
+def lighter(parts, keep=0.3):
+    """The same things with fewer triangles, for ropes that are mostly seen from the street."""
+    obj = put(parts, 0, 0, 0)[0]
+    select(obj)
+    cut = obj.modifiers.new("cut", "DECIMATE")
+    cut.ratio = keep
+    bpy.ops.object.modifier_apply(modifier="cut")
+    return [obj]
+
+
 def har_knots():
     """Knot A Shop: the whole house is a parcel, tied up with ship's rope."""
     w, h = 6.4, 5.7
@@ -483,9 +498,9 @@ def har_knots():
         out = []
         for i, m in enumerate(("Rope", "RedPaint", "Rope")):
             cx = x + (i - 1) * wide * 0.32
-            out += [ring((cx, F - 0.26, 0.68 + 0.1 * k), 0.2 - 0.012 * k, 0.052, M(m)) for k in range(4 + i)]
-            out += put([ring((0, 0, -0.12), 0.11, 0.035, M(m), (90, 0, 0)), ring((0.06, -0.02, -0.3), 0.1, 0.035, M(m), (70, 20, 0)), tube([(0, 0, 0.1), (0.02, -0.02, -0.2), (-0.05, 0, -0.55)], [0.035] * 3, M(m), 8)], cx, F - 0.25, 2.2)
-        return out
+            out += [coil((cx, F - 0.26, 0.68 + 0.1 * k), 0.2 - 0.012 * k, 0.052, M(m)) for k in range(4 + i)]
+            out += put([ring((0, 0, -0.12), 0.11, 0.035, M(m), (90, 0, 0)), tube([(0, 0, 0.1), (0.02, -0.02, -0.2), (-0.05, 0, -0.55)], [0.035] * 3, M(m), 8)], cx, F - 0.25, 2.2)
+        return lighter(out, 0.35)
     out = shed_walls(w, h, ("Cardboard", "WoodSand", "WoodSand"), "WoodSand") + town.front(w, "TrimBrown", "TrimBlue", "DoorBlue", (ropes, ropes))
     for x in (-1.95, 1.95):
         out += window(x, F, 4.6, 0.95, 1.0, "WoodSea", curtain="CurtainCream")
@@ -494,13 +509,13 @@ def har_knots():
     def cable(points, r=0.17):
         for a in range(3):
             line = []
-            for i in range(len(points) * 7 - 6):
-                k, t = divmod(i / 7, 1.0)
+            for i in range(len(points) * 4 - 3):
+                k, t = divmod(i / 4, 1.0)
                 k = min(int(k), len(points) - 2)
-                p = Vector(points[k]).lerp(Vector(points[k + 1]), i / 7 - k)
-                b = i * 0.75 + a * math.tau / 3
+                p = Vector(points[k]).lerp(Vector(points[k + 1]), i / 4 - k)
+                b = i * 1.3 + a * math.tau / 3
                 line.append(p + Vector((math.cos(b), math.sin(b * 1.0) * 0.8, math.sin(b))) * r * 0.62)
-            out.append(tube(line, [r * 0.62] * len(line), M("Rope"), 7))
+            out.extend(lighter([tube(line, [r * 0.62] * len(line), M("Rope"), 5)]))
     cable([(0, F - 0.22, 3.7), (0, F - 0.3, h - 0.1), (0, -2.0, h + 0.55), (0, 0, h + 0.85), (0, 2.0, h + 0.55), (0, 3.3, h - 0.1), (0, 3.25, 0.2)])
     cable([(-w / 2 - 0.2, -0.4, 0.4), (-w / 2 - 0.35, -0.2, h - 0.1), (-w / 4, 0, h + 0.85), (0, 0, h + 0.95), (w / 4, 0, h + 0.85), (w / 2 + 0.35, -0.2, h - 0.1), (w / 2 + 0.2, -0.4, 0.4)])
     for s in (-1, 1):  # the bow
