@@ -3,6 +3,7 @@ extends Node3D
 ## Lawn, path, fence, flower beds and garden junk around the house, plus moonlight.
 
 const MeshKit := preload("res://world/lib/mesh_kit.gd")
+const Fence := preload("res://world/yard/fence.gd")
 const LEFT := -8.8
 const RIGHT := 15.4
 const BACK := -14.8
@@ -101,23 +102,14 @@ func _slab(at: Vector3, size: Vector2) -> void:
 
 
 func _add_fence() -> void:
+	var fence := Fence.new(_kit, _random, yard.house_id, yard.is_snowy)
 	for side in [[Vector2(LEFT, FRONT), Vector2(LEFT, BACK)], [Vector2(LEFT, BACK), Vector2(RIGHT, BACK)], [Vector2(RIGHT, BACK), Vector2(RIGHT, FRONT)], [Vector2(LEFT, FRONT), Vector2(1.7, FRONT)], [Vector2(6.2, FRONT), Vector2(RIGHT, FRONT)]]:
-		var from: Vector2 = side[0]
-		var way: Vector2 = side[1] - side[0]
-		var yaw := rad_to_deg(-way.angle())
-		var is_low := from.y == FRONT and way.y == 0.0
-		var tall := 0.85 if is_low else 1.75
-		var count := int(way.length() / 0.21)
-		for i in count:
-			var at := from + way * ((i + 0.5) / count)
-			var high := tall * _random.randf_range(0.94, 1.05)
-			var color := Color("fff0d6") if is_low else Color("c98f58").darkened(_random.randf() * 0.18)
-			_kit.box("paint" if is_low else "wood", Vector3(0.16, high, 0.03), Vector3(at.x, high / 2.0, at.y), color, 0.012, Vector3(0, yaw, _random.randf_range(-1.8, 1.8)))
-		for y: float in [tall * 0.25, tall * 0.75]:
-			var middle := from + way / 2.0
-			if is_low:
-				yard.box(Vector3(middle.x, 1.0, middle.y), Vector3(way.length(), 2.0, 0.2))
-			_kit.box("wood", Vector3(way.length(), 0.09, 0.05), Vector3(middle.x, y, middle.y) + Vector3(0, 0, -0.04).rotated(Vector3.UP, deg_to_rad(yaw)), Color("a8703f"), 0.012, Vector3(0, yaw, 0))
+		var is_low := is_equal_approx(side[0].y, FRONT) and is_equal_approx(side[1].y, FRONT)
+		fence.build(side[0], side[1], is_low)
+		if is_low:
+			var middle: Vector2 = (side[0] + side[1]) / 2.0
+			yard.box(Vector3(middle.x, 1.0, middle.y), Vector3(side[0].distance_to(side[1]), 2.0, 0.2))
+	add_child(fence.sign_at(Vector2(LEFT, FRONT), Vector2(LEFT, BACK), 8.15))
 
 
 func _add_plants() -> void:

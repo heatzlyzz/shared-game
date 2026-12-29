@@ -208,7 +208,7 @@ func save(nm: String, target_db: float, fin := 0.001, fout := 0.03) -> void:
 	print("%s %.2fs%s  [%d ms]" % [nm, float(frames) / SR, " PEAK-LIMITED %.1f dB under target" % (target_db - linear_to_db(ld * gain)) if capped else "", Time.get_ticks_msec()])
 
 func names() -> Array: # funny.gd and music.gd have their own
-	return ["camera_shutter", "pick_up", "put_down", "bump_soft", "bump_hard", "whoosh", "footsteps", "tick", "door", "perfect", "close", "wrong", "downgrade", "upgrade", "sunrise", "button", "night_ambience", "snore", "mumble", "alert", "caught", "slipper_step", "dog_growl", "dog_bark", "dog_happy", "treat_crunch", "hover", "unlock", "locked", "cash", "computer", "camera_switch", "truck_start", "window", "switch", "rustle", "creak", "whistle", "honk", "squeak", "alarm", "rain", "thunder", "cuckoo", "toy_drum", "slide", "thud", "snow_step", "mountain_wind", "level_up", "music_box"]
+	return ["camera_shutter", "pick_up", "put_down", "bump_soft", "bump_hard", "whoosh", "footsteps", "tick", "door", "perfect", "close", "wrong", "downgrade", "upgrade", "sunrise", "button", "night_ambience", "snore", "mumble", "alert", "caught", "slipper_step", "dog_growl", "dog_bark", "dog_happy", "treat_crunch", "hover", "unlock", "locked", "cash", "computer", "camera_switch", "truck_start", "window", "switch", "rustle", "creak", "whistle", "honk", "squeak", "alarm", "rain", "thunder", "cuckoo", "toy_drum", "slide", "thud", "snow_step", "mountain_wind", "level_up", "music_box", "town_bell", "ball_bounce"]
 
 func _init() -> void:
 	var only := OS.get_cmdline_user_args()
@@ -654,6 +654,16 @@ func mk_mountain_wind() -> void:
 	for k in 9: mix(hiss(2.4, 260, 620 + 260 * sin(k * 2.4), 1.6, 1, 0.5, 0.6, true), k, 0.7, sin(k * 1.9) * 0.6)
 	for k in 3: mix(hiss(3.4, 700, 1150, 7.0, 1, 0.5, 0.6, true), k * 3 + 0.8, 0.16, cos(k * 2.1) * 0.5)
 	save("mountain_wind", -27)
+func mk_town_bell() -> void: # a small bronze bell with a big opinion
+	begin(2.6)
+	mix(modal(2.5, [[660, 1.0, 1.9], [1322, 0.5, 2.6], [1590, 0.42, 3.0], [1985, 0.3, 3.8], [2690, 0.2, 5.5], [3960, 0.1, 8.0], [331, 0.35, 1.6]]), 0.0, 1.0)
+	mix(hiss(0.03, 5200, 3000, 0.9, 1, 0.001, 110), 0.0, 0.4)
+	room(0.25, 0.8); save("town_bell", -17, 0.001, 0.4)
+func mk_ball_bounce() -> void: # hollow rubber on stone
+	begin(0.4)
+	mix(tone(0.22, 215, 130, [1.0, 0.3, 0.12], 0.002, 17.0), 0.0, 1.0); mix(modal(0.25, [[420, 0.35, 24], [915, 0.16, 34]]), 0.0, 0.8)
+	mix(hiss(0.03, 1900, 700, 0.8, 0, 0.001, 90), 0.0, 0.5)
+	save("ball_bounce", -17, 0.001, 0.06)
 func mk_level_up() -> void: # a rising run and a sparkle
 	begin(1.5)
 	for i in 5: mix(bell(hz([67, 72, 76, 79, 84][i]), 0.9, 5.0), i * 0.085, 0.6)

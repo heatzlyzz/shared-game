@@ -85,6 +85,11 @@ func talk(how_loud: float) -> void:
 	_avatar.face.is_talking = how_loud > 0.02
 
 
+## Sits down facing this way, or gets up with NAN.
+func seat(turn: float) -> void:
+	_avatar.seat_turn = turn
+
+
 func eye_position() -> Vector3:
 	return global_position + Vector3.UP * _eyes()
 

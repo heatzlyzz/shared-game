@@ -344,15 +344,17 @@ def daisies():
     return [solid(verts, faces, names, smooth=True)] + stems + tuft(0.24, 18)
 
 
-def tuft(spread=0.05, count=8):
-    """A few thick blades of grass, for thousands of copies."""
+def tuft(spread=0.13, count=11):
+    """A soft cushion of bent blades, for thousands of copies. The colors come from grass.gdshader."""
     verts, faces = [], []
     for i in range(count):
-        a, r, tall, lean, wide = math.tau * i / count + rng.uniform(-0.4, 0.4), rng.uniform(0.2, 1) * spread, rng.uniform(0.1, 0.2), rng.uniform(0.04, 0.1), 0.016
+        a, r, tall, lean, wide = math.tau * i * 0.382 + rng.uniform(-0.3, 0.3), spread * math.sqrt((i + 0.5) / count), rng.uniform(0.11, 0.2), rng.uniform(0.03, 0.1), rng.uniform(0.018, 0.027)
         x, y, cos, sin, n = math.cos(a) * r, math.sin(a) * r, math.cos(a), math.sin(a), len(verts)
-        verts += [(x - sin * wide, y + cos * wide, 0), (x + sin * wide, y - cos * wide, 0), (x + cos * lean, y + sin * lean, tall)]
-        faces.append((n, n + 1, n + 2))
-    return [solid(verts, faces, "LeafLight" if spread < 0.1 else "Leaf", smooth=False)]
+        side = a + rng.uniform(0.6, 2.4)
+        sx, sy = math.cos(side) * wide, math.sin(side) * wide
+        verts += [(x - sx, y - sy, 0), (x + sx, y + sy, 0), (x + cos * lean * 0.35 + sx * 0.9, y + sin * lean * 0.35 + sy * 0.9, tall * 0.6), (x + cos * lean * 0.35 - sx * 0.9, y + sin * lean * 0.35 - sy * 0.9, tall * 0.6), (x + cos * lean, y + sin * lean, tall)]
+        faces += [(n, n + 1, n + 2, n + 3), (n + 3, n + 2, n + 4)]
+    return [solid(verts, faces, "LeafLight", smooth=False)]
 
 
 def post_box():
@@ -369,7 +371,7 @@ def bus_stop():
     roof.location = (0, 0, 2.42)
     roof.rotation_euler.x = math.radians(9)
     out += [roof, block((0, 0.26, 0.45), (2.3, 0.4, 0.07), "Wood", 0.02)] + [block((s * 0.9, 0.3, 0.22), (0.08, 0.3, 0.42), "Iron", 0.015) for s in (-1, 1)]
-    return out + [drum((-1.85, -0.35, 0), 0.05, 2.75, "Steel", sides=10), block((-1.85, -0.38, 2.5), (0.5, 0.05, 0.42), "DoorMustard", 0.06), block((-1.85, -0.4, 1.45), (0.36, 0.04, 0.5), "TrimWhite", 0.015)]
+    return out + [drum((-1.95, -0.35, 0), 0.05, 3.3, "Steel", sides=10), block((-1.95, -0.38, 3.05), (0.5, 0.05, 0.42), "DoorMustard", 0.06), block((-1.95, -0.4, 1.45), (0.36, 0.04, 0.5), "TrimWhite", 0.015)]
 
 
 def shingle_sheet(w, d):

@@ -17,6 +17,9 @@ const RAMP_UP := deg_to_rad(94.0)
 
 var _wheels := {}
 var _ramp: Node3D
+## The head of the goose on the dashboard.
+var _nod: Node3D
+var _time := 0.0
 var _slats: Array[Node3D] = []
 var _lights: Array[SpotLight3D] = []
 
@@ -31,6 +34,19 @@ func _ready() -> void:
 			part.rotation_order = EULER_ORDER_YXZ
 		elif part.name == "Ramp":
 			_ramp = part
+		elif part.name == "Nod":
+			_nod = part
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		for i in mesh.mesh.get_surface_count():
+			if mesh.mesh.surface_get_material(i).resource_name == "Glassy":
+				mesh.set_surface_override_material(i, _glass())
+	_nod.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var cab := OmniLight3D.new()
+	cab.light_color = Color(1.0, 0.8, 0.5)
+	cab.light_energy = 0.7
+	cab.omni_range = 1.5
+	cab.position = Vector3(0, 2.1, 2.55)
+	add_child(cab)
 	var paint := StandardMaterial3D.new()
 	paint.albedo_texture = preload("res://world/street/truck_sign.png")
 	paint.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
@@ -44,6 +60,20 @@ func _ready() -> void:
 		panel.rotation.y = side * PI / 2.0
 		add_child(panel)
 	_add_door()
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	_nod.rotation = Vector3(sin(_time * 4.3) * 0.1, sin(_time * 1.7) * 0.18, sin(_time * 5.9) * 0.05)
+
+
+static func _glass() -> StandardMaterial3D:
+	var glass := StandardMaterial3D.new()
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.albedo_color = Color(0.75, 0.85, 0.95, 0.09)
+	glass.roughness = 0.04
+	glass.metallic_specular = 0.8
+	return glass
 
 
 ## 0 is wide open, 1 is shut: first the door rolls down, then the ramp folds up against it.

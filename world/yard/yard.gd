@@ -59,8 +59,11 @@ func _add_front() -> void:
 	add_child(outside)
 	for mesh: VisualInstance3D in outside.find_children("*", "VisualInstance3D", true, false):
 		mesh.layers = OUTSIDE_LAYER
-	for light: Light3D in house.find_children("Moonlight*", "Light3D", true, false):
-		light.light_cull_mask &= ~OUTSIDE_LAYER
+	for light: Light3D in house.find_children("*", "Light3D", true, false):
+		if light.name.begins_with("Moonlight"):
+			light.light_cull_mask &= ~OUTSIDE_LAYER
+		else: # the rooms have walls of their own, and these shadows are drawn again whenever somebody moves
+			light.shadow_caster_mask &= ~OUTSIDE_LAYER
 	lamp(Vector3(DOOR_X, 2.1, WALL_Z + 1.0), Color(1, 0.75, 0.42), 1.6, 5.0)
 
 
@@ -122,8 +125,7 @@ func piece(model: String, at: Vector3, yaw: float, size := 1.0, has_shadow := tr
 	model_node.rotation.y = yaw
 	model_node.scale = Vector3.ONE * size
 	if not has_shadow:
-		for mesh: GeometryInstance3D in model_node.find_children("*", "GeometryInstance3D", true, false):
-			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		StreetSet.keep_cheap(model_node)
 	add_child(model_node)
 
 

@@ -39,6 +39,44 @@ def M(name):
     return material(name, *COLORS[name])
 
 
+# Beginning of a material's name -> its surface in the street, as in OUTSIDE and RULES of world/textures/textures.gd.
+SURFACES = [("cream", "siding"), ("pink", "siding"), ("mint", "siding"), ("lilac", "siding"), ("white", "siding"), ("teal", "painted"), ("mustard", "painted"), ("red", "painted"), ("sky", "painted"),
+            ("snow", "plaster"), ("roof", "shingles"), ("brick", "brick"), ("wood", "wood"), ("bark", "bark"), ("door", "wood"), ("stone", "concrete"), ("soil", "soil"), ("clay", "plaster"),
+            ("iron", "steel"), ("gold", "steel"), ("steel", "steel"), ("trim", "painted")]
+ALIVE = ("Window", "Leaf", "Pine", "Ice", "Lamp", "Eye", "Curtain", "Shadowy", "Glass", "Water")
+
+
+def gather(obj):
+    """Paints the colors into the corners, so that a detailed model needs one material per surface ("Many wood") instead of forty."""
+    paint = obj.data.color_attributes.new("Color", "FLOAT_COLOR", "CORNER")
+    old, new, slot = list(obj.data.materials), [], []
+    for mat in old:
+        color, rough, metal, glow, *_ = (*COLORS[mat.name], 0, 0)
+        name = mat.name
+        if not name.startswith(ALIVE):
+            name = "Many " + next((s for start, s in SURFACES if name.lower().startswith(start)), "metal" if metal > 0.25 else "plain")
+        if name not in new:
+            new.append(name)
+        slot.append((new.index(name), (*[c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in color], 1.0)))
+    into = [slot[p.material_index] for p in obj.data.polygons]
+    obj.data.materials.clear()
+    for name in new:
+        if name.startswith("Many "):
+            mat = material(name, (1, 1, 1), 0.4 if name == "Many metal" else 0.7, 0.55 if name == "Many metal" else 0.0)
+            tree = mat.node_tree
+            corner = tree.nodes.new("ShaderNodeVertexColor")
+            corner.layer_name = "Color"
+            tree.links.new(corner.outputs[0], next(n for n in tree.nodes if n.type == "BSDF_PRINCIPLED").inputs["Base Color"])
+        else:
+            mat = M(name)
+        obj.data.materials.append(mat)
+    for poly, (index, color) in zip(obj.data.polygons, into):
+        poly.material_index = index
+        for corner in poly.loop_indices:
+            paint.data[corner].color = color
+    return obj
+
+
 def block(at, size, mat, bevel=0.03, turn=(0, 0, 0)):
     bpy.ops.mesh.primitive_cube_add(size=1, location=at)
     obj = bpy.context.object

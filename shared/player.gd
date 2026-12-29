@@ -255,6 +255,22 @@ func climb(points: PackedVector3Array, seconds: float) -> void:
 	tween.tween_callback(func(): is_climbing = false)
 
 
+## On a bench, facing its +Z. Only in the street.
+func sit(place: Transform3D) -> void:
+	is_climbing = true
+	_jump_to(place.origin)
+
+
+func get_up() -> void:
+	is_climbing = false
+	_jump_to(global_position + Basis(Vector3.UP, _avatar.seat_turn) * Vector3(0, 0, 0.85))
+
+
+## Sits down facing this way, or gets up with NAN.
+func seat(turn: float) -> void:
+	_avatar.seat_turn = turn
+
+
 ## Disappears into a hiding spot, looking along -Z of view.
 func hide_in(view: Transform3D, eyes: float) -> void:
 	_start_slip(0.0)
