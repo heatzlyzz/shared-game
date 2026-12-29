@@ -6,8 +6,8 @@ extends Node
 const LOOKS_PER_SECOND := 10.0
 const MINUTES := 5
 const LOOKS := MINUTES * 60 * int(LOOKS_PER_SECOND)
-## Numbers for each burglar: place, turn, nod and a few yes or no answers.
-const BURGLAR := 6
+## Numbers for each burglar: place, turn, nod, a few yes or no answers, and which funny move.
+const BURGLAR := 7
 ## Place, turn, state, and how sure he is of what he sees. For the dog the last one is never used.
 const WALKER := 6
 const ITEM := 7
@@ -33,7 +33,7 @@ const CLOSE_CALL := 1.35
 var job: Job
 ## Seconds since the work began, as this computer saw it.
 var clock := 0.0
-## Host only: what happened, as {at, kind, who, place, what, points}.
+## Host only: what happened, as {at, kind, who, place, what, points, item}.
 var moments: Array[Dictionary] = []
 ## What Moments picked, with the camera, or empty.
 var pick := {}
@@ -47,6 +47,8 @@ var _ids: Array[int] = []
 var _people := {}
 ## [clock, number, state] of every light and piece of loose furniture that changed.
 var _changes := []
+## Names of the funny moves seen so far. The tape has their number, counted from 1.
+var _emotes: Array[String] = [""]
 var _states := PackedInt32Array()
 var _timer := 0.0
 var _owner_was := Homeowner.State.ASLEEP
@@ -79,9 +81,9 @@ func _physics_process(delta: float) -> void:
 
 
 ## Host only: something funny happened to somebody. "place" is where to look.
-func mark(kind: String, who: int, place: Vector3, what := "", points := 3.0) -> void:
+func mark(kind: String, who: int, place: Vector3, what := "", points := 3.0, item := -1) -> void:
 	if Net.is_host() and job.phase == Job.Phase.WORK:
-		moments.append({"at": clock, "kind": kind, "who": who, "place": place, "what": what, "points": points})
+		moments.append({"at": clock, "kind": kind, "who": who, "place": place, "what": what, "points": points, "item": item})
 
 
 func _look() -> void:
@@ -138,6 +140,11 @@ func _write_burglar(crew_at: int, somebody: Node3D) -> void:
 	_tape[at + 4] = job.player.camera.rotation.x if is_me else somebody.pitch
 	var holds: bool = job.player.held_item != null if is_me else bool(Net.moves[id][5])
 	_tape[at + 5] = IS_HERE + (SNEAKS if somebody.is_sneaking else 0) + (SHINES if somebody.is_light_on() else 0) + (HOLDS if holds else 0) + (HIDES if somebody.is_hidden else 0)
+	# Without the funny moves in the game there is simply never one.
+	var emote = somebody.get("emote")
+	if emote is String and not _emotes.has(emote):
+		_emotes.append(emote)
+	_tape[at + 6] = maxi(0, _emotes.find(emote)) if emote is String else 0
 
 
 func _note_changes() -> void:
@@ -190,9 +197,9 @@ func _on_bump(loudness: float, at: Vector3, item: Grabbable) -> void:
 		actor = job.extras.homeowner.info["grandpa"]
 	var flew := Vector2(at.x - somebody.global_position.x, at.z - somebody.global_position.z).length() > THROWN
 	if actor != "":
-		mark("hit", id, at, actor, 6.0)
+		mark("hit", id, at, actor, 6.0, job.items.find(item))
 	else:
-		mark("throw" if flew else "drop", id, at, item.item_name, 4.0 if flew else 2.0)
+		mark("throw" if flew else "drop", id, at, item.item_name, 4.0 if flew else 2.0, job.items.find(item))
 
 
 func _closest(at: Vector3) -> int:
@@ -251,7 +258,7 @@ func read(at: float) -> Dictionary:
 		var to := b + CREW + slot * BURGLAR
 		if int(_tape[from + 5]) & IS_HERE and int(_tape[to + 5]) & IS_HERE:
 			crew[_ids[slot]] = {"place": _place(from, to, part), "turn": lerp_angle(_tape[from + 3], _tape[to + 3], part),
-				"nod": lerpf(_tape[from + 4], _tape[to + 4], part), "flags": int(_tape[from + 5])}
+				"nod": lerpf(_tape[from + 4], _tape[to + 4], part), "flags": int(_tape[from + 5]), "emote": _emotes[int(_tape[from + 6])]}
 	var things: Array[Transform3D] = []
 	for i in job.items.size():
 		var from := a + ITEMS + i * ITEM

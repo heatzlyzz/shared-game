@@ -5,6 +5,7 @@ extends Movie
 const INTRO := 0.35
 const BEFORE := 1.75
 const SLOW_FROM := 0.22
+const SLOW_TO_FLY := 0.45
 const SLOW_TO := 0.55
 const SLOW := 0.3
 const HOLD := 1.15
@@ -13,7 +14,13 @@ const ASIDE := 1.7
 const WIDEST := 66.0
 const CLOSEST := 34.0
 const SOUNDS := {"bonk": "bonk", "fall": "bump_hard", "wake": "alert", "sleepwalker": "alert", "seen": "alert", "caught": "alert", "hit": "bonk", "throw": "bump_hard", "drop": "bump_hard", "bark": "dog_bark", "close": "slipper_step"}
-const SHOUTS := {"bonk": "BONK!", "fall": "CLONK!", "hit": "BONK!", "bark": "WOOF!"}
+const SHOUTS := {"bonk": "BONK!", "fall": "CRASH!", "hit": "OOF!", "bark": "WOOF!", "wake": "HUH?", "sleepwalker": "HUH?!", "caught": "GOTCHA!", "throw": "WHEEE!", "seen": "!!", "drop": "OOPS!", "close": "shhh"}
+## How far a head turns, and the height of a head from the floor.
+const NECK := 1.2
+const HEAD := 1.24
+const REEL := 0.42
+## Half of what the picture shows around something small, in meters.
+const SMALL := 1.25
 
 var job: Job
 var tape: NightTape
@@ -41,6 +48,8 @@ var _caption := Label.new()
 var _stamp: InkStamp
 var _slip := 0.0
 var _is_slow := false
+## How long before the moment it slows down.
+var _early := SLOW_FROM
 
 
 ## Plays the replay of this night, if there was anything to laugh at.
@@ -64,13 +73,15 @@ func play() -> void:
 	job.sounds.play("camera_switch")
 	var at: float = _pick["at"]
 	var from := maxf(at - BEFORE, tape.first_clock())
+	if _pick["item"] >= 0:
+		_early = SLOW_TO_FLY
 	_use_camera(_pick["camera"])
 	_show(from, 0.0)
 	await _run(from, from, INTRO)
-	await _run(from, at - SLOW_FROM, at - SLOW_FROM - from)
+	await _run(from, at - _early, at - _early - from)
 	_is_slow = true
 	var slow_end := minf(at + SLOW_TO, tape.clock)
-	await _run(at - SLOW_FROM, slow_end, (SLOW_TO + SLOW_FROM) / SLOW)
+	await _run(at - _early, slow_end, (SLOW_TO + SLOW_FROM) / SLOW)
 	if not is_skipped:
 		job.sounds.play("camera_shutter")
 		_stamp.slam()
@@ -143,8 +154,8 @@ func _show(at: float, delta: float) -> void:
 	var star: float = _pick["at"]
 	if at >= star and at - passed < star and passed > 0.0:
 		job.sounds.play(SOUNDS[_pick["kind"]], -2.0)
-		if SHOUTS.has(_pick["kind"]):
-			Wobbly.shout(job, SHOUTS[_pick["kind"]], _target() + Vector3.UP * 0.35, UiLook.CORAL)
+		if _pick["kind"] in ["bonk", "fall", "hit", "sleepwalker"]:
+			Effects.stars(_stage, _target() + Vector3.UP * 0.2)
 	_aim(at, delta)
 
 
@@ -163,11 +174,25 @@ func _show_crew(moment: Dictionary, at: float, passed: float) -> void:
 		burglar.gesture = "scared" if is_star and not info["flags"] & NightTape.HOLDS else ""
 		burglar.face.mood = "scared" if is_star else "sly"
 		burglar.face.target = burglar.global_position + Vector3.UP * 1.3 + Basis.from_euler(Vector3(info["nod"], info["turn"], 0.0)) * Vector3.FORWARD * 3.0
+		# In the end they notice what is hanging there.
+		if is_star and at > _pick["at"] + 0.25:
+			var to_camera := camera.global_position - burglar.global_position
+			if absf(angle_difference(burglar.rotation.y, atan2(to_camera.x, to_camera.z))) < NECK:
+				burglar.face.target = camera.global_position
+		if "emotes" in burglar:
+			burglar.get("emotes").goal = info["emote"]
+		burglar.rotation.x = -REEL * _reel(at) if is_star else 0.0
 		if passed > 0.0:
 			burglar.animate(passed, went / passed if went < NightTape.JUMP else 0.0, bool(info["flags"] & NightTape.SNEAKS), bool(info["flags"] & NightTape.HOLDS))
 		var light: SpotLight3D = burglar.get_meta("light")
 		light.visible = burglar.visible and bool(info["flags"] & NightTape.SHINES)
 		light.global_transform = Transform3D(Basis.from_euler(Vector3(info["nod"], info["turn"], 0.0)), info["place"] + Vector3.UP * (0.55 if info["flags"] & NightTape.SNEAKS else 1.4))
+
+
+## Rocks backward after a bonk, and comes back too far.
+func _reel(at: float) -> float:
+	var since: float = at - _pick["at"]
+	return sin(minf(since * 8.0, TAU)) * exp(-since * 3.0) if since > 0.0 and _pick["kind"] in ["bonk", "fall"] else 0.0
 
 
 func _show_owner(info: Dictionary, at: float, passed: float) -> void:
@@ -286,15 +311,20 @@ func _aim(at: float, delta: float) -> void:
 	if _pick.has("aside") and not _is_slow and at > _pick["at"] + SLOW_TO and _frame.drawing == "":
 		return
 	var target := _target()
-	var slow := clampf((at - _pick["at"] + SLOW_FROM) / 0.5, 0.0, 1.0) if _is_slow or at > _pick["at"] else 0.0
+	var slow := clampf((at - _pick["at"] + _early) / 0.5, 0.0, 1.0) if _is_slow or at > _pick["at"] else 0.0
 	var smooth := smoothstep(0.0, 1.0, slow)
 	var to: Vector3 = camera.get_meta("to")
 	camera.look_at(to.lerp(target, 0.75 * smooth))
-	camera.fov = lerpf(camera.get_meta("fov"), maxf(CLOSEST, camera.get_meta("fov") * 0.68), smooth)
+	var close: float = maxf(CLOSEST, camera.get_meta("fov") * 0.68)
+	if _pick["item"] >= 0:
+		# Small things need a closer look.
+		close = clampf(rad_to_deg(2.0 * atan(SMALL / camera.global_position.distance_to(target))), 25.0, close)
+	camera.fov = lerpf(camera.get_meta("fov"), close, smooth)
 	if at < _pick["at"] + 0.1 and _frame.drawing == "":
 		return
 	if _frame.drawing == "":
 		_frame.drawing = "arrow" if _pick["kind"] in ["close", "throw", "drop"] else "circle"
+		_frame.word = SHOUTS[_pick["kind"]]
 		_write_caption()
 	_frame.drawn = move_toward(_frame.drawn, 1.0, delta * 2.1)
 	if camera.is_position_behind(target):
@@ -307,7 +337,9 @@ func _aim(at: float, delta: float) -> void:
 ## What the marker goes around.
 func _target() -> Vector3:
 	var kind: String = _pick["kind"]
-	if kind in ["wake", "throw", "drop", "hit"]:
+	if _pick["item"] >= 0:
+		return _items[_pick["item"]].global_position + Vector3.UP * 0.1
+	if kind == "wake":
 		return _pick["place"]
 	if kind == "close":
 		return _pick["place"] + Vector3.UP * 0.6
@@ -316,7 +348,10 @@ func _target() -> Vector3:
 	if kind == "sleepwalker":
 		return _owner.global_position + Vector3.UP * 1.4
 	var burglar: Avatar = _crew.get(_pick["who"])
-	return burglar.face.head.global_position + Vector3.UP * 0.12 if burglar else _pick["place"]
+	if burglar == null:
+		return _pick["place"]
+	var is_low: bool = tape.read(_now)["crew"].get(_pick["who"], {"flags": 0})["flags"] & NightTape.SNEAKS
+	return burglar.global_position + burglar.global_basis.y * (HEAD - (0.35 if is_low else 0.0))
 
 
 func _write_caption() -> void:
@@ -334,11 +369,9 @@ func _build_screen() -> void:
 	add_child(_footage)
 	_footage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_frame)
-	for info: Array in [[_place, Control.PRESET_TOP_LEFT, Vector2(38, 30)], [_record, Control.PRESET_TOP_RIGHT, Vector2(-120, 30)], [_clock, Control.PRESET_BOTTOM_LEFT, Vector2(38, -EvidenceFrame.FOOT - 42)]]:
-		var label: Label = info[0]
-		add_child(label)
-		label.set_anchors_preset(info[1])
-		label.position += info[2]
+	for info: Array in [[_place, 0.0, 0.0, Vector2(38, 30)], [_record, 1.0, 0.0, Vector2(-104, 30)], [_clock, 0.0, 1.0, Vector2(38, -EvidenceFrame.FOOT - 42)]]:
+		add_child(info[0])
+		_pin(info[0], info[1], info[2], info[3])
 	_place.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_title.add_theme_stylebox_override("panel", UiLook.sign_paper())
@@ -362,12 +395,25 @@ func _build_screen() -> void:
 	_stamp = InkStamp.new("EVIDENCE No. %d" % _pick["number"], UiLook.BLOOD, 26, 0.12)
 	_stamp.hide()
 	add_child(_stamp)
-	_stamp.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_stamp.position += Vector2(-_stamp.size.x - 44.0, -EvidenceFrame.FOOT - _stamp.size.y - 34.0)
+	_pin(_stamp, 1.0, 1.0, Vector2(-_stamp.size.x - 44.0, -EvidenceFrame.FOOT - _stamp.size.y - 34.0))
 	_hint.on_paper = true
 	_hint.text = ""
 	_hint.text = "[Enter] skip"
+	move_child(_hint, -1)
 	move_child(_black, -1)
+
+
+## Hangs something this far from a corner of the screen.
+func _pin(what: Control, right: float, bottom: float, step: Vector2) -> void:
+	var room := what.size
+	what.anchor_left = right
+	what.anchor_right = right
+	what.anchor_top = bottom
+	what.anchor_bottom = bottom
+	what.offset_left = step.x
+	what.offset_top = step.y
+	what.offset_right = step.x + room.x
+	what.offset_bottom = step.y + room.y
 
 
 func _build_actors() -> void:

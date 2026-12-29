@@ -13,6 +13,13 @@ const TOO_NEAR := 1.9
 const BEST_FAR := 5.5
 const MOST_FAR := 9.5
 const BODY := 0.14
+## A face is funnier than a back.
+const FACE := 0.35
+## Nobody's head may be in front of a flying cactus: this many radians apart.
+const APART := 0.17
+## The truck from above, as steps from Yard.TRUCK_AT, and its own cameras.
+const TRUCK := Rect2(-1.4, -3.4, 2.8, 6.6)
+const IN_TRUCK := [Vector3(0.9, 2.3, 0.9), Vector3(-0.9, 2.3, 0.9), Vector3(0.9, 2.3, -2.9), Vector3(-0.9, 2.3, -2.9)]
 
 
 ## {from, to, name} or {} when no camera saw it.
@@ -25,8 +32,11 @@ static func find(tape: NightTape, moment: Dictionary) -> Dictionary:
 		middle += point[0] * point[1]
 		weight += point[1]
 	middle /= weight
+	var star: Dictionary = tape.read(moment["at"])["crew"].get(moment["who"], {})
+	var forward: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, star["turn"]) if not star.is_empty() else Vector3.ZERO
 	var space := job.get_world_3d().direct_space_state
 	var skip := _people(job)
+	var thing: Vector3 = moment["place"] if moment["item"] >= 0 else Vector3.INF
 	var best := {}
 	var most := -INF
 	for place: Array in _places(job, middle):
@@ -46,6 +56,9 @@ static func find(tape: NightTape, moment: Dictionary) -> Dictionary:
 		if not sees_it or share < LEAST:
 			continue
 		var worth: float = share + place[2] - 0.05 * absf(far - BEST_FAR) - (0.5 if far < TOO_NEAR else 0.0)
+		if thing.is_finite() and not star.is_empty() and (thing - from).angle_to(star["place"] + Vector3.UP * 0.9 - from) < APART:
+			worth -= 0.6
+		worth += FACE * (0.4 if thing.is_finite() else 1.0) * forward.dot(((from - middle) * Vector3(1, 0, 1)).normalized())
 		if worth > most:
 			most = worth
 			best = {"from": from, "to": middle, "name": place[1]}
@@ -62,7 +75,9 @@ static func _points(tape: NightTape, moment: Dictionary) -> Array:
 		if crew.has(moment["who"]):
 			var low := 0.55 if crew[moment["who"]]["flags"] & NightTape.SNEAKS else HEAD
 			points.append([crew[moment["who"]]["place"] + Vector3.UP * low, look[1], look[0] == 0.0 and moment["kind"] != "close"])
-	points.append([moment["place"] + Vector3.UP * (0.15 if moment["kind"] in ["throw", "drop", "hit"] else 0.5), 2.0, points.is_empty() or moment["kind"] == "close"])
+	if moment["item"] >= 0:
+		points.append([tape.read(moment["at"] - 0.3)["items"][moment["item"]].origin, 2.0, false])
+	points.append([moment["place"] + Vector3.UP * (0.15 if moment["item"] >= 0 else 0.5), 2.0, points.is_empty() or moment["kind"] == "close" or moment["item"] >= 0])
 	return points
 
 
@@ -85,15 +100,22 @@ static func _places(job: Job, near: Vector3) -> Array:
 				places.append([Vector3(at.x, floor_y + high, at.y), called, 0.0])
 	if HousePlan.is_indoors(job.house_id, near):
 		return places
-	var is_truck := near.distance_to(Yard.TRUCK_AT) < 5.0
-	var outside := "CAM 00  %s" % ("TRUCK" if is_truck else "GARDEN")
+	var is_truck := _in_truck(near)
+	var outside := "CAM 00  GARDEN"
+	if is_truck:
+		for step: Vector3 in IN_TRUCK:
+			places.append([Yard.TRUCK_AT + step, "CAM 00  TRUCK", 0.2])
 	for far: float in [3.2, 4.4, 5.6, 7.0]:
 		for i in 16:
 			var at := near + Vector3.BACK.rotated(Vector3.UP, TAU * i / 16.0) * far
 			at.y = 2.75
-			if not HousePlan.is_indoors(job.house_id, at) and not HousePlan.is_indoors(job.house_id, Vector3(at.x, 3.2, at.z)):
+			if not _in_truck(at) and not HousePlan.is_indoors(job.house_id, at) and not HousePlan.is_indoors(job.house_id, Vector3(at.x, 3.2, at.z)):
 				places.append([at, outside, 0.0])
 	return places
+
+
+static func _in_truck(at: Vector3) -> bool:
+	return TRUCK.has_point(Vector2(at.x - Yard.TRUCK_AT.x, at.z - Yard.TRUCK_AT.z))
 
 
 static func _is_free(space: PhysicsDirectSpaceState3D, at: Vector3, skip: Array[RID]) -> bool:

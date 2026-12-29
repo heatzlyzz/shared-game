@@ -11,6 +11,8 @@ const TURNS := 1.18
 var drawing := ""
 var spot := Vector2.ZERO
 var radius := 60.0
+## Scribbled next to it, like "BONK!".
+var word := ""
 ## 0 to 1 while the pen moves.
 var drawn := 0.0
 
@@ -29,6 +31,8 @@ func _draw() -> void:
 		_circle()
 	elif drawing == "arrow":
 		_arrow()
+	if word != "" and drawing != "" and drawn > 0.75:
+		_write()
 	var inner := Rect2(SIDE, SIDE, size.x - SIDE * 2.0, size.y - SIDE - FOOT)
 	for edge: Rect2 in [Rect2(0, 0, size.x, SIDE), Rect2(0, inner.end.y, size.x, FOOT), Rect2(0, 0, SIDE, size.y), Rect2(inner.end.x, 0, SIDE, size.y)]:
 		draw_rect(edge, UiLook.PAPER)
@@ -52,6 +56,20 @@ func _circle() -> void:
 		var out := radius * (1.0 + 0.10 * part + 0.045 * sin(angle * 2.0 + 0.7) + 0.02 * sin(angle * 5.0))
 		line.append(spot + Vector2(cos(angle) * out * 1.12, sin(angle) * out))
 	_stroke(line)
+
+
+func _write() -> void:
+	var tall := int(clampf(size.y / 11.0, 34.0, 100.0))
+	# On the side where there is room, and not over the arrow.
+	var side := 1.0 if spot.x < size.x * 0.62 else -1.0
+	if drawing == "arrow":
+		side = -side
+	var wide := UiLook.handwriting().get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, tall).x
+	var at := spot + Vector2(side * (radius * 1.35 + 14.0) - (wide if side < 0.0 else 0.0), -radius * 0.55)
+	draw_set_transform(at, -0.14 * side)
+	draw_string_outline(UiLook.handwriting(), Vector2.ZERO, word, HORIZONTAL_ALIGNMENT_LEFT, -1, tall, 9, Color(MARKER.darkened(0.45), 0.55))
+	draw_string(UiLook.handwriting(), Vector2.ZERO, word, HORIZONTAL_ALIGNMENT_LEFT, -1, tall, MARKER)
+	draw_set_transform(Vector2.ZERO)
 
 
 func _arrow() -> void:
