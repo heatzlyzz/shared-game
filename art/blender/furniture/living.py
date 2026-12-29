@@ -168,12 +168,12 @@ def side_table():
         a, b = math.tau * k / 8 + 0.004, math.tau * (k + 1) / 8 - 0.004
         arcs = [(0.284 * math.cos(a + (b - a) * i / 5), 0.284 * math.sin(a + (b - a) * i / 5)) for i in range(6)]
         inner = [(0.10 * math.cos(b + (a - b) * i / 5), 0.10 * math.sin(b + (a - b) * i / 5)) for i in range(6)]
-        wedge = loft([[(x, y, z) for x, y in arcs + inner] for z in (0.596, 0.6003)], ("wood", "wood_light")[k % 2])
+        wedge = loft([[(x, y, z) for x, y in arcs + inner] for z in (0.596, 0.6035)], ("wood", "wood_light")[k % 2])
         turn = Euler((0, 0, -(a + b) / 2)).to_matrix()
         grain(wedge, [turn @ v.co * 1.0 for v in wedge.data.vertices])
         p.append(wedge)
     star = [((0.098 if k % 2 == 0 else 0.045) * math.sin(math.pi * k / 8), (0.098 if k % 2 == 0 else 0.045) * math.cos(math.pi * k / 8)) for k in range(16)]
-    p += [cyl((0, 0, 0.59), 0.0995, 0.0102, "wood_dark", 0.0003, 28), loft([[(x, y, z) for x, y in star[::-1]] for z in (0.598, 0.6005)], "wood_light")]
+    p += [cyl((0, 0, 0.59), 0.0995, 0.0137, "wood_dark", 0.0003, 28), loft([[(x, y, z) for x, y in star[::-1]] for z in (0.598, 0.6065)], "wood_light")]
     for k in range(3):
         a = math.radians(-90 + 120 * k)
         c, s = math.cos(a), math.sin(a)
@@ -277,8 +277,8 @@ def tv():
     # A tiny strip of tape: the only fix this set ever got
     body += [box(0.50, 0.57, -0.0625, -0.05, 0.712, 0.732, "book_gold", 0.001, rot=(0, -24, 0))]
     glass = [box(-0.555, 0.555, -0.0625, -0.05, 0.19, 0.707, "glass", 0.006),
-             slab([(-0.44, 0.665), (-0.36, 0.665), (-0.45, 0.50), (-0.49, 0.50)], -0.0632, -0.06, "book_night"),
-             slab([(-0.34, 0.665), (-0.32, 0.665), (-0.42, 0.50), (-0.435, 0.50)], -0.0632, -0.06, "book_night")]
+             slab([(-0.44, 0.665), (-0.36, 0.665), (-0.45, 0.50), (-0.49, 0.50)], -0.0675, -0.06, "book_night"),
+             slab([(-0.34, 0.665), (-0.32, 0.665), (-0.42, 0.50), (-0.435, 0.50)], -0.0675, -0.06, "book_night")]
     return {"tv": (body, None), "Screen": (glass, None)}
 
 

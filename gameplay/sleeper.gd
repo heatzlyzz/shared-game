@@ -27,6 +27,7 @@ func _init(at: Node3D, info: Dictionary) -> void:
 	var quilt := QUILT.instantiate()
 	Textures.dress(quilt)
 	add_child(quilt)
+	quilt.position.y = 0.015
 	_quilt = quilt.find_children("*", "MeshInstance3D", true, false)[0]
 
 

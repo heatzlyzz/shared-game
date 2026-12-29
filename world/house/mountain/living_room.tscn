@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://world/furniture/cuckoo_break.tscn" id="joke_cuckoo_break"]
 [ext_resource type="PackedScene" path="res://world/furniture/fireplace.tscn" id="1"]
 [ext_resource type="PackedScene" path="res://world/furniture/chimney.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://world/furniture/sofa.tscn" id="3"]
@@ -257,3 +258,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.66, 2.5, -2.507)
 
 [node name="PhotoTarget" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.804, 0.305, -1.601)
+
+[node name="CuckooBreak" parent="Furniture" instance=ExtResource("joke_cuckoo_break")]
+transform = Transform3D(-1, 0, 1.22465e-16, 0, 1, 0, -1.22465e-16, 0, -1, 0.05, 0, 1.55)

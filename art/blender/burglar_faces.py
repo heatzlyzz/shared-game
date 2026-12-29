@@ -45,6 +45,9 @@ def make_head(who, body=None):
     shadow = {"cat": material("LidPlum", (0.42, 0.25, 0.5), 0.5), "acrobat": material("LidTeal", (0.1, 0.55, 0.58), 0.4), "granny": material("LidSky", (0.52, 0.68, 0.86), 0.5)}.get(who, skin)
     rng = random.Random(4)
     face = skull(who, skin, 5200, who != "cat")
+    face_bare = face.copy()
+    face_bare.data = face.data.copy()
+    bpy.context.collection.objects.link(face_bare)
     on = Surface(face)
     tip = FACES[who]["nose"][-1][0]
     ruddy = {"rookie": 1.0, "granny": 1.0, "professor": 0.8}.get(who, 0.6)
@@ -249,12 +252,73 @@ def make_head(who, body=None):
             hairs.append(tuft(on.front(s * x, 1.474 + arch * math.sin(t * math.pi) + lift, 0.014), (s * 0.8, -0.25, 0.55 - i * 0.12), 0.026 if who != "professor" else 0.045, 0.0095 * thick, light if i % 2 else hair, (0, 0, -0.004), 5))
         part(name("Brow" + side), hairs, (s * 0.085, -0.2, 1.48), head)
     part(name("Hat_none"), high, (0, 0, 1.13), head)
+    make_mask(name("Face_mask"), face_bare, head)
     bpy.data.objects.remove(bald)
     return head, on
+
+
+def make_mask(name, face, head):
+    """A cloth mask that follows this very face, nose and all."""
+    cloth_, thread = material("Dark", (0.07, 0.07, 0.1), 0.65), material("Thread", (0.93, 0.85, 0.66), 0.9)
+    holes = lambda x, y, z: min(math.hypot(x - s * 0.088, z - 1.405) for s in (-1, 1)) - EYE * 1.1 if y < 0 else 1
+    bridge = lambda x: math.exp(-(x / 0.047) ** 2)  # it only just crosses the nose
+    side = lambda y: 0.103 - 0.076 * min(1.0, max(0.0, (y + 0.17) / 0.17))
+    middle = lambda y: 1.402 + 0.062 * min(1.0, max(0.0, (y + 0.15) / 0.15))
+    top = lambda x, y: middle(y) + side(y) - 0.028 * bridge(x) * (y < 0)
+    low = lambda x, y: middle(y) - side(y) + 0.137 * bridge(x) * (y < 0)
+    bare = lambda x, y, z: 1 if z > 1.39 else y + 0.236  # never onto the tip of the nose
+    mask = patch(face, cloth_, lambda x, y, z: min(top(x, y) - z, z - low(x, y), holes(x, y, z), 0.216 - abs(x) + max(0.0, -y - 0.05), bare(x, y, z)), 0.004, 0.0075, 2)
+    on_mask = Surface(mask)
+    pieces = [mask]
+    on_face = Surface(face)
+
+    def runs(spots, inside):
+        """Splits a line into the pieces that are on the mask."""
+        found, now = [], []
+        for spot in spots + [None]:
+            if spot and inside(*spot):
+                now.append(spot)
+            elif now:
+                found.append(now)
+                now = []
+        return [run for run in found if len(run) > 4]
+
+    def between(x, z):
+        y = on_face.front(x, z).y
+        return min(top(x, y) - z, z - low(x, y), bare(x, y, z))
+
+    def edge(x, line):
+        """Height of the upper or lower edge as seen from the front."""
+        z = 1.405
+        for _ in range(6):
+            z = line(x, on_face.front(x, z).y)
+        return z
+    hems = []
+    for s in (-1, 1):  # a rolled hem hides the cut, thread runs next to it
+        circle = lambda r: [(s * 0.088 + s * math.sin(a) * r, 1.405 + math.cos(a) * r) for a in [math.radians(-125 + 5 * i) for i in range(73)]]
+        hems += runs(circle(EYE * 1.1 + 0.002), lambda x, z: between(x, z) > 0.0)
+        for run in runs(circle(EYE * 1.1 + 0.013), lambda x, z: between(x, z) > 0.007):
+            pieces.append(stitches([on_mask.front(x, z, 0.0008) for x, z in run], thread, 0.009, 0.0085, 0.0024))
+    row = [i * 0.004 - 0.2 for i in range(101)]
+    hems += runs([(x, edge(x, low)) for x in row], lambda x, z: min(holes(x, -1, z), bare(x, on_face.front(x, z).y, z)) > 0) + runs([(x, edge(x, top)) for x in row], lambda x, z: holes(x, -1, z) > 0)
+    for run in hems:
+        pieces.append(strand([on_face.front(x, z, 0.007) for x, z in run[::2]], [0.0068] * 2, cloth_, 7, 1))
+    for dz in (-0.017, 0.017):
+        pieces.append(stitches([on_mask.out((0, 0.02, 1.464 + dz), (math.sin(a), -math.cos(a), 0), 0.0006) for a in [math.radians(80 + i * 10) for i in range(21)]], thread, 0.009, 0.0085, 0.0022))
+    knot = Vector((0, 0.24, 1.464))
+    pieces += [ball(knot, (0.03, 0.02, 0.026), cloth_), ball(knot + Vector((0.012, 0.012, 0.004)), (0.016, 0.012, 0.024), cloth_, (0, 24, 0))]
+    mask = part(name, pieces, (0, 0, 1.13), head)
+    if name == "Face_mask":
+        part("MaskTails", [strand([knot, knot + Vector((s * 0.035, 0.035, -0.03)), knot + Vector((s * 0.05, 0.045, -0.09)), knot + Vector((s * 0.085, 0.06, -0.15 + s * 0.012))], [0.013, 0.021, 0.026, 0.022], cloth_, 10, 5, 0.25) for s in (-1, 1)], knot, mask)
+    bpy.data.objects.remove(face)
 
 
 def shrink(objects):
     """Heads, hats and faces are modeled around their own neck: this puts them on the body, big."""
     bpy.context.view_layer.update()
-    for obj in objects:
-        obj.data.transform(obj.matrix_world.inverted() @ BIG @ obj.matrix_world)
+    was = {obj: obj.matrix_world.copy() for obj in objects}
+    for obj in objects:  # what they turn around has to come along, or a lid would open where it should shut
+        place = Matrix.Translation(BIG @ was[obj].translation)
+        obj.data.transform(place.inverted() @ BIG @ was[obj])
+        obj.matrix_world = place
+        bpy.context.view_layer.update()

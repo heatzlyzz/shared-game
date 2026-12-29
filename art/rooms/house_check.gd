@@ -379,7 +379,7 @@ func _check_flicker(id: String, house: Node3D) -> void:
 				var v := (axis + 2) % 3
 				var rect := Rect2(a[u], a[v], 0, 0).expand(Vector2(b[u], b[v])).expand(Vector2(c[u], c[v]))
 				var key := "%d%d%d" % [axis, signf(normal[axis]), roundi(a[axis] * 1000.0)]
-				planes.get_or_add(key, {}).get_or_add("%s %.2f %.2f %.2f %.2f" % [mesh.get_instance_id(), rect.position.x, rect.position.y, rect.size.x, rect.size.y], [rect, mesh, look + (str(colors[index[t]]) if colors else ""), a, axis, normal])
+				planes.get_or_add(key, {}).get_or_add("%s %.2f %.2f %.2f %.2f %.2f" % [mesh.get_instance_id(), rect.position.x, rect.position.y, rect.size.x, rect.size.y, a[u] + b[u] + c[u]], [rect, mesh, look + (str(colors[index[t]]) if colors else ""), a, axis, normal, PackedVector2Array([Vector2(a[u], a[v]), Vector2(b[u], b[v]), Vector2(c[u], c[v])])])
 	var told := {}
 	for key: String in planes:
 		var list: Array = planes[key].values()
@@ -389,6 +389,16 @@ func _check_flicker(id: String, house: Node3D) -> void:
 					continue
 				var both: Rect2 = list[i][0].intersection(list[k][0])
 				if both.get_area() < 0.004 or minf(both.size.x, both.size.y) < 0.012:
+					continue
+				# the rectangles of turned furniture overlap although the triangles do not
+				both = Rect2()
+				for part in Geometry2D.intersect_polygons(list[i][6], list[k][6]):
+					var around := Rect2(part[0], Vector2.ZERO)
+					for point in part:
+						around = around.expand(point)
+					if around.get_area() > both.get_area():
+						both = around
+				if both.get_area() < 0.003 or minf(both.size.x, both.size.y) < 0.012:
 					continue
 				var axis: int = list[i][4]
 				var at := Vector3.ZERO
