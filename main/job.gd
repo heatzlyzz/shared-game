@@ -52,6 +52,8 @@ var tools := HouseTools.new()
 var night := Night.new()
 ## What happened tonight, for the owner and the awards.
 var story := NightLog.new()
+## Remembers where everybody was, for the replay after the job.
+var tape: NightTape
 ## Seconds from the start of the work until sunrise.
 var night_length := 1.0
 
@@ -222,6 +224,7 @@ func finish(caught := false) -> void:
 	if Net.is_online:
 		_send_items()
 	story.publish()
+	tape.publish(caught)
 	_end.rpc(distances, caught, not extras.homeowner.was_woken)
 
 
@@ -300,6 +303,10 @@ func _start_work() -> void:
 	story.name = "Story"
 	story.job = self
 	add_child(story)
+	tape = NightTape.new()
+	tape.name = "Tape"
+	tape.job = self
+	add_child(tape)
 	started.emit(items)
 
 
@@ -367,6 +374,7 @@ func _end(distances: PackedFloat32Array, caught: bool, was_quiet: bool) -> void:
 	add_child(movie)
 	await movie.play(caught)
 	movie.queue_free()
+	await Replay.show_best(self)
 	Pointer.play_with(Input.MOUSE_MODE_VISIBLE)
 	var sound := "perfect"
 	if lost != "":
