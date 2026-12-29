@@ -8,6 +8,8 @@ signal _never
 
 const BAR := 0.105
 const SKIP_AFTER := 0.5
+## The click that brings the window back to the front does not skip anything.
+const WAKE_MSEC := 400
 
 var camera := Camera3D.new()
 var is_skipped := false
@@ -22,6 +24,7 @@ var _hint := KeyHints.new(15)
 var _hidden: Array[Node] = []
 var _camera_before: Camera3D
 var _is_running := false
+var _back_at := -WAKE_MSEC
 
 
 func _init() -> void:
@@ -44,6 +47,11 @@ func _init() -> void:
 	camera.attributes = CameraAttributesPractical.new()
 	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(camera)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_back_at = Time.get_ticks_msec()
 
 
 func _process(delta: float) -> void:
@@ -71,7 +79,7 @@ func _input(event: InputEvent) -> void:
 	if not _is_running or event is InputEventMouseMotion:
 		return
 	var wants: bool = event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel") or event is InputEventMouseButton and event.pressed
-	if wants and _time > SKIP_AFTER:
+	if wants and _time > SKIP_AFTER and Time.get_ticks_msec() - _back_at > WAKE_MSEC:
 		is_skipped = true
 	get_viewport().set_input_as_handled()
 

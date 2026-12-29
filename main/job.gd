@@ -300,6 +300,9 @@ func _start_work() -> void:
 	story.name = "Story"
 	story.job = self
 	add_child(story)
+	var saver := ShadowSaver.new()
+	saver.job = self
+	add_child(saver)
 	started.emit(items)
 
 
