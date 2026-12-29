@@ -5,7 +5,7 @@ extends RefCounted
 const PATTERNS := ["plain", "stripes", "wide", "dots", "checks", "stars"]
 const PRINT := preload("res://shared/pattern.gdshader")
 ## Made of clay, with thumb marks. Everything else keeps the surface it was modeled with.
-const CLAY := ["Skin", "Fold", "Hair", "HairLight", "Honk", "BeardBrown", "BeardLight"]
+const CLAY := ["Skin", "Fold", "Hair", "HairLight", "Honk", "Glove", "BeardBrown", "BeardLight"]
 
 static var _thumbs: NoiseTexture2D
 
