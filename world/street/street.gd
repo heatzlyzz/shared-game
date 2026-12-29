@@ -33,6 +33,8 @@ var _newcomer_time := 0.0
 var _pause: PauseMenu
 var _shop: ShopScreen
 var _board: BoardScreen
+## The arrival movie is on: keys belong to it.
+var _is_arriving := false
 
 @onready var street: StreetSet = $StreetSet
 @onready var player: Player = $Player
@@ -73,7 +75,9 @@ func _ready() -> void:
 	if street.town == "mitten":
 		Settings.win_trophy("peak")
 	elif street.is_harbor() and not Career.trophies.has("harbor"):
+		_is_arriving = true
 		await Arrival.play(street, player, sounds)
+		_is_arriving = false
 		Settings.win_trophy("harbor")
 
 
@@ -112,6 +116,8 @@ func _lead_newcomer(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _is_arriving:
+		return
 	if event.is_action_pressed("ui_cancel"):
 		_pause.toggle()
 	elif event.is_action_pressed("finish") and not _pause.is_open and _shop == null and _board == null and _near != "":

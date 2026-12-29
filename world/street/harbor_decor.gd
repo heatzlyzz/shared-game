@@ -150,7 +150,7 @@ func _add_edges() -> void:
 
 func _add_clutter() -> void:
 	# [model, place, turn in degrees, wall radius]
-	for thing: Array in [["captain", Vector3(-5.6, 0, 12.2), 20.0, 0.9], ["net_rack", Vector3(-10.5, 0, 11.2), 8.0, 0.0], ["fish_crates", Vector3(-4.4, 0, 9.9), 25.0, 0.6], ["barrels", Vector3(5.2, 0, 10.4), 10.0, 0.7],
+	for thing: Array in [["captain", Vector3(-5.6, 0, 12.2), 20.0, 0.9], ["net_rack", Vector3(-10.5, 0, 11.2), 8.0, 0.0], ["fish_crates", Vector3(-4.4, 0, 9.9), 25.0, 0.6], ["barrels", Vector3(11.4, 0, 13.6), 10.0, 1.0],
 			["net_hut", Vector3(-15.2, 0, 13.4), 78.0, 1.6], ["net_hut", Vector3(-15.6, 0, 16.1), 96.0, 1.6], ["net_hut", Vector3(14.8, 0, 15.4), -82.0, 1.6], ["crane", Vector3(12.0, 0, 10.6), 100.0, 1.1], ["fish_crates", Vector3(10.0, 0, 12.4), -40.0, 0.7],
 			["bollard", Vector3(-3.6, 0, 9.5), 0.0, 0.3], ["bollard", Vector3(3.5, 0, 9.5), 40.0, 0.3], ["bollard", Vector3(-12.2, 0, 9.5), 0.0, 0.3], ["bollard", Vector3(-2.15, 0, -2.0), 0.0, 0.25], ["barrels", Vector3(-6.2, 0, -13.6), 40.0, 0.6], ["fish_crates", Vector3(6.0, 0, -13.3), 15.0, 0.6],
 			["net_rack", Vector3(16.8, 0, 11.6), -12.0, 0.0], ["fish_crates", Vector3(1.75, 0, 4.3), 80.0, 0.5], ["barrels", Vector3(8.2, 0, -10.0), 0.0, 0.4]]:
@@ -158,7 +158,7 @@ func _add_clutter() -> void:
 		if thing[3] > 0.0:
 			_set.wall_cylinder(thing[1], thing[3], 1.6)
 		else:
-			_set.wall_box(thing[1] + Vector3.UP, Vector3(3.0, 2.0, 0.3), deg_to_rad(thing[2]))
+			_set.wall_box(thing[1] + Vector3.UP, Vector3(3.3, 2.0, 1.1), deg_to_rad(thing[2]))
 	_set.piece("welcome_arch", Vector3(0, 0, 9.15), 0.0)
 	for side: float in [-2.76, 2.76]:
 		_set.wall_cylinder(Vector3(side, 0, 9.15), 0.22, 3.0)
@@ -181,7 +181,7 @@ func _add_clutter() -> void:
 		_set.piece("pile", at + Vector3.UP * 3.6, 0.0)
 		_set.wall_cylinder(at, 0.2, 3.0)
 	_set.piece("rowboat", Vector3(10.6, 0.32, 20.2), 0.5)
-	_set.wall_box(Vector3(10.6, 0.5, 20.2), Vector3(3.6, 1.0, 1.5), 0.5)
+	_set.wall_box(Vector3(10.6, 0.5, 20.2), Vector3(3.9, 1.0, 1.8), 0.5)
 	for bench: Array in [[Vector3(-8.2, 0, 13.0), PI], [Vector3(8.6, 0, 11.0), PI], [Vector3(-1.9, 0, -13.7), 0.0]]:
 		_set.piece("bench", bench[0], bench[1])
 		_set.wall_box(bench[0] + Vector3.UP * 0.4, Vector3(1.8, 0.8, 0.7), bench[1])
