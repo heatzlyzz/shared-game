@@ -157,12 +157,13 @@ TEXT = {
             "@ dress_form 1.55 -2.2 a-30; E bookshelf -.75; E half_cabinet .93; E:picture .93 .6x.7; S wardrobe -1.3; "
             "S desk .7 +.0; S:picture1 .7 .6x.6; @ table_lamp_fixed .15 3.65 y.75; W blanket_chest 2.0; W:lamp 1.6; "
             "rug -.1 -1.7 2.4x1.8; rug -.2 1.6 2.0x1.4; pendant -.2 -1.4; N low_bookcase -1.5; N:picture3 -1.5 .7x.5; "
-            "E:lamp -2.1; "
+            "E:lamp -2.1; @ endless_scarf 0.15 1.15 a-45; @ ironing_board 0.05 -1.05; "
         ),
         "GuestRoom": (
             "N bed -2.12; N nightstand -3.31; N nightstand -.93; N:lamp -3.3; N:lamp -.93; N:picture3 -2.12 1.0x.6; "
             "rug -2.12 -1.0 2.6x2.0; S easel .4 +.15; S low_bookcase 1.55; S:picture 1.55 .7x.5; N plant_large 2.5; "
             "E dresser -1.5; E:mirror -1.5; @ rocking_chair 1.0 -1.5 a-30; W blanket_chest 1.5; "
+            "@ toy_hoard 0.05 0.15 a90; "
         ),
     },
     "manor": {
@@ -217,20 +218,20 @@ TEXT = {
             "E bed -1.5; E nightstand -2.7; E nightstand -.3; E:lamp -2.7; E:lamp -.3; E:picture1 -1.5 1.0x.7; "
             "rug .2 -1.5 2.8x2.8; W wardrobe -2.3; W dresser 2.1; W:mirror 2.1; N:picture3 .8 .8x.6; "
             "S blanket_chest -1.6; S:lamp -1.1; S armchair 2.0 a-25; W:lamp 1.25; rug -.6 1.5 2.0x1.4; "
-            "pendant -.6 1.2 d.5; "
+            "pendant -.6 1.2 d.5; @ goose_throne 0.1 1.15 a180; "
         ),
         "EggRoom": (
             "@ goose_nest .1 -.7; rug .1 -.7 3.0x3.0; pendant .1 -.7 d.6; N bookshelf -1.95; N low_bookcase 1.5; "
             "N:picture1 1.5 .9x.7; E display_case -3.2; E wardrobe -1.6; E half_cabinet .5; E:picture .5 .8x.6; "
             "W rocking_chair -1.6 a20; W half_cabinet 2.75; W:picture3 2.75 .9x.6; S toy_blocks -2.3; "
             "S low_bookcase .6; S:shield .6; E:lamp -.4; W:lamp .2; W:lamp -2.6; S:lamp 1.6; rug 0 2.4 2.2x1.4; "
-            "S side_table 2.3; E:lamp 3.2; "
+            "S side_table 2.3; E:lamp 3.2; @ egg_school -0.6 1.75; "
         ),
         "MusicRoom": (
             "N piano -.6; @ piano_stool -.6 -1.75; N:picture1 -.6 1.0x.7 y1.85; N harp 1.4 a35; N:lamp .4; "
             "E half_cabinet -1.7; E:picture3 -1.7 .8x.6; E desk 1.75; S blanket_chest -1.45; S:picture -1.4 .9x.6; "
             "W low_bookcase -1.5; W:picture -1.5 .7x.6; W side_table 1.4; W:lamp 1.0; E:lamp .95; rug .2 .1 2.6x2.0; "
-            "chandelier .2 .1 d.5; S:lamp 1.15; "
+            "chandelier .2 .1 d.5; S:lamp 1.15; @ goose_band 0.25 -0.25 a180; "
         ),
     },
     "lighthouse": {
@@ -240,7 +241,7 @@ TEXT = {
             "W:life_ring -1.7; W grandfather_clock -.55; N desk .7; N:ship_wheel .7; @ office_chair .7 -2.1 a190; "
             "@ table_lamp_fixed .2 -2.85 y.75; S half_cabinet .4; S:picture1 .4 .9x.6; W armchair 2.35 a50; "
             "S:picture3 -2.6 1.0x.6; W:lamp 1.7; rug -2.0 .9 2.0x1.8; pendant -1.9 .3; E:picture3 -1.4 .8x.6; "
-            "E half_cabinet -1.4; "
+            "E half_cabinet -1.4; @ captain_fish 1.75 -0.85 a180; @ bottle_post -1.05 -0.55 a90; "
         ),
         "Kitchen": (
             "W kitchen_counter -2.7; W stove -1.85; W hood -1.85 y1.5; W kitchen_counter -.99; E fridge -2.3; "
@@ -279,6 +280,7 @@ TEXT = {
             "S bed .1; S nightstand -1.1; S nightstand 1.3; S:lamp -1.1; S:lamp 1.3; S:picture3 .1 1.0x.6; "
             "rug .1 1.8 2.6x2.0; W wardrobe -1.9; E dresser -1.1; E:mirror -1.1; E blanket_chest .2; "
             "E:picture3 .2 .7x.5; W:life_ring 1.4; N low_bookcase .8; N:ship_wheel .9; W:lamp -.95; "
+            "@ octopus_chest 0.05 -0.15 a180; "
         ),
         "LampRoom": (
             "@ big_lens 0 .2; W bookshelf -.6; W:lamp -2.0; W half_cabinet -2.3; W:picture3 -2.6 .8x.5; "
@@ -300,6 +302,7 @@ TEXT = {
             "N display_case -.3; N:shield -.3 y2.1; S settle -1.65; S:coat_rail -1.65 1.5; S indoor_urn 1.0; "
             "S indoor_bust 1.9; chandelier -.6 -.2 d.6; rug -.35 2.0 2.2x3.6; rug -.35 -2.2 2.4x3.4; W:shield 3.7; "
             "S:lamp 1.0; W half_cabinet 3.75; W:picture1 .45 .8x.9; W blanket_chest .45; N:lamp .4; "
+            "@ gold_dog -0.25 -1.15 a180; "
         ),
         "Kitchen": (
             "E kitchen_counter -4.0; E kitchen_counter -3.1; E stove -2.25; E hood -2.25 y1.5; E kitchen_counter -1.4; "
@@ -322,14 +325,14 @@ TEXT = {
             "@ dining_chair -1.65 -.35 a90; @ dining_chair 1.65 -.35 a-90; rug 0 -.35 4.4x2.6; chandelier -.0 -.35; "
             "W armor -1.9; E fireplace 0; E chimney 0 y1.2; E indoor_urn -1.6; E indoor_urn 1.6; N kitchen_sideboard 0; "
             "N:picture 0 1.2x.7; S kitchen_sideboard 0; S:mirror 0; S:lamp -.8; S:lamp .8; N:lamp -3.3; S armor 3.2; "
-            "S:shield -3.2; W half_cabinet 1.7; W:picture3 1.7 .9x.6; N:lamp 3.3; "
+            "S:shield -3.2; W half_cabinet 1.7; W:picture3 1.7 .9x.6; N:lamp 3.3; @ woof_table 1.85 0.65; "
         ),
         "Gallery": (
             "E indoor_bust 3.0; W console_table 0; W:picture3 0 1.0x.7; W armor -2.0; W:lamp -1.0; W:lamp .95; "
             "W:picture1 -3.2 .9x1.0; N settle 1.3; N:picture 1.3 1.2x.8; S low_bookcase .8; S:picture2 .8 .9x.7; "
             "S indoor_urn 1.9; E:picture 0 1.0x.9; E:picture1 -1.5 .7x.9; E:lamp -.8; E:lamp 1.4; "
             "chandelier -.8 -.4 d.5; rug -1.2 -.6 2.2x4.6; rug -.8 3.2 2.6x1.6; W half_cabinet -3.5; N:lamp 2.4; "
-            "S:lamp 2.4; "
+            "S:lamp 2.4; @ chip_vault -2.55 3.95 a90; "
         ),
         "Bedroom": (
             "E bed -1.6; E nightstand -2.85; E nightstand -.35; E:lamp -2.85; E:lamp -.35; E:picture1 -1.6 1.2x.8; "
@@ -355,7 +358,7 @@ TEXT = {
             "N:mirror 0; S column -1.8; S column 1.5; S console_table -.2; S:picture1 -.2 1.0x.9; chandelier -1.7 0; "
             "chandelier 1.9 0; rug .1 -.1 5.6x3.0; W indoor_bust -1.8; N settle -3.9; W half_cabinet 1.95; "
             "W:picture1 1.95 .9x.7; N:lamp -3.4; S:lamp -.95; S:lamp .85; N:picture3 -4.2 .8x.6; S:picture3 4.0 .9x.6; "
-            "E:lamp 1.15; W:lamp 1.0; "
+            "E:lamp 1.15; W:lamp 1.0; @ glass_tower 1.45 0.55 a90; "
         ),
     },
     "toyworks": {
@@ -370,7 +373,7 @@ TEXT = {
             "@ shop_counter .9 -.3 a180; @ stool .9 -1.0; W indoor_nutcracker -1.6; W toy_shelf 1.5; E toy_shelf 1.45; "
             "S indoor_nutcracker -1.2; S indoor_nutcracker .9; E toy_blocks -1.6; N:bunting 0 5.2; S:bunting 0 5.2; "
             "N:lamp -.4; S:lamp -2.0; S:lamp 1.7; pendant .9 -.3 d.6; S indoor_parcels 1.88; S blanket_chest -2.2; "
-            "rug -.2 1.6 2.6x1.6; E:lamp -1.2; "
+            "rug -.2 1.6 2.6x1.6; E:lamp -1.2; @ jack_box 1.25 1.05 a180; "
         ),
         "Kitchen": (
             "E kitchen_counter -2.35; E stove -1.5; E hood -1.5 y1.5; E kitchen_counter -.65; S kitchen_sideboard -1.1; "
@@ -385,6 +388,7 @@ TEXT = {
             "E:chalkboard .5 1.6; S indoor_nutcracker 1.75; W indoor_parcels -2.2; E filing_cabinet .1; "
             "pendant -1.4 .2 d.7; pendant .6 .2 d.7; pendant 0 -2.4 d.6; S:lamp -.8; W:lamp 3.4; S:bunting -.2 2.2; "
             "@ rocking_horse 1.9 -.8 a-50; @ island -.6 2.1; rug .0 -2.3 2.6x1.2; W:lamp -2.8; "
+            "@ pizza_train -0.2 -1.75 a-90; "
         ),
         "Study": (
             "N desk -.6; @ office_chair -.6 -.65 a170; @ table_lamp_fixed -1.1 -1.5 y.75; N:chalkboard -.6 1.5; "
@@ -400,7 +404,7 @@ TEXT = {
             "E bed -2.2; E floor_lamp -3.45; E nightstand -.95; E:lamp -.95; E:picture1 -2.2 1.0x.7; "
             "rug .3 -2.2 2.4x2.8; W wardrobe .1; W low_bookcase 1.4; W:picture 1.4 .7x.5; E dresser 1.85; "
             "E:mirror 1.85; E blanket_chest 3.1; E:lamp 1.25; W:bunting 1.0 1.8; N plant_large -1.4; "
-            "W:picture2 -3.0 .8x.6; rug .2 1.6 1.6x1.4; "
+            "W:picture2 -3.0 .8x.6; rug .2 1.6 1.6x1.4; @ bear_hospital 0.15 1.65 a-90; "
         ),
     },
     "igloo": {
@@ -430,6 +434,7 @@ TEXT = {
             "@ dining_chair -1.3 2.2 a90; rug -.2 2.2 2.6x2.2; pendant -.2 2.2; E kitchen_sideboard -.5; "
             "E:picture3 -.5 1.0x.6; S blanket_chest -.6; S:picture1 -.6 .8x.6; E:lamp .5; N:lamp .25; "
             "rug -.7 -2.0 1.0x2.4; E plant_large 3.6; W fish_barrel 3.4; W:lamp 2.0; pendant -.1 -1.5 d.6; "
+            "@ warm_box 0.05 -1.15 a135; "
         ),
         "Study": (
             "E low_bookcase 1.6; E:picture3 1.6 .8x.6; @ desk -.5 -.4 a180; @ office_chair -.5 -1.1 a12; "
@@ -441,7 +446,7 @@ TEXT = {
             "@ ice_hole -1.8 -.1; @ ice_hole 1.8 -.1; @ stool -2.75 -.5; @ stool 2.75 -.5; N fish_barrel 0; "
             "S blanket_chest -1.6; S:net -2.02 1.5; S low_bookcase 1.7; S:picture3 1.7 .9x.6; S:life_ring 2.7; "
             "N:lamp -.5; N:lamp .5; S:lamp -1.05; E low_bookcase -1.1; E:picture3 -1.0 .9x.6; W half_cabinet -1.0; "
-            "W:life_ring -1.0; E:lamp -.25; S side_table 3.1; S fish_barrel -3.2; "
+            "W:life_ring -1.0; E:lamp -.25; S side_table 3.1; S fish_barrel -3.2; @ penguin_queue -0.45 -0.25; "
         ),
         "Bathroom": (
             "@ hot_tub .75 2.0; N bathroom_sink .2; N:mirror .2; N:lamp .85; N nightstand 1.5; E toilet -1.7; "
@@ -453,6 +458,7 @@ TEXT = {
             "E bed -2.1; E nightstand -3.35; E nightstand -.85; E:lamp -3.35; E:lamp -.85; E:picture3 -2.1 1.0x.7; "
             "rug .3 -2.1 2.4x2.8; W wardrobe .6; S dresser .9; S:mirror .9; S blanket_chest -.9; S:picture1 -.9 .8x.6; "
             "N low_bookcase -1.0; N:picture2 -1.0 .7x.5; E:lamp 2.3; W:lamp -2.4; rug .2 1.9 1.6x1.4; W:lamp 1.5; "
+            "@ snowball_stash 1.25 1.95 a180; "
         ),
     },
     "observatory": {
@@ -474,14 +480,14 @@ TEXT = {
             "@ dining_table .3 2.2; @ dining_chair -.15 1.45; @ dining_chair .75 1.45 a5; "
             "@ dining_chair -.15 2.95 a180; @ dining_chair .75 2.95 a176; rug .3 2.2 2.4x2.2; pendant .3 2.2; "
             "W:star_chart 2.0 1.3; rug .6 -2.3 1.0x2.0; pendant .2 -2.0 d.6; S:picture3 .3 .9x.6; E:lamp 1.8; "
-            "S plant_large 1.7; "
+            "S plant_large 1.7; @ moon_cheese 0.05 -0.15; "
         ),
         "Study": (
             "N bookshelf -2.4; @ desk -.3 -.3 a180; @ office_chair -.3 -1.0 a-10; @ table_lamp_fixed -.3 -.25 y.75; "
             "rug -.3 -.4 3.0x2.2; W half_cabinet -1.7; W:picture3 -1.7 .9x.6; W telescope 1.7; S:chalkboard .7 1.8; "
             "S low_bookcase .1; S low_bookcase 1.35; E orrery -1.7; E filing_cabinet 1.4; @ globe 1.6 -.2; "
             "S filing_cabinet -3.2; planets 1.7 -.6 d.45; E:lamp .95; W:lamp 1.0; S:lamp -.5; N:lamp -1.2; "
-            "N low_bookcase 2.6; "
+            "N low_bookcase 2.6; @ washer_rocket 0.05 1.25 a90; "
         ),
         "Bathroom": (
             "E bathtub -1.9; W bathroom_sink -1.6; W:mirror -1.6; W:lamp -.9; W toilet 1.2; E washer 1.1; "
@@ -492,6 +498,7 @@ TEXT = {
             "N bed .2; N nightstand -1.0; N nightstand 1.4; N:lamp -1.0; N:lamp 1.4; N:picture1 .2 1.1x.7 y1.75; "
             "rug .2 -1.6 2.8x2.2; W wardrobe 1.7; E dresser 1.75; E:mirror 1.75; S blanket_chest 1.0; "
             "S:picture3 1.0 .8x.6; E:lamp 1.1; W:picture -1.6 .8x.6; planets .3 .8 d.45; W low_bookcase -1.4; "
+            "@ suitcase_alien 0.25 0.55; "
         ),
         "MapRoom": (
             "@ chart_table .9 .3 a90; E desk -1.5; E:star_chart -1.5 1.4; @ office_chair 1.55 -1.5 a95; "
