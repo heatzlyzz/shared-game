@@ -60,6 +60,17 @@ For one player, or up to four on the same Wi-Fi. Godot 4.8 standard, not .NET (b
 - The inside is a 3D room (`main/shop_room.gd`) and the building shows real gear in its windows (`world/street/shop_front.gd`).
 - Models: `art/blender/burglar_shop.py` (shop, ladder, gear), `art/blender/shop_room.py` (room and shopkeeper) and `art/blender/burglar_more.py` (clothes).
 
+## The hideout, looks and moves
+- Clicking the character in the menu opens the hideout (`main/hideout/`): mirrors, nine tabs, live pictures and three saved outfits.
+- `shared/looks.gd` has body, face, hair and color choices; `own` means as that burglar was born. `Wardrobe.clean` repairs any look from an old save or another player.
+- Hold G for the funny moves (`shared/emotes.gd`).
+
+## The Long Night and the job of the day
+- The board on the street starts both. `nights/` keeps their own books: a job has `job.shift` (null in a normal job), and the career does not change.
+- Use `Houses.open()` for houses people can visit. `Houses.ALL` also holds the houseboat, which stands in no town yet.
+- After a job, `movies/replay/` shows the funniest moment as a security camera saw it. `job.tape` records it.
+- The first job is kinder: ask `job.is_first()`.
+
 ## Who owns what
 | Person | Folders | Job |
 |---|---|---|
@@ -84,6 +95,8 @@ For one player, or up to four on the same Wi-Fi. Godot 4.8 standard, not .NET (b
 | Characters with faces, knees and gestures; intro movie; end-of-night scenes | A | Done |
 | Second town with four houses, skill tree, house map on the computer, new intro, fancy graphics switch | A | Done |
 | Photos for every room, two-story Goose Manor, new burglars, slapstick, awards, newspaper, funny voices, stream chat votes | A | Done |
+| Hideout with looks and moves, eight reworked burglars, The Long Night, job of the day, replays, voice chat | A | Done |
+| Third town (harbor) with the houseboat | A | In progress |
 | Own rooms for every house, stairs, burglar shop, 30 skills, sleeping grandpa, hiding views, new menus and models, better walking | A | Done |
 
 ## How B's part plugs in
@@ -102,7 +115,7 @@ For one player, or up to four on the same Wi-Fi. Godot 4.8 standard, not .NET (b
 - Anything with `@rpc` functions needs a fixed `name` before it is added, or messages between players get lost.
 - Move physics items only right after `await get_tree().physics_frame`, or the move is undone.
 
-Controls: WASD move, Shift sneak, F flashlight, left click pick up or put down, right click throw, Tab peek, Q give the dog a treat, V whistle, B talk (voice chat, off until turned on), E doors, windows, light switches, hiding, computer and driving off, Esc menu.
+Controls: WASD move, Shift sneak, F flashlight, left click pick up or put down, right click throw, Tab peek, Q give the dog a treat, V whistle, B talk (voice chat, off until turned on), G funny moves, E doors, windows, light switches, hiding, computer and driving off, Esc menu.
 
 ## Multiplayer
 `main/net.gd` (autoload `Net`) connects players and changes scenes for everybody. The host decides everything in a round: items (`main/job.gd`), grandpa and dog (`gameplay/extras.gd`). Guests ask the host with functions marked `@rpc` and copy what it sends. Alone, you are simply a host without guests, so write new things once, the online way. It uses port 24565 and works on the same Wi-Fi.
@@ -110,5 +123,5 @@ Controls: WASD move, Shift sneak, F flashlight, left click pick up or put down, 
 Models: our own Blender scripts are in `art/blender/`, and each one rebuilds its `.glb` files.
 
 ## Notes for the other side
-- Both players need the same version: `Net.VERSION` is 7, and older games cannot join.
+- Both players need the same version: `Net.VERSION` is 8, and older games cannot join. Raise it when a message between players changes.
 Write new signals, functions or scenes the other person needs here.
