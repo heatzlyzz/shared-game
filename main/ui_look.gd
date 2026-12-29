@@ -127,6 +127,14 @@ static func ink_label(text: String, font_size: int, color := INK, fat := true) -
 	return made
 
 
+## A taped strip of paper for the title of a whole screen.
+static func sign_paper() -> CutPaper:
+	var strip := CutPaper.make(PAPER, 18, 4)
+	strip.tape = ["tl", "tr"]
+	strip.shadow = 5.0
+	return strip
+
+
 ## Cardboard for a button. kind: "Button", "SmallTab", "BigTab", "Gold" or "Poor", state: "normal", "hover", "pressed" or "disabled".
 static func cardboard(kind: String, state: String) -> CutPaper:
 	var look: Array = {"SmallTab": [KRAFT, 4.0], "BigTab": [KRAFT, 7.0], "Gold": [SUN, 6.0], "Poor": [Color("e0cdb4"), 3.0]}.get(kind, [KRAFT, 5.0])
@@ -246,6 +254,26 @@ static func make_lively(button: Button) -> void:
 	button.mouse_exited.connect(grow.bind(1.0))
 	button.button_down.connect(grow.bind(0.95))
 	button.button_up.connect(grow.bind(1.0))
+
+
+## A little note with "+$20" or "-$60" that floats up from the money when it changes.
+static func show_change(from: Control, change: int) -> void:
+	if change == 0 or not from.is_visible_in_tree():
+		return
+	var note := ink_label("%s$%d" % ["+" if change > 0 else "-", absi(change)], 22, LEAF if change > 0 else BLOOD)
+	var paint := CutPaper.make(Color("fffaf0"), 10, 3)
+	note.add_theme_stylebox_override("normal", paint)
+	note.top_level = true
+	note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	note.z_index = 5
+	from.add_child(note)
+	note.global_position = from.global_position + Vector2((from.size.x - note.get_combined_minimum_size().x) / 2.0, from.size.y + 4.0)
+	note.rotation = -0.06
+	var tween := note.create_tween()
+	tween.tween_property(note, "position:y", note.position.y + 16.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_interval(0.8)
+	tween.tween_property(note, "modulate:a", 0.0, 0.3)
+	tween.tween_callback(note.queue_free)
 
 
 ## A panel that jumps into view.

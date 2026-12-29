@@ -65,14 +65,30 @@ func _ready() -> void:
 func _on_started(_items: Array) -> void:
 	_is_snack_due = id == "snack"
 	if id == "party":
-		_balloons = Balloons.new()
-		_balloons.name = "Balloons"
-		_balloons.job = job
-		add_child(_balloons)
-		await get_tree().physics_frame
-		_balloons.begin(job.night_seed())
+		await add_balloons(job.night_seed())
 	if id == "storm":
 		job.sounds.start_loop("mountain_wind" if job.yard.is_snowy else "rain", -17.0)
+
+
+func has_balloons() -> bool:
+	return _balloons != null
+
+
+func add_balloons(balloon_seed: int) -> void:
+	if _balloons:
+		return
+	_balloons = Balloons.new()
+	_balloons.name = "Balloons"
+	_balloons.job = job
+	add_child(_balloons)
+	await get_tree().physics_frame
+	_balloons.begin(balloon_seed)
+
+
+## One clap of thunder out of a clear sky.
+func boom() -> void:
+	thunder = THUNDER_SECONDS * 2.0
+	job.sounds.play("thunder", -1.0)
 
 
 func _process(delta: float) -> void:

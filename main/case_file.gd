@@ -54,7 +54,8 @@ func _process(delta: float) -> void:
 
 
 ## Puts everything in the file. "results" has a name, a grade and the pay of each thing.
-func fill(results: Array, pay: int, lost: String, caught: bool, stars: Array[bool], before: Texture2D, after: Texture2D, xp: int, is_insured: bool) -> void:
+## "complaints" is what the owner says about it.
+func fill(results: Array, pay: int, lost: String, caught: bool, stars: Array[bool], before: Texture2D, after: Texture2D, xp: int, is_insured: bool, complaints := []) -> void:
 	var any_wrong := not stars[0]
 	_is_flawless = stars.all(func(star): return star)
 	_job = "Case %d: %s" % [Net.job_args.get("round", 1), Houses.ALL[Net.job_args.get("house", "cottage")]["name"]]
@@ -83,6 +84,12 @@ func fill(results: Array, pay: int, lost: String, caught: bool, stars: Array[boo
 	verdict.position = Vector2(574, 74) - verdict.size / 2.0
 	_stage.add_child(verdict)
 	_slam(verdict, end, -3.0)
+	if not complaints.is_empty():
+		var says := OwnerSays.new(complaints, Houses.ALL[Net.job_args.get("house", "cottage")].get("who", "grandpa"), 668.0)
+		says.sounds = sounds
+		says.position = Vector2(42, 296)
+		_stage.add_child(says)
+		create_tween().tween_callback(says.begin).set_delay(end + 0.7)
 	refresh()
 
 

@@ -20,7 +20,12 @@ static var stars := {}
 static var owned: Array = Wardrobe.FREE.duplicate()
 static var look := Wardrobe.DEFAULT_LOOK.duplicate()
 static var player_name := "Burglar"
-static var volumes := {"Music": 0.7, "Sounds": 0.9}
+static var volumes := {"Music": 0.7, "Sounds": 0.9, "Voice": 1.0}
+## One of Voice.MODES. The microphone stays closed until the player changes this.
+static var voice_mode := "off"
+static var mic_gain := 1.0
+## Whether talking out loud can wake people up. The one of the host counts.
+static var voice_wakes := true
 static var mouse_speed := 1.0
 static var is_fullscreen := false
 ## Reflections, mist in the light and soft bounce light. Turned off by itself on slow computers.
@@ -41,6 +46,9 @@ static var seen_intro := false
 static var town := "snooze"
 ## Where this player last joined a friend.
 static var last_address := ""
+## For streamers: whose chat may vote, and whether addresses stay hidden.
+static var stream_channel := ""
+static var hides_address := false
 
 
 ## Starts over, but keeps the name and settings.
@@ -65,7 +73,7 @@ static func reset() -> void:
 
 static func save() -> void:
 	var file := ConfigFile.new()
-	for key in ["money", "round_number", "levels", "houses", "stars", "owned", "look", "player_name", "volumes", "mouse_speed", "is_fullscreen", "is_fancy", "trophies", "geese", "seen_intro", "last_address", "town", "xp", "skills", "gear", "burglars", "looks"]:
+	for key in ["money", "round_number", "levels", "houses", "stars", "owned", "look", "player_name", "volumes", "voice_mode", "mic_gain", "voice_wakes", "mouse_speed", "is_fullscreen", "is_fancy", "trophies", "geese", "seen_intro", "last_address", "town", "xp", "skills", "gear", "burglars", "looks", "stream_channel", "hides_address"]:
 		file.set_value(SECTION, key, _values()[key])
 	file.save(_path())
 
@@ -80,11 +88,18 @@ static func load_save() -> void:
 	_merge(levels, file.get_value(SECTION, "levels", {}))
 	_merge(volumes, file.get_value(SECTION, "volumes", {}))
 	mouse_speed = clampf(float(file.get_value(SECTION, "mouse_speed", 1.0)), 0.2, 3.0)
+	voice_mode = str(file.get_value(SECTION, "voice_mode", "off"))
+	if voice_mode not in ["push", "open"]:
+		voice_mode = "off"
+	mic_gain = clampf(float(file.get_value(SECTION, "mic_gain", 1.0)), 0.3, 4.0)
+	voice_wakes = bool(file.get_value(SECTION, "voice_wakes", true))
 	is_fullscreen = bool(file.get_value(SECTION, "is_fullscreen", false))
 	is_fancy = bool(file.get_value(SECTION, "is_fancy", true))
 	seen_intro = bool(file.get_value(SECTION, "seen_intro", false))
 	geese = maxi(0, int(file.get_value(SECTION, "geese", 0)))
 	last_address = str(file.get_value(SECTION, "last_address", "")).left(64)
+	stream_channel = StreamChat.clean(str(file.get_value(SECTION, "stream_channel", "")))
+	hides_address = bool(file.get_value(SECTION, "hides_address", false))
 	town = str(file.get_value(SECTION, "town", town))
 	xp = maxi(0, int(file.get_value(SECTION, "xp", xp)))
 	skills = Skills.clean(file.get_value(SECTION, "skills", []))
@@ -254,8 +269,9 @@ static func downgrade() -> String:
 
 static func _values() -> Dictionary:
 	return {"money": money, "round_number": round_number, "levels": levels, "houses": houses, "stars": stars, "owned": owned,
-		"look": look, "player_name": player_name, "volumes": volumes,
-		"mouse_speed": mouse_speed, "is_fullscreen": is_fullscreen, "is_fancy": is_fancy, "trophies": trophies, "geese": geese, "seen_intro": seen_intro, "last_address": last_address, "town": town, "xp": xp, "skills": skills, "gear": gear, "burglars": burglars, "looks": looks}
+		"look": look, "player_name": player_name, "volumes": volumes, "voice_mode": voice_mode, "mic_gain": mic_gain, "voice_wakes": voice_wakes,
+		"mouse_speed": mouse_speed, "is_fullscreen": is_fullscreen, "is_fancy": is_fancy, "trophies": trophies, "geese": geese, "seen_intro": seen_intro, "last_address": last_address, "town": town, "xp": xp, "skills": skills, "gear": gear, "burglars": burglars, "looks": looks,
+		"stream_channel": stream_channel, "hides_address": hides_address}
 
 
 static func _merge(into: Dictionary, from: Dictionary) -> void:

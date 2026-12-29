@@ -24,6 +24,8 @@ var target := Vector3.INF
 ## Added to where the head points, for nodding and drooping.
 var nod := 0.0
 var head: Node3D
+## Opens the mouth, whatever the mood is.
+var is_talking := false
 
 var _parts := {}
 var _homes := {}
@@ -85,9 +87,10 @@ func update(delta: float) -> void:
 			_parts["Brow" + side].rotation.z = way * _brows
 			_parts["Brow" + side].position.y = _homes["Brow" + side].y + _lift - blink * 0.004
 	if _parts.has("MouthOh"):
-		var worried: bool = _parts.has("MouthWorry") and not feeling[3] and feeling[1] < -0.3
-		_parts["MouthOh"].visible = feeling[3]
-		_parts["MouthSmile"].visible = not feeling[3] and not worried
+		var is_open: bool = feeling[3] or is_talking
+		var worried: bool = _parts.has("MouthWorry") and not is_open and feeling[1] < -0.3
+		_parts["MouthOh"].visible = is_open
+		_parts["MouthSmile"].visible = not is_open and not worried
 		if _parts.has("MouthWorry"):
 			_parts["MouthWorry"].visible = worried
 

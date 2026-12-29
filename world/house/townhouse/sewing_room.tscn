@@ -14,16 +14,18 @@
 [ext_resource type="Script" path="res://world/furniture/parts/rug.gd" id="12"]
 [ext_resource type="Script" path="res://world/furniture/parts/pendant.gd" id="13"]
 [ext_resource type="PackedScene" path="res://world/furniture/low_bookcase.tscn" id="14"]
-[ext_resource type="Script" path="res://world/furniture/parts/window.gd" id="15"]
-[ext_resource type="Script" path="res://world/lib/room.gd" id="16"]
-[ext_resource type="Script" path="res://world/lib/room_shell.gd" id="17"]
+[ext_resource type="PackedScene" path="res://world/furniture/endless_scarf.tscn" id="15"]
+[ext_resource type="PackedScene" path="res://world/furniture/ironing_board.tscn" id="16"]
+[ext_resource type="Script" path="res://world/furniture/parts/window.gd" id="17"]
+[ext_resource type="Script" path="res://world/lib/room.gd" id="18"]
+[ext_resource type="Script" path="res://world/lib/room_shell.gd" id="19"]
 
 [node name="SewingRoom" type="Node3D"]
-script = ExtResource("16")
+script = ExtResource("18")
 render_layer = 10
 
 [node name="Shell" type="StaticBody3D" parent="."]
-script = ExtResource("17")
+script = ExtResource("19")
 size = Vector2(4.4, 8)
 doorways = Array[Vector3]([Vector3(1, 2.4, 1.1), Vector3(0, 0, 1.1)])
 windows = Array[Vector3]([Vector3(3, 0.4, 1.6)])
@@ -68,6 +70,12 @@ transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -1.954, 0, 2)
 
 [node name="LowBookcase" parent="Furniture" instance=ExtResource("14")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0, -3.785)
+
+[node name="EndlessScarf" parent="Furniture" instance=ExtResource("15")]
+transform = Transform3D(0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, 0.7071, 0.15, 0, 1.15)
+
+[node name="IroningBoard" parent="Furniture" instance=ExtResource("16")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.05, 0, -1.05)
 
 [node name="Decor" type="Node3D" parent="."]
 
@@ -128,7 +136,7 @@ script = ExtResource("11")
 
 [node name="Window" type="Node3D" parent="Decor"]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -2.2, 1.65, 0.4)
-script = ExtResource("15")
+script = ExtResource("17")
 width = 1.6
 curtain_color = Color(0.2471, 0.5412, 0.5255, 1)
 valance = true

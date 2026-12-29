@@ -24,10 +24,15 @@ const PICTURES_OF_SLOTS := {"hat": "hat", "face": "mask", "outfit": "shirt", "ba
 
 var _slot := "hat"
 var _tried := Career.look.duplicate()
+var _scroll := ScrollContainer.new()
+## "hat/crown" -> who wears it on the picture.
+var _models := {}
+var _photographed := Burglars.mine()
 var _tabs := {}
 var _grids := {}
 ## "hat/crown" -> its button.
 var _cards := {}
+var _last_money := Career.money
 var _money := UiLook.ink_label("", 20)
 var _name := UiLook.ink_label("", 22)
 var _note := UiLook.ink_label("", 15, UiLook.FADED, false)
@@ -47,7 +52,7 @@ func _ready() -> void:
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", GAP)
 	box.add_child(tabs)
-	var scroll := ScrollContainer.new()
+	var scroll := _scroll
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.custom_minimum_size = Vector2(COLUMNS * (CARD.x + GAP) + 6, ROWS * (CARD.y + RAIL))
 	box.add_child(scroll)
@@ -85,15 +90,39 @@ func _ready() -> void:
 func open(slot: String) -> void:
 	if slot != _slot:
 		_tried = Career.look.duplicate()
+	var is_new := slot != _slot
 	_slot = slot
 	slot_opened.emit(slot)
 	_refresh()
+	_show_worn()
+	if is_new:
+		_push_along()
 
 
 ## Leaves everything that was only tried on.
 func put_back() -> void:
 	_tried = Career.look.duplicate()
+	_photograph()
 	_refresh()
+	_show_worn()
+
+
+## Rolls the rails until what you wear can be seen.
+func _show_worn() -> void:
+	if not is_inside_tree():
+		return
+	await get_tree().process_frame
+	_scroll.scroll_vertical = 0
+	var card: Control = _cards[_slot + "/" + Career.look[_slot]]
+	if card.position.y + CARD.y > _scroll.size.y - RAIL:
+		_scroll.scroll_vertical = roundi(card.position.y - RAIL * 0.5)
+
+
+## Everything on the rails swings when it is pushed along.
+func _push_along() -> void:
+	for card: Control in _grids[_slot].get_children():
+		card.offset_transform_enabled = true
+		UiLook.swing(card, randf_range(0.05, 0.11))
 
 
 ## Tries on the next or previous thing.
@@ -133,6 +162,8 @@ func _is_owned(slot: String, id: String) -> bool:
 
 
 func _refresh() -> void:
+	UiLook.show_change(_money, Career.money - _last_money)
+	_last_money = Career.money
 	_money.text = "$%d" % Career.money
 	for slot: String in _grids:
 		_grids[slot].visible = slot == _slot
@@ -309,16 +340,13 @@ func _studio(slot: String, id: String) -> SubViewport:
 	view.msaa_3d = Viewport.MSAA_4X
 	view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var model := Avatar.new()
-	var look := {"hat": "none", "face": "none", "outfit": "classic", "back": "none"}
-	look[slot] = id
-	model.set_look(look)
+	model.set_look(_look_for(slot, id))
 	model.rotation.y = PICTURES[slot][3]
 	view.add_child(model)
+	_models[slot + "/" + id] = model
 	var camera := Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	var box: AABB = Mugshot.measure()[PICTURES[slot][0]]
-	camera.position = Vector3(0, box.get_center().y + box.size.y * PICTURES[slot][1], 3)
-	camera.size = box.size.y * PICTURES[slot][2]
+	_aim(camera, slot, model.build.y)
 	camera.environment = Environment.new()
 	camera.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	camera.environment.ambient_light_color = Color(0.75, 0.78, 1)
@@ -329,6 +357,31 @@ func _studio(slot: String, id: String) -> SubViewport:
 	light.light_color = Color(1, 0.94, 0.84)
 	view.add_child(light)
 	return view
+
+
+func _look_for(slot: String, id: String) -> Dictionary:
+	var look := {"who": Burglars.mine(), "hat": "none", "face": "none", "outfit": "classic", "back": "none"}
+	look[slot] = id
+	return look
+
+
+## New pictures when somebody else goes to work.
+func _photograph() -> void:
+	if _photographed == Burglars.mine():
+		return
+	_photographed = Burglars.mine()
+	for key: String in _models:
+		_models[key].set_look(_look_for(key.get_slice("/", 0), key.get_slice("/", 1)))
+		var view: SubViewport = _models[key].get_parent()
+		_aim(view.get_camera_3d(), key.get_slice("/", 0), _models[key].build.y)
+		view.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+## Some burglars are taller than others.
+func _aim(camera: Camera3D, slot: String, tall: float) -> void:
+	var box: AABB = Mugshot.measure()[PICTURES[slot][0]]
+	camera.position = Vector3(0, (box.get_center().y + box.size.y * PICTURES[slot][1]) * tall, 3)
+	camera.size = box.size.y * PICTURES[slot][2] * tall
 
 
 func _swatches(item: Dictionary) -> Control:

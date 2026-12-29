@@ -13,15 +13,16 @@
 [ext_resource type="PackedScene" path="res://world/furniture/indoor_parcels.tscn" id="11"]
 [ext_resource type="PackedScene" path="res://world/furniture/blanket_chest.tscn" id="12"]
 [ext_resource type="Script" path="res://world/furniture/parts/rug.gd" id="13"]
-[ext_resource type="Script" path="res://world/lib/room.gd" id="14"]
-[ext_resource type="Script" path="res://world/lib/room_shell.gd" id="15"]
+[ext_resource type="PackedScene" path="res://world/furniture/jack_box.tscn" id="14"]
+[ext_resource type="Script" path="res://world/lib/room.gd" id="15"]
+[ext_resource type="Script" path="res://world/lib/room_shell.gd" id="16"]
 
 [node name="Hallway" type="Node3D"]
-script = ExtResource("14")
+script = ExtResource("15")
 render_layer = 3
 
 [node name="Shell" type="StaticBody3D" parent="."]
-script = ExtResource("15")
+script = ExtResource("16")
 size = Vector2(5.8, 5.6)
 doorways = Array[Vector3]([Vector3(3, -0.2, 1.1), Vector3(1, -0.2, 1.1), Vector3(0, -2, 1.1), Vector3(0, 1.1, 1.1), Vector3(2, -0.15, 0.98)])
 bare = Array[Vector3]([Vector3(2, -0.15, 1.15)])
@@ -65,6 +66,9 @@ transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 1.88, 0, 2.49)
 
 [node name="BlanketChest" parent="Furniture" instance=ExtResource("12")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -2.2, 0, 2.554)
+
+[node name="JackBox" parent="Furniture" instance=ExtResource("14")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 1.25, 0, 1.05)
 
 [node name="Decor" type="Node3D" parent="."]
 

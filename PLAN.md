@@ -5,7 +5,7 @@ For one player, or up to four on the same Wi-Fi. Godot 4.8 standard, not .NET (b
 
 ## How a round works
 1. You start on the roundabout. Walk to a house and press E to go in. Locked houses cost money and pay more.
-2. A photo shows each room with everything in its place. Move the mouse to use the magnifying glass. The first job uses one room, later jobs up to four.
+2. A photo shows each room with everything in its place. Alone there is no countdown; with friends everybody presses ready. Tab brings the photos back during the job, with time of its own for each room. Move the mouse to use the magnifying glass. The first job uses one room, later jobs up to four.
 3. The stolen items wait on the shelves in the box truck outside. Carry each one in through the front door or a window and put it back where the photo showed it.
 4. The computer in the truck shows live cameras in every room, and sells another look at the photos ($15, then $10 more each time).
 5. Press E beside the driver's door to leave, or get cut off at sunrise.
@@ -19,8 +19,18 @@ For one player, or up to four on the same Wi-Fi. Godot 4.8 standard, not .NET (b
 - What you see while hiding is a model for each place (`art/blender/furniture/hiding.py`).
 - Hide with E in wardrobes, under the bed and under the desk, with empty hands and while he is not looking at you.
 - Loose floorboards creak unless you sneak. V whistles, which lures grandpa and the dog.
-- From the second job on, a night can be special: thunderstorm, power cut, midnight snack or creaky floor (`gameplay/night.gd`).
+- From the second job on, a night can be special: thunderstorm, power cut, midnight snack, creaky floor, sleepwalker or balloon party (`gameplay/night.gd`).
 - Three stars for each house: everything back, all perfect, nobody woke up.
+
+## Slapstick
+- Running into loose furniture makes it wobble and then fall (`gameplay/wobbly.gd`, `gameplay/knocks.gd`). Something tall in your hands bonks on doorways. E sets things upright.
+- The owner comments on every wrong item on the results page (`main/owner_notes.gd`), and friends win silly awards (`gameplay/night_awards.gd`). `gameplay/night_log.gd` remembers what everybody did.
+- After each job there is a morning newspaper (`movies/morning_paper.gd`).
+
+## Streaming
+- `stream/stream_chat.gd` reads a public Twitch chat. No account, no password, and nothing is connected until somebody types a channel under Settings, Streaming.
+- `stream/chat_vote.gd` lets viewers vote with 1, 2 or 3. To add something that can happen: a line in `EVENTS`, and the work in `_happen` (host only) or `_close` (everybody). Any player in the crew may be the streamer.
+- `Career.hides_address` keeps addresses off the screen.
 
 ## Towns
 - `shared/towns.gd` lists the towns and the order of their houses; `shared/houses.gd` describes every house. The box truck on the street drives to the next town (E beside it, host only).
@@ -28,7 +38,7 @@ For one player, or up to four on the same Wi-Fi. Godot 4.8 standard, not .NET (b
 - Challenges on Mitten Peak: a cuckoo clock that hides all noise while it strikes, toy soldiers that see what is in front of them, ice to slip on, and moon lamps that light up when something moves.
 
 ## Houses
-- Every house has its own rooms. The seven later ones are written down in `art/rooms/houses.py`; `python art/rooms/houses.py <house>` builds one again. Four of them have two stories. Do not edit those room scenes by hand.
+- Every house has its own rooms. The seven later ones are written down in `art/rooms/houses.py`; `python art/rooms/houses.py <house>` builds one again. Five of them have two stories, Goose Manor too. `art/rooms/house_check.gd` checks rooms and photo cameras. Do not edit those room scenes by hand.
 - Upstairs windows can be reached from outside with the ladder from the shop.
 
 ## Mouse and menus
@@ -73,6 +83,7 @@ For one player, or up to four on the same Wi-Fi. Godot 4.8 standard, not .NET (b
 | A challenge for each house: squeaky toys, guard geese, lighthouse beam, laser doors | A | Done |
 | Characters with faces, knees and gestures; intro movie; end-of-night scenes | A | Done |
 | Second town with four houses, skill tree, house map on the computer, new intro, fancy graphics switch | A | Done |
+| Photos for every room, two-story Goose Manor, new burglars, slapstick, awards, newspaper, funny voices, stream chat votes | A | Done |
 | Own rooms for every house, stairs, burglar shop, 30 skills, sleeping grandpa, hiding views, new menus and models, better walking | A | Done |
 
 ## How B's part plugs in
@@ -91,7 +102,7 @@ For one player, or up to four on the same Wi-Fi. Godot 4.8 standard, not .NET (b
 - Anything with `@rpc` functions needs a fixed `name` before it is added, or messages between players get lost.
 - Move physics items only right after `await get_tree().physics_frame`, or the move is undone.
 
-Controls: WASD move, Shift sneak, F flashlight, left click pick up or put down, right click throw, Tab peek, Q give the dog a treat, V whistle, E doors, windows, light switches, hiding, computer and driving off, Esc menu.
+Controls: WASD move, Shift sneak, F flashlight, left click pick up or put down, right click throw, Tab peek, Q give the dog a treat, V whistle, B talk (voice chat, off until turned on), E doors, windows, light switches, hiding, computer and driving off, Esc menu.
 
 ## Multiplayer
 `main/net.gd` (autoload `Net`) connects players and changes scenes for everybody. The host decides everything in a round: items (`main/job.gd`), grandpa and dog (`gameplay/extras.gd`). Guests ask the host with functions marked `@rpc` and copy what it sends. Alone, you are simply a host without guests, so write new things once, the online way. It uses port 24565 and works on the same Wi-Fi.
@@ -99,5 +110,5 @@ Controls: WASD move, Shift sneak, F flashlight, left click pick up or put down, 
 Models: our own Blender scripts are in `art/blender/`, and each one rebuilds its `.glb` files.
 
 ## Notes for the other side
-- Both players need the same version: `Net.VERSION` is 6, and older games cannot join.
+- Both players need the same version: `Net.VERSION` is 7, and older games cannot join.
 Write new signals, functions or scenes the other person needs here.
