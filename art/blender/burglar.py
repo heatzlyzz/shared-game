@@ -258,27 +258,7 @@ hen_head += [ball((0, -0.12 + i * 0.03, 1.853 - (i - 1) ** 2 * 0.006), (0.0115, 
 hen_head += [strand([(s * 0.03, -0.142, 1.802), (s * 0.043, -0.138, 1.793), (s * 0.052, -0.122, 1.8)], [0.003, 0.0045, 0.003], dark, 6, 3) for s in (-1, 1)]
 part("HenHead", hen_head, (0, -0.05, 1.72), nest)
 
-# --- faces ---
-form = skull("rookie", None, 5200, False, False)  # the nose sticks out through it
-holes = lambda x, y, z: min(math.hypot(x - s * 0.088, (z - 1.405) * 1.0) for s in (-1, 1)) - (EYE * 1.1) if y < 0 else 1
-half = lambda x, y: 0.103 - 0.076 * min(1.0, max(0.0, (y + 0.17) / 0.17)) - 0.04 * math.exp(-(x / 0.03) ** 2)
-up = lambda y: 1.402 + 0.062 * min(1.0, max(0.0, (y + 0.15) / 0.15))
-band_ = lambda x, y, z: min(half(x, y) - abs(z - up(y)), holes(x, y, z))
-mask = patch(form, dark, band_, 0.005, 0.0075)
-cloth_mask = [mask]
-on_mask = Surface(mask)
-for s in (-1, 1):  # thread around the holes and along the edges
-    cloth_mask.append(stitches([on_mask.front(s * 0.088 + math.sin(a) * 0.091, 1.405 + math.cos(a) * 0.091, 0.0008) for a in [math.tau * i / 16 for i in range(17)] if abs(math.sin(a) * 0.091 + 0.088) > 0.03], thread, 0.009, 0.0085, 0.0024))
-for dz in (-0.017, 0.017):
-    line = [on_mask.out((0, 0.02, 1.464 + dz), (math.sin(a), -math.cos(a), 0), 0.0006) for a in [math.radians(80 + i * 10) for i in range(21)]]
-    cloth_mask.append(stitches(line, thread, 0.009, 0.0085, 0.0022))
-knot_at = on_mask.out((0, 0.02, 1.464), (0, 1, 0), 0.012)
-cloth_mask += [ball(knot_at, (0.03, 0.02, 0.026), dark), ball(knot_at + Vector((0.012, 0.012, 0.004)), (0.016, 0.012, 0.024), dark, (0, 24, 0))]
-bpy.data.objects.remove(form)
-mask = hat("Face_mask", cloth_mask)
-part("MaskTails", [strand([knot_at, knot_at + Vector((s * 0.035, 0.035, -0.03)), knot_at + Vector((s * 0.05, 0.045, -0.09)), knot_at + Vector((s * 0.085, 0.06, -0.15 + s * 0.012))], [0.013, 0.021, 0.026, 0.022], dark, 10, 5, 0.25) for s in (-1, 1)], knot_at, mask)
-
-
+# --- faces (the mask is in burglar_faces.py, cut for every head) ---
 def glasses(mat, thick, outline, lens, front=0.292):
     """Rims, lenses, bridge and arms that hook behind the ears."""
     pieces = []
@@ -388,13 +368,16 @@ sheet = [(i * wide + j, i * wide + j + 1, i * wide + j + wide + 1, i * wide + j 
 outer = shape(cape, sheet, red)
 inner = shape([(x * 0.99, y - 0.011, z + 0.004) for x, y, z in cape], sheet, yellow)
 trim = [strand([cape[i * wide + j] for i in range(ROWS + 1)], [0.009] * 2, gold, 6, 2) for j in (0, COLUMNS)] + [strand([cape[ROWS * wide + j] for j in range(0, wide, 1)], [0.009] * 2, gold, 6, 1)]
-on_cape = Surface(outer)
-rays = []
-for i in range(5):
-    a, b = math.tau * i / 5, math.tau * (i + 0.5) / 5
-    rays += [(math.sin(a) * 0.09, math.cos(a) * 0.09), (math.sin(b) * 0.04, math.cos(b) * 0.04)]
-dots = [on_cape.front(0, 0.8, 0.012, -1)] + [on_cape.front(x, 0.8 + z, 0.009, -1) for x, z in rays]
-badge = [shape(dots, [(0, 1 + i, 1 + (i + 1) % 10) for i in range(10)], yellow, False), strand(dots[1:] + [dots[1]], [0.005] * 2, gold, 6, 1)]
+def star(x, y, z):
+    """Above 0 inside a star with five points."""
+    x, z = x / 0.095, (z - 0.8) / 0.095
+    r, a = math.hypot(x, z), abs((math.atan2(x, z) / (math.tau / 5) + 0.5) % 1 - 0.5) * math.tau / 5
+    return 0.095 * (0.309 / math.cos(a - math.radians(72)) - r) if y > 0 and r < 1.1 else -1
+
+
+badge = [patch(outer, yellow, star, 0.003, 0.008, 3)]
+top_hem = [Vector(p) + Vector((0, 0.004, -0.004)) for p in cape[:wide]]
+trim.append(strand(top_hem, [0.019] * 2, red, 10, 1))  # rolled, so no rib of the collar comes through
 neck = lathe(band(0.182, 0.9, 0.952, 0.11), red, 48, turn=(-3, 0, 0), stretch=(1, 0.95, 1))
 holder = back("Back_cape", [neck, ball((0, -0.176, 0.915), (0.038, 0.016, 0.038), gold), ball((0, -0.19, 0.915), (0.016, 0.01, 0.016), teal)])
 part("CapeCloth", [outer, inner] + trim + badge, (0, 0.13, 1.1), holder)
@@ -413,7 +396,7 @@ button = on_bear.front(0.045, 1.05, 0.004, -1)  # the other eye is a button
 teddy += [ball(button, (0.02, 0.008, 0.02), red, detail=16), strand([button + Vector((-0.008, 0.009, -0.008)), button + Vector((0.008, 0.009, 0.008))], [0.0028] * 2, thread, 5, 1), strand([button + Vector((0.008, 0.009, -0.008)), button + Vector((-0.008, 0.009, 0.008))], [0.0028] * 2, thread, 5, 1)]
 teddy += [lathe(band(0.108, 0.925, 0.955, 0.06), red, 40, (0, 0.272, 0)), ball((0, 0.385, 0.935), (0.014, 0.012, 0.014), red, detail=12)] + [ball((s * 0.032, 0.385, 0.937), (0.03, 0.013, 0.021), red, (0, s * 16, 0)) for s in (-1, 1)]
 teddy += [boxwrap(patch(bear, sack_dark, lambda x, y, z: min(0.026 - abs(x + 0.08), 0.024 - abs(z - 0.76)) if y > 0.3 else -1, 0.002, 0.004))]
-holder = back("Back_teddy", [strand([(s * 0.07, 0.2, 0.95)] + [skin_of_top.out((0, 0, 0.8), (s * w, y, h), 0.004) for w, y, h in ((0.55, 0.5, 0.75), (0.55, -0.4, 0.75), (0.65, -1, 0.2), (0.8, -1, -0.5), (1, -0.4, -0.85), (1, 0.4, -0.85))] + [(s * 0.12, 0.21, 0.62)], [0.021] * 2, leather, 8, 5, 0.35) for s in (-1, 1)])
+holder = back("Back_teddy", [webbing(skin_of_top, (0, 0, 0.8), [(s * w, y, h) for w, y, h in ((0.35, 1, 0.75), (0.55, 0.5, 0.95), (0.55, -0.4, 0.95), (0.65, -1, 0.2), (0.8, -1, -0.5), (1, -0.4, -0.85), (1, 0.4, -0.85), (0.6, 1, -0.75))], 0.019, 0.0085, leather) for s in (-1, 1)])
 part("Teddy", teddy, (0, 0.18, 0.95), holder)
 
 for name, up in (("Hat_top", 0.035), ("Hat_party", 0.02), ("Streamers", 0.02)):  # above the hair
@@ -431,7 +414,7 @@ for s, side in SIDES:
     split("Leg" + side, "Shin" + side, (s * FOOT, -0.004, KNEE), (0, 0, -1), 0.1, pants)
     split("Arm" + side, "Fore" + side, flip(ELBOW, s), (s * 0.13, -0.04, -0.28), 0.066, shirt)
 count()
-export(OUT)
+save(OUT)
 
 
 LOOSE = {"Bobble": "Hat_beanie", "Streamers": "Hat_party", "Propeller": "Hat_propeller", "HenHead": "Hat_chicken", "MaskTails": "Face_mask", "SackBag": "Back_sack", "CapeCloth": "Back_cape", "Teddy": "Back_teddy"}

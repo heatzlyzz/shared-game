@@ -205,7 +205,7 @@ func buy() -> void:
 		_sounds.play("locked")
 		_shake(_purse)
 		if is_new:
-			_say(TALK["poor"].pick_random())
+			_say(TALK["poor"].pick_random(), "worried")
 		return
 	_sounds.play("cash" if is_new else "upgrade")
 	_cheer = 1.6
@@ -218,8 +218,9 @@ func buy() -> void:
 	_refresh()
 
 
-func _say(text: String) -> void:
+func _say(text: String, feeling := "sly") -> void:
 	_room.talking = _bubble.say(text)
+	_room.feeling = feeling
 
 
 func _all(kind: String) -> Dictionary:

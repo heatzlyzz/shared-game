@@ -186,7 +186,7 @@ for s_, side in SIDES:
     for y, end, r in ((-0.14, "Front", 0.041), (0.16, "Back", 0.05)):
         split("Leg" + end + side, "Shin" + end + side, (s_ * 0.079, y + (0.006 if end == "Front" else -0.006), 0.125), (0, 0, -1), r, fur)
 count()
-export(OUT)
+save(OUT)
 if not MOOD:
     preview(PICTURE, (0, -0.05, 0.31), 1.9, 38, 0.3)
     shots(PICTURE, [("face", (0, -0.3, 0.46), 0.95, 14, 0.06), ("rear", (0, -0.03, 0.31), 1.9, 215, 0.45), ("side", (0, -0.05, 0.31), 1.9, 90, 0.05)])
