@@ -90,6 +90,7 @@ var _crouch := 0.0
 var _avatar: Avatar
 var _highlight := Highlight.new()
 
+@onready var _shape: CollisionShape3D = $Shape
 @onready var camera: Camera3D = $Camera
 @onready var ray: RayCast3D = $Camera/Ray
 @onready var hold_point: Marker3D = $Camera/HoldPoint
@@ -249,6 +250,8 @@ func climb(points: PackedVector3Array, seconds: float) -> void:
 func hide_in(view: Transform3D, eyes: float) -> void:
 	_start_slip(0.0)
 	is_hidden = true
+	# Whoever is under the desk must not shove the things on top of it.
+	_shape.disabled = true
 	flashlight.hide()
 	if hands:
 		hands.hide()
@@ -262,6 +265,7 @@ func come_out(at: Vector3) -> void:
 	_start_slip(camera.rotation.x)
 	is_hidden = false
 	_jump_to(at)
+	_shape.disabled = false
 	_crouch = 1.0
 	_eyes = CROUCH_HEIGHT
 	if hands:
