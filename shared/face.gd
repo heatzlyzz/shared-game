@@ -16,6 +16,8 @@ const MOODS := {
 	"snore": [1.0, -0.2, 0.006, true],
 	"searching": [0.3, 0.2, 0.01, false],
 }
+## Small expressions: a mood, and which brow goes up (1 is the left one).
+const WHIMS := [["happy", 0.0], ["happy", 1.0], ["sly", 0.0], ["sly", -1.0], ["searching", 1.0], ["calm", 1.0], ["calm", -1.0]]
 const MOUTHS := ["MouthOh", "MouthWorry", "MouthGrit"]
 const BLINK_SECONDS := 0.17
 const MOST_YAW := 1.05
@@ -27,6 +29,8 @@ var target := Vector3.INF
 ## Added to where the head points, for nodding and drooping.
 var nod := 0.0
 var head: Node3D
+## Now and then a small expression of its own while calm: a squint, a grin, one raised brow.
+var is_lively := false
 ## Opens the mouth, whatever the mood is.
 var is_talking := false
 
@@ -40,6 +44,10 @@ var _look := Vector2.ZERO
 var _glance := Vector2.ZERO
 var _until_glance := 1.0
 var _until_blink := randf_range(1.0, 4.0)
+## Seconds until the next small expression, and which mood and raised brow it is.
+var _until_whim := randf_range(3.0, 8.0)
+var _whim := ["", 0.0]
+var _raised := 0.0
 
 
 ## "shut_angle" is how far a lid turns to close the eye.
@@ -71,7 +79,7 @@ func stay_at(part_name: String, at: Vector3) -> void:
 
 
 func update(delta: float) -> void:
-	var feeling: Array = MOODS[mood]
+	var feeling: Array = MOODS[_whim_or_mood(delta)]
 	var weight := minf(1.0, delta * 11.0)
 	_until_blink -= delta
 	if _until_blink < 0.0:
@@ -80,6 +88,7 @@ func update(delta: float) -> void:
 	_shut = lerpf(_shut, feeling[0], weight)
 	_brows = lerpf(_brows, feeling[1], weight)
 	_lift = lerpf(_lift, feeling[2], weight)
+	_raised = lerpf(_raised, _whim[1], minf(1.0, delta * 8.0))
 	var goal := _wanted_look(delta)
 	_look = _look.lerp(goal, minf(1.0, delta * 7.0))
 	head.rotation = Vector3(_look.y * 0.8 + nod, _look.x * 0.8, -_look.x * 0.06)
@@ -93,13 +102,26 @@ func update(delta: float) -> void:
 			eye.rotation = eye.rotation.lerp(Vector3(eyes.y, eyes.x, 0.0), minf(1.0, delta * 20.0))
 		if _parts.has("Brow" + side):
 			_parts["Brow" + side].rotation.z = way * _brows
-			_parts["Brow" + side].position.y = _homes["Brow" + side].y + _lift - blink * 0.004
+			_parts["Brow" + side].position.y = _homes["Brow" + side].y + _lift - blink * 0.004 + maxf(0.0, way * _raised) * 0.013
 	if _parts.has("MouthOh"):
 		var shown := "MouthOh" if feeling[3] or is_talking else ("MouthGrit" if mood == "angry" else ("MouthWorry" if feeling[1] < -0.3 else ""))
 		_parts["MouthSmile"].visible = not _parts.has(shown)
 		for mouth: String in MOUTHS:
 			if _parts.has(mouth):
 				_parts[mouth].visible = mouth == shown
+
+
+## The mood, unless something crosses its mind.
+func _whim_or_mood(delta: float) -> String:
+	if not is_lively or mood != "calm" or is_talking:
+		_whim = ["", 0.0]
+		return mood
+	_until_whim -= delta
+	if _until_whim < 0.0:
+		var is_over: bool = _whim[0] != ""
+		_until_whim = randf_range(3.5, 9.0) if is_over else randf_range(1.0, 2.0)
+		_whim = ["", 0.0] if is_over else WHIMS.pick_random()
+	return _whim[0] if _whim[0] != "" else mood
 
 
 ## Yaw and pitch toward the target, or some idle direction.

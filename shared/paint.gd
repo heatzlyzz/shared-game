@@ -36,10 +36,10 @@ static func colors_of(look: Dictionary) -> Dictionary:
 	return colors
 
 
-## Which pattern is on the jumper. "own" is the stripes it was knitted with.
+## Which pattern is on the jumper. Printed, so that it stays clean however the arms are held.
 static func pattern_of(look: Dictionary) -> String:
 	var chosen: String = look.get("pattern", Looks.OWN)
-	return chosen if PATTERNS.has(chosen) else Wardrobe.ITEMS["outfit"][look["outfit"]].get("pattern", Looks.OWN)
+	return chosen if PATTERNS.has(chosen) else Wardrobe.ITEMS["outfit"][look["outfit"]].get("pattern", "stripes")
 
 
 static func dress(parts: Dictionary, look: Dictionary) -> void:
@@ -51,7 +51,7 @@ static func dress(parts: Dictionary, look: Dictionary) -> void:
 	for part_name: String in parts:
 		var part: MeshInstance3D = parts[part_name]
 		var is_sleeve := part_name.begins_with("Arm") or part_name.begins_with("Fore")
-		var is_printed: bool = pattern != Looks.OWN and (is_sleeve or part_name == "Body" or part_name.begins_with("Outfit_"))
+		var is_printed: bool = is_sleeve or part_name == "Body" or part_name.begins_with("Outfit_")
 		for i in part.mesh.get_surface_count():
 			var material: Material = part.mesh.surface_get_material(i)
 			var paint_name := material.resource_name
@@ -65,9 +65,9 @@ static func dress(parts: Dictionary, look: Dictionary) -> void:
 				part.set_surface_override_material(i, painted["patch"])
 				continue
 			if is_print:
-				key = "sleeve" if is_sleeve else "body"
+				key = ("sleeve" if part_name.begins_with("Arm") else "cuff") if is_sleeve else "body"
 			if not painted.has(key):
-				painted[key] = _print(material, colors, pattern, is_sleeve) if is_print else _paint(material, colors)
+				painted[key] = _print(material, colors, pattern, key) if is_print else _paint(material, colors)
 			part.set_surface_override_material(i, painted[key])
 
 
@@ -89,13 +89,14 @@ static func _paint(material: BaseMaterial3D, colors: Dictionary) -> Material:
 	return result
 
 
-static func _print(material: BaseMaterial3D, colors: Dictionary, pattern: String, is_sleeve: bool) -> Material:
+static func _print(material: BaseMaterial3D, colors: Dictionary, pattern: String, piece: String) -> Material:
 	var result := ShaderMaterial.new()
 	result.shader = PRINT
 	result.set_shader_parameter("shirt", colors["Shirt"])
 	result.set_shader_parameter("stripe", colors["Stripe"])
 	result.set_shader_parameter("kind", PATTERNS.find(pattern))
-	result.set_shader_parameter("is_sleeve", is_sleeve)
+	result.set_shader_parameter("is_sleeve", piece != "body")
+	result.set_shader_parameter("start", 0.173 if piece == "cuff" else 0.0)
 	if material.normal_enabled and material.normal_texture:
 		result.set_shader_parameter("knit", material.normal_texture)
 		result.set_shader_parameter("knit_depth", material.normal_scale)
