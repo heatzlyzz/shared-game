@@ -109,7 +109,7 @@ func _add_fence() -> void:
 		if is_low:
 			var middle: Vector2 = (side[0] + side[1]) / 2.0
 			yard.box(Vector3(middle.x, 1.0, middle.y), Vector3(side[0].distance_to(side[1]), 2.0, 0.2))
-	add_child(fence.sign_at(Vector2(LEFT, FRONT), Vector2(LEFT, BACK), 5.2))
+	add_child(fence.sign_at(Vector2(LEFT, FRONT), Vector2(LEFT, BACK), 8.15))
 
 
 func _add_plants() -> void:
