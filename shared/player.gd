@@ -68,6 +68,8 @@ var is_hidden := false
 var _hidden_yaw := 0.0
 ## 0 to 1 while slipping in or out, and where the camera came from.
 var slip := 1.0
+## Out of a hiding place, the body has to arrive first. Solid at once, it would sweep things off the desk on its way.
+var _steps_to_solid := 0
 var _slip_from := Transform3D.IDENTITY
 var _slip_pitch := 0.0
 ## How well the feet hold on the floor. Ice makes it small.
@@ -219,6 +221,10 @@ func _move(delta: float) -> void:
 		_carry_held_item()
 		_update_hint(delta)
 		return
+	if _steps_to_solid > 0:
+		_steps_to_solid -= 1
+		_shape.disabled = _steps_to_solid > 0
+		return
 	var input := Vector2.ZERO
 	if can_act:
 		input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
@@ -295,7 +301,7 @@ func come_out(at: Vector3) -> void:
 	_start_slip(camera.rotation.x)
 	is_hidden = false
 	_jump_to(at)
-	_shape.disabled = false
+	_steps_to_solid = 2
 	_crouch = 1.0
 	_eyes = CROUCH_HEIGHT
 	if hands:
