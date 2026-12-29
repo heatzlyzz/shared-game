@@ -25,6 +25,7 @@ var knocks := Knocks.new()
 
 func _ready() -> void:
 	add_child(_hud)
+	Net.roster_changed.connect(_free_places)
 	knocks.name = "Knocks"
 	knocks.job = job
 	knocks.tools = self
@@ -64,6 +65,13 @@ func _ready() -> void:
 		quirk.random.seed = hash([job.night_seed(), "quirk"])
 		add_child(quirk)
 		quirk.begin(skip)
+
+
+## Who left the game no longer hides anywhere.
+func _free_places() -> void:
+	for thing in things:
+		if Net.is_host() and thing is HidingSpot and thing.state != 0 and not Net.players.has(thing.state):
+			_change.rpc(thing.index, 0)
 
 
 ## New lights that burglars can be seen in.
