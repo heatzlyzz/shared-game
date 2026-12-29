@@ -280,6 +280,8 @@ func _bend_both(v: Vector3, n: Vector3, table: Array, most: float, on_head: bool
 			tall += _all["neck"] / _all["head"] * 20.0
 	else:
 		tall = _all["torso"]
+		if v.y < HIP:  # capes and coats end above the floor, however short the legs are
+			tall = minf(tall, hip / _k / HIP)
 		y = hip / _k + (v.y - HIP) * tall
 	var inside: bool = v.y > table[0] and v.y < table[1]
 	var slope: float = (n.x * v.x * a[3] / wide + n.z * (v.z * a[4] + a[5]) / deep) if inside else 0.0
