@@ -70,6 +70,9 @@ var stride := 0.0
 ## The picture finish. Set grade.danger when somebody is awake.
 var grade := ScreenGrade.new()
 var hands: HandsView
+## The funny move being done, or "", and who takes care of it.
+var emote := ""
+var emotes := EmoteView.new()
 ## Only for whoever bought them.
 var goggles: NightGoggles
 
@@ -108,6 +111,8 @@ func _ready() -> void:
 	var feel := CameraFeel.new()
 	feel.player = self
 	add_child(feel)
+	emotes.player = self
+	add_child(emotes)
 	if third_person:
 		_avatar = Avatar.new()
 		_avatar.rotation.y = PI
@@ -156,12 +161,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		if not Pointer.is_settled() or slip < 1.0:
 			return
+		if emote != "":
+			emotes.look(event.relative * MOUSE_SENSITIVITY * Career.mouse_speed)
+			return
 		rotate_y(-event.relative.x * MOUSE_SENSITIVITY * Career.mouse_speed)
 		camera.rotation.x = clampf(camera.rotation.x - event.relative.y * MOUSE_SENSITIVITY * Career.mouse_speed, -1.1 if third_person else -1.5, 0.5 if third_person else 1.5)
 		if is_hidden:
 			# There is no room to turn around in here.
 			rotation.y = _hidden_yaw + clampf(angle_difference(_hidden_yaw, rotation.y), -HIDDEN_TURN, HIDDEN_TURN)
 			camera.rotation.x = clampf(camera.rotation.x, -HIDDEN_NOD, HIDDEN_NOD)
+	elif emote != "" and event is InputEventMouseButton:
+		emotes.stop()
 	elif event.is_action_pressed("grab"):
 		if held_item:
 			put_down()
@@ -360,7 +370,7 @@ func _carry_held_item() -> void:
 
 
 func _update_hint(delta: float) -> void:
-	$HUD.visible = can_act
+	$HUD.visible = can_act and not emotes.is_showing()
 	var can_place := can_act and held_item != null and _is_looking_at_surface()
 	if can_place:
 		place_marker.show_at(held_item, ray.get_collision_point(), rotation.y, delta)
@@ -441,10 +451,21 @@ func _follow(delta: float, at: Vector3) -> void:
 	var free := maxf(0.3, _free_part(space, pivot, back) * FOLLOW_DISTANCE)
 	_distance = free if free < _distance else lerpf(_distance, free, 1.0 - exp(-4.0 * delta))
 	camera.global_position = pivot + camera.global_basis.z * _distance
-	_avatar.visible = _distance > NEAREST
+	_avatar.visible = _distance > NEAREST or emotes.is_showing()
 	if Vector2(velocity.x, velocity.z).length() > 0.3:
 		_avatar.global_rotation.y = lerp_angle(_avatar.global_rotation.y, atan2(velocity.x, velocity.z), 1.0 - exp(-11.0 * delta))
+	_avatar.emotes.goal = emote
 	_avatar.animate(delta, Vector2(velocity.x, velocity.z).length(), is_sneaking)
+
+
+## Which way the burglar faces, as a turn around the up axis.
+func facing() -> float:
+	return _avatar.global_rotation.y if _avatar else global_rotation.y + PI
+
+
+## How far a camera can go from here before it touches a wall. 1 is all of the way.
+func free_part(from: Vector3, way: Vector3) -> float:
+	return _free_part(get_world_3d().direct_space_state, from, way)
 
 
 ## How much of the way a small ball can go before it touches something. 1 is all of it.

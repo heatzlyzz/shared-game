@@ -2,8 +2,8 @@ class_name ControlsList
 extends GridContainer
 ## Every key of the game, drawn as keys. For on paper.
 
-const KEYS := [["WASD", "Walk"], ["Shift", "Sneak"], ["Click", "Pick up, put down"], ["Right click", "Throw"], ["E", "Use, climb, hide"], ["F", "Flashlight"],
-	["Tab", "Peek at the photo"], ["N", "Owl goggles"], ["Q", "Dog treat"], ["V", "Whistle"], ["Esc", "Pause"]]
+const KEYS := [["WASD", "Walk"], ["Shift", "Sneak"], ["Click", "Pick up, put down"], ["Right click", "Throw"], ["E", "Use, climb, hide"], ["F  N", "Flashlight, goggles"],
+	["Tab", "Peek at the photo"], ["Q", "Dog treat"], ["V", "Whistle"], ["G", "Funny moves"], ["Esc", "Pause"]]
 
 
 func _init(font_size := 14) -> void:

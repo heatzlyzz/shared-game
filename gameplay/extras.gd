@@ -37,6 +37,8 @@ var _snore_timer := 1.0
 var _dream_timer := 11.0
 var _warned := false
 var _sync_timer := 0.0
+## Silent dances are not completely silent.
+var _dance_timer := 0.0
 var _is_tense := false
 var _whistle_rest := 0.0
 ## The Sandman helps once a night.
@@ -160,6 +162,12 @@ func _run_house(delta: float) -> void:
 			_warned = false
 		_snore(delta)
 		_dream(delta)
+	_dance_timer -= delta
+	if _dance_timer <= 0.0:
+		_dance_timer = Emotes.ALL["dance"]["every"]
+		for somebody in job.crew.everyone():
+			if somebody.emote == "dance":
+				add_noise(Emotes.DANCE_NOISE, somebody.global_position)
 	_sync_timer -= delta
 	if Net.is_online and _sync_timer <= 0.0:
 		_sync_timer = 1.0 / SYNCS_PER_SECOND

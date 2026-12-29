@@ -9,6 +9,8 @@ var sounds: SoundBox
 
 var _friends := {}
 var _send_timer := 0.0
+## Somebody -> the funny move they do and for how long.
+var _acts := {}
 
 
 func _ready() -> void:
@@ -17,11 +19,32 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	for somebody in everyone():
+		_play_along(somebody, delta)
 	_send_timer -= delta
 	if _send_timer <= 0.0 and Net.is_online:
 		_send_timer = 1.0 / SENDS_PER_SECOND
 		Net.send_move([player.global_position, player.rotation.y, player.camera.rotation.x, player.is_sneaking,
-			player.is_light_on(), player.held_item != null, player.is_hidden])
+			player.is_light_on(), player.held_item != null, player.is_hidden, player.emote])
+
+
+## The sounds of funny moves. Everybody hears them, whoever does them.
+func _play_along(somebody: Node3D, delta: float) -> void:
+	var act: Array = _acts.get(somebody, ["", 0.0])
+	var is_new: bool = act[0] != somebody.emote
+	var before := 0.0 if is_new else float(act[1])
+	var now := before + delta
+	_acts[somebody] = [somebody.emote, now]
+	if somebody.emote == "" or sounds == null:
+		return
+	var about: Dictionary = Emotes.ALL[somebody.emote]
+	var at := somebody.global_position + Vector3.UP * 0.8
+	if is_new and about["sound"] != "":
+		sounds.play_at(about["sound"], at, -8.0)
+	if about.has("late") and before < about["late"] and now >= about["late"]:
+		sounds.play_at(about["bump"], at, -9.0)
+	if about.has("every") and floori(before / about["every"]) != floori(now / about["every"]):
+		sounds.play_at(about["tap"], at, -16.0, 0.12)
 
 
 func everyone() -> Array[Node3D]:
@@ -40,6 +63,7 @@ func find(id: int) -> Node3D:
 func _refresh() -> void:
 	for id in _friends.keys():
 		if not Net.players.has(id):
+			_acts.erase(_friends[id])
 			_friends[id].queue_free()
 			_friends.erase(id)
 	for id in Net.players:

@@ -11,6 +11,8 @@ var id := 0
 var is_sneaking := false
 var is_hidden := false
 var pitch := 0.0
+## The funny move they are doing, or "".
+var emote := ""
 var sounds: SoundBox
 
 var _avatar := Avatar.new()
@@ -61,6 +63,8 @@ func _physics_process(delta: float) -> void:
 	is_sneaking = bool(move[3])
 	is_hidden = move.size() > 6 and bool(move[6])
 	_avatar.visible = not is_hidden
+	emote = Emotes.clean(move[7])
+	_avatar.emotes.goal = emote
 	_seen = true
 	show()
 	if jumped:
