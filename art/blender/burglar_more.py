@@ -97,6 +97,12 @@ for i in range(210):
     wild.append(strand([base, base + out * length * 0.5 + side * 0.4, base + out * length + side], [0.022, 0.017, 0.003], white if i % 4 else silver, 6, 3))
 pencil = around(math.radians(98), 0.262, 1.47)
 wild += [strand([pencil + Vector((0, -0.14, -0.035)), pencil + Vector((0, 0.08, 0.02))], [0.0105] * 2, gold, 8, 1), strand([pencil + Vector((0, -0.14, -0.035)), pencil + Vector((0, -0.17, -0.0425))], [0.0105, 0.001], cream, 8, 1), ball(pencil + Vector((0, 0.088, 0.022)), 0.012, curler, detail=10)]
+for i in range(26):  # combed up from the forehead, more or less
+    a = math.radians(-52 + 104 * (i % 13) / 12 + rng.uniform(-3, 3))
+    z = 1.55 + 0.042 * (i // 13)
+    base = around(a, 0.262 - 0.012 * (i // 13), z)
+    out = Vector((math.sin(a), -math.cos(a), 0))
+    wild.append(strand([base - out * 0.02, base + out * 0.006 + Vector((0, 0, 0.045)), base + out * rng.uniform(0.0, 0.03) + Vector((rng.uniform(-0.02, 0.02), 0, rng.uniform(0.085, 0.12)))], [0.02, 0.021, 0.003], silver if i % 5 == 2 else white, 6, 3))
 wear("Hat_wild", wild)
 
 # --- circus feathers ---

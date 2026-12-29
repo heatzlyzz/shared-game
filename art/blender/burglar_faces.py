@@ -266,11 +266,43 @@ def make_mask(name, face, head):
     middle = lambda y: 1.402 + 0.062 * min(1.0, max(0.0, (y + 0.15) / 0.15))
     top = lambda x, y: middle(y) + side(y) - 0.028 * bridge(x) * (y < 0)
     low = lambda x, y: middle(y) - side(y) + 0.137 * bridge(x) * (y < 0)
-    mask = patch(face, cloth_, lambda x, y, z: min(top(x, y) - z, z - low(x, y), holes(x, y, z)), 0.004, 0.0075, 2)
+    bare = lambda x, y, z: 1 if z > 1.39 else y + 0.236  # never onto the tip of the nose
+    mask = patch(face, cloth_, lambda x, y, z: min(top(x, y) - z, z - low(x, y), holes(x, y, z), 0.216 - abs(x) + max(0.0, -y - 0.05), bare(x, y, z)), 0.004, 0.0075, 2)
     on_mask = Surface(mask)
     pieces = [mask]
-    for s in (-1, 1):  # thread around the holes
-        pieces.append(stitches([on_mask.front(s * (0.088 + math.sin(a) * 0.091), 1.405 + math.cos(a) * 0.091, 0.0008) for a in [math.tau * i / 16 for i in range(17)] if min(top(0.088 + math.sin(a) * 0.091, -0.2) - 1.405 - math.cos(a) * 0.091, 1.405 + math.cos(a) * 0.091 - low(0.088 + math.sin(a) * 0.091, -0.2)) > 0.004], thread, 0.009, 0.0085, 0.0024))
+    on_face = Surface(face)
+
+    def runs(spots, inside):
+        """Splits a line into the pieces that are on the mask."""
+        found, now = [], []
+        for spot in spots + [None]:
+            if spot and inside(*spot):
+                now.append(spot)
+            elif now:
+                found.append(now)
+                now = []
+        return [run for run in found if len(run) > 4]
+
+    def between(x, z):
+        y = on_face.front(x, z).y
+        return min(top(x, y) - z, z - low(x, y), bare(x, y, z))
+
+    def edge(x, line):
+        """Height of the upper or lower edge as seen from the front."""
+        z = 1.405
+        for _ in range(6):
+            z = line(x, on_face.front(x, z).y)
+        return z
+    hems = []
+    for s in (-1, 1):  # a rolled hem hides the cut, thread runs next to it
+        circle = lambda r: [(s * 0.088 + s * math.sin(a) * r, 1.405 + math.cos(a) * r) for a in [math.radians(-125 + 5 * i) for i in range(73)]]
+        hems += runs(circle(EYE * 1.1 + 0.002), lambda x, z: between(x, z) > 0.0)
+        for run in runs(circle(EYE * 1.1 + 0.013), lambda x, z: between(x, z) > 0.007):
+            pieces.append(stitches([on_mask.front(x, z, 0.0008) for x, z in run], thread, 0.009, 0.0085, 0.0024))
+    row = [i * 0.004 - 0.2 for i in range(101)]
+    hems += runs([(x, edge(x, low)) for x in row], lambda x, z: min(holes(x, -1, z), bare(x, on_face.front(x, z).y, z)) > 0) + runs([(x, edge(x, top)) for x in row], lambda x, z: holes(x, -1, z) > 0)
+    for run in hems:
+        pieces.append(strand([on_face.front(x, z, 0.007) for x, z in run[::2]], [0.0068] * 2, cloth_, 7, 1))
     for dz in (-0.017, 0.017):
         pieces.append(stitches([on_mask.out((0, 0.02, 1.464 + dz), (math.sin(a), -math.cos(a), 0), 0.0006) for a in [math.radians(80 + i * 10) for i in range(21)]], thread, 0.009, 0.0085, 0.0022))
     knot = Vector((0, 0.24, 1.464))
