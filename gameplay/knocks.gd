@@ -138,6 +138,7 @@ func _ask_knock(index: int, angle: float, is_hard: bool) -> void:
 	_unsteady_until[index] = now + UNSTEADY_MSEC
 	if way > 0:
 		count[id] = count.get(id, 0) + 1
+		job.tape.mark("fall", id, thing.global_position, thing.what, 3.0 + thing.loudness / 7.0)
 	_show_knock.rpc(index, way, angle, id)
 	tools._make_noise(thing.loudness if way > 0 else WOBBLE_NOISE, thing.global_position)
 
@@ -203,6 +204,7 @@ func _ask_bonk(room: String) -> void:
 	if not Net.is_host() or job.phase != Job.Phase.WORK or somebody == null:
 		return
 	count[id] = count.get(id, 0) + 1
+	job.tape.mark("bonk", id, somebody.global_position, "doorway", 4.0)
 	var at: Vector3 = somebody.eye_position() + Vector3.UP * 0.25
 	var painting: Wobbly = null
 	for thing in things:
