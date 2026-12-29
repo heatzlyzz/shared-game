@@ -9,6 +9,9 @@ const PLACES := {
 	"desk": [0.42, "under the desk", preload("res://world/furniture/models/hide_desk.glb")],
 }
 
+## Closer than this, a wall fills the whole view.
+const NEAREST_WALL := 1.3
+
 var words := ""
 var eyes := 1.0
 ## The inside, as only the one who hides here sees it.
@@ -45,8 +48,10 @@ func settle(furniture: Node3D, exclude: Array[RID]) -> bool:
 		ray.exclude = exclude
 		var hit := space.intersect_ray(ray)
 		var sight: float = 6.0 if hit.is_empty() else from.distance_to(hit["position"])
-		# Under a bed one looks out from the long side, unless there is no room.
-		if words.contains("bed") and side.x == 0.0:
+		# Nobody wants to stare at a wall, and under a bed one looks out from the long side.
+		if sight < NEAREST_WALL:
+			sight *= 0.2
+		elif words.contains("bed") and side.x == 0.0:
 			sight *= 0.4
 		if sight <= best:
 			continue

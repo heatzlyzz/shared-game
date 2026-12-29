@@ -225,6 +225,11 @@ func tell(id: int, line: String) -> void:
 	_say.rpc_id(id, line)
 
 
+## A message for everybody. Only the host sends these.
+func say_to_all(line: String) -> void:
+	_say.rpc(line)
+
+
 ## When the lights go on or off while he is up, he comes to look.
 func lights_changed(at: Vector3) -> void:
 	if homeowner.state == Homeowner.State.SEARCHING and homeowner.global_position.distance_to(at) < 7.0 and _is_same_floor(at):

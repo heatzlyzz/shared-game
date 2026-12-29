@@ -329,7 +329,8 @@ func _animate(delta: float) -> void:
 		if state != State.SLEEPWALKING:  # dream() closes the eyes
 			face.mood = "sleepy" if state == State.LEAVING else "searching"
 	model.anger = move_toward(model.anger, 1.0 if suspicion > 0.35 else 0.0, delta * 4.0)
-	model.animate(delta, walked, is_moving)
+	# He stands still to stare, also halfway through a walk.
+	model.animate(delta, walked, is_moving and not (state == State.SEARCHING and suspicion > 0.0))
 	model.dream(state == State.SLEEPWALKING, delta)
 	if walked - _last_step > 0.45:
 		_last_step = walked

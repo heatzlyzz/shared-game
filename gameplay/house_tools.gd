@@ -26,6 +26,9 @@ var knocks := Knocks.new()
 func _ready() -> void:
 	add_child(_hud)
 	Net.roster_changed.connect(_free_places)
+	var keeper := ItemKeeper.new()
+	keeper.job = job
+	add_child(keeper)
 	knocks.name = "Knocks"
 	knocks.job = job
 	knocks.tools = self
@@ -96,7 +99,9 @@ func visibility(somebody: Node3D) -> float:
 			continue
 		if light is SpotLight3D and rad_to_deg((-light.global_basis.z).angle_to(-way)) > light.spot_angle:
 			continue
-		var amount := light.light_energy * pow(1.0 - distance / reach, 1.5)
+		# A flicker must not make somebody easier to see right after the lamp went off.
+		var energy: float = light.steady_energy if "steady_energy" in light else light.light_energy
+		var amount := energy * pow(1.0 - distance / reach, 1.5)
 		if LightSwitch.is_fire(light):
 			amount *= FIRE_SHARE
 		if amount < 0.04:
@@ -104,8 +109,17 @@ func visibility(somebody: Node3D) -> float:
 		var query := PhysicsRayQueryParameters3D.create(at, light.global_position - way.normalized() * minf(0.35, distance * 0.5))
 		query.exclude = [job.player.get_rid()]
 		var hit := space.intersect_ray(query)
-		sum += amount * (1.0 if hit.is_empty() or hit["collider"] is Grabbable else 0.12)
+		if hit.is_empty() or hit["collider"] is Grabbable:
+			sum += amount
+		# The moon is so strong that a little of it through every wall would light up the whole house.
+		elif not light is SpotLight3D or _is_in_room_of(light, at):
+			sum += amount * 0.12
 	return clampf(sum * 0.75, 0.0, 1.0) * (0.75 if somebody.is_sneaking else 1.0)
+
+
+func _is_in_room_of(light: Light3D, at: Vector3) -> bool:
+	var room := HousePlan.room_at(job.house_id, at)
+	return room != "" and job.house.get_node("Rooms/" + room).is_ancestor_of(light)
 
 
 func _physics_process(delta: float) -> void:
@@ -131,7 +145,7 @@ func _physics_process(delta: float) -> void:
 func _find_near() -> void:
 	var player := job.player
 	near = null
-	if player.is_climbing or not player.can_act:
+	if player.is_climbing or not player.can_act or player.slip < 1.0:
 		return
 	var best := Usable.REACH
 	for thing in things:
@@ -151,9 +165,14 @@ func _find_near() -> void:
 
 
 func _use(delta: float) -> void:
-	if near == null or not near.can_use(job.player) or not Input.is_action_pressed("finish"):
+	# One press does one thing: whoever comes out of a wardrobe must let go of E before they can hide again.
+	# A quick tap can be over again before the next step of a slow computer.
+	if not Input.is_action_pressed("finish") and not Input.is_action_just_pressed("finish"):
 		_held = 0.0
 		_is_spent = false
+		return
+	if near == null or not near.can_use(job.player):
+		_held = 0.0
 		return
 	if _is_spent:
 		return
@@ -229,7 +248,7 @@ func _add_windows(room: Node3D, shell: Node3D, skip: Array[RID]) -> void:
 		if thing.window == null:
 			thing.queue_free()
 			continue
-		if thing.find_landings(skip):
+		if thing.find_landings(skip, _leads_out.bind(shell, skip)):
 			things.append(thing)
 		else:
 			thing.queue_free()
@@ -349,6 +368,42 @@ func has_floor(at: Vector3, space_around := 0.55) -> bool:
 		if stairs["rect"].grow(space_around).has_point(Vector2(at.x, at.z)):
 			return false
 	return not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.1, at + Vector3.DOWN * 0.1)).is_empty()
+
+
+## Can somebody walk from here to a door of the same room? Feels its way toward the closest one.
+func _leads_out(from: Vector3, shell: Node3D, skip: Array[RID]) -> bool:
+	const STEP := 0.2
+	var shape := CapsuleShape3D.new()
+	shape.radius = 0.31
+	shape.height = 1.5
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.exclude = skip
+	var doors: Array = shell.doorways.map(func(door: Vector3): return shell.to_global(shell._point(int(door.x), door.y, 0.0, 0.3)))
+	var next := {Vector2i.ZERO: 0.0} # places to try -> how far they are from a door
+	var seen := {}
+	while not next.is_empty() and seen.size() < 700:
+		var cell: Vector2i = next.keys()[0]
+		for other: Vector2i in next:
+			if next[other] < next[cell]:
+				cell = other
+		next.erase(cell)
+		seen[cell] = true
+		var place := from + Vector3(cell.x * STEP, 0.0, cell.y * STEP)
+		query.transform = Transform3D(Basis.IDENTITY, place + Vector3.UP * 0.85)
+		if cell != Vector2i.ZERO and not get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
+			continue
+		for way: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var beside := cell + way
+			var at := from + Vector3(beside.x * STEP, 0.0, beside.y * STEP)
+			var shortest := INF
+			for door: Vector3 in doors:
+				shortest = minf(shortest, Vector2(door.x - at.x, door.z - at.z).length())
+			if shortest < 0.3:
+				return true
+			if not seen.has(beside):
+				next[beside] = shortest
+	return doors.is_empty()
 
 
 ## Where somebody can get to in this room from its doorways, around the furniture. The same on every computer.

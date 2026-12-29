@@ -20,6 +20,8 @@ const HIDDEN_TURN := 0.75
 const HIDDEN_NOD := 0.38
 ## How long slipping in or out of a hiding place takes. It is dark in the middle, and then the inside appears.
 const SLIP_SECONDS := 0.46
+## A slow frame must not skip the dark part in the middle, so there is always a picture before and after the inside appears.
+const SLIP_STOPS: Array[float] = [0.4, 0.55]
 const RUN_SPEED := 5.0
 ## What the skills "tiptoe" and "quick" do.
 const TIPTOE := 1.35
@@ -34,6 +36,8 @@ const MOUSE_SENSITIVITY := 0.0025
 const THROW_SPEED := 6.0
 const HOLD_STRENGTH := 14.0
 const MAX_HOLD_DISTANCE := 1.8
+## Something that lags behind this long is stuck, and slips out of the hands. A quick turn does not count.
+const SLIP_AWAY_SECONDS := 0.3
 const STEP_LENGTH := 1.3
 const STAND_HEIGHT := 1.55
 const CROUCH_HEIGHT := 0.7
@@ -77,6 +81,8 @@ var emotes := EmoteView.new()
 var goggles: NightGoggles
 
 var _walked := 0.0
+## How long the held item has been too far away.
+var _lagging := 0.0
 ## Eye height, and where the last physics step began and ended. The picture glides between those.
 var _eyes := STAND_HEIGHT
 var _step_from := Vector3.ZERO
@@ -285,7 +291,12 @@ func _start_slip(pitch: float) -> void:
 
 ## The camera moves over by itself, and looks where the player will look.
 func _slip(delta: float, glide: Vector3) -> void:
-	slip = minf(1.0, slip + delta / SLIP_SECONDS)
+	var next := minf(1.0, slip + delta / SLIP_SECONDS)
+	for stop in SLIP_STOPS:
+		if slip < stop and next > stop:
+			next = stop
+			break
+	slip = next
 	var goal := global_transform * Transform3D(Basis(Vector3.RIGHT, _slip_pitch), Vector3(0, _eyes, 0) + global_basis.inverse() * glide)
 	camera.global_transform = _slip_from.interpolate_with(goal, smoothstep(0.0, 1.0, slip))
 	if slip >= 1.0:
@@ -356,7 +367,14 @@ func _carry_held_item() -> void:
 		held_item = null
 		return
 	var offset := hold_point.global_position - held_item.global_position
-	if offset.length() > MAX_HOLD_DISTANCE:
+	if is_climbing and not held_item.freeze:
+		# Tucked under an arm: it does not get stuck behind the window sill.
+		held_item.global_position = hold_point.global_position
+		held_item.linear_velocity = Vector3.ZERO
+		return
+	_lagging = _lagging + get_physics_process_delta_time() if offset.length() > MAX_HOLD_DISTANCE else 0.0
+	if _lagging > SLIP_AWAY_SECONDS:
+		_lagging = 0.0
 		var item := held_item
 		release()
 		dropped.emit(item)
