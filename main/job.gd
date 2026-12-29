@@ -50,6 +50,8 @@ var pc := TruckPc.new()
 var pause: PauseMenu
 var tools := HouseTools.new()
 var night := Night.new()
+## What happened tonight, for the owner and the awards.
+var story := NightLog.new()
 ## Seconds from the start of the work until sunrise.
 var night_length := 1.0
 
@@ -215,12 +217,18 @@ func finish(caught := false) -> void:
 		distances.append(item.global_position.distance_to(item.home))
 	if Net.is_online:
 		_send_items()
+	story.publish()
 	_end.rpc(distances, caught, not extras.homeowner.was_woken)
 
 
 ## How far off still counts as perfect tonight. One pair of steady hands helps the whole crew.
 func perfect_distance() -> float:
 	return STEADY_DISTANCE if Skills.crew_knows("steady") else PERFECT_DISTANCE
+
+
+## Item number -> peer id of whoever carries it now. Only the host knows.
+func holders() -> Dictionary:
+	return _holders
 
 
 func last_holder(item: Grabbable) -> int:
@@ -285,6 +293,9 @@ func _start_work() -> void:
 	add_child(_guide)
 	tools.job = self
 	add_child(tools)
+	story.name = "Story"
+	story.job = self
+	add_child(story)
 	started.emit(items)
 
 
@@ -348,6 +359,7 @@ func _end(distances: PackedFloat32Array, caught: bool, was_quiet: bool) -> void:
 	var movie := NightEnd.new()
 	movie.job = self
 	movie.news = MorningPaper.write(Houses.ALL[house_id], results, stars, caught)
+	movie.awards = story.awards
 	add_child(movie)
 	await movie.play(caught)
 	movie.queue_free()
@@ -360,7 +372,7 @@ func _end(distances: PackedFloat32Array, caught: bool, was_quiet: bool) -> void:
 	elif results.any(func(result): return result["grade"] == "CLOSE"):
 		sound = "close"
 	sounds.play(sound)
-	hud.show_results(results, pay, lost, caught, stars, photos[shown_room], after, xp, is_insured)
+	hud.show_results(results, pay, lost, caught, stars, photos[shown_room], after, xp, is_insured, story.complaints(results))
 
 
 @rpc("any_peer", "call_local", "reliable")
