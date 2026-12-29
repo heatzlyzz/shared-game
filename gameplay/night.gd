@@ -18,8 +18,12 @@ const WALK_REST := 14.0
 
 var job: Job
 var id := "calm"
+## On strange nights more than one thing is special.
+var also: Array = []
 ## Above 0 while thunder covers every noise.
 var thunder := 0.0
+## How loud everything is tonight. Changed by what the crew took along.
+var loudness := 1.0
 
 var _next_thunder := 9.0
 var _is_snack_due := false
@@ -36,37 +40,43 @@ static func pick(night_seed: int, round_number: int) -> String:
 	return ["calm", "storm", "power_cut", "snack", "creaky", "sleepwalk", "party"][random.randi() % 7]
 
 
-func title() -> String:
-	return TWISTS[id]["name"]
+## Is this going on tonight?
+func has(twist: String) -> bool:
+	return id == twist or also.has(twist)
 
 
-func info() -> String:
-	var line: String = TWISTS[id]["info"]
-	if id == "sleepwalk" and Houses.ALL[job.house_id].get("who", "") == "grandma":
+## A title and a line for everything that is special tonight.
+func notes() -> Array:
+	return ([id] + also).filter(func(twist): return twist != "calm").map(func(twist): return ["Tonight: %s" % TWISTS[twist]["name"], _info(twist)])
+
+
+func _info(twist: String) -> String:
+	var line: String = TWISTS[twist]["info"]
+	if twist == "sleepwalk" and Houses.ALL[job.house_id].get("who", "") == "grandma":
 		line = line.replace("into him", "into her")
-	return line % Houses.ALL[job.house_id]["grandpa"] if id in ["snack", "sleepwalk"] else line
+	return line % Houses.ALL[job.house_id]["grandpa"] if twist in ["snack", "sleepwalk"] else line
 
 
 func pay() -> float:
-	return TWISTS[id]["pay"]
+	return also.reduce(func(sum, twist): return sum * TWISTS[twist]["pay"], TWISTS[id]["pay"])
 
 
 ## What is left of a noise by the time it reaches grandpa's ears.
 func muffle(amount: float) -> float:
-	return 0.0 if thunder > 0.0 else amount
+	return 0.0 if thunder > 0.0 else amount * loudness
 
 
 func _ready() -> void:
-	if id == "storm":
+	if has("storm"):
 		_add_rain()
 	job.started.connect(_on_started)
 
 
 func _on_started(_items: Array) -> void:
-	_is_snack_due = id == "snack"
-	if id == "party":
+	_is_snack_due = has("snack")
+	if has("party"):
 		await add_balloons(job.night_seed())
-	if id == "storm":
+	if has("storm"):
 		job.sounds.start_loop("mountain_wind" if job.yard.is_snowy else "rain", -17.0)
 
 
@@ -95,18 +105,18 @@ func _process(delta: float) -> void:
 	thunder -= delta
 	if job.phase != Job.Phase.WORK or not Net.is_host():
 		return
-	if id == "storm":
+	if has("storm"):
 		_next_thunder -= delta
 		if _next_thunder <= 0.0:
 			_next_thunder = randf_range(13.0, 19.0)
 			_strike.rpc()
-	elif id == "sleepwalk":
+	if has("sleepwalk"):
 		if job.extras.homeowner.state == Homeowner.State.ASLEEP and job.extras.is_active:
 			_next_walk -= delta
 			if _next_walk <= 0.0:
 				_next_walk = WALK_REST
 				job.extras.homeowner.sleepwalk()
-	elif _is_snack_due and job.time_left < job.night_length * 0.55:
+	if _is_snack_due and job.time_left < job.night_length * 0.55 and job.extras.homeowner.state == Homeowner.State.ASLEEP:
 		_is_snack_due = false
 		job.extras.get_snack()
 

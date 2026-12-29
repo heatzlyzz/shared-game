@@ -81,8 +81,8 @@ func show_photo(index: int, is_on_table := false) -> void:
 
 
 ## Names of the things to look for, and pairs of a title and a line about tonight.
-func show_job_card(job: int, room: String, names: Array[String], notes: Array) -> void:
-	_photo.write_note(job, room, names, notes)
+func show_job_card(title: String, room: String, names: Array[String], notes: Array) -> void:
+	_photo.write_note(title, room, names, notes)
 
 
 func hide_photo() -> void:
@@ -94,11 +94,8 @@ func is_photo_visible() -> bool:
 
 
 func show_results(results: Array, pay: int, lost: String, caught: bool, stars: Array[bool], before: Texture2D, after: Texture2D, xp := 0, is_insured := false, complaints := []) -> void:
-	for part: Control in [_clock, _money, _peeks, _tip]:
-		part.hide()
-	heat.stop()
 	var file := CaseFile.new()
-	_results.add_child(file)
+	show_page(file)
 	file.fill(results, pay, lost, caught, stars, before, after, xp, is_insured, complaints)
 	file.next_pressed.connect(func(): continue_pressed.emit())
 	file.menu_pressed.connect(func(): menu_pressed.emit())
@@ -110,8 +107,23 @@ func show_results(results: Array, pay: int, lost: String, caught: bool, stars: A
 			file.refresh()
 			skills_changed.emit())
 		add_sibling(tree))
-	_magnifier.pictures.assign(file.pictures)
+	show_pictures(file.pictures)
+
+
+## Puts a page over everything, instead of what was there before.
+func show_page(page: Control) -> void:
+	for part: Control in [_clock, _money, _peeks, _tip]:
+		part.hide()
+	heat.stop()
+	for old in _results.get_children():
+		old.queue_free()
+	_results.add_child(page)
 	_results.show()
+
+
+## For the magnifying glass.
+func show_pictures(pictures: Array[TextureRect]) -> void:
+	_magnifier.pictures.assign(pictures)
 
 
 func _add_work_panels() -> void:

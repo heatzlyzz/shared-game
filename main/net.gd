@@ -37,6 +37,7 @@ func _ready() -> void:
 		if _joining > 0.0:
 			_fail("The game is full, or closed the door.")
 		else:
+			JobOfTheDay.forgive()
 			quit_to_menu("The host left the game."))
 	play_alone()
 
@@ -110,11 +111,18 @@ func go_to_street() -> void:
 
 
 func go_to_job(house: String) -> void:
-	_go.rpc(true, {"house": house, "seed": randi(), "round": Career.round_number,
+	start_job({"house": house, "seed": randi(), "round": Career.round_number,
 		"photo_seconds": Career.photo_seconds(), "round_seconds": Career.round_seconds()})
 
 
+## Takes everybody to a job. See LongNight.job_args() for what can be in there.
+func start_job(args: Dictionary) -> void:
+	_go.rpc(true, args)
+
+
 func quit_to_menu(why := "") -> void:
+	LongNight.settle()
+	JobOfTheDay.stop()
 	message = why
 	play_alone()
 	Settings.curtain.change_scene(MENU)
@@ -218,6 +226,10 @@ func _share_roster(roster: Dictionary) -> void:
 func _go(to_job: bool, args: Dictionary) -> void:
 	_in_job = to_job
 	job_args = args
+	if not to_job and not is_host():
+		JobOfTheDay.forgive() # the host gave up, not we
+	JobOfTheDay.stop()
+	LongNight.arrive(args)
 	moves.clear()
 	_ready_peers.clear()
 	Settings.curtain.change_scene(JOB if to_job else STREET)

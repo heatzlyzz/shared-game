@@ -145,11 +145,11 @@ func _lay_out() -> void:
 
 
 ## The job note: a number, the room, what was stolen from it, and pairs of a title and a line about tonight.
-func write_note(job: int, room: String, names: Array[String], notes: Array) -> void:
+func write_note(title: String, room: String, names: Array[String], notes: Array) -> void:
 	for old in _lines.get_children():
 		_lines.remove_child(old)
 		old.queue_free()
-	_line("Job %d" % job, 21, UiLook.RUST)
+	_line(title, 21, UiLook.RUST)
 	_line("Where do these go in the %s?" % room if not names.is_empty() else "Nothing is missing in the %s." % room, 15, UiLook.INK)
 	for thing in names:
 		var row := UiLook.ink_label("- " + thing, 17, Color("22357e"))

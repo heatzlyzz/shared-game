@@ -46,7 +46,7 @@ func _ready() -> void:
 	_add_goose(skip)
 	knocks.collect()
 	things.append_array(knocks.things)
-	if job.night.id == "power_cut":
+	if job.night.has("power_cut"):
 		for thing in things:
 			if thing is LightSwitch:
 				thing.is_dead = true
@@ -280,7 +280,7 @@ func _add_boards(skip: Array[RID]) -> void:
 	query.exclude = skip
 	var rooms := job.house.get_node("Rooms").get_children().filter(func(room): return not room.name in ["Kitchen", "Bathroom"])
 	for attempt in 120:
-		if boards.size() >= BOARDS * (2 if job.night.id == "creaky" else 1):
+		if boards.size() >= BOARDS * (2 if job.night.has("creaky") else 1):
 			break
 		var room: Node3D = rooms[attempt % rooms.size()]
 		var size: Vector2 = room.get_node("Shell").size

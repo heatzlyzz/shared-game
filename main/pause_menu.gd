@@ -12,7 +12,7 @@ var _mug := Control.new()
 var _tip := UiLook.ink_label("", 16, UiLook.INK, false)
 
 
-func _init(player: Player, can_leave_job := false) -> void:
+func _init(player: Player, can_leave_job := false, shift: NightShift = null) -> void:
 	_player = player
 	layer = 5
 	add_to_group("covers_toasts")
@@ -53,7 +53,7 @@ func _init(player: Player, can_leave_job := false) -> void:
 		box.add_child(note)
 	_button(box, "Keep going", close, "Gold")
 	if can_leave_job and Net.is_host():
-		_button(box, "Give up this job (no pay)", Net.go_to_street)
+		_button(box, shift.leave_words() if shift else "Give up this job (no pay)", shift.leave if shift else Net.go_to_street)
 	_button(box, "Main menu", func(): Net.quit_to_menu())
 	var settings := _sheet(columns, "Settings", 270)
 	settings.add_child(SettingsBox.new())

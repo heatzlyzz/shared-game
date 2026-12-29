@@ -37,6 +37,8 @@ static var burglars: Array = [Burglars.ROOKIE]
 ## Burglar -> what they wear, for those who are not at work now.
 static var looks := {}
 static var seen_intro := false
+## The best Long Night, and the job of the day (see LongNight and JobOfTheDay).
+static var records := {}
 ## Where the truck is parked.
 static var town := "snooze"
 ## Where this player last joined a friend.
@@ -60,6 +62,7 @@ static func reset() -> void:
 	burglars = [Burglars.ROOKIE]
 	looks = {}
 	town = "snooze"
+	records = {}
 	geese = 0
 	owned = Wardrobe.FREE.duplicate()
 	look = Wardrobe.DEFAULT_LOOK.duplicate()
@@ -68,7 +71,7 @@ static func reset() -> void:
 
 static func save() -> void:
 	var file := ConfigFile.new()
-	for key in ["money", "round_number", "levels", "houses", "stars", "owned", "look", "player_name", "volumes", "mouse_speed", "is_fullscreen", "is_fancy", "trophies", "geese", "seen_intro", "last_address", "town", "xp", "skills", "gear", "burglars", "looks", "stream_channel", "hides_address"]:
+	for key in ["money", "round_number", "levels", "houses", "stars", "owned", "look", "player_name", "volumes", "mouse_speed", "is_fullscreen", "is_fancy", "trophies", "geese", "seen_intro", "last_address", "town", "xp", "skills", "gear", "burglars", "looks", "records", "stream_channel", "hides_address"]:
 		file.set_value(SECTION, key, _values()[key])
 	file.save(_path())
 
@@ -87,6 +90,7 @@ static func load_save() -> void:
 	is_fancy = bool(file.get_value(SECTION, "is_fancy", true))
 	seen_intro = bool(file.get_value(SECTION, "seen_intro", false))
 	geese = maxi(0, int(file.get_value(SECTION, "geese", 0)))
+	records = _clean_records(file.get_value(SECTION, "records", {}))
 	last_address = str(file.get_value(SECTION, "last_address", "")).left(64)
 	stream_channel = StreamChat.clean(str(file.get_value(SECTION, "stream_channel", "")))
 	hides_address = bool(file.get_value(SECTION, "hides_address", false))
@@ -260,8 +264,21 @@ static func downgrade() -> String:
 static func _values() -> Dictionary:
 	return {"money": money, "round_number": round_number, "levels": levels, "houses": houses, "stars": stars, "owned": owned,
 		"look": look, "player_name": player_name, "volumes": volumes,
-		"mouse_speed": mouse_speed, "is_fullscreen": is_fullscreen, "is_fancy": is_fancy, "trophies": trophies, "geese": geese, "seen_intro": seen_intro, "last_address": last_address, "town": town, "xp": xp, "skills": skills, "gear": gear, "burglars": burglars, "looks": looks,
+		"mouse_speed": mouse_speed, "is_fullscreen": is_fullscreen, "is_fancy": is_fancy, "trophies": trophies, "geese": geese, "seen_intro": seen_intro, "last_address": last_address, "town": town, "xp": xp, "skills": skills, "gear": gear, "burglars": burglars, "looks": looks, "records": records,
 		"stream_channel": stream_channel, "hides_address": hides_address}
+
+
+static func _clean_records(from: Variant) -> Dictionary:
+	var found := {}
+	var numbers := {"long_night": {"houses": 0, "money": 0, "rank": ""}, "daily": {"day": "", "score": 0, "streak": 0, "best": 0, "best_day": ""}}
+	if from is Dictionary:
+		for kind: String in numbers:
+			if from.get(kind) is Dictionary and not from[kind].is_empty():
+				found[kind] = numbers[kind].duplicate()
+				for key: String in found[kind]:
+					if typeof(from[kind].get(key)) == typeof(found[kind][key]):
+						found[kind][key] = from[kind][key]
+	return found
 
 
 static func _merge(into: Dictionary, from: Dictionary) -> void:

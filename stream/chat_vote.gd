@@ -109,7 +109,7 @@ func _can(id: String) -> bool:
 	match id:
 		"balloons": return not job.night.has_balloons()
 		"sleepwalk": return job.extras.homeowner.state == Homeowner.State.ASLEEP
-		"fuse": return job.night.id != "power_cut"
+		"fuse": return not job.night.has("power_cut")
 	return true
 
 

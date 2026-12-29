@@ -56,6 +56,8 @@ var can_act := true:
 var is_sneaking := false
 ## On the way through a window.
 var is_climbing := false
+## Faster or slower than usual, for a whole night.
+var pace := 1.0
 ## In a wardrobe, or under a bed.
 var is_hidden := false
 var _hidden_yaw := 0.0
@@ -209,6 +211,7 @@ func _move(delta: float) -> void:
 		speed = SNEAK_SPEED * (TIPTOE if Skills.has("tiptoe") else 1.0) * (Burglars.SNEAK if Burglars.mine() == "cat" else 1.0)
 	elif not third_person:
 		speed = WALK_SPEED * (QUICK if Skills.has("quick") else 1.0) * Burglars.WALK.get(Burglars.mine(), 1.0)
+	speed *= pace
 	var flat := Vector2(velocity.x, velocity.z)
 	# On ice it is easy to get going, and hard to stop or turn.
 	var hold := maxf(grip, 0.35) if input != Vector2.ZERO and flat.length() < 1.8 else grip
