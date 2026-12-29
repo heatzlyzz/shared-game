@@ -65,4 +65,5 @@ static func clean(look: Variant) -> Dictionary:
 			var id: Variant = look.get(slot)
 			if id is String and ITEMS[slot].has(id):
 				result[slot] = id
+	Looks.copy_known(look if look is Dictionary else {}, result)
 	return result
