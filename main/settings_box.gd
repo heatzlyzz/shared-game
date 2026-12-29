@@ -2,7 +2,7 @@ class_name SettingsBox
 extends VBoxContainer
 ## Volume, mouse speed and full screen, for on paper. Used by the start menu and the pause menu.
 
-const PICTURES := {"Music": "music", "Sounds": "sound", "Mouse": "mouse"}
+const PICTURES := {"Music": "music", "Sounds": "sound", "Mouse": "mouse", "Voice": "crew", "Mic": "mic"}
 
 
 func _init() -> void:
@@ -10,6 +10,8 @@ func _init() -> void:
 	for bus: String in Career.volumes:
 		_slider(bus, 0.0, 1.0, Career.volumes[bus], func(value): Settings.set_volume(bus, value))
 	_slider("Mouse", 0.3, 2.5, Career.mouse_speed, func(value): Career.mouse_speed = value)
+	_slider("Mic", 0.3, 4.0, Career.mic_gain, func(value): Career.mic_gain = value)
+	add_child(VoiceBox.new())
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	add_child(row)
