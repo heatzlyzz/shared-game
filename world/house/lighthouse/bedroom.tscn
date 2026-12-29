@@ -12,16 +12,17 @@
 [ext_resource type="Script" path="res://world/furniture/parts/life_ring.gd" id="10"]
 [ext_resource type="PackedScene" path="res://world/furniture/low_bookcase.tscn" id="11"]
 [ext_resource type="Script" path="res://world/furniture/parts/ship_wheel.gd" id="12"]
-[ext_resource type="Script" path="res://world/furniture/parts/window.gd" id="13"]
-[ext_resource type="Script" path="res://world/lib/room.gd" id="14"]
-[ext_resource type="Script" path="res://world/lib/room_shell.gd" id="15"]
+[ext_resource type="PackedScene" path="res://world/furniture/octopus_chest.tscn" id="13"]
+[ext_resource type="Script" path="res://world/furniture/parts/window.gd" id="14"]
+[ext_resource type="Script" path="res://world/lib/room.gd" id="15"]
+[ext_resource type="Script" path="res://world/lib/room_shell.gd" id="16"]
 
 [node name="Bedroom" type="Node3D"]
-script = ExtResource("14")
+script = ExtResource("15")
 render_layer = 9
 
 [node name="Shell" type="StaticBody3D" parent="."]
-script = ExtResource("15")
+script = ExtResource("16")
 size = Vector2(3.8, 6.4)
 doorways = Array[Vector3]([Vector3(0, -0.9, 1.1), Vector3(1, 1.6, 1.1)])
 windows = Array[Vector3]([Vector3(3, 0, 1.4)])
@@ -54,6 +55,9 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 1.654, 0, 0.2)
 
 [node name="LowBookcase" parent="Furniture" instance=ExtResource("11")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 0, -2.985)
+
+[node name="OctopusChest" parent="Furniture" instance=ExtResource("13")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.05, 0, -0.15)
 
 [node name="Decor" type="Node3D" parent="."]
 
@@ -104,7 +108,7 @@ script = ExtResource("3")
 
 [node name="Window" type="Node3D" parent="Decor"]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -1.9, 1.65, 0)
-script = ExtResource("13")
+script = ExtResource("14")
 width = 1.4
 curtain_color = Color(0.8157, 0.4392, 0.2471, 1)
 valance = true

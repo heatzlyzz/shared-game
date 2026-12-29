@@ -11,8 +11,11 @@ const THINGS := preload("res://world/street/models/gear.glb")
 ## Where the line-up stands, far to the right of the shelves.
 const ASIDE := Vector3(9.4, 0, 0)
 const SPACE := Vector2(0.62, 0.52)
-const VIEWS := {"gear": [Vector3(-0.14, 1.86, 7.45), Vector3(-0.14, 1.79, 0)], "burglars": [ASIDE + Vector3(0.95, 1.75, 8.75), ASIDE + Vector3(0.95, 1.1, 0)]}
+const VIEWS := {"gear": [Vector3(-0.14, 1.86, 7.45), Vector3(-0.14, 1.79, 0)], "burglars": [ASIDE + Vector3(1.0, 1.75, 8.75), ASIDE + Vector3(1.0, 1.1, 0)]}
 const FOV := 33.0
+## Where Fingers stands: place, size, how far his tail is turned aside, how far it wags. Measured so that nothing of him goes
+## through the counter, the walls, the floor or the burglars. Behind the counter he stands on a box to reach over it.
+const KEEPER_SPOTS := {"gear": [Vector3(-2.77, 0.34, 0.19), 1.02, -1.75, 0.1], "burglars": [ASIDE + Vector3(-2.1, 0.012, 1.5), 1.0, 1.7, 0.2]}
 const SLIDE_SECONDS := 0.55
 const STANCES := {"rookie": "", "cat": "tiptoe", "muscle": "hero", "professor": "think", "acrobat": "cheer", "granny": "wave"}
 
@@ -24,9 +27,15 @@ var hovered := ""
 var chosen := ""
 ## Fingers moves his mouth and hand for this many seconds.
 var talking := 0.0
+## How he feels about it, see Face.MOODS.
+var feeling := "sly"
 var cheering := 0.0
 
 var _keeper := Node3D.new()
+var _keeper_spot: Array = KEEPER_SPOTS["gear"]
+var _face: Face
+var _turn := Vector3.ZERO
+var _brow_height := 0.0
 var _parts := {}
 var _homes := {}
 var _spot := SpotLight3D.new()
@@ -169,13 +178,21 @@ func _move_keeper(delta: float, mouse: Vector2) -> void:
 	var joy := minf(1.0, cheering)
 	_parts["Body"].scale = Vector3(1.0 + 0.008 * sin(_time * 2.0), 1.0 + 0.012 * sin(_time * 2.0 + 0.8), 1.0 + 0.01 * sin(_time * 2.0))
 	var turn := Vector3(-0.05 + mouse.y * 0.3 + 0.035 * chat, 0.32 + mouse.x * 0.55, 0.05 * sin(_time * 0.9) + 0.05 * sin(_time * 5.0) * float(is_talking))
-	_parts["Head"].rotation = _parts["Head"].rotation.lerp(turn, 1.0 - exp(-7.0 * delta))
+	_face.mood = "happy" if joy > 0.0 else feeling
+	_face.update(delta)
+	_turn = _turn.lerp(turn, 1.0 - exp(-7.0 * delta))
+	_face.head.rotation = _turn
+	for side in ["L", "R"]:  # not through his visor
+		_parts["Brow" + side].position.y = minf(_parts["Brow" + side].position.y, _brow_height + 0.008)
+	if is_talking and joy == 0.0:
+		var is_open := sin(_time * 17.0) + 0.6 * sin(_time * 7.3) > 0.1
+		_parts["MouthOh"].visible = is_open
+		_parts["MouthSmile"].visible = not is_open and feeling != "worried"
+		_parts["MouthWorry"].visible = not is_open and feeling == "worried"
 	_parts["Head"].position = _parts["Head"].get_meta("home") + Vector3.UP * (0.012 * chat + 0.05 * joy * absf(sin(_time * 9.0)))
 	_parts["ArmL"].rotation = _parts["ArmL"].rotation.lerp(Vector3(-0.35 - 0.3 * sin(_time * 6.0), 0.25, 0.1) * float(is_talking) + Vector3(-1.5, 0, 0.5) * joy, 1.0 - exp(-8.0 * delta))
 	_parts["ArmR"].rotation = _parts["ArmR"].rotation.lerp(Vector3(-1.5, 0, -0.5) * joy, 1.0 - exp(-8.0 * delta))
-	_parts["Tail"].rotation = Vector3(0, 0.25 * sin(_time * 1.4), 0.12 * sin(_time * 1.4 + 0.6))
-	var blink := 0.12 if fposmod(_time, 3.7) < 0.11 else 1.0
-	_parts["Head"].scale.y = lerpf(0.985, 1.0, blink)
+	_parts["Tail"].rotation = Vector3(0, _keeper_spot[2] + _keeper_spot[3] * sin(_time * 1.4), 0.4 * _keeper_spot[3] * sin(_time * 1.4 + 0.6))
 
 
 func _fit(thing: Node3D, id: String) -> void:
@@ -203,18 +220,17 @@ func _add_keeper() -> void:
 	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		_parts[String(part.name)] = part
 		part.set_meta("home", part.position)
+	_face = Face.new(_parts, 1.05)
+	_brow_height = _parts["BrowL"].position.y
 	add_child(_keeper)
 	_place_keeper()
 
 
 ## He walks over while the camera is between the two halves and sees neither spot.
 func _place_keeper() -> void:
-	if camera.position.x < 3.6:
-		_keeper.position = Vector3(-2.93, 0.2, 0.36)
-		_keeper.scale = Vector3.ONE * 1.08
-	else:
-		_keeper.position = ASIDE + Vector3(-2.1, 0.0, 1.5)
-		_keeper.scale = Vector3.ONE
+	_keeper_spot = KEEPER_SPOTS["gear" if camera.position.x < 3.6 else "burglars"]
+	_keeper.position = _keeper_spot[0]
+	_keeper.scale = Vector3.ONE * _keeper_spot[1]
 
 
 func _add_lights() -> void:
@@ -233,12 +249,12 @@ func _add_lights() -> void:
 		light.omni_range = lamp[3]
 		add_child(light)
 	for i in 5:
-		for side: float in [-1.06, 1.13]:
+		for side: float in [-1.09, 1.71]:
 			var mark := Label3D.new()
 			mark.text = "%d cm" % (i * 50)
 			mark.font = UiLook.heading()
 			mark.font_size = 64
-			mark.pixel_size = 0.0022
+			mark.pixel_size = 0.0017
 			mark.outline_size = 0
 			mark.modulate = Color("17121f")
 			mark.position = ASIDE + Vector3(side, 0.33 + i * 0.5, -0.3)

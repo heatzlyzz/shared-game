@@ -50,6 +50,13 @@ func _draw() -> void:
 				draw_circle(Vector2(16 + s * 4.6, 18), 3.5, color, true, -1.0, true)
 				draw_circle(Vector2(16 + s * 4.6, 18), 1.5, fill, true, -1.0, true)
 			draw_line(Vector2(12, 18), Vector2(20, 18), color, 2.4, true)
+		"mic":
+			draw_arc(Vector2(16, 14), 9.0, 0.0, PI, 20, color, 3.0, true)
+			draw_line(Vector2(16, 23), Vector2(16, 28), color, 3.0, true)
+			draw_line(Vector2(10, 28.6), Vector2(22, 28.6), color, 3.2, true)
+			_shape([Vector2(11.4, 6), Vector2(13.6, 3.4), Vector2(18.4, 3.4), Vector2(20.6, 6), Vector2(20.6, 15), Vector2(18.4, 18), Vector2(13.6, 18), Vector2(11.4, 15)])
+			for y: float in [8.0, 12.0]:
+				draw_line(Vector2(13, y), Vector2(19, y), color, 1.6, true)
 		"settings":
 			for i in 8:
 				var way := Vector2.from_angle(TAU * i / 8.0)

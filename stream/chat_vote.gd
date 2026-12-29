@@ -36,7 +36,8 @@ var _sums := {}
 var _streamers := {}
 var _mine := PackedInt32Array([0, 0, 0])
 var _voted := {}
-var _last_voter := ""
+## Who voted last, for each of the three. Somebody has to be blamed.
+var _voters := PackedStringArray(["", "", ""])
 var _send_timer := 0.0
 var _last_event := ""
 
@@ -45,10 +46,15 @@ func _ready() -> void:
 	card = VoteCard.new()
 	add_child(card)
 	StreamChat.the().said.connect(_on_said)
-	job.started.connect(func(_items):
-		if StreamChat.the().state != StreamChat.State.OFF:
-			_hello.rpc_id(1))
+	StreamChat.the().changed.connect(_greet)
+	job.started.connect(func(_items): _greet())
 	job.finished.connect(func(_results, _pay): _stop())
+
+
+## Tells the host that this player has a chat.
+func _greet() -> void:
+	if job.phase == Job.Phase.WORK and StreamChat.the().state != StreamChat.State.OFF:
+		_hello.rpc_id(1)
 
 
 func is_open() -> bool:
@@ -67,7 +73,7 @@ func _on_said(who: String, text: String) -> void:
 		_mine[_voted[who]] -= 1
 	_voted[who] = pick
 	_mine[pick] += 1
-	_last_voter = who
+	_voters[pick] = who
 
 
 func _process(delta: float) -> void:
@@ -79,7 +85,7 @@ func _process(delta: float) -> void:
 		_send_timer -= delta
 		if _send_timer <= 0.0 and StreamChat.is_live():
 			_send_timer = 0.4
-			_send_counts.rpc_id(1, _mine, _last_voter)
+			_send_counts.rpc_id(1, _mine, _voters)
 	if not Net.is_host() or not job.extras.is_active:
 		return
 	if is_open():
@@ -123,7 +129,7 @@ func _decide() -> void:
 		return
 	var id: String = options[best]
 	_last_event = id
-	_close.rpc(id, _last_voter)
+	_close.rpc(id, _voters[best])
 	_happen(id)
 
 
@@ -134,13 +140,15 @@ func _hello() -> void:
 
 
 @rpc("any_peer", "call_local", "unreliable_ordered")
-func _send_counts(votes: PackedInt32Array, voter: String) -> void:
+func _send_counts(votes: PackedInt32Array, voters: PackedStringArray) -> void:
 	var id := Net.sender()
-	if not Net.is_host() or not is_open() or votes.size() != 3 or not Net.players.has(id):
+	if not Net.is_host() or not is_open() or votes.size() != 3 or voters.size() != 3 or not Net.players.has(id):
 		return
 	_sums[id] = votes
-	if RegEx.create_from_string("^[A-Za-z0-9_]{1,25}$").search(voter):
-		_last_voter = voter
+	var is_name := RegEx.create_from_string("^[A-Za-z0-9_]{1,25}$")
+	for i in 3:
+		if is_name.search(voters[i]):
+			_voters[i] = voters[i]
 	var sum := PackedInt32Array([0, 0, 0])
 	for key in _sums:
 		for i in 3:
@@ -161,7 +169,7 @@ func _open(ids: Array) -> void:
 	_mine = PackedInt32Array([0, 0, 0])
 	_voted.clear()
 	_sums.clear()
-	_last_voter = ""
+	_voters = PackedStringArray(["", "", ""])
 	left = VOTE_SECONDS
 	job.sounds.play("alert", -8.0)
 	card.open(ids.map(func(id): return EVENTS[id]["name"]))
@@ -199,7 +207,7 @@ func _happen(id: String) -> void:
 		"geese":
 			for somebody in job.crew.everyone():
 				job.play_for_all("honk", somebody.global_position, 0.0)
-				extras.add_noise(14.0, somebody.global_position)
+				extras.add_noise(14.0, somebody.global_position, true)
 		"fuse":
 			for thing in job.tools.things:
 				if thing is LightSwitch and thing.state == 0:
