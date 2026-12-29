@@ -11,7 +11,7 @@ const STAGE := Vector2(1152, 648)
 const CARD := Rect2(790, 84, 338, 546)
 const PREVIEW := Vector2(302, 232)
 const TABS := {"gear": "Gear", "burglars": "Burglars"}
-const AREAS := {"gear": Vector2(158, 146), "burglars": Vector2(123, 340)}
+const AREAS := {"gear": Vector2(158, 146), "burglars": Vector2(146, 340)}
 const SOFT := Color("c3cdf2")
 const SHARPEST := 2.0
 ## What Fingers says about everything.
@@ -48,14 +48,19 @@ var _picture := TextureRect.new()
 var _stage := Control.new()
 var _bubble := SpeechBubble.new()
 var _money := UiLook.label(24, UiLook.INK)
+var _last_money := Career.money
 var _purse := PanelContainer.new()
 var _tabs := {}
 ## "gear/ladder" -> its tag.
 var _cards := {}
 var _view := _studio_view(PREVIEW)
 var _on_show: Node3D
+var _on_show_size := Vector3.ONE
+var _card := PanelContainer.new()
 var _rays := Control.new()
 var _turn := 0.0
+## How far the thing on the card has popped up, 0 to 1.
+var _arrive := 1.0
 var _cheer := 0.0
 var _name := UiLook.label(25, UiLook.SUN)
 var _job := UiLook.label(15, UiLook.SKY)
@@ -85,6 +90,7 @@ func _init() -> void:
 		for id: String in _all(kind):
 			var tag := PriceTag.new(_all(kind)[id]["name"], AREAS[kind])
 			tag.name = id
+			tag.pick_wide = 92.0 if kind == "burglars" else 0.0
 			tag.pressed.connect(func():
 				_sounds.play("button", -6.0)
 				choose(id))
@@ -118,6 +124,9 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_turn += delta
+	_arrive = minf(1.0, _arrive + delta * 3.2)
+	if _on_show:
+		_on_show.scale = _on_show_size * Tween.interpolate_value(0.72, 0.28, _arrive, 1.0, Tween.TRANS_BACK, Tween.EASE_OUT)
 	_cheer -= delta
 	_rays.queue_redraw()
 	_place_tags()
@@ -149,6 +158,8 @@ func open(kind: String) -> void:
 		_sounds.play("whoosh", -10.0)
 	var is_new := kind != tab
 	tab = kind
+	if is_new and not is_first:
+		_push_card()
 	for other: String in TABS:
 		_tabs[other].set_pressed_no_signal(other == kind)
 	if is_new:
@@ -163,11 +174,17 @@ func open(kind: String) -> void:
 func choose(id: String, words := "") -> void:
 	chosen[tab] = id
 	_room.chosen = tab + "/" + id
+	# Whoever comes next does not cheer for what was bought before.
+	_cheer = 0.0
+	_room.cheering = 0.0
 	if _on_show:
 		_on_show.queue_free()
 	_on_show = ShopRoom.model_of(tab, id)
 	_view.add_child(_on_show)
+	_on_show_size = _on_show.scale
 	_frame(_view, tab, id)
+	_arrive = 0.0
+	UiLook.swing(_card, 0.012 if randf() > 0.5 else -0.012)
 	_turn = 0.0
 	_say(words if words != "" else TALK[id])
 	_refresh()
@@ -230,10 +247,12 @@ func _place_tags() -> void:
 		var kind := key.get_slice("/", 0)
 		tag.visible = kind == tab and _room.has_arrived()
 		if tag.visible:
-			tag.position = _room.spot_of(key) / sharp - _stage.position + Vector2(-tag.size.x / 2.0, -tag.size.y + (29.0 if kind == "gear" else 58.0 + 40.0 * (Burglars.ALL.keys().find(key.get_slice("/", 1)) % 2)))
+			tag.position = _room.spot_of(key) / sharp - _stage.position + Vector2(-tag.size.x / 2.0, -tag.size.y + (40.0 if kind == "gear" else 58.0 + 40.0 * (Burglars.ALL.keys().find(key.get_slice("/", 1)) % 2)))
 
 
 func _refresh() -> void:
+	UiLook.show_change(_purse, Career.money - _last_money)
+	_last_money = Career.money
 	_money.text = "$%d" % Career.money
 	for key: String in _cards:
 		_refresh_card(key.get_slice("/", 0), key.get_slice("/", 1))
@@ -311,11 +330,11 @@ func _top() -> Control:
 	bar.position = Vector2(24, 16)
 	bar.size = Vector2(STAGE.x - 48, 50)
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var title := UiLook.label(30, UiLook.SUN)
-	title.text = "The Crooked Crowbar"
-	title.add_theme_constant_override("outline_size", 10)
-	title.add_theme_color_override("font_outline_color", UiLook.INK)
-	bar.add_child(title)
+	var sign := PanelContainer.new()
+	sign.add_theme_stylebox_override("panel", UiLook.sign_paper())
+	sign.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sign.add_child(UiLook.ink_label("The Crooked Crowbar", 26, UiLook.RUST))
+	bar.add_child(sign)
 	var gap := Control.new()
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -324,14 +343,13 @@ func _top() -> Control:
 		var button := _button(TABS[kind], open.bind(kind), "SmallTab")
 		button.name = "Tab_" + kind
 		button.toggle_mode = true
-		button.custom_minimum_size = Vector2(124, 44)
+		button.custom_minimum_size = Vector2(138, 44)
+		UiLook.make_lively(button)
+		UiLook.add_picture(button, "shop" if kind == "gear" else "crew")
 		bar.add_child(button)
 		_tabs[kind] = button
-	var chip := UiLook.panel(UiLook.MINT, 14, 3, UiLook.INK)
-	chip.set_content_margin_all(4)
-	chip.content_margin_left = 16
-	chip.content_margin_right = 16
-	_purse.add_theme_stylebox_override("panel", chip)
+	_purse.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	_money.theme_type_variation = "Money"
 	_money.add_theme_constant_override("outline_size", 0)
 	_money.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
 	_purse.add_child(_money)
@@ -345,7 +363,9 @@ func _top() -> Control:
 
 
 func _side() -> Control:
-	var card := PanelContainer.new()
+	var card := _card
+	card.offset_transform_enabled = true
+	card.offset_transform_pivot_ratio = Vector2(0.5, 0.0)
 	card.add_theme_stylebox_override("panel", UiLook.paper("sheet"))
 	card.position = CARD.position
 	card.size = CARD.size
@@ -424,8 +444,9 @@ func _frame(view: SubViewport, kind: String, id: String) -> void:
 	var camera := view.get_child(0) as Camera3D
 	camera.rotation = Vector3.ZERO
 	if kind == "burglars":
-		camera.position = Vector3(0, 1.1 if id == "acrobat" else 0.97, 4)
-		camera.size = 2.45 if id == "acrobat" else 2.08
+		var tall := _tall(_on_show)
+		camera.position = Vector3(0, tall * 0.505, 4)
+		camera.size = maxf(tall * 1.12, 1.75)
 		return
 	var box := AABB(Vector3(-0.2, 0, -0.2), Vector3(0.4, 0.1, 0.4))
 	for mesh: MeshInstance3D in (view.get_child(view.get_child_count() - 1) as Node3D).find_children("*", "MeshInstance3D", true, false):
@@ -434,6 +455,21 @@ func _frame(view: SubViewport, kind: String, id: String) -> void:
 	camera.rotation.x = -0.24
 	camera.position = Vector3(0, box.get_center().y, 0) + Vector3(0, sin(0.24), cos(0.24)) * 3.0
 	camera.size = maxf(box.size.y * 1.12, maxf(box.size.x, box.size.z) / view.size.x * view.size.y * 1.1) + 0.06
+
+
+## How tall somebody is, hat included.
+func _tall(who: Node3D) -> float:
+	var top := 0.0
+	for mesh: MeshInstance3D in who.find_children("*", "MeshInstance3D", true, false):
+		if mesh.is_visible_in_tree():
+			top = maxf(top, (who.global_transform.affine_inverse() * mesh.global_transform * mesh.get_aabb()).end.y)
+	return top * who.scale.y
+
+
+## The card is pulled off and a new one is pushed in from the right.
+func _push_card() -> void:
+	_card.offset_transform_position.x = 420.0
+	_card.create_tween().tween_property(_card, "offset_transform_position:x", 0.0, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 ## A little photo studio. The camera is its first child.

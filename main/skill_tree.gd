@@ -8,15 +8,15 @@ const SIDE := 250.0
 
 var _sounds := SoundBox.new()
 var _board := SkillBoard.new()
-var _points := UiLook.label(40, UiLook.SUN)
-var _points_words := UiLook.label(15, UiLook.CREAM)
+var _points := UiLook.ink_label("", 40, UiLook.RUST)
+var _points_words := UiLook.ink_label("", 15)
 var _card := PanelContainer.new()
-var _box := UiLook.panel(UiLook.NIGHT, 22, 3)
+var _box := UiLook.paper("pad")
 var _picture := Control.new()
-var _branch := UiLook.label(14, UiLook.CREAM)
-var _name := UiLook.label(23, UiLook.CREAM)
-var _info := UiLook.label(17, UiLook.CREAM, false)
-var _state := UiLook.label(16, UiLook.SUN)
+var _branch := _words(14)
+var _name := _words(23, UiLook.RUST)
+var _info := _words(17, UiLook.INK, false)
+var _state := _words(16)
 var _shown := ""
 
 
@@ -90,6 +90,13 @@ func learn(id: String) -> void:
 	_describe(id)
 
 
+## Words in the middle of the note.
+static func _words(font_size: int, color := UiLook.INK, fat := true) -> Label:
+	var made := UiLook.ink_label("", font_size, color, fat)
+	made.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return made
+
+
 func _build_side(all: Control) -> void:
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_top", 14)
@@ -99,17 +106,22 @@ func _build_side(all: Control) -> void:
 	side.custom_minimum_size.x = SIDE
 	side.add_theme_constant_override("separation", 10)
 	margin.add_child(side)
-	var title := UiLook.label(30, UiLook.SUN)
+	var sheet := PanelContainer.new()
+	sheet.add_theme_stylebox_override("panel", UiLook.sign_paper())
+	side.add_child(sheet)
+	var title := _words(27, UiLook.RUST)
 	title.text = "Skills"
-	side.add_child(title)
-	side.add_child(XpBar.new(Career.xp, SIDE))
+	var top := VBoxContainer.new()
+	top.add_theme_constant_override("separation", 5)
+	sheet.add_child(top)
+	top.add_child(title)
+	top.add_child(XpBar.new(Career.xp, SIDE - 36.0))
 	var purse := HBoxContainer.new()
 	purse.alignment = BoxContainer.ALIGNMENT_CENTER
 	purse.add_theme_constant_override("separation", 12)
 	purse.add_child(_points)
-	_points_words.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	purse.add_child(_points_words)
-	side.add_child(purse)
+	top.add_child(purse)
 	_card.add_theme_stylebox_override("panel", _box)
 	_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	side.add_child(_card)
@@ -141,24 +153,27 @@ func _point_at(id: String) -> void:
 
 
 func _describe(id: String) -> void:
+	var is_new := id != _shown
 	_shown = id
 	var skill: Dictionary = Skills.ALL[id]
 	var color := SkillBoard.color_of(id)
-	_box.border_color = color
+	_box.edge = color.darkened(0.35)
+	if is_new:
+		UiLook.swing(_card, 0.02 if randf() > 0.5 else -0.02)
 	_branch.text = Skills.BRANCHES[skill["branch"]]["name"]
-	_branch.add_theme_color_override("font_color", color)
+	_branch.add_theme_color_override("font_color", color.darkened(0.5))
 	_name.text = skill["name"]
 	_info.text = skill["info"]
 	var price := "%d point%s" % [skill["cost"], "" if skill["cost"] == 1 else "s"]
-	var tone := Color("a9b4e4")
+	var tone := UiLook.FADED
 	if Skills.has(id):
 		_state.text = "Learned"
-		tone = UiLook.MINT
+		tone = UiLook.LEAF
 	elif not Skills.is_reachable(id):
 		_state.text = "Learn %s first" % " or ".join(skill["needs"].map(func(other): return Skills.ALL[other]["name"]))
 	elif Skills.can_learn(id):
 		_state.text = "Click to learn: %s" % price
-		tone = UiLook.SUN
+		tone = UiLook.RUST
 	else:
 		_state.text = "Costs %s. You have %d." % [price, Skills.points()]
 	_state.add_theme_color_override("font_color", tone)
@@ -166,7 +181,7 @@ func _describe(id: String) -> void:
 
 func _show_help() -> void:
 	_shown = ""
-	_box.border_color = UiLook.CREAM
+	_box.edge = UiLook.KRAFT_EDGE
 	_branch.text = ""
 	_name.text = "Pick a skill"
 	_info.text = "Every level gives you a point. Click a skill to learn it. It is yours for good."
@@ -196,7 +211,7 @@ func _draw_picture() -> void:
 func _refresh() -> void:
 	var left := Skills.points()
 	_points.text = str(left)
-	_points.add_theme_color_override("font_color", UiLook.SUN if left > 0 else Color("8d98cc"))
+	_points.add_theme_color_override("font_color", UiLook.RUST if left > 0 else UiLook.FADED)
 	_points_words.text = "skill point%s\nto spend" % ("" if left == 1 else "s")
 
 

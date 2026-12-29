@@ -60,7 +60,8 @@ func _show_next() -> void:
 	card.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	card.offset_right = 460
-	card.offset_top = 178 # below the tip
+	# Below the tip of a job. In the menu it stays down, away from the logo and the face of the burglar.
+	card.offset_top = get_viewport().get_visible_rect().size.y - 132.0 if get_tree().has_group("low_toasts") else 178.0
 	card.offset_transform_enabled = true
 	card.offset_transform_rotation = -0.02
 	UiLook.swing(card, 0.12, -0.02)

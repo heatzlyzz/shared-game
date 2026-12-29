@@ -6,7 +6,7 @@ const SWAY := deg_to_rad(0.8)
 const ZOOM_SECONDS := 0.65
 ## Where the wardrobe camera looks for each kind of clothing: at the "head" or at "all" of the burglar, how far above the
 ## middle of that, how much fits (both in heights of it), and how far the burglar turns.
-const CLOSE_UPS := {"hat": ["head", 0.37, 2.85, 0.25], "face": ["head", 0.19, 2.45, 0.12], "outfit": ["all", 0.064, 1.54, 0.25], "back": ["all", 0.064, 1.54, PI - 0.6]}
+const CLOSE_UPS := {"hat": ["head", 0.37, 2.85, 0.25], "face": ["head", 0.19, 2.45, 0.12], "outfit": ["all", 0.05, 1.63, 0.25], "back": ["all", 0.05, 1.63, PI - 0.6]}
 ## Every model of a burglar is shown this tall in the menu.
 const TALL := 1.56
 const EDGE := 32
@@ -72,6 +72,7 @@ var _sounds := SoundBox.new()
 
 
 func _ready() -> void:
+	add_to_group("low_toasts")
 	Pointer.play_with(Input.MOUSE_MODE_VISIBLE)
 	add_child(_sounds)
 	_sounds.start_loop("menu_music", -12.0)
