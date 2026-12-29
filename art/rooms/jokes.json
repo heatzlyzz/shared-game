@@ -1,0 +1,36 @@
+{
+ "cottage": {
+  "LivingRoom": [
+   [
+    "clock_grave",
+    0.85,
+    1.25,
+    0
+   ],
+   [
+    "sheep_hurdle",
+    1.85,
+    -0.15,
+    0
+   ]
+  ]
+ },
+ "chalet": {
+  "LivingRoom": [
+   [
+    "cuckoo_break",
+    0.05,
+    1.55,
+    180
+   ]
+  ],
+  "Kitchen": [
+   [
+    "strudel_sled",
+    -0.1,
+    -0.15,
+    -45
+   ]
+  ]
+ }
+}
