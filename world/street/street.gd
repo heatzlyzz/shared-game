@@ -22,6 +22,7 @@ var _action := KeyHints.new(19)
 var _money := MoneyTag.new(140.0)
 var _prompt: PanelContainer
 var _crew := Crew.new()
+var _toys := StreetToys.new()
 var _time := 0.0
 var _pause: PauseMenu
 var _shop: ShopScreen
@@ -50,6 +51,11 @@ func _ready() -> void:
 	_crew.player = player
 	_crew.sounds = sounds
 	add_child(_crew)
+	_toys.crew = _crew
+	_toys.player = player
+	_toys.sounds = sounds
+	_toys.street = street
+	add_child(_toys)
 	for id in street.doors:
 		_add_sign(id)
 	_build_hud()
@@ -58,6 +64,9 @@ func _ready() -> void:
 	Net.say_ready()
 	if street.town == "mitten":
 		Settings.win_trophy("peak")
+	elif street.is_harbor() and not Career.trophies.has("harbor"):
+		await Arrival.play(street, player, sounds)
+		Settings.win_trophy("harbor")
 
 
 func _process(delta: float) -> void:
@@ -73,6 +82,8 @@ func _process(delta: float) -> void:
 		near = TRUCK
 	if near == "" and player.global_position.distance_to(StreetSet.SHOP) < SHOP_DISTANCE:
 		near = SHOP
+	if near == "":
+		near = _toys.near()
 	if near != _near:
 		_near = near
 		_refresh()
@@ -85,7 +96,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _near == SHOP:
 			open_shop()
 			return
-		if _near == TRUCK:
+		if StreetToys.HINTS.has(_near):
+			_toys.use(_near)
+		elif _near == TRUCK:
 			drive()
 		else:
 			use_door(_near)
@@ -182,6 +195,13 @@ func _refresh() -> void:
 		_signs[id].modulate = Color(1, 0.95, 0.8) if is_open else Color(1, 0.8, 0.35)
 	_prompt.visible = _near != ""
 	if _near == "":
+		return
+	if StreetToys.HINTS.has(_near):
+		var hint: Array = StreetToys.HINTS[_near]
+		_title.text = hint[0]
+		_info.text = hint[1]
+		_stars.visible = false
+		_action.text = hint[2]
 		return
 	if _near == TRUCK:
 		_describe_truck()

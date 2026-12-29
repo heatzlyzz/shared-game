@@ -16,7 +16,7 @@ func _add_green() -> void:
 		var at := Vector3(sin(angle), 0, cos(angle)) * 4.95
 		_set.piece("bench", at, angle + PI)
 		_set.wall_box(at + Vector3.UP * 0.4, Vector3(1.8, 0.8, 0.7), angle)
-	for i: float in [1.5, 4.5]:
+	for i: float in [2.5, 3.5]:
 		var angle := TAU / 6.0 * i - 0.05
 		var at := Vector3(sin(angle), 0, cos(angle)) * 13.25
 		_set.piece("bench", at, angle + PI)
@@ -95,7 +95,7 @@ func _add_neighbours() -> void:
 	for i in 18:
 		var angle := 0.42 + (TAU - 0.84) / 17.0 * i
 		var at := Vector3(sin(angle), 0, cos(angle)) * _random.randf_range(38.0, 60.0)
-		if absf(at.x) < 14.0 and at.z > 0.0 or Vector2(at.x, at.z + 30.0).length() < 9.0:
+		if absf(at.x) < 14.0 and at.z > 0.0 or absf(at.z) < 14.0 or Vector2(at.x, at.z + 30.0).length() < 9.0:
 			continue
 		StreetSet.keep_cheap(_set.piece("cabin", at, angle + PI + _random.randf_range(-0.7, 0.7), _random.randf_range(1.0, 1.4)))
 	StreetSet.keep_cheap(_set.piece("church", Vector3(sin(2.2), 0, cos(2.2)) * 54.0, 2.2 + PI, 1.25))

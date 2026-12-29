@@ -9,6 +9,9 @@ const EDGE := 28.0
 const Decor := preload("res://world/street/street_decor.gd")
 const Life := preload("res://world/street/street_life.gd")
 const MountainDecor := preload("res://world/street/mountain_decor.gd")
+const Corner := preload("res://world/street/street_corner.gd")
+const HarborDecor := preload("res://world/street/harbor_decor.gd")
+const HarborLife := preload("res://world/street/harbor_life.gd")
 const MountainLife := preload("res://world/street/mountain_life.gd")
 ## In front of the door of the burglar shop.
 const SHOP := Vector3(6.2, 0, 24.5)
@@ -22,6 +25,8 @@ const PORCHES := {"cottage": [[0.95, 4.2, 0.6, 1.0]], "townhouse": [[0.85, 4.1, 
 
 ## The tree in each gap between two houses, clockwise from the entrance.
 const GAP_TREES := {"snooze": ["tree_birch", "tree_house", "tree_blossom", "tree", "tree_blossom", "tree_birch"], "mitten": ["pine_snow", "pine_lights", "pine_snow", "pine_lights", "pine_snow", "pine_lights"]}
+## How high the line of these is; everything on it swings.
+const HANGS := {"laundry": 1.9, "washing": 4.2}
 
 ## Which town this is (see Towns). Set it before the street enters the scene.
 var town := "snooze"
@@ -29,9 +34,14 @@ var town := "snooze"
 var doors := {}
 var lighthouse_beam := SpotLight3D.new()
 var truck := Truck.new()
+## Cars, stands, lanes and lights close to the players.
+var corner := Corner.new()
 
 static var _gathered := {}
 static var _living := {}
+
+## Where the benches stand, for sitting down.
+var benches: Array[Transform3D] = []
 
 var _solid := StaticBody3D.new()
 ## Posts and trunks: they stop people, but not the street camera.
@@ -43,6 +53,9 @@ func _ready() -> void:
 	_thin.collision_layer = 2
 	add_child(_thin)
 	_add_sky()
+	if is_harbor():
+		_add_harbor()
+		return
 	_add_ground()
 	var houses := order()
 	for i in houses.size():
@@ -59,6 +72,7 @@ func _ready() -> void:
 	_add_greenery()
 	add_child(MountainDecor.new() if is_snowy() else Decor.new())
 	add_child(MountainLife.new() if is_snowy() else Life.new())
+	add_child(corner)
 	for i in 28:
 		var angle := TAU / 28.0 * i
 		wall_box(Vector3(sin(angle), 0, cos(angle)) * EDGE + Vector3.UP * 2.0, Vector3(6.6, 4.0, 0.5), angle)
@@ -67,6 +81,20 @@ func _ready() -> void:
 ## The houses of this town, clockwise from the entrance. "" is a spot without one.
 func order() -> Array:
 	return Towns.ALL[town]["order"]
+
+
+func is_harbor() -> bool:
+	return Towns.ALL[town].get("is_harbor", false)
+
+
+## The harbor has no roundabout: its houses lie at the piers. What makes each one float or stand is in HarborLife.
+func _add_harbor() -> void:
+	corner.free()
+	truck.position = Vector3(4.7, 0, 18.5)
+	add_child(truck)
+	wall_box(truck.position + Vector3(0, 1.4, 0.15), Vector3(2.5, 2.8, 8.2), 0.0)
+	add_child(HarborDecor.new())
+	add_child(HarborLife.new())
 
 
 func is_snowy() -> bool:
@@ -100,11 +128,11 @@ func _add_sky() -> void:
 	settings.ssr_max_steps = 32
 	settings.fog_enabled = true
 	settings.fog_light_color = Color(0.12, 0.16, 0.34)
-	settings.fog_density = 0.0045
+	settings.fog_density = 0.0085 if is_harbor() else 0.0045
 	settings.fog_sky_affect = 0.2
 	# light mist, so that lamps and the lighthouse beam show in the air
 	settings.volumetric_fog_enabled = true
-	settings.volumetric_fog_density = 0.011
+	settings.volumetric_fog_density = 0.019 if is_harbor() else 0.011
 	settings.volumetric_fog_albedo = Color(0.75, 0.82, 1.0)
 	settings.volumetric_fog_ambient_inject = 0.25
 	settings.volumetric_fog_length = 60.0
@@ -199,6 +227,8 @@ func _add_greenery() -> void:
 	for i in 6:
 		var angle := TAU / 6.0 * (i + 0.5)
 		var at := Vector3(sin(angle), 0, cos(angle)) * 17.2
+		if i in [1, 4]: # beside the lane, not in it
+			at.z = 3.5
 		var turn := random.randf() * TAU
 		var kind: String = GAP_TREES[town][i]
 		# The tree house shows its front to the road.
@@ -208,7 +238,7 @@ func _add_greenery() -> void:
 	for i in 64:
 		var angle := TAU / 64.0 * i + random.randf_range(-0.04, 0.04)
 		var at := Vector3(sin(angle), 0, cos(angle)) * random.randf_range(27.5, 36.0)
-		if absf(at.x) < 16.0 and at.z > 0.0:
+		if absf(at.x) < 16.0 and at.z > 0.0 or absf(at.z) < 10.5:
 			continue
 		var is_tree := random.randf() < 0.3
 		var size := random.randf_range(1.2, 1.7) if is_tree else random.randf_range(1.0, 1.9)
@@ -248,9 +278,44 @@ func piece(model: String, at: Vector3, yaw: float, size := 1.0) -> Node3D:
 	node.rotation.y = yaw
 	node.scale = Vector3.ONE * size
 	Textures.dress(node, true)
-	bring_to_life(node, 0.003 if FOOTPRINTS.has(model) else 0.014, 1.9 if model == "laundry" else 0.0)
+	bring_to_life(node, 0.003 if FOOTPRINTS.has(model) else 0.014, HANGS.get(model, 0.0))
 	add_child(node)
+	if model == "bench":
+		benches.append(Transform3D(Basis(Vector3.UP, yaw), at))
 	return node
+
+
+## A warm lamp without shadows.
+func lamp_at(at: Vector3, energy: float, far: float) -> void:
+	var light := OmniLight3D.new()
+	light.position = at
+	light.light_color = Color(1, 0.76, 0.45)
+	light.light_energy = energy
+	light.omni_range = far
+	light.distance_fade_enabled = true
+	light.distance_fade_begin = 17.0
+	light.distance_fade_length = 6.0
+	add_child(light)
+
+
+## A thin cable that sags in the middle.
+func wire(from: Vector3, to: Vector3, sag: float) -> void:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var side := (to - from).cross(Vector3.UP).normalized() * 0.018
+	for i in 14:
+		var ends: Array[Vector3] = []
+		for t: float in [i / 14.0, (i + 1) / 14.0]:
+			ends.append(from.lerp(to, t) + Vector3.DOWN * sag * 4.0 * t * (1.0 - t))
+		for up: Vector3 in [side, Vector3.UP * 0.018]:
+			for v: Vector3 in [ends[0] - up, ends[0] + up, ends[1] + up, ends[0] - up, ends[1] + up, ends[1] - up]:
+				tool.add_vertex(v)
+	var node := MeshInstance3D.new()
+	node.mesh = tool.commit()
+	node.material_override = StandardMaterial3D.new()
+	node.material_override.albedo_color = Color(0.03, 0.03, 0.05)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
 
 
 ## For things far away: no shadow, and simpler shapes sooner.

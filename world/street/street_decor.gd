@@ -18,8 +18,8 @@ const GARDENS := {
 }
 ## Between the houses: [model, which gap, metres to the right, metres from the middle, turn in degrees, wall size].
 const GAPS := {
-	"snooze": [["duck_pond", 2, -1.9, 20.0, 0.0, Vector2(3.2, 2.5)], ["shed", 3, -1.8, 22.2, 12.0, Vector2(2.6, 2.2)], ["sunflowers", 0, -1.6, 21.0, 0.0, Vector2(2.4, 0.5)], ["sunflowers", 4, 0.4, 21.5, 8.0, Vector2(2.4, 0.5)], ["duck_pond", 5, 1.6, 21.8, 20.0, Vector2(3.2, 2.5)]],
-	"mitten": [["snow_fort", 5, 2.6, 20.6, 0.0, Vector2(3.4, 3.0)], ["sauna", 2, 2.2, 20.6, -15.0, Vector2(2.4, 3.6)], ["snow_fort", 3, -2.8, 20.2, 15.0, Vector2(3.4, 3.0)], ["shed", 1, 0.8, 22.2, -10.0, Vector2(2.6, 2.2)]],
+	"snooze": [["duck_pond", 2, -1.9, 20.0, 0.0, Vector2(3.2, 2.5)], ["shed", 3, -1.8, 22.2, 12.0, Vector2(2.6, 2.2)], ["sunflowers", 0, -1.6, 21.0, 0.0, Vector2(2.4, 0.5)], ["sunflowers", 4, 5.0, 22.5, 8.0, Vector2(2.4, 0.5)], ["duck_pond", 5, 1.6, 21.8, 20.0, Vector2(3.2, 2.5)]],
+	"mitten": [["snow_fort", 5, 2.6, 20.6, 0.0, Vector2(3.4, 3.0)], ["sauna", 2, 2.2, 20.6, -15.0, Vector2(2.4, 3.6)], ["snow_fort", 3, -2.8, 20.2, 15.0, Vector2(3.4, 3.0)], ["shed", 1, 5.4, 23.4, -10.0, Vector2(2.6, 2.2)]],
 }
 const MATS := {"cottage": "HOME SWEET ZZZ", "townhouse": "NO FLYERS", "manor": "HONK", "lighthouse": "AHOY", "mansion": "WIPE TWICE",
 	"chalet": "SKIS OFF", "toyworks": "WIND ME UP", "igloo": "STAY COOL", "observatory": "LOOK UP"}
@@ -99,7 +99,7 @@ func _add_gaps() -> void:
 		if thing[0] == "duck_pond":
 			_board("NO FISHING", at, turn, Vector3(1.35, 0.95, -0.74), 0.0012, -4.0)
 	if not _set.is_snowy():
-		_board("NO GRANDPAS", spot(TAU / 4.0, 0.0, 17.2), TAU / 4.0 + PI, Vector3(0, 2.52, 1.195), 0.0031, 3.0)
+		_board("NO GRANDPAS", spot(TAU / 4.0, 3.5, 17.2), TAU / 4.0 + PI, Vector3(0, 2.52, 1.195), 0.0031, 3.0)
 
 
 ## Words on a board of a model that stands at a place with a turn.
@@ -119,7 +119,7 @@ func _add_green() -> void:
 		var angle := TAU / 14.0 * (i + 0.5)
 		if absf(sin(angle * 2.0)) > 0.45:
 			_set.piece("daisies", Vector3(sin(angle), 0, cos(angle)) * _random.randf_range(3.9, 4.5), _random.randf() * TAU, 1.2)
-	for i: float in [1.5, 3.5]:
+	for i: float in [2.5, 3.5]:
 		var angle := TAU / 6.0 * i - 0.05
 		var at := Vector3(sin(angle), 0, cos(angle)) * 13.25
 		_set.piece("bench", at, angle + PI)
@@ -142,8 +142,8 @@ func _add_corner() -> void:
 		_set.wall_box(stop + Vector3(0, 1.1, z), Vector3(1.1, 2.2, 0.15), 0.0)
 	_set.wall_box(stop + Vector3(-0.3, 0.25, 0), Vector3(0.45, 0.5, 2.3), 0.0)
 	_lamp(stop + Vector3(0.1, 2.0, 0), 1.2, 4.0)
-	_text_on("BUS", stop + Vector3(0.42, 2.5, 1.85), PI / 2.0, 0.004, Color(0.15, 0.12, 0.1))
-	_text_on("NEXT BUS:\nMAYBE", stop + Vector3(0.43, 1.5, 1.85), PI / 2.0, 0.0014, Color(0.15, 0.12, 0.1))
+	_text_on("BUS", stop + Vector3(0.42, 3.05, 1.95), PI / 2.0, 0.004, Color(0.15, 0.12, 0.1))
+	_text_on("NEXT BUS:\nMAYBE", stop + Vector3(0.43, 1.5, 1.95), PI / 2.0, 0.0014, Color(0.15, 0.12, 0.1))
 	_set.piece("street_sign", Vector3(4.45, 0, 12.2), 0.12)
 	_set.wall_cylinder(Vector3(4.45, 0, 12.2), 0.1, 2.6)
 	for back: float in [0.0, PI]:
@@ -152,8 +152,8 @@ func _add_corner() -> void:
 	for at in [Vector3(3.15, 0, 16.4), Vector3(3.25, 0, 14.9), Vector3(6.4, 0, 14.6)]:
 		_set.piece("cone", at, at.x)
 		_set.wall_cylinder(at, 0.2, 0.7)
-	var bin := Vector3(sin(TAU * 0.758), 0, cos(TAU * 0.758)) * 13.3
-	_set.piece("bin_can", bin, TAU * 0.758 + PI)
+	var bin := Vector3(sin(TAU * 0.792), 0, cos(TAU * 0.792)) * 12.35
+	_set.piece("bin_can", bin, TAU * 0.792 + PI)
 	_set.wall_cylinder(bin, 0.4, 0.9)
 
 
@@ -246,7 +246,7 @@ func _add_neighbours() -> void:
 	for i in 22:
 		var angle := 0.42 + (TAU - 0.84) / 21.0 * i
 		var at := Vector3(sin(angle), 0, cos(angle)) * _random.randf_range(39.0, 58.0)
-		if absf(at.x) < 14.0 and at.z > 0.0 or i == 8:
+		if absf(at.x) < 14.0 and at.z > 0.0 or absf(at.z) < 14.0 or i == 8:
 			continue
 		var house := _set.piece("far_house", at, angle + PI + _random.randf_range(-0.7, 0.7), _random.randf_range(1.0, 1.45))
 		StreetSet.keep_cheap(house)
@@ -258,6 +258,11 @@ func _add_neighbours() -> void:
 				elif id == "ClayRoofRed":
 					mesh.set_surface_override_material(k, Textures.make("shingles", roofs[i % roofs.size()]))
 	StreetSet.keep_cheap(_set.piece("church", Vector3(sin(2.62), 0, cos(2.62)) * 52.0, 2.62 + PI, 1.25))
+
+
+## How much of the hills there is in a direction, clockwise from the entrance.
+func _hill_height(_way: float) -> float:
+	return 1.0
 
 
 ## Rolling hills all round, darker and bluer with distance, with the lights of other villages.
@@ -275,7 +280,7 @@ func _add_hills() -> void:
 			for k in 2:
 				var a := TAU * (i + k) / steps
 				var out := Vector3(sin(a), 0, cos(a))
-				var top := tall * (0.55 + 0.25 * sin(a * 3.0 + layer * 2.0) + 0.14 * sin(a * 7.0 + layer) + 0.07 * sin(a * 17.0 + layer * 5.0))
+				var top := tall * (0.55 + 0.25 * sin(a * 3.0 + layer * 2.0) + 0.14 * sin(a * 7.0 + layer) + 0.07 * sin(a * 17.0 + layer * 5.0)) * _hill_height(a)
 				corners.append_array([out * radius + Vector3.DOWN, out * (radius + tall * 0.7) + Vector3.UP * top * 0.72, out * (radius + tall * 1.6) + Vector3.UP * top])
 			for q in 2:
 				for v in [q, q + 1, q + 3, q + 3, q + 1, q + 4]:
@@ -311,20 +316,23 @@ func _add_grass() -> void:
 	var model: Node = load(StreetSet.MODELS % "tuft").instantiate()
 	var tuft: Mesh = model.find_children("*", "MeshInstance3D", true, false)[0].mesh
 	model.free()
-	var grass := StreetSet.living("tuft", preload("res://world/street/foliage.gdshader"))
-	grass.set_shader_parameter("color", Color(0.3, 0.56, 0.2))
-	grass.set_shader_parameter("strength", 0.16)
+	var grass := StreetSet.living("lawn", preload("res://world/street/grass.gdshader"))
 	for sector in 6:
 		var spots: Array[Transform3D] = []
-		for i in 1900:
+		var extra: Array[Transform3D] = []
+		for i in 3000:
 			var a := TAU / 6.0 * (sector + _random.randf())
-			var r := sqrt(_random.randf_range(12.8 * 12.8, 27.0 * 27.0)) if i > 190 else _random.randf_range(3.7, 4.7)
+			var r := sqrt(_random.randf_range(12.8 * 12.8, 27.0 * 27.0)) if i > 360 else _random.randf_range(3.7, 4.7)
 			var at := Vector3(sin(a), 0, cos(a)) * r
 			if not _is_lawn(at):
 				continue
-			var size := _random.randf_range(0.8, 1.7) * (1.0 if i > 190 else 0.75)
-			spots.append(Transform3D(Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3(size, size, size)), at))
+			var size := _random.randf_range(0.8, 1.7) * (1.0 if i > 360 else 0.75)
+			(spots if i % 2 else extra).append(Transform3D(Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3(size, size, size)), at))
 		_many(tuft, spots, grass)
+		# Every other one only shows from close by.
+		_many(tuft, extra, grass)
+		var last: GeometryInstance3D = get_child(-1)
+		last.visibility_range_end = 25.0
 
 
 func _is_lawn(at: Vector3) -> bool:
@@ -332,6 +340,8 @@ func _is_lawn(at: Vector3) -> bool:
 		return false
 	if at.z > 10.0 and absf(at.x) < 4.35:
 		return false
+	if absf(at.z) < 1.6 and absf(at.x) > 12.0:
+		return false # the lanes
 	var r := Vector2(at.x, at.z).length()
 	var turn := wrapf(atan2(at.x, at.z), -PI / 6.0, TAU - PI / 6.0)
 	var slot := roundi(turn / (TAU / 6.0))
@@ -362,21 +372,7 @@ func _many(mesh: Mesh, spots: Array[Transform3D], material: Material) -> void:
 
 
 func _wire(from: Vector3, to: Vector3, sag: float) -> void:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var side := (to - from).cross(Vector3.UP).normalized() * 0.018
-	for i in 14:
-		var ends: Array[Vector3] = []
-		for t: float in [i / 14.0, (i + 1) / 14.0]:
-			ends.append(from.lerp(to, t) + Vector3.DOWN * sag * 4.0 * t * (1.0 - t))
-		for up: Vector3 in [side, Vector3.UP * 0.018]:
-			for v: Vector3 in [ends[0] - up, ends[0] + up, ends[1] + up, ends[0] - up, ends[1] + up, ends[1] - up]:
-				tool.add_vertex(v)
-	var node := MeshInstance3D.new()
-	node.mesh = tool.commit()
-	node.material_override = _plain(Color(0.03, 0.03, 0.05))
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(node)
+	_set.wire(from, to, sag)
 
 
 ## Little flags on a string.

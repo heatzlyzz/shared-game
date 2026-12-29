@@ -56,6 +56,8 @@ var gesture := ""
 var one_arm := false
 ## Shuffles the feet when turning on the spot. Not for a burglar on a turntable.
 var steps_to_turn := false
+## Sits on a bench facing this way (a global turn), or stands with NAN.
+var seat_turn := NAN
 
 var _upper := Node3D.new()
 var _parts := {}
@@ -161,7 +163,11 @@ func hands_position() -> Vector3:
 ## Call every frame with how fast the burglar is moving.
 func animate(delta: float, speed: float, sneaking := false, holding := false) -> void:
 	_time += delta
-	_crouch = move_toward(_crouch, 1.0 if sneaking else 0.0, delta * 5.0)
+	var is_seated := not is_nan(seat_turn)
+	if is_seated:
+		global_rotation.y = seat_turn
+		speed = 0.0
+	_crouch = move_toward(_crouch, 1.0 if sneaking and not is_seated else 0.0, delta * 5.0)
 	var went := Gait.moved(self, _last, speed, delta)
 	if is_inside_tree():
 		_last = global_transform
@@ -233,6 +239,12 @@ func _place_body(angle: float, amount: float) -> void:
 		hips[side] = [hip, _gait.ankle_at(i)]
 		height = minf(height, Gait.highest_hip(hip, hips[side][1], THIGH + SHIN - 0.01))
 		i += 1
+	if not is_nan(seat_turn):
+		# Too short for the bench, so the feet dangle.
+		height = 0.57
+		for side in ["L", "R"]:
+			var way := 1.0 if side == "L" else -1.0
+			hips[side][1] = hips[side][0] + Vector3(0.0, height - 0.15 + 0.02 * way * sin(_time * 2.6), 0.2 + 0.07 * way * sin(_time * 2.6))
 	if _height > 0.0:
 		height = clampf(height, _height - _step, _height + _step)
 	_height = height

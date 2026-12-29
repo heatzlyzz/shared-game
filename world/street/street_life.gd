@@ -33,10 +33,10 @@ func _ready() -> void:
 		_geese.append({"node": goose, "goal": goose.position, "wait": i * 1.3, "honk": 0.0})
 	_sleeper = _set.piece("goose_asleep", Vector3(-3.3, 0, -3.1), 2.0)
 	_bubble = _sleeper.find_child("Bubble", true, false)
-	var on_bench := TAU / 6.0 * 1.5 - 0.05
+	var on_bench := TAU / 6.0 * 2.5 - 0.05
 	_cat = _set.piece("cat", Vector3(sin(on_bench), 0, cos(on_bench)) * 13.22 + Vector3(-0.35, 0.49, 0.2), on_bench + PI + 0.4)
-	var beside := TAU * 0.758
-	_bin = Vector3(sin(beside), 0, cos(beside)) * 13.3
+	var beside := TAU * 0.792
+	_bin = Vector3(sin(beside), 0, cos(beside)) * 12.35
 	_raccoon = _set.piece("raccoon", _bin, beside + PI)
 	_add_flyers()
 	_add_smoke()
