@@ -27,6 +27,19 @@ func _init() -> void:
 		Settings.set_fancy(is_on)
 		fancy.text = "Fancy" if is_on else "Fast"
 		Career.save())
+	add_child(_stream_button())
+
+
+## Opens the page for people who stream.
+func _stream_button() -> Button:
+	var button := Button.new()
+	button.name = "Stream"
+	button.text = "Streaming..."
+	button.theme_type_variation = "SmallTab"
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_size_override("font_size", 15)
+	button.pressed.connect(func(): StreamPage.open(self))
+	return button
 
 
 ## A button with a small picture that stays down while it is on.

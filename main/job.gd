@@ -100,6 +100,10 @@ func _ready() -> void:
 	night.job = self
 	night.id = Net.job_args.get("twist", Night.pick(_random.seed, _round))
 	add_child(night)
+	var vote := ChatVote.new()
+	vote.name = "ChatVote"
+	vote.job = self
+	add_child(vote)
 	_show_night_sky()
 	var place := Net.players.keys().find(Net.my_id())
 	player.global_position = yard.spawn_point(maxi(place, 0))

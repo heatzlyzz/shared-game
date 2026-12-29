@@ -174,7 +174,7 @@ func _refresh() -> void:
 			friends.add_child(UiLook.chip(Net.players[id]["name"], UiLook.MINT if id == Net.my_id() else UiLook.SKY, 16))
 		if Net.is_host() and Net.players.size() < Net.MAX_PLAYERS and not Net.local_addresses().is_empty():
 			var join := UiLook.ink_label("", 15, UiLook.INK, false)
-			join.text = "Friends can join at  %s" % "  or  ".join(Net.local_addresses())
+			join.text = "Friends can join at  %s" % ("your address (hidden for the stream)" if Career.hides_address else "  or  ".join(Net.local_addresses()))
 			_facts.add_child(join)
 	for id in _signs:
 		var is_open: bool = Career.owns(id)
