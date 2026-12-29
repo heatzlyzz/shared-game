@@ -455,7 +455,7 @@ func _build_actors() -> void:
 		_items.append(copy)
 		_held.append(0.0)
 	_infrared.light_color = Color(0.92, 0.95, 1.0)
-	_infrared.light_energy = 0.38
+	_infrared.light_energy = 0.46
 	_infrared.omni_range = 11.0
 	_infrared.omni_attenuation = 0.5
 	_infrared.light_specular = 0.0

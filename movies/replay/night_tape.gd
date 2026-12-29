@@ -218,7 +218,7 @@ func publish(caught: bool) -> void:
 		var who := job.extras.homeowner.watched
 		var id := job.crew.id_of(who) if is_instance_valid(who) else Net.my_id()
 		if job.crew.find(id):
-			mark("caught", id, job.crew.find(id).global_position, job.extras.homeowner.info["grandpa"], 3.0)
+			mark("caught", id, job.crew.find(id).global_position, job.extras.homeowner.info["grandpa"], 5.0)
 			moments[-1]["at"] = maxf(0.0, clock - BEFORE_END)
 	_look()
 	_receive.rpc(Moments.best(self), clock)

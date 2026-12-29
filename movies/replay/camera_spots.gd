@@ -17,6 +17,8 @@ const BODY := 0.14
 const FACE := 0.35
 ## Nobody's head may be in front of a flying cactus: this many radians apart.
 const APART := 0.17
+## Lamps and plants cannot be bumped into, but they do hang in front of faces.
+const CLUTTER := 1.5
 ## The truck from above, as steps from Yard.TRUCK_AT, and its own cameras.
 const TRUCK := Rect2(-1.4, -3.4, 2.8, 6.6)
 const IN_TRUCK := [Vector3(0.9, 2.3, 0.9), Vector3(-0.9, 2.3, 0.9), Vector3(0.9, 2.3, -2.9), Vector3(-0.9, 2.3, -2.9)]
@@ -39,6 +41,7 @@ static func find(tape: NightTape, moment: Dictionary) -> Dictionary:
 	var thing: Vector3 = moment["place"] if moment["item"] >= 0 else Vector3.INF
 	var owner_: Dictionary = tape.read(moment["at"])["owner"]
 	var is_up: bool = owner_["state"] in [Homeowner.State.SEARCHING, Homeowner.State.LEAVING, Homeowner.State.SLEEPWALKING]
+	var clutter := _clutter(job, middle)
 	var best := {}
 	var most := -INF
 	for place: Array in _places(job, middle, moment["place"]):
@@ -58,6 +61,14 @@ static func find(tape: NightTape, moment: Dictionary) -> Dictionary:
 		if not sees_it or share < LEAST:
 			continue
 		var worth: float = share + place[2] - 0.05 * absf(far - BEST_FAR) - (0.5 if far < TOO_NEAR else 0.0)
+		var goals: Array[Vector3] = [middle]
+		if not star.is_empty():
+			goals.append(star["place"] + Vector3.UP * HEAD)
+		if thing.is_finite():
+			goals.append(thing + Vector3.UP * 0.1)
+		for goal in goals:
+			if clutter.any(func(box: AABB): return not box.has_point(goal) and box.intersects_segment(from, goal)):
+				worth -= 0.3
 		if thing.is_finite() and not star.is_empty() and (thing - from).angle_to(star["place"] + Vector3.UP * 0.9 - from) < APART:
 			worth -= 0.6
 		if thing.is_finite():
@@ -125,6 +136,18 @@ static func _places(job: Job, near: Vector3, moment_at: Vector3) -> Array:
 			if not _in_truck(at) and not HousePlan.is_indoors(job.house_id, at) and not HousePlan.is_indoors(job.house_id, Vector3(at.x, 3.2, at.z)):
 				places.append([at, outside, 0.0])
 	return places
+
+
+## The space that small things near this place take up.
+static func _clutter(job: Job, near: Vector3) -> Array[AABB]:
+	var found: Array[AABB] = []
+	for mesh: MeshInstance3D in job.house.get_node("Rooms").find_children("*", "MeshInstance3D", true, false):
+		if not mesh.is_visible_in_tree() or mesh.mesh == null:
+			continue
+		var box := mesh.global_transform * mesh.get_aabb()
+		if box.get_longest_axis_size() < CLUTTER and box.size.y > 0.1 and box.get_center().distance_to(near) < MOST_FAR:
+			found.append(box.grow(0.04))
+	return found
 
 
 static func _in_truck(at: Vector3) -> bool:

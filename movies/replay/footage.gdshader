@@ -20,7 +20,7 @@ void fragment() {
 	vec3 c = texture(screen, uv).rgb;
 	c.r = texture(screen, uv + vec2(0.0016, 0.0)).r;
 	c.b = texture(screen, uv - vec2(0.0016, 0.0)).b;
-	float light = pow(clamp(dot(c, vec3(0.34, 0.52, 0.14)), 0.0, 1.0), 0.76) * 1.1;
+	float light = pow(clamp(dot(c, vec3(0.34, 0.52, 0.14)), 0.0, 1.0), 0.71) * 1.1;
 	vec3 ink = mix(dark, pale, smoothstep(0.0, 1.0, light));
 	vec3 look = mix(ink, c * 1.12 + 0.03, 0.38);
 	look *= 0.95 + 0.05 * sin(UV.y / SCREEN_PIXEL_SIZE.y * 2.1);
