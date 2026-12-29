@@ -24,6 +24,9 @@ var _hud := UseHud.new()
 
 func _ready() -> void:
 	add_child(_hud)
+	var keeper := ItemKeeper.new()
+	keeper.job = job
+	add_child(keeper)
 	# Furniture can only be felt out once the physics engine knows about it.
 	for i in 2:
 		await get_tree().physics_frame
