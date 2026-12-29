@@ -100,9 +100,9 @@ func _portrait(look: Dictionary, number: int) -> SubViewport:
 	flash.rotation = Vector3(-0.4, 0.35, 0)
 	view.add_child(flash)
 	var camera := Camera3D.new()
-	camera.position = Vector3(0, 1.2, 3.6)
+	camera.position = Vector3(0, 1.16, 3.6)
 	camera.rotation.x = -0.02
-	camera.fov = 27
+	camera.fov = 22.5
 	view.add_child(camera)
 	return view
 

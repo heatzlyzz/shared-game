@@ -11,17 +11,20 @@ const PRIZES := {
 	"sneaked": ["Tiptoe Champion", "Sneaked for %d seconds. Even the dust did not notice.", 45.0],
 	"strolled": ["Evening Stroller", "Walked around for %d seconds, like it was a museum.", 110.0],
 }
-const NOTHING := ["Moral Support", "Carried nothing at all. But stood there very nicely."]
+const NOTHING := [["Moral Support", "Carried nothing at all. But stood there very nicely."], ["More Moral Support", "Also carried nothing. A very supportive crew."],
+	["Tourist", "Came along, looked around, carried nothing."], ["Lookout", "Looked out. For what, nobody knows."]]
 
 
 ## "notes" is what NightLog wrote down about each of these peer ids. Returns peer id -> [title, line].
 static func pick(notes: Dictionary, ids: Array) -> Dictionary:
 	var prizes := {}
 	var claims := []
+	var idle := 0
 	for id: int in ids:
 		var note: Dictionary = notes[id]
 		if note["carried"].is_empty():
-			prizes[id] = NOTHING
+			prizes[id] = NOTHING[idle % NOTHING.size()]
+			idle += 1
 			continue
 		for what: String in PRIZES:
 			var amount: float = note[what].size() if note[what] is Dictionary else note[what]

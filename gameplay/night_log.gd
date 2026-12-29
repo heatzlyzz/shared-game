@@ -77,7 +77,7 @@ func complaints(results: Array) -> Array:
 	for i in mini(results.size(), _places.size()):
 		if results[i]["grade"] == "WRONG":
 			var item := job.items[i]
-			lines.append(OwnerNotes.about(item.kind, _places[i], HousePlan.room_at(job.house_id, item.home), hash([job.night_seed(), item.kind])))
+			lines.append(OwnerNotes.about(item.kind, _places[i], HousePlan.room_at(job.house_id, item.home), job.night_seed() % 1000 + lines.size()))
 	if not lines.is_empty() and _lying != "":
 		lines.append(OwnerNotes.about_furniture(_lying, job.night_seed()))
 	return lines

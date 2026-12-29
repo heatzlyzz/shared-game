@@ -86,11 +86,11 @@ func prompt(player: Player) -> String:
 		return ""
 	if is_painting:
 		return "[E] hang it straight again"
-	return "[E] set the %s up again" % what if _is_free(player) else "Step back to set the %s up again" % what
+	return "[E] set the %s up again" % what if _is_free(player) else ""
 
 
 func can_use(player: Player) -> bool:
-	return state != 0 and (is_painting or _is_free(player))
+	return prompt(player) != ""
 
 
 func wanted_state(_player_id: int) -> int:
@@ -160,7 +160,7 @@ func _hang(angle: float) -> void:
 		part.global_transform = _rest[part] * Transform3D(Basis(Vector3.BACK, angle))
 
 
-## A word that pops up in the air, like in a comic.
+## A word that pops up in the air, like in a comic. Never so close that it does not fit in the picture.
 static func shout(parent: Node, word: String, at: Vector3, color := UiLook.SUN) -> void:
 	var label := Label3D.new()
 	label.text = word
@@ -175,6 +175,9 @@ static func shout(parent: Node, word: String, at: Vector3, color := UiLook.SUN) 
 	label.render_priority = 5
 	label.outline_render_priority = 4
 	parent.add_child(label)
+	var eye := parent.get_viewport().get_camera_3d()
+	if eye and eye.global_position.distance_to(at) < 2.2:
+		at = eye.global_position - eye.global_basis.z * 1.6 + eye.global_basis.y * 0.36
 	label.global_position = at
 	label.scale = Vector3.ONE * 0.2
 	var tween := label.create_tween()

@@ -105,7 +105,7 @@ func _feel() -> void:
 			_hit(thing, before, true)
 	if room != old_room and room != "" and Time.get_ticks_msec() - _bonked_at > BONK_REST_MSEC and absf(player.velocity.y) < 0.5:
 		_bonked_at = Time.get_ticks_msec()
-		_ask_bonk.rpc_id(1)
+		_ask_bonk.rpc_id(1, room)
 
 
 func _is_awkward() -> bool:
@@ -195,9 +195,9 @@ func _show_knock(index: int, way: int, angle: float, id: int) -> void:
 		Effects.stars(job, thing.global_position + Vector3.UP * 0.4)
 
 
-## Through a doorway with something tall, and not carefully.
+## Through a doorway with something tall, and not carefully. "room" is the one they came into.
 @rpc("any_peer", "call_local", "reliable")
-func _ask_bonk() -> void:
+func _ask_bonk(room: String) -> void:
 	var id := Net.sender()
 	var somebody := job.crew.find(id)
 	if not Net.is_host() or job.phase != Job.Phase.WORK or somebody == null:
@@ -205,7 +205,6 @@ func _ask_bonk() -> void:
 	count[id] = count.get(id, 0) + 1
 	var at: Vector3 = somebody.eye_position() + Vector3.UP * 0.25
 	var painting: Wobbly = null
-	var room := HousePlan.room_at(job.house_id, somebody.global_position)
 	for thing in things:
 		if thing.is_painting and not thing.is_lying() and HousePlan.room_at(job.house_id, thing.global_position) == room and thing.global_position.distance_to(at) < (painting.global_position.distance_to(at) if painting else PAINTING_REACH):
 			painting = thing
@@ -216,7 +215,7 @@ func _ask_bonk() -> void:
 @rpc("authority", "call_local", "reliable")
 func _show_bonk(at: Vector3, painting: int, turn: int) -> void:
 	job.sounds.play_at("bonk", at, -2.0, 0.12)
-	Wobbly.shout(job, "BONK!", at - job.player.camera.global_basis.z * 0.9 if at.distance_to(job.player.eye_position()) < 0.7 else at, UiLook.CORAL)
+	Wobbly.shout(job, "BONK!", at, UiLook.CORAL)
 	if painting >= 0:
 		tools.things[painting].set_state(turn)
 		job.sounds.play_at("squeak", tools.things[painting].global_position, -14.0)
