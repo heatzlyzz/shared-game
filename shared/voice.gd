@@ -178,7 +178,7 @@ func _from_microphone() -> PackedFloat32Array:
 	var ratio := mix_rate / VoiceCode.RATE
 	var samples := PackedFloat32Array()
 	var count := int(AudioServer.get_input_frames_available() / ratio)
-	if count <= 0 or ratio < 1.0:
+	if count <= 0:
 		return samples
 	var frames := AudioServer.get_input_frames(int(count * ratio))
 	count = int(frames.size() / ratio)
