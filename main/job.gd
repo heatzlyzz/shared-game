@@ -516,7 +516,7 @@ func _carry_for_friends() -> void:
 			items[index].gravity_scale = 1.0
 			_holders.erase(index)
 			continue
-		var offset := friend.hold_position() - items[index].global_position
+		var offset: Vector3 = friend.hold_position() - items[index].global_position
 		if offset.length() > Player.MAX_HOLD_DISTANCE:
 			# Left behind a wall while the friend climbed through a window.
 			items[index].global_position = friend.hold_position()
