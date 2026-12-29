@@ -129,6 +129,7 @@ func _init() -> void:
 	for part_name: String in LOOSE:
 		Face.hang(_parts[part_name], _parts[LOOSE[part_name]])
 	face = Face.new(_parts, 1.2)
+	face.is_lively = true
 	for part_name: String in _parts:
 		if part_name.begins_with("Hat_") or part_name.begins_with("Face_") or part_name in ["Hair", "Nose"]:
 			Face.hang(_parts[part_name], face.head)
