@@ -113,7 +113,7 @@ func _on_started(items: Array) -> void:
 		actor.job = job
 		actor.is_puppet = not Net.is_host()
 		add_child(actor)
-	_sleeper = Sleeper.new(job.house.get_node("Rooms/Bedroom/Furniture/Bed"), homeowner.info)
+	_sleeper = Sleeper.new(job.house.get_node("Rooms/Bedroom/Furniture").get_children().filter(func(thing): return thing.name in ["Bed", "Hammock"])[0], homeowner.info)
 	add_child(_sleeper)
 	homeowner.bedroom = _sleeper.head() * Vector3(1, 0, 1) + Vector3(0, _sleeper.bed.global_position.y, 0)
 	homeowner.global_position = homeowner.bedroom
@@ -203,6 +203,12 @@ func get_up(room: String, line: String) -> void:
 	homeowner.wake(target.global_position)
 	homeowner.was_woken = woke_before
 	_say.rpc(line % homeowner.info["grandpa"])
+
+
+## A hammock swings when the house does.
+func sway(angle: float) -> void:
+	if _sleeper:
+		_sleeper.sway(angle)
 
 
 ## Is grandpa staring at this burglar?

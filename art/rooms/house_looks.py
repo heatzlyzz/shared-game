@@ -102,6 +102,15 @@ LOOKS = {
         "map": look("brass", "planks_walnut", "f0dfb4", "2f3f7a", "1a2248 8a3f4a e8c870", ceiling="b8b0c0"),
         "star": look("midnight", "planks_violet", "c9a55a", "5a4a94", "1a2248 4a5ab0 f0d890", ceiling="2c386c", lower=0, tint=COOL),
     },
+    "houseboat": {
+        "saloon": look("buoy", "planks_honey", "f4ecd8", "c94f3f", "23425c f0e2c0 d0503f", "2f6f78 efe3c6 e0a04a", beams=True),
+        "deck": look("foam", "planks_ash", "f6f0e0", "d0503f", "c94f3f f2e8d0 2f5f7f", "2f5f7f f2e8d0 c94f3f", lower=1),
+        "galley": look("sand", "tiles_lemon", "f6efe0", "3f8f8a", "2f6a80 f2e6c8 d8604a"),
+        "engine": look("brass", "planks_walnut", "b98f5a", "3f7d62", "2f4f46 b99a5a c9483c", beams=True, lower=0),
+        "cabin": look("deep", "planks_walnut", "d8c49a", "c9803f", "7a2f2a e6c98a 23425c", ceiling="b8a47c", beams=True),
+        "bathroom": look("foam", "tiles_lake", "f6f2e6", "e8a04a", "2f6a80 f2e6c8 e08a5a", tiles="tiles_bluewall", **BATH),
+        "wheel": look("sea", "planks_deck", "f2ead6", "d0503f", "23425c d0503f f2ede0", "23425c e8d8b0 3f8f8a"),
+    },
 }
 
 TEXT = {
@@ -511,6 +520,41 @@ TEXT = {
             "N:star_chart 1.5 1.5; E orrery 1.7; W chart_table 1.8; W:picture3 1.8 1.0x.6; E:lamp 1.4; W:lamp -1.4; "
             "E half_cabinet -1.8; E:picture2 -1.8 .8x.6; S low_bookcase -1.15; S:chalkboard -1.35 1.5; S:lamp 1.8; "
             "rug 0 -.3 3.0x3.0; planets 1.4 1.2 d.35; W blanket_chest -1.88; S stool 1.6; N:lamp 0; "
+        ),
+    },
+    "houseboat": {
+        "LivingRoom": (
+            "N lifeboat_sofa -1.3; @ coffee_table -1.3 -1.75; rug -1.1 -1.7 2.9x2.4; N:porthole -2.2; N:porthole -.35; "
+            "N half_cabinet 1.4; E iron_stove -2.1; @ armchair 1.0 -1.6 a-60; E bottle_boat -.6; "
+            "S land_patch 1.9; W desk 2.5; @ office_chair -1.75 2.5 a-100; W:ship_wheel 2.5; W:lamp -.1; "
+            "lantern -.9 -1.6; lantern .6 1.4; rug .4 1.6 2.0x2.0; E:life_ring 2.4; @ parrot_perch .28 -3.1 a-14; "
+            "S:lamp -1.5; E:lamp .2; "
+        ),
+        "Hallway": (
+            "W herring_barrel 0; N console_table -2.4; N:mirror -2.4; S settle -3.1; S:life_ring -3.1; washing -2.4 .1 3.2; "
+            "S blanket_chest .5; S:picture3 .5 .9x.6; N low_bookcase 1.5; N:picture3 1.5 1.0x.6; S:ship_bell 1.65; N:lamp .5; N:lamp 2.6; "
+            "N:lamp -5.4; N stool 5.6; N:picture1 5.6 .5x.6; S:lamp 4.6; rug -3.2 0 3.6x1.1; rug 4.2 .1 2.2x1.2; S side_table 4.3; "
+        ),
+        "Kitchen": (
+            "W kitchen_counter -1.35; W stove -.45; W hood -.45 y1.5; N kitchen_sideboard -.2; N:picture2 -.2 .8x.6; E half_cabinet .9; "
+            "E:picture3 .9 .7x.5; W fridge 1.36; W kitchen_counter .45; lantern 0 .1; rug .2 .2 1.4x1.8; N:lamp -1.2; E:lamp 1.6; "
+        ),
+        "EngineRoom": (
+            "N ship_engine -.65; W half_cabinet .5; W:pegboard .5 1.4; W:porthole -.95; S filing_cabinet -1.0; E washer .4; lantern .1 .1; "
+            "washing -.4 .9 1.6; E:lamp -.2; rug .3 .6 1.6x1.2; "
+        ),
+        "Bedroom": (
+            "N hammock -1.35; N dresser .5; N:mirror .5; S wardrobe -.2; N nightstand 1.5; N:porthole 1.45; N:lamp -.25; "
+            "rug .8 .3 1.4x2.2; lantern .7 .1; E:life_ring 1.2; W:lamp 1.2; "
+        ),
+        "Bathroom": (
+            "N bathtub -.9; W bathroom_sink 1.0; W:mirror 1.0; S:lamp -1.2; S toilet -.5; E nightstand -.6; N:porthole -.9; "
+            "rug .1 .1 1.5x1.0; S:towel_rail -.4 .8; E bath_stool -1.25; lantern .3 0; "
+        ),
+        "Wheelhouse": (
+            "@ ship_helm 1.0 -1.9 a-90; E chart_table 1.4; W bookshelf -2.7; W desk 1.1; @ office_chair -.75 1.1 a-100; W:star_chart 1.15 1.2; "
+            "S half_cabinet -.9; S:ship_wheel -.9; S globe .9; N low_bookcase 0; W:ship_bell .25; W:lamp 2.15; N:lamp -1.2; lantern .1 -1.9; lantern .1 1.7; "
+            "rug .1 -1.6 2.2x2.2; rug .2 1.7 2.0x1.8; S:porthole .7; E:life_ring 3.2; "
         ),
     },
 }

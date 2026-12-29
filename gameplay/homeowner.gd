@@ -209,6 +209,16 @@ func _enter_room() -> void:
 	walk_to(_noise_at)
 
 
+## The floor moved. For a moment there is only the wall to hold on to.
+func stumble() -> void:
+	if state != State.SEARCHING or suspicion > 0.0:
+		return
+	stop()
+	_timer = LOOK_SECONDS
+	_excused = maxf(_excused, 1.5)
+	_speech.text = ["Whoa! Easy, old girl!", "Sea legs, do not fail me now!", "Who is driving this house?!"].pick_random()
+
+
 ## He heard something while he was up: goes there next, without counting it as one of his stops.
 func investigate(at: Vector3) -> void:
 	if state != State.SEARCHING or suspicion > 0.0:

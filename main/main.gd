@@ -437,7 +437,7 @@ func _single_page() -> Control:
 	facts.add_theme_constant_override("separation", 1)
 	facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(facts)
-	for fact in [["job", "Job", str(Career.round_number)], ["money", "Money", "$%d" % Career.money], ["house", "Houses", "%d / %d" % [Career.house_count(), Houses.ALL.size()]], ["star", "Stars", "%d / %d" % [Career.star_count(), Houses.ALL.size() * 3]]]:
+	for fact in [["job", "Job", str(Career.round_number)], ["money", "Money", "$%d" % Career.money], ["house", "Houses", "%d / %d" % [Career.house_count(), Houses.count()]], ["star", "Stars", "%d / %d" % [Career.star_count(), Houses.count() * 3]]]:
 		var value := _fact(facts, fact[0], fact[1], fact[2])
 		if fact[1] == "Money":
 			_money = value

@@ -19,6 +19,7 @@ static func make(house_id: String) -> Quirk:
 		"toyworks": return ToySoldiers.new()
 		"igloo": return IcePuddles.new()
 		"observatory": return MoonLamps.new()
+		"houseboat": return RockingBoat.new()
 	return null
 
 
