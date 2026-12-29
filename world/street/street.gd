@@ -8,6 +8,7 @@ const TRUCK_DISTANCE := 2.4
 const TRUCK := "truck"
 const SHOP := "shop"
 const SHOP_DISTANCE := 2.3
+const FIRST_HOUSE := "cottage"
 
 var sounds := SoundBox.new()
 
@@ -23,6 +24,10 @@ var _money := MoneyTag.new(140.0)
 var _prompt: PanelContainer
 var _crew := Crew.new()
 var _time := 0.0
+## Shows somebody who is new where to go.
+var _arrow := GuideArrow.new()
+var _welcome := PanelContainer.new()
+var _newcomer_time := 0.0
 var _pause: PauseMenu
 var _shop: ShopScreen
 
@@ -65,6 +70,7 @@ func _process(delta: float) -> void:
 	for lock: Node3D in _locks.values():
 		lock.rotation.y = _time * 1.2
 		lock.position.y = 3.3 + sin(_time * 2.0) * 0.08
+	_lead_newcomer(delta)
 	var near := ""
 	for id in street.doors:
 		if player.global_position.distance_to(street.doors[id]) < DOOR_DISTANCE:
@@ -76,6 +82,17 @@ func _process(delta: float) -> void:
 	if near != _near:
 		_near = near
 		_refresh()
+
+
+## Before the first job an arrow shows the way. Before the second one a note says what there is to do.
+func _lead_newcomer(delta: float) -> void:
+	_newcomer_time += delta
+	var is_first := Career.round_number == 1
+	var spots: Array[Vector3] = []
+	if is_first and _near != FIRST_HOUSE and street.doors.has(FIRST_HOUSE):
+		spots.append(street.doors[FIRST_HOUSE] + Vector3.UP * 3.0)
+	_arrow.lead(player.global_position, spots)
+	_welcome.visible = _near == "" and _shop == null and not _pause.is_open and (is_first or Career.round_number == 2 and _newcomer_time < 14.0)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -229,6 +246,23 @@ func _chip_row() -> HBoxContainer:
 func _build_hud() -> void:
 	var hud := CanvasLayer.new()
 	add_child(hud)
+	add_child(_arrow)
+	_arrow.scale = Vector3.ONE * 3.0
+	var note := UiLook.paper("note")
+	note.tape = ["tl", "tr"]
+	note.content_margin_left = 32
+	note.content_margin_right = 32
+	_welcome.add_theme_stylebox_override("panel", note)
+	_welcome.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_welcome.hide()
+	var letter := KeyHints.new(18)
+	letter.on_paper = true
+	letter.text = "[WASD] Walk to Grandpa Gus's door, under the red arrow. He wants his things back!" if Career.round_number == 1 else "Nice work! Go back to Gus for more stars, or spend your money in the burglar shop."
+	_welcome.add_child(letter)
+	hud.add_child(_welcome)
+	_welcome.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_welcome.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_welcome.offset_top = 92
 	var top := PanelContainer.new()
 	top.position = Vector2(20, 16)
 	hud.add_child(top)
@@ -243,7 +277,7 @@ func _build_hud() -> void:
 	top.add_child(_facts)
 	_facts.add_theme_constant_override("separation", 7)
 	var help := KeyHints.new(16)
-	help.text = "[WASD] walk [Shift] sneak [E] use a door, the shop or the truck [Esc] pause"
+	help.text = "[WASD] walk [Shift] sneak [G] funny moves [E] use a door, the shop or the truck [Esc] pause"
 	hud.add_child(help)
 	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 14)
 	_prompt = PanelContainer.new()

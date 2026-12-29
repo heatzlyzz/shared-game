@@ -41,6 +41,8 @@ static var gear: Array = []
 static var burglars: Array = [Burglars.ROOKIE]
 ## Burglar -> what they wear, for those who are not at work now.
 static var looks := {}
+## Three outfits put aside in the hideout. An empty place is {}.
+static var outfits: Array = [{}, {}, {}]
 static var seen_intro := false
 ## Where the truck is parked.
 static var town := "snooze"
@@ -64,6 +66,7 @@ static func reset() -> void:
 	gear = []
 	burglars = [Burglars.ROOKIE]
 	looks = {}
+	outfits = [{}, {}, {}]
 	town = "snooze"
 	geese = 0
 	owned = Wardrobe.FREE.duplicate()
@@ -73,7 +76,7 @@ static func reset() -> void:
 
 static func save() -> void:
 	var file := ConfigFile.new()
-	for key in ["money", "round_number", "levels", "houses", "stars", "owned", "look", "player_name", "volumes", "voice_mode", "mic_gain", "voice_wakes", "mouse_speed", "is_fullscreen", "is_fancy", "trophies", "geese", "seen_intro", "last_address", "town", "xp", "skills", "gear", "burglars", "looks", "stream_channel", "hides_address"]:
+	for key in ["money", "round_number", "levels", "houses", "stars", "owned", "look", "player_name", "volumes", "voice_mode", "mic_gain", "voice_wakes", "mouse_speed", "is_fullscreen", "is_fancy", "trophies", "geese", "seen_intro", "last_address", "town", "xp", "skills", "gear", "burglars", "looks", "outfits", "stream_channel", "hides_address"]:
 		file.set_value(SECTION, key, _values()[key])
 	file.save(_path())
 
@@ -131,6 +134,9 @@ static func load_save() -> void:
 		if Burglars.ALL.has(id):
 			looks[id] = Wardrobe.clean(worn[id])
 			looks[id]["who"] = id
+	var aside: Array = file.get_value(SECTION, "outfits", [])
+	for i in mini(aside.size(), outfits.size()):
+		outfits[i] = Wardrobe.clean(aside[i]) if aside[i] is Dictionary and not aside[i].is_empty() else {}
 	if not burglars.has(look["who"]):
 		look["who"] = Burglars.ROOKIE
 
@@ -270,7 +276,7 @@ static func downgrade() -> String:
 static func _values() -> Dictionary:
 	return {"money": money, "round_number": round_number, "levels": levels, "houses": houses, "stars": stars, "owned": owned,
 		"look": look, "player_name": player_name, "volumes": volumes, "voice_mode": voice_mode, "mic_gain": mic_gain, "voice_wakes": voice_wakes,
-		"mouse_speed": mouse_speed, "is_fullscreen": is_fullscreen, "is_fancy": is_fancy, "trophies": trophies, "geese": geese, "seen_intro": seen_intro, "last_address": last_address, "town": town, "xp": xp, "skills": skills, "gear": gear, "burglars": burglars, "looks": looks,
+		"mouse_speed": mouse_speed, "is_fullscreen": is_fullscreen, "is_fancy": is_fancy, "trophies": trophies, "geese": geese, "seen_intro": seen_intro, "last_address": last_address, "town": town, "xp": xp, "skills": skills, "gear": gear, "burglars": burglars, "looks": looks, "outfits": outfits,
 		"stream_channel": stream_channel, "hides_address": hides_address}
 
 
