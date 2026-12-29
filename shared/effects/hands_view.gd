@@ -144,12 +144,15 @@ func _take(item: Grabbable) -> void:
 	var model := _model(item)
 	_item_place = player.camera.global_transform.affine_inverse() * model.global_transform
 	model.layers = LAYER
+	# Something this close that moves all the time would make every lamp draw its shadows again.
+	model.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_grip = _find_grip(item)
 	_held_for = 0.0
 
 
 func _let_go(item: Grabbable) -> void:
 	_model(item).layers = 1
+	_model(item).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	_settling.append([item, _model(item).global_transform, 0.0])
 
 

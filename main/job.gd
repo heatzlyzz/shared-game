@@ -325,6 +325,9 @@ func _start_work() -> void:
 	tape.name = "Tape"
 	tape.job = self
 	add_child(tape)
+	var saver := ShadowSaver.new()
+	saver.job = self
+	add_child(saver)
 	started.emit(items)
 
 
