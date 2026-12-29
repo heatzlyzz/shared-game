@@ -37,9 +37,11 @@ static func find(tape: NightTape, moment: Dictionary) -> Dictionary:
 	var space := job.get_world_3d().direct_space_state
 	var skip := _people(job)
 	var thing: Vector3 = moment["place"] if moment["item"] >= 0 else Vector3.INF
+	var owner_: Dictionary = tape.read(moment["at"])["owner"]
+	var is_up: bool = owner_["state"] in [Homeowner.State.SEARCHING, Homeowner.State.LEAVING, Homeowner.State.SLEEPWALKING]
 	var best := {}
 	var most := -INF
-	for place: Array in _places(job, middle):
+	for place: Array in _places(job, middle, moment["place"]):
 		var from: Vector3 = place[0]
 		var far := from.distance_to(middle)
 		if far > MOST_FAR or not _is_free(space, from, skip):
@@ -58,6 +60,14 @@ static func find(tape: NightTape, moment: Dictionary) -> Dictionary:
 		var worth: float = share + place[2] - 0.05 * absf(far - BEST_FAR) - (0.5 if far < TOO_NEAR else 0.0)
 		if thing.is_finite() and not star.is_empty() and (thing - from).angle_to(star["place"] + Vector3.UP * 0.9 - from) < APART:
 			worth -= 0.6
+		if thing.is_finite():
+			# Not straight down on it, and the thrower in the same picture.
+			worth -= 0.5 * float(thing.distance_to(from) < 2.8) + 0.3 * float((thing - from).angle_to(middle - from) > 0.45)
+		if is_up and not star.is_empty() and moment["kind"] != "sleepwalker":
+			var body: Vector3 = owner_["place"] + Vector3.UP - from
+			var behind: Vector3 = star["place"] + Vector3.UP - from
+			if body.length() < behind.length() + 0.1 and body.angle_to(behind) < 0.45:
+				worth -= 0.7
 		worth += FACE * (0.4 if thing.is_finite() else 1.0) * forward.dot(((from - middle) * Vector3(1, 0, 1)).normalized())
 		if worth > most:
 			most = worth
@@ -82,7 +92,7 @@ static func _points(tape: NightTape, moment: Dictionary) -> Array:
 
 
 ## [place, name, bonus] of everything a camera could hang on.
-static func _places(job: Job, near: Vector3) -> Array:
+static func _places(job: Job, near: Vector3, moment_at: Vector3) -> Array:
 	var places := []
 	var plan: Dictionary = HousePlan.of(job.house_id)["rooms"]
 	var rooms := job.house.get_node("Rooms")
@@ -92,13 +102,16 @@ static func _places(job: Job, near: Vector3) -> Array:
 		if not rooms.has_node(id) or absf(floor_y + 1.2 - near.y) > 3.6 or not area.grow(4.0).has_point(Vector2(near.x, near.z)):
 			continue
 		var number := rooms.get_node(id).get_index() + 1
+		var is_there: bool = HousePlan.room_at(job.house_id, moment_at) == id
+		var extra := 0.2 if is_there else 0.0
 		var called := "CAM %02d  %s" % [number, id.capitalize().to_upper()]
-		places.append([rooms.get_node(id).get_node("PhotoCamera").global_position, called, 0.12])
+		places.append([rooms.get_node(id).get_node("PhotoCamera").global_position, called, extra + 0.12])
 		for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1), Vector2(0.5, 0), Vector2(0.5, 1), Vector2(0, 0.5), Vector2(1, 0.5)]:
 			var at := area.grow(-CORNER).position + area.grow(-CORNER).size * corner
 			for high: float in [HANGS, HANGS - 0.45]:
-				places.append([Vector3(at.x, floor_y + high, at.y), called, 0.0])
-	if HousePlan.is_indoors(job.house_id, near):
+				places.append([Vector3(at.x, floor_y + high, at.y), called, extra])
+	# Only rooms have walls that stop a look everywhere, so what happens upstairs is never seen from the garden.
+	if near.y > HousePlan.UPSTAIRS - 0.4 or HousePlan.is_indoors(job.house_id, near) or HousePlan.is_indoors(job.house_id, moment_at):
 		return places
 	var is_truck := _in_truck(near)
 	var outside := "CAM 00  GARDEN"

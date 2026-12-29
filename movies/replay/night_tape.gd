@@ -29,6 +29,8 @@ const JUMP := 1.2
 const LOUD := 2.5
 const THROWN := 1.7
 const CLOSE_CALL := 1.35
+## Being caught ends the night, so the replay looks at the seconds just before.
+const BEFORE_END := 0.6
 
 var job: Job
 ## Seconds since the work began, as this computer saw it.
@@ -217,6 +219,7 @@ func publish(caught: bool) -> void:
 		var id := job.crew.id_of(who) if is_instance_valid(who) else Net.my_id()
 		if job.crew.find(id):
 			mark("caught", id, job.crew.find(id).global_position, job.extras.homeowner.info["grandpa"], 3.0)
+			moments[-1]["at"] = maxf(0.0, clock - BEFORE_END)
 	_look()
 	_receive.rpc(Moments.best(self), clock)
 

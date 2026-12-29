@@ -19,8 +19,11 @@ const SHOUTS := {"bonk": "BONK!", "fall": "CRASH!", "hit": "OOF!", "bark": "WOOF
 const NECK := 1.2
 const HEAD := 1.24
 const REEL := 0.42
-## Half of what the picture shows around something small, in meters.
+## Where the head of somebody sitting up in bed is.
+const SITS := Vector3(-0.38, 1.55, 0.12)
+## Half of what the picture shows around something small or somebody, in meters.
 const SMALL := 1.25
+const PERSON := 1.6
 
 var job: Job
 var tape: NightTape
@@ -48,6 +51,7 @@ var _caption := Label.new()
 var _stamp: InkStamp
 var _slip := 0.0
 var _is_slow := false
+var _is_aside := false
 ## How long before the moment it slows down.
 var _early := SLOW_FROM
 
@@ -103,10 +107,12 @@ func _look_aside() -> void:
 	if is_skipped:
 		return
 	var aside: Dictionary = _pick["aside"]
+	_is_aside = true
 	_frame.drawing = ""
 	_stamp.hide()
 	_caption.text = aside["caption"]
-	_use_camera(aside["camera"], 44.0)
+	var spot: Dictionary = aside["camera"]
+	_use_camera(spot, clampf(rad_to_deg(2.0 * atan(PERSON / spot["from"].distance_to(spot["to"]))), 28.0, 50.0))
 	job.sounds.play("camera_switch")
 	job.sounds.play(job.extras.homeowner.voice("surprised"), -3.0)
 	await _run(aside["at"] - 0.15, minf(aside["at"] + ASIDE, tape.clock), ASIDE)
@@ -308,17 +314,23 @@ func _fov_for(spot: Dictionary) -> float:
 
 ## Hangs still, and zooms in on what matters while it goes slowly.
 func _aim(at: float, delta: float) -> void:
-	if _pick.has("aside") and not _is_slow and at > _pick["at"] + SLOW_TO and _frame.drawing == "":
+	if _is_aside:
 		return
 	var target := _target()
 	var slow := clampf((at - _pick["at"] + _early) / 0.5, 0.0, 1.0) if _is_slow or at > _pick["at"] else 0.0
 	var smooth := smoothstep(0.0, 1.0, slow)
 	var to: Vector3 = camera.get_meta("to")
-	camera.look_at(to.lerp(target, 0.75 * smooth))
+	var around := SMALL if _pick["item"] >= 0 else PERSON
+	var middle := target
+	if _pick["kind"] == "fall":
+		# What fell belongs in the picture too.
+		var thing: Vector3 = _pick["place"] + Vector3.UP * 0.4
+		middle = target.lerp(thing, 0.4)
+		around += minf(1.2, target.distance_to(thing) * 0.35)
+	camera.look_at(to.lerp(middle, 0.75 * smooth))
 	var close: float = maxf(CLOSEST, camera.get_meta("fov") * 0.68)
-	if _pick["item"] >= 0:
-		# Small things need a closer look.
-		close = clampf(rad_to_deg(2.0 * atan(SMALL / camera.global_position.distance_to(target))), 25.0, close)
+	# From across a big room it needs a closer look.
+	close = clampf(rad_to_deg(2.0 * atan(around / camera.global_position.distance_to(target))), 25.0, close)
 	camera.fov = lerpf(camera.get_meta("fov"), close, smooth)
 	if at < _pick["at"] + 0.1 and _frame.drawing == "":
 		return
@@ -340,7 +352,8 @@ func _target() -> Vector3:
 	if _pick["item"] >= 0:
 		return _items[_pick["item"]].global_position + Vector3.UP * 0.1
 	if kind == "wake":
-		return _pick["place"]
+		var up := smoothstep(0.0, 0.7, _now - _pick["at"])
+		return _pick["place"].lerp(job.extras._sleeper.bed.global_transform * SITS, up)
 	if kind == "close":
 		return _pick["place"] + Vector3.UP * 0.6
 	if kind == "bark":
@@ -442,7 +455,7 @@ func _build_actors() -> void:
 		_items.append(copy)
 		_held.append(0.0)
 	_infrared.light_color = Color(0.92, 0.95, 1.0)
-	_infrared.light_energy = 0.55
+	_infrared.light_energy = 0.38
 	_infrared.omni_range = 11.0
 	_infrared.omni_attenuation = 0.5
 	_infrared.light_specular = 0.0
@@ -464,6 +477,8 @@ func _hide_real_ones(is_hidden: bool) -> void:
 	for item in job.items:
 		item.visible = not is_hidden
 	job.extras.dog.visible = not is_hidden
+	# Otherwise it keeps putting the owner in bed, or out of it.
+	job.extras.set_process(not is_hidden)
 	if is_hidden:
 		set_meta("owner_was", job.extras.homeowner.visible)
 		job.extras.homeowner.hide()

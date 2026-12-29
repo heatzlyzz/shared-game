@@ -61,11 +61,15 @@ func _circle() -> void:
 func _write() -> void:
 	var tall := int(clampf(size.y / 11.0, 34.0, 100.0))
 	# On the side where there is room, and not over the arrow.
-	var side := 1.0 if spot.x < size.x * 0.62 else -1.0
-	if drawing == "arrow":
-		side = -side
 	var wide := UiLook.handwriting().get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, tall).x
+	var need := radius * 1.35 + 34.0 + wide
+	var side := 1.0 if drawing != "arrow" else -1.0
+	if side > 0.0 and spot.x + need > size.x - SIDE:
+		side = -1.0
+	elif side < 0.0 and spot.x - need < SIDE:
+		side = 1.0
 	var at := spot + Vector2(side * (radius * 1.35 + 14.0) - (wide if side < 0.0 else 0.0), -radius * 0.55)
+	at.y = clampf(at.y, SIDE + tall * 1.8, size.y - FOOT - tall)
 	draw_set_transform(at, -0.14 * side)
 	draw_string_outline(UiLook.handwriting(), Vector2.ZERO, word, HORIZONTAL_ALIGNMENT_LEFT, -1, tall, 9, Color(MARKER.darkened(0.45), 0.55))
 	draw_string(UiLook.handwriting(), Vector2.ZERO, word, HORIZONTAL_ALIGNMENT_LEFT, -1, tall, MARKER)
@@ -76,7 +80,7 @@ func _arrow() -> void:
 	var way := Vector2(0.72, -0.7) if spot.y > size.y * 0.42 else Vector2(0.72, 0.7)
 	if spot.x > size.x * 0.62:
 		way.x *= -1.0
-	var tip := spot + way * radius * 0.8
+	var tip := spot + way * radius * 0.6
 	var tail := tip + way * clampf(size.y * 0.26, 90.0, 240.0)
 	var line := PackedVector2Array()
 	for i in maxi(2, int(18 * clampf(drawn / 0.6, 0.0, 1.0))):
