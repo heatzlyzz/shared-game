@@ -20,6 +20,7 @@ const LAWN := {
 	"chalet": [["skis", Vector2(8.6, 5.4), 0, 1.0], ["logs", Vector2(-6.4, 8.6), 60, 1.3], ["pine_lights", Vector2(-4.4, 12.6), 0, 1.6]],
 	"toyworks": [["nutcracker", Vector2(9.6, 9.8), -30, 0.7], ["parcels", Vector2(-4.6, 9.6), 25, 0.9], ["pine_lights", Vector2(-4.0, 13.2), 0, 1.6]],
 	"igloo": [["snow_fort", Vector2(-4.8, 11.6), 40, 2.6], ["lobster_pot", Vector2(9.6, 11.2), 15, 0.7]],
+	"houseboat": [["boat", Vector2(-5.4, 11.0), 60, 1.8], ["anchor", Vector2(9.4, 8.4), -20, 0.6], ["lobster_pot", Vector2(10.8, 9.2), 15, 0.7], ["flamingo", Vector2(-3.2, 9.4), 30, 0.4]],
 	"observatory": [["bust", Vector2(9.8, 10.6), -25, 0.8], ["snow_fort", Vector2(-5.0, 11.8), 30, 2.6]],
 }
 
@@ -36,6 +37,8 @@ func _init(the_yard: Yard) -> void:
 
 
 func _ready() -> void:
+	if _is_afloat():
+		add_child(Quay.new(yard))
 	_add_ground()
 	_add_path()
 	_add_fence()
@@ -59,9 +62,18 @@ func _ready() -> void:
 	moon.look_at_from_position(Vector3(-0.7, 1.0, 0.75) * 10.0, Vector3.ZERO)
 
 
+## Is there water behind the house instead of a lawn? See Quay.
+func _is_afloat() -> bool:
+	return yard.house_id == "houseboat"
+
+
 func _add_ground() -> void:
 	# In front it lies a hair higher than behind, where the floors of the house cover it.
 	for strip in [[Vector3(Yard.DOOR_X, 0, 34.1), Vector2(90, 60)], [Vector3(Yard.DOOR_X, -0.012, -25.9), Vector2(90, 60)]]:
+		if _is_afloat():
+			if strip[0].z < 0.0:
+				continue
+			strip[0].z += Quay.LAND - 4.1
 		var lawn := MeshInstance3D.new()
 		var plane := PlaneMesh.new()
 		plane.size = strip[1]
@@ -82,6 +94,8 @@ func _add_path() -> void:
 	for i in 4:
 		for side: float in [-0.42, 0.42]:
 			_slab(Vector3(Yard.DOOR_X + side + _random.randf_range(-0.04, 0.04), 0, 6.0 + i * 0.62), Vector2(0.78, 0.56))
+	if _is_afloat():
+		return
 	var around := _house().grow(1.7)
 	for corner in yard.outside.turrets():
 		around = around.merge(Rect2(corner, Vector2.ZERO).grow(yard.outside.turret_radius() + 0.6))
@@ -104,6 +118,11 @@ func _slab(at: Vector3, size: Vector2) -> void:
 func _add_fence() -> void:
 	var fence := Fence.new(_kit, _random, yard.house_id, yard.is_snowy)
 	for side in [[Vector2(LEFT, FRONT), Vector2(LEFT, BACK)], [Vector2(LEFT, BACK), Vector2(RIGHT, BACK)], [Vector2(RIGHT, BACK), Vector2(RIGHT, FRONT)], [Vector2(LEFT, FRONT), Vector2(1.7, FRONT)], [Vector2(6.2, FRONT), Vector2(RIGHT, FRONT)]]:
+		if _is_afloat():
+			if side[0].y < 0.0 and side[1].y < 0.0:
+				continue
+			for i in 2:
+				side[i].y = maxf(side[i].y, Quay.LAND)
 		var is_low := is_equal_approx(side[0].y, FRONT) and is_equal_approx(side[1].y, FRONT)
 		fence.build(side[0], side[1], is_low)
 		if is_low:
@@ -114,6 +133,8 @@ func _add_fence() -> void:
 
 func _add_plants() -> void:
 	for tree in [[Vector3(-6.6, 0, 11.8), 0.4, 1.0], [Vector3(12.4, 0, 12.6), 2.0, 1.15], [Vector3(-7.0, 0, -13.2), 1.2, 1.1], [Vector3(13.6, 0, -13.0), 3.0, 1.0]]:
+		if _is_afloat() and tree[0].z < Quay.LAND:
+			continue
 		var kinds := ["pine_snow"] if yard.is_snowy else ["tree", "tree_birch", "tree_blossom"]
 		yard.piece(kinds[absi(hash([yard.house_id, tree[1]])) % kinds.size()], tree[0], tree[1], tree[2])
 		yard.box(tree[0] + Vector3.UP * 1.5, Vector3(1.8, 3, 1.8) if yard.is_snowy else Vector3(0.5, 3, 0.5))
@@ -144,9 +165,9 @@ func _add_plants() -> void:
 		yard.piece("lamp_post", Vector3(x, 0, 8.6), 0.0)
 		yard.box(Vector3(x, 1.5, 8.6), Vector3(0.3, 3, 0.3))
 		yard.lamp(Vector3(x, 3.2, 8.6), Color(1, 0.8, 0.5), 1.8, 7.5)
-	for i in 14:
+	for i in 0 if _is_afloat() else 14:
 		yard.piece("pine_snow" if yard.is_snowy else "pine", Vector3(-24.0 + i * 4.2, 0, -20.0 - 3.0 * sin(i * 2.3)), i, 1.3 + 0.4 * sin(i * 1.7), false)
-	if not yard.is_snowy:
+	if not yard.is_snowy and not _is_afloat():
 		for bed in _along_front():
 			_flower_bed(bed)
 
@@ -251,12 +272,16 @@ func _add_grass() -> void:
 		node.material_override = look
 		add_child(node)
 	for spot: Vector2 in [Vector2(-5.4, 8.8), Vector2(-2.6, 12.6), Vector2(-0.6, 9.6), Vector2(9.2, 8.4), Vector2(11.4, 14.4), Vector2(-7.6, 2.4), Vector2(14.2, 1.0), Vector2(13.9, -6.4), Vector2(8.0, -12.6), Vector2(-7.4, -6.0)]:
+		if _is_afloat() and spot.y < Quay.LAND:
+			continue
 		yard.piece("daisies", Vector3(spot.x, 0, spot.y), _random.randf() * TAU, 1.0, false)
 
 
 ## Not under the house, the truck, the paths or the flower beds.
 func _is_lawn(at: Vector3) -> bool:
 	if yard.outside.shapes[0].has(Vector2(at.x, at.z), 0.4) or absf(at.x - Yard.DOOR_X) < 1.95 and at.z > 5.0:
+		return false
+	if _is_afloat() and at.z < Quay.LAND + 0.4:
 		return false
 	return _slabs.all(func(slab: Vector3): return slab.distance_squared_to(at) > 0.12)
 
@@ -282,6 +307,8 @@ func _flower_bed(bed: Rect2) -> void:
 
 ## Things that tell something about who lives here, and give cover from the lamps.
 func _add_junk() -> void:
+	if _is_afloat():
+		return
 	# a washing line behind the house
 	for x: float in [2.0, 7.6]:
 		_kit.box("wood", Vector3(0.1, 2.1, 0.1), Vector3(x, 1.05, -13.6), Color("b67c48"), 0.02)

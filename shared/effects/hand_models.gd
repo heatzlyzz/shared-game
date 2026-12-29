@@ -11,9 +11,10 @@ static var _torch: ArrayMesh
 static var _lens: StandardMaterial3D
 
 
-## Colours the gloves and sleeves like the outfit in the wardrobe.
-static func set_outfit(id: String) -> void:
-	var colors: Dictionary = Wardrobe.ITEMS["outfit"].get(id, Wardrobe.ITEMS["outfit"]["classic"])
+## Colors skin, gloves and sleeves like the burglar in the wardrobe.
+static func set_look(look: Dictionary) -> void:
+	var colors := Paint.colors_of(look)
+	_material("Skin").albedo_color = colors.get("Skin", Color("f2b891"))
 	for part in ["Glove", "Shirt", "Stripe"]:
 		var color: Color = colors[part]
 		if part == "Glove":
@@ -37,6 +38,8 @@ static func open_hand() -> ArrayMesh:
 			b.ball(Vector3(0.0135, 0.0128, length * 0.75), glove, Vector3(-0.019, y - 0.001, -0.058 - length * 1.05), Vector3(0, 52, 0), 16)
 		b.ball(Vector3(0.015, 0.0155, 0.03), glove, Vector3(-0.008, 0.045, -0.006), Vector3(38, 22, 0), 16)
 		b.ball(Vector3(0.0135, 0.014, 0.024), glove, Vector3(-0.022, 0.064, -0.028), Vector3(24, 48, 0), 16)
+		# The thumb has worn through.
+		b.ball(Vector3(0.0118, 0.0122, 0.015), _material("Skin"), Vector3(-0.0325, 0.0675, -0.0425), Vector3(24, 48, 0), 14)
 		_add_seams(b, 0.0225)
 		_add_arm(b)
 		_open = b.finish()
@@ -58,6 +61,7 @@ static func fist() -> ArrayMesh:
 			b.ball(Vector3(0.0128, 0.0128, 0.0118), glove, Vector3(0.041, 0.004 - i * 0.002, z), Vector3.ZERO, 14)
 		b.ball(Vector3(0.018, 0.015, 0.028), glove, Vector3(0.004, 0.028, 0.01), Vector3(8, 16, 0), 18)
 		b.ball(Vector3(0.016, 0.0135, 0.025), glove, Vector3(-0.008, 0.032, -0.025), Vector3(0, 14, 0), 18)
+		b.ball(Vector3(0.0138, 0.0118, 0.015), _material("Skin"), Vector3(-0.0115, 0.033, -0.041), Vector3(0, 14, 0), 14)
 		_add_seams(b, 0.0445)
 		_add_arm(b)
 		_fist = b.finish()

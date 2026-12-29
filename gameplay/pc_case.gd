@@ -35,7 +35,7 @@ func _draw() -> void:
 	draw_arc(Vector2(size.x - 56, line - 1), 5.0, -0.9, PI + 0.9, 14, UiLook.CREAM, 2.0, true)
 	draw_line(Vector2(size.x - 56, line - 8), Vector2(size.x - 56, line - 2), UiLook.CREAM, 2.0, true)
 	# Somebody wrote the password on a strip of tape.
-	draw_set_transform(Vector2(256, line), -0.03)
+	draw_set_transform(Vector2(226, line), -0.03)
 	draw_rect(Rect2(-82, -11, 164, 22), Color("fff3c4"))
 	draw_string(UiLook.handwriting(), Vector2(-82, 6), "password: goose", HORIZONTAL_ALIGNMENT_CENTER, 164, 15, UiLook.INK)
 	# Stickers: a star and a fried egg.

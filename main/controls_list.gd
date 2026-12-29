@@ -6,10 +6,10 @@ const KEYS := [["WASD", "Walk"], ["Shift", "Sneak"], ["Click", "Pick up, put dow
 	["Tab", "Peek at the photo"], ["Q  V", "Dog treat, whistle"], ["G", "Funny moves"], ["B", "Talk to friends"], ["Esc", "Pause"]]
 
 
-func _init(font_size := 14) -> void:
+func _init(font_size := 14, space := 1) -> void:
 	columns = 2
 	add_theme_constant_override("h_separation", 10)
-	add_theme_constant_override("v_separation", 1)
+	add_theme_constant_override("v_separation", space)
 	for key: Array in KEYS:
 		add_child(_cap(key[0], font_size))
 		add_child(UiLook.ink_label(key[1], font_size, UiLook.INK, false))

@@ -15,6 +15,10 @@ const STAMPS := {"PERFECT": UiLook.LEAF, "CLOSE": Color("c8641a"), "WRONG": UiLo
 const FIRST_STAMP := 0.7
 const STAMP_SECONDS := 0.3
 const FOLDER := Color("dcb273")
+## What the owner says when there is nothing to complain about.
+const HAPPY := ["I slept wonderfully. And somebody dusted!", "Everything is where it belongs. Suspicious.", "What a boring night. My favorite kind."]
+const AWAKE := "I heard something. It was probably me."
+const RUDE := "There was somebody in my house! With MY things!"
 
 ## Both photos, for the magnifying glass.
 var pictures: Array[TextureRect] = []
@@ -24,7 +28,7 @@ var _stage := Control.new()
 var _front := Control.new()
 var _cards := {}
 var _purse := MoneyTag.new(150.0)
-var _total := UiLook.ink_label("", 23, UiLook.LEAF)
+var _total := UiLook.ink_label("", 29, UiLook.LEAF)
 var _skills := Button.new()
 var _title := ""
 var _job := ""
@@ -64,14 +68,15 @@ func fill(results: Array, pay: int, lost: String, caught: bool, stars: Array[boo
 		_title = "Caught! Your lawyer helped." if Skills.has("lawyer") else "Caught! Only half pay."
 	elif any_wrong:
 		_title = "They noticed something..."
-	for pair: Array in [["Before", before, Vector2(34, 104), -1.6, "clip"], ["After you", after, Vector2(374, 110), 1.3, "tape"]]:
+	for pair: Array in [["Before", before, Vector2(40, 98), -1.4, "clip"], ["After you", after, Vector2(374, 102), 1.2, "tape"]]:
 		var photo := Polaroid.new(pair[0], pair[1], PHOTO, pair[3])
 		photo.position = pair[2]
 		photo.holder = pair[4]
 		_stage.add_child(photo)
+		_deal(photo, 0.1 + 0.22 * pictures.size(), Vector2(0, -420), 0.1 if pictures.is_empty() else -0.12)
 		pictures.append(photo.picture)
 	var row := StarRow.new(stars, ["Everything back", "All perfect", "Nobody woke up"])
-	row.position = Vector2(1122.0 - row.custom_minimum_size.x, 42)
+	row.position = Vector2(748.0 + (374.0 - row.custom_minimum_size.x) / 2.0, 43)
 	_stage.add_child(row)
 	var end := _add_list(results, pay, lost, any_wrong, is_insured)
 	_add_xp(xp)
@@ -80,16 +85,17 @@ func fill(results: Array, pay: int, lost: String, caught: bool, stars: Array[boo
 	_front.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_front.draw.connect(_draw_confetti)
 	_stage.add_child(_front)
-	var verdict := InkStamp.new("CAUGHT" if caught else ("SUSPICIOUS" if any_wrong else ("NEVER HAPPENED" if _is_flawless else "CASE CLOSED")), UiLook.BLOOD if caught or any_wrong else UiLook.LEAF, 23, -0.09)
-	verdict.position = Vector2(574, 74) - verdict.size / 2.0
+	var verdict := InkStamp.new("CAUGHT" if caught else ("SUSPICIOUS" if any_wrong else ("NEVER HAPPENED" if _is_flawless else "CASE CLOSED")), UiLook.BLOOD if caught or any_wrong else UiLook.LEAF, 25, -0.08)
+	verdict.position = Vector2(712.0 - verdict.size.x / 2.0 - 8.0, 72) - verdict.size / 2.0
 	_stage.add_child(verdict)
 	_slam(verdict, end, -3.0)
-	if not complaints.is_empty():
-		var says := OwnerSays.new(complaints, Houses.ALL[Net.job_args.get("house", "cottage")].get("who", "grandpa"), 668.0)
-		says.sounds = sounds
-		says.position = Vector2(42, 296)
-		_stage.add_child(says)
-		create_tween().tween_callback(says.begin).set_delay(end + 0.7)
+	if complaints.is_empty():
+		complaints = [RUDE if caught else (AWAKE if not stars[2] else HAPPY[Net.job_args.get("round", 1) % HAPPY.size()])]
+	var says := OwnerSays.new(complaints, Houses.ALL[Net.job_args.get("house", "cottage")].get("who", "grandpa"), 676.0)
+	says.sounds = sounds
+	says.position = Vector2(40, 341)
+	_stage.add_child(says)
+	create_tween().tween_callback(says.begin).set_delay(end + 0.7)
 	refresh()
 
 
@@ -113,10 +119,11 @@ func _add_list(results: Array, pay: int, lost: String, any_wrong: bool, is_insur
 	paper.behind = [Color("efe0c0")]
 	paper.shadow = 8.0
 	sheet.add_theme_stylebox_override("panel", paper)
-	sheet.position = Vector2(744, 142)
+	sheet.position = Vector2(744, 150)
 	sheet.custom_minimum_size = Vector2(378, 0)
 	sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stage.add_child(sheet)
+	_deal(sheet, 0.2, Vector2(460, 0), 0.05)
 	var lines := VBoxContainer.new()
 	lines.add_theme_constant_override("separation", 0)
 	sheet.add_child(lines)
@@ -129,11 +136,12 @@ func _add_list(results: Array, pay: int, lost: String, any_wrong: bool, is_insur
 		lines.add_child(line)
 		var thing := UiLook.ink_label(str(results[i]["name"]).capitalize(), 16, UiLook.INK, false)
 		thing.add_theme_font_override("font", UiLook.handwriting())
+		thing.clip_text = true
 		thing.position = Vector2(4, 0)
-		thing.size = Vector2(190, 27)
+		thing.size = Vector2(226, 27)
 		line.add_child(thing)
 		var stamp := InkStamp.new(results[i]["grade"], STAMPS[results[i]["grade"]], 14, 0.05 * sin(i * 2.3 + 0.8))
-		stamp.position = Vector2(238 + 7.0 * sin(i * 1.7), 13.5) - stamp.size / 2.0
+		stamp.position = Vector2(256 + 5.0 * sin(i * 1.7), 13.5) - stamp.size / 2.0
 		line.add_child(stamp)
 		var earned := UiLook.ink_label("$%d" % results[i]["pay"], 17, UiLook.LEAF if results[i]["pay"] > 0 else UiLook.FADED)
 		earned.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -158,15 +166,15 @@ func _add_list(results: Array, pay: int, lost: String, any_wrong: bool, is_insur
 
 func _add_xp(xp: int) -> void:
 	var gained := UiLook.ink_label("+%d XP" % xp, 21, UiLook.PLUM)
-	gained.position = Vector2(42, 361)
+	gained.position = Vector2(44, 407)
 	gained.size.y = 40
 	_stage.add_child(gained)
 	var bar := XpBar.new(Career.xp - xp, 296)
-	bar.position = Vector2(150, 361)
+	bar.position = Vector2(152, 407)
 	bar.size = bar.custom_minimum_size
 	_stage.add_child(bar)
 	_skills.name = "Skills"
-	_skills.position = Vector2(474, 357)
+	_skills.position = Vector2(480, 404)
 	_skills.size = Vector2(236, 46)
 	_skills.focus_mode = Control.FOCUS_NONE
 	_skills.pressed.connect(func(): skills_pressed.emit())
@@ -179,13 +187,10 @@ func _add_xp(xp: int) -> void:
 
 
 func _add_shop(lost: String, end: float) -> void:
-	var words := UiLook.ink_label("Spend it on better tools:", 17)
-	words.position = Vector2(42, 409)
-	_stage.add_child(words)
 	var i := 0
 	for id: String in Career.UPGRADES:
 		var card := UpgradeCard.new(id)
-		card.position = Vector2(38 + i * 228, 440)
+		card.position = Vector2(38, 459 + i * 59)
 		card.pressed.connect(func():
 			if Career.buy(id):
 				bought.emit()
@@ -193,9 +198,10 @@ func _add_shop(lost: String, end: float) -> void:
 			refresh())
 		_stage.add_child(card)
 		_cards[id] = card
+		_deal(card, 0.5 + 0.1 * i, Vector2(-720, 0), 0.0)
 		if id == lost:
 			var stamp := InkStamp.new("-1 LEVEL", UiLook.BLOOD, 16, -0.14)
-			stamp.position = Vector2(card.size.x - stamp.size.x + 8, 45)
+			stamp.position = Vector2(492.0 - stamp.size.x, 12)
 			card.add_child(stamp)
 			_slam(stamp, end + 0.35, -3.0)
 			card.pressed.connect(stamp.hide)
@@ -242,6 +248,19 @@ func _button(what: String, words: String, style: String, place: Rect2) -> Button
 	return button
 
 
+## Something lands on the table: it comes from "far" away, turned a little.
+func _deal(what: Control, after: float, far: Vector2, turn: float) -> void:
+	what.offset_transform_enabled = true
+	what.offset_transform_pivot_ratio = Vector2(0.5, 0.5)
+	what.offset_transform_position = far
+	what.offset_transform_rotation = turn
+	what.modulate.a = 0.0
+	var tween := create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.tween_property(what, "offset_transform_position", Vector2.ZERO, 0.42).set_delay(after)
+	tween.tween_property(what, "offset_transform_rotation", 0.0, 0.42).set_delay(after)
+	tween.tween_property(what, "modulate:a", 1.0, 0.12).set_delay(after)
+
+
 func _slam(stamp: InkStamp, after: float, volume: float) -> void:
 	stamp.modulate.a = 0.0
 	var tween := create_tween()
@@ -278,7 +297,7 @@ func _draw_folder() -> void:
 	_stage.draw_line(Vector2(730, 42), Vector2(730, 636), Color(FOLDER.darkened(0.45), 0.5), 3.0, true)
 	_stage.draw_line(Vector2(733, 42), Vector2(733, 636), Color(FOLDER.lightened(0.4), 0.6), 2.0, true)
 	var is_good := not _title.begins_with("Caught") and not _title.begins_with("They")
-	_stage.draw_string(UiLook.heading(), Vector2(42, 84), _title, HORIZONTAL_ALIGNMENT_LEFT, 430, 27, UiLook.INK if is_good else UiLook.BLOOD)
+	_stage.draw_string(UiLook.heading(), Vector2(42, 84), _title, HORIZONTAL_ALIGNMENT_LEFT, 480, 28, UiLook.INK if is_good else UiLook.BLOOD)
 
 
 ## Bits of paper for a night with three stars.

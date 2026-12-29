@@ -138,9 +138,9 @@ func _pose(t: float) -> void:
 			head = Vector3(0.1 * cos(beat * 2.0), 0, 0.12 * way)
 			feet = [Vector3(0.02, 0.07, 0.05) * maxf(0.0, -way), Vector3(-0.02, 0.07, 0.05) * maxf(0.0, way)]
 			if part == 0:
-				# Pumps one fist after the other.
-				_arms["L"] = Vector4(-0.3, 1.9 + 0.55 * way, -0.25, 0.75 - 0.4 * way)
-				_arms["R"] = Vector4(-0.3, 1.9 - 0.55 * way, -0.25, 0.75 + 0.4 * way)
+				# Pumps one fist after the other. Upper arms stay low: higher up, the end of the sleeve shows.
+				_arms["L"] = Vector4(-0.3, 1.35 + 0.3 * way, -0.3, 1.35 - 0.3 * way)
+				_arms["R"] = Vector4(-0.3, 1.35 - 0.3 * way, -0.3, 1.35 + 0.3 * way)
 			else:
 				# Rolls the lower arms around each other.
 				for side in ["L", "R"]:

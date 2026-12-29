@@ -54,8 +54,14 @@ var tools := HouseTools.new()
 var night := Night.new()
 ## What happened tonight, for the owner and the awards.
 var story := NightLog.new()
+## Only in a Long Night or the job of the day: they keep their own books.
+var shift: NightShift
+## Remembers where everybody was, for the replay after the job.
+var tape: NightTape
 ## Seconds from the start of the work until sunrise.
 var night_length := 1.0
+## Added to how far off still counts as perfect.
+var slack := 0.0
 
 var _round := 1
 var _guide := JobGuide.new()
@@ -103,11 +109,15 @@ func _ready() -> void:
 	tools.name = "Tools"
 	night.job = self
 	night.id = Net.job_args.get("twist", Night.pick(_random.seed, _round))
+	night.also = Net.job_args.get("also", [])
 	add_child(night)
 	var vote := ChatVote.new()
 	vote.name = "ChatVote"
 	vote.job = self
 	add_child(vote)
+	shift = NightShift.make(self)
+	if shift:
+		add_child(shift)
 	_show_night_sky()
 	var place := Net.players.keys().find(Net.my_id())
 	player.global_position = yard.spawn_point(maxi(place, 0))
@@ -119,7 +129,7 @@ func _ready() -> void:
 	hud.menu_pressed.connect(func(): Net.quit_to_menu())
 	hud.bought.connect(func(): sounds.play("upgrade"))
 	hud.leveled.connect(func(): sounds.play("level_up", -3.0))
-	pause = PauseMenu.new(player, true)
+	pause = PauseMenu.new(player, true, shift)
 	add_child(pause)
 	pause.resumed.connect(_on_resumed)
 	Pointer.play_with(Input.MOUSE_MODE_CAPTURED)
@@ -165,7 +175,7 @@ func _process(delta: float) -> void:
 		help = "[E] drive off and get paid"
 	elif is_near_computer():
 		help = "[E] use the computer"
-	hud.set_work(time_left, Career.money, peeks_left, _held_text(), help)
+	hud.set_work(time_left, shift.money() if shift else Career.money, peeks_left, _held_text(), help)
 	if player.held_item and (Skills.has("gut") or is_first()) and HousePlan.is_indoors(house_id, player.global_position):
 		hud.heat.feel(player.held_item.global_position.distance_to(player.held_item.home))
 	else:
@@ -192,7 +202,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _peek:
 			close_peek()
 		elif phase == Phase.RESULTS:
-			Net.quit_to_menu()
+			if not shift: # those pages have a button for it
+				Net.quit_to_menu()
 		else:
 			pause.toggle()
 	elif pause.is_open:
@@ -224,17 +235,20 @@ func finish(caught := false) -> void:
 	if Net.is_online:
 		_send_items()
 	story.publish()
+	if shift:
+		shift.remember(caught)
+	tape.publish(caught)
 	_end.rpc(distances, caught, not extras.homeowner.was_woken)
 
 
 ## How far off still counts as perfect tonight. One pair of steady hands helps the whole crew.
 func perfect_distance() -> float:
-	return STEADY_DISTANCE if Skills.crew_knows("steady") else PERFECT_DISTANCE
+	return (STEADY_DISTANCE if Skills.crew_knows("steady") else PERFECT_DISTANCE) + slack
 
 
 ## The very first job is kinder: more time, softer steps, a warm feeling near the right spot, and one free excuse.
 func is_first() -> bool:
-	return _round == 1
+	return _round == 1 and not shift
 
 
 ## Item number -> peer id of whoever carries it now. Only the host knows.
@@ -307,32 +321,44 @@ func _start_work() -> void:
 	story.name = "Story"
 	story.job = self
 	add_child(story)
+	tape = NightTape.new()
+	tape.name = "Tape"
+	tape.job = self
+	add_child(tape)
+	var saver := ShadowSaver.new()
+	saver.job = self
+	add_child(saver)
 	started.emit(items)
+
+
+## Nobody works any more. Everything that was open closes.
+func close_up() -> void:
+	pc.close()
+	if pause.is_open:
+		pause.close()
+	close_peek()
+	phase = Phase.RESULTS
+	player.can_act = false
+	if player.held_item:
+		player.release()
+	hud.hide_photo()
+	for loop: String in ["sneaky_music", "rain", "mountain_wind"]:
+		sounds.stop_loop(loop)
 
 
 @rpc("authority", "call_local", "reliable")
 func _end(distances: PackedFloat32Array, caught: bool, was_quiet: bool) -> void:
 	if phase == Phase.RESULTS:
 		return
-	pc.close()
-	if pause.is_open:
-		pause.close()
-	close_peek()
 	# The rooster only crows for a burglar who ran out of night.
 	if time_left <= 0.5 and not caught:
 		sounds.play("sunrise")
-	phase = Phase.RESULTS
-	player.can_act = false
-	if player.held_item:
-		player.release()
-	hud.hide_photo()
-	sounds.stop_loop("sneaky_music")
-	sounds.stop_loop("rain")
-	sounds.stop_loop("mountain_wind")
+	close_up()
 	var results := []
 	var pay := 0
 	var any_wrong := false
 	var shown_room := 0
+	var factor: float = shift.pay_factor() if shift else Houses.ALL[house_id]["pay"] * night.pay()
 	for i in items.size():
 		var grade := "WRONG"
 		var item_pay := 0
@@ -345,35 +371,44 @@ func _end(distances: PackedFloat32Array, caught: bool, was_quiet: bool) -> void:
 		elif not any_wrong:
 			any_wrong = true
 			shown_room = i % rooms.size()
-		item_pay = roundi(item_pay * Houses.ALL[house_id]["pay"] * night.pay())
+		item_pay = roundi(item_pay * factor)
 		pay += item_pay
 		results.append({"name": items[i].item_name, "grade": grade, "pay": item_pay})
-	if caught:
-		pay = floori(pay * (0.9 if Skills.has("lawyer") else 0.5))
-	if Skills.has("tips"):
-		pay = roundi(pay * 1.2)
-	Career.money += pay
 	var stars: Array[bool] = [not any_wrong, results.all(func(result): return result["grade"] == "PERFECT"), was_quiet and not caught]
-	Career.stars[house_id] = maxi(Career.stars.get(house_id, 0), stars.count(true))
-	var is_insured := any_wrong and Skills.has("insured") and randf() < 0.5
-	var lost := Career.downgrade() if any_wrong and not is_insured and not is_first() else ""
 	var xp := Skills.earned(results, stars, Houses.ALL[house_id]["pay"])
 	if Burglars.mine() == Burglars.ROOKIE:
 		xp = roundi(xp * Burglars.LEARNER)
-	Career.xp += xp
-	if Net.is_host():
-		Career.round_number += 1
-	Career.save()
-	Trophies.check_night(stars, night.id)
+	var is_insured := false
+	var lost := ""
+	if shift:
+		pay = shift.book(results, caught, stars, xp)
+	else:
+		if caught:
+			pay = floori(pay * (0.9 if Skills.has("lawyer") else 0.5))
+		if Skills.has("tips"):
+			pay = roundi(pay * 1.2)
+		if Burglars.crew_has("baker"):
+			pay = roundi(pay * Burglars.CAKE)
+		Career.money += pay
+		Career.stars[house_id] = maxi(Career.stars.get(house_id, 0), stars.count(true))
+		is_insured = any_wrong and Skills.has("insured") and randf() < 0.5
+		lost = Career.downgrade() if any_wrong and not is_insured and not is_first() else ""
+		Career.xp += xp
+		if Net.is_host():
+			Career.round_number += 1
+		Career.save()
+		Trophies.check_night(stars, night.id)
 	finished.emit(results, pay)
 	var after := await _take_photo(rooms[shown_room])
 	var movie := NightEnd.new()
 	movie.job = self
-	movie.news = MorningPaper.write(Houses.ALL[house_id], results, stars, caught)
-	movie.awards = story.awards
+	if not (shift and shift.is_in_a_hurry()):
+		movie.news = MorningPaper.write(Houses.ALL[house_id], results, stars, caught)
+		movie.awards = story.awards
 	add_child(movie)
 	await movie.play(caught)
 	movie.queue_free()
+	await Replay.show_best(self)
 	Pointer.play_with(Input.MOUSE_MODE_VISIBLE)
 	var sound := "perfect"
 	if lost != "":
@@ -383,6 +418,9 @@ func _end(distances: PackedFloat32Array, caught: bool, was_quiet: bool) -> void:
 	elif results.any(func(result): return result["grade"] == "CLOSE"):
 		sound = "close"
 	sounds.play(sound)
+	if shift:
+		shift.show_page(results, photos[shown_room], after)
+		return
 	hud.show_results(results, pay, lost, caught, stars, photos[shown_room], after, xp, is_insured, story.complaints(results))
 
 
@@ -515,10 +553,10 @@ func _follow_host(delta: float) -> void:
 
 func _place_items_at_home() -> void:
 	var kinds := _shuffled(ItemKinds.ALL.keys())
-	var count := mini(3 + _round, MAX_ITEMS)
+	var count := mini(Net.job_args.get("items", 3 + _round), MAX_ITEMS)
 	var choices := house.get_node("Rooms").get_children().filter(func(room): return room.get_node("Spots").get_child_count() >= 3)
 	# The first job is always in the first room; later jobs spread through the house.
-	rooms.assign([choices[0]] + _shuffled(choices.slice(1)).slice(0, mini(floori(_round / 2.0), 3)))
+	rooms.assign([choices[0]] + _shuffled(choices.slice(1)).slice(0, Net.job_args.get("rooms", 1 + mini(floori(_round / 2.0), 3)) - 1))
 	var spots := rooms.map(func(room): return _shuffled(room.get_node("Spots").get_children()))
 	for i in count:
 		var item: Grabbable = ITEM.instantiate()
@@ -663,9 +701,8 @@ func _show_job_card() -> void:
 	var notes := []
 	if Houses.ALL[house_id].has("quirk"):
 		notes.append([Houses.ALL[house_id]["name"], Houses.ALL[house_id]["quirk"]])
-	if night.id != "calm":
-		notes.append(["Tonight: %s" % night.title(), night.info()])
-	hud.show_job_card(_round, where_is(rooms[photo_index]), names, notes)
+	notes.append_array(night.notes())
+	hud.show_job_card(shift.title() if shift else "Job %d" % _round, where_is(rooms[photo_index]), names, notes)
 
 
 func _flip_photo(step: int) -> void:

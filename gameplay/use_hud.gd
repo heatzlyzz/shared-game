@@ -34,7 +34,7 @@ func _init() -> void:
 	_prompt.offset_top = 90
 	add_child(_eye)
 	_eye.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	_eye.position += Vector2(26, -86)
+	_eye.position += Vector2(20, -80)
 
 
 func show_prompt(text: String, progress: float) -> void:
@@ -60,6 +60,18 @@ class Eye extends Control:
 	var light := 0.0
 	var is_hidden := false
 	var progress := 0.0
+	var _word := ""
+	var _word_left := 6.0
+	var _out := 1.0
+
+	## The word only comes out when it is a new one.
+	func _process(delta: float) -> void:
+		var word := "Hiding" if is_hidden else ("In the dark" if light < 0.25 else ("Half dark" if light < 0.6 else "Easy to see"))
+		if word != _word:
+			_word = word
+			_word_left = maxf(_word_left, 2.6)
+		_word_left -= delta
+		_out = move_toward(_out, 1.0 if _word_left > 0.0 else 0.0, delta * 5.0)
 
 	func _init() -> void:
 		size = Vector2(190, 60)
@@ -68,9 +80,9 @@ class Eye extends Control:
 	func _draw() -> void:
 		var middle := Vector2(32, 32)
 		var color := UiLook.MINT.lerp(UiLook.SUN, clampf(light * 2.0, 0.0, 1.0)).lerp(UiLook.CORAL, clampf(light * 2.0 - 1.0, 0.0, 1.0))
-		var word := "Hiding" if is_hidden else ("In the dark" if light < 0.25 else ("Half dark" if light < 0.6 else "Easy to see"))
 		var font := UiLook.heading()
-		draw_style_box(UiLook.paper("note"), Rect2(24, 12, 60.0 + font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x, 40))
+		if _out > 0.15:
+			draw_style_box(UiLook.paper("note"), Rect2(24, 12, 24.0 + _out * (36.0 + font.get_string_size(_word, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x), 40))
 		draw_circle(middle + Vector2(0, 3), 31, Color(0.03, 0.04, 0.12, 0.45), true, -1.0, true)
 		draw_circle(middle, 31, UiLook.INK, true, -1.0, true)
 		draw_circle(middle, 28, color, true, -1.0, true)
@@ -88,7 +100,7 @@ class Eye extends Control:
 			draw_circle(middle, 8.0 * minf(1.0, open + 0.1), color.darkened(0.25), true, -1.0, true)
 			draw_circle(middle, 4.2 * open, UiLook.INK, true, -1.0, true)
 			draw_circle(middle + Vector2(2.4, -2.6), 1.7, Color.WHITE, true, -1.0, true)
-		draw_string(font, Vector2(72, 38), word, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, UiLook.BLOOD if light >= 0.6 and not is_hidden else UiLook.INK)
+		draw_string(font, Vector2(72, 38), _word, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(UiLook.BLOOD if light >= 0.6 and not is_hidden else UiLook.INK, clampf(_out * 4.0 - 3.0, 0.0, 1.0)))
 		if progress > 0.0:
 			var center := get_viewport_rect().size / 2.0 - global_position
 			draw_arc(center, 25, 0, TAU, 48, Color(UiLook.INK, 0.7), 9, true)

@@ -1093,5 +1093,104 @@
 				0.064
 			]
 		}
+	},
+	"houseboat": {
+		"Bathroom": {
+			"camera": [
+				-1.56,
+				2.5,
+				-0.68
+			],
+			"hidden": [],
+			"target": [
+				1.472,
+				0.305,
+				1.225
+			]
+		},
+		"Bedroom": {
+			"camera": [
+				-0.639,
+				2.45,
+				1.05
+			],
+			"hidden": [],
+			"target": [
+				0.431,
+				0.751,
+				-1.506
+			]
+		},
+		"EngineRoom": {
+			"camera": [
+				0.922,
+				2.5,
+				-1.36
+			],
+			"hidden": [],
+			"target": [
+				-0.365,
+				0.671,
+				1.332
+			]
+		},
+		"Hallway": {
+			"camera": [
+				-6.46,
+				2.25,
+				-0.152
+			],
+			"hidden": [
+				"SideTableA"
+			],
+			"target": [
+				-2.188,
+				0.313,
+				0.597
+			]
+		},
+		"Kitchen": {
+			"camera": [
+				-0.78,
+				2.25,
+				1.56
+			],
+			"hidden": [
+				"KitchenCounter2A"
+			],
+			"target": [
+				1.376,
+				0.578,
+				-1.501
+			]
+		},
+		"LivingRoom": {
+			"camera": [
+				2.05,
+				2.45,
+				2.75
+			],
+			"hidden": [],
+			"target": [
+				-0.434,
+				0.307,
+				0.291
+			]
+		},
+		"Wheelhouse": {
+			"camera": [
+				1.05,
+				2.45,
+				-3.25
+			],
+			"hidden": [
+				"LowBookcaseA"
+			],
+			"target": [
+				-1.502,
+				0.88,
+				-0.832
+			]
+		}
 	}
 }

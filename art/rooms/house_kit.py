@@ -33,7 +33,7 @@ SPOTS = {
     "sewing_table": [(-.2, .76, .17), (.25, .76, .17)], "long_table": [(-1.05, .765, .3), (-.45, .765, -.32), (.45, .765, .32), (1.05, .765, -.3)], "workbench": [(-.4, .88, .1), (.25, .88, .1), (.7, .88, .16)],
     "toy_shelf": [(-.45, .98, .06), (.35, .98, .06), (.45, .52, .08)], "shop_counter": [(-.6, .985, 0), (-.1, .985, 0)], "conveyor": [(-.45, .71, .02), (.8, .71, 0)], "chart_table": [(-.55, .872, .1), (.2, .872, .1)],
     "sauna_bench": [(-.6, .86, -.2), (0, .86, -.2), (-.3, .46, .22), (.6, .46, .22)], "ice_table": [(-.35, .46, 0), (.35, .46, 0)], "planter": [], "stool": [(0, .5, 0)], "iron_stove": [], "indoor_parcels": [], "indoor_boat": [],
-    "piano_stool": [], "loot_bench": [(-1.2, .5, 0), (0, .5, 0), (1.2, .5, 0)],
+    "piano_stool": [], "lifeboat_sofa": [(-.45, .46, .12), (.45, .46, .12)], "loot_bench": [(-1.2, .5, 0), (0, .5, 0), (1.2, .5, 0)],
 }
 LIGHTS = {"floor_lamp": (0, 1.5, 0, 1.7, 5.5), "table_lamp_fixed": (0, .45, 0, 1.6, 4.5), "big_lens": (0, 1.3, 0, 2.6, 7.0), "sauna_stove": (0, .5, .5, 1.6, 4.0), "iron_stove": (0, .6, .55, 1.4, 4.5), "fireplace": (0, .45, .6, 1.8, 5.0)}
 FLAT = {"dog_bed": (.8, .6)}
@@ -171,10 +171,12 @@ class Room(Scene):
                 border, field, accent = look["rug"][rugs % len(look["rug"])]
                 rugs += 1
                 self.decor("Rug%s" % (rugs if rugs > 1 else ""), "rug", plain[0], .001 + .002 * rugs, plain[1], options.get("a", 0), size=sizes, medallion=sizes[0] * sizes[1] > 3.5, border=color(border), field=color(field), accent=color(accent))
-            elif head in ("pendant", "chandelier", "planets"):
-                drop = options.get("d", {"pendant": .8, "chandelier": .75, "planets": .6}[head])
+            elif head == "washing":
+                self.decor("Washing" + str(len(self.nodes["Decor"])), "sock_line", plain[0], 2.8, plain[1], options.get("a", 0), width=plain[2])
+            elif head in ("pendant", "chandelier", "planets", "lantern"):
+                drop = options.get("d", {"pendant": .8, "chandelier": .75, "planets": .6, "lantern": .55}[head])
                 self.decor(head.title() + str(len(self.nodes["Decor"])), head, plain[0], 2.8, plain[1], drop=drop)
-                self.shine(head.title() + str(self.lights), plain[0], 2.6 - drop, plain[1], {"pendant": 1.7, "chandelier": 2.3, "planets": 1.0}[head], {"pendant": 5.0, "chandelier": 7.0, "planets": 4.5}[head])
+                self.shine(head.title() + str(self.lights), plain[0], 2.6 - drop, plain[1], {"pendant": 1.7, "chandelier": 2.3, "planets": 1.0, "lantern": 1.6}[head], {"pendant": 5.0, "chandelier": 7.0, "planets": 4.5, "lantern": 5.0}[head])
             elif len(head) > 2 and head[1] == ":":
                 self.hang(head[0], head[2:], plain, sizes, options)
             else:
@@ -197,7 +199,7 @@ class Room(Scene):
         else:
             wide, y, half, low, high, extra = {"mirror": (0, 1.7, .32, 1.3, 2.1, {}), "coat_rail": (1.5, 1.75, .8, 1.2, 1.9, {}), "towel_rail": (.8, 1.4, .45, 1.0, 1.5, {"towel": color(self.look["curtain"])}), "food_bowl": (0, 0, .2, 0, .1, {}),
                 "ship_wheel": (0, 1.75, .48, 1.3, 2.2, {}), "life_ring": (0, 1.75, .4, 1.4, 2.1, {}), "chalkboard": (1.6, 1.6, .85, 1.1, 2.1, {}), "bunting": (2.4, 2.45, 0, 2.3, 2.5, {}), "shield": (0, 1.8, .35, 1.4, 2.2, {}),
-                "pegboard": (1.6, 1.55, .85, 1.1, 2.0, {}), "star_chart": (1.5, 1.65, .8, 1.15, 2.15, {}), "cuckoo": (0, 1.8, .2, 1.4, 2.1, {}), "net": (1.6, 1.8, .85, 1.2, 2.3, {})}[kind]
+                "pegboard": (1.6, 1.55, .85, 1.1, 2.0, {}), "star_chart": (1.5, 1.65, .8, 1.15, 2.15, {}), "cuckoo": (0, 1.8, .2, 1.4, 2.1, {}), "net": (1.6, 1.8, .85, 1.2, 2.3, {}), "porthole": (0, 1.65, .36, 1.3, 2.0, {}), "ship_bell": (0, 1.95, .16, 1.55, 2.15, {})}[kind]
             if wide:
                 wide = plain[1] if len(plain) > 1 else wide
                 half = 0 if kind == "bunting" else wide / 2 + .05
@@ -473,7 +475,7 @@ class House:
         for story in range(self.stories):
             if sum(r.climb for r in self.rooms.values() if r.story == story and hasattr(r, "climb")) < 2:
                 wrong.append("%s: fewer than two windows to climb through on story %d" % (self.id, story))
-            if not any(n.startswith(("Wardrobe", "Bed", "Desk")) for r in self.rooms.values() if r.story == story for n, _ in r.nodes["Furniture"]):
+            if not any(n.startswith(("Wardrobe", "Bed", "Desk", "HerringBarrel")) for r in self.rooms.values() if r.story == story for n, _ in r.nodes["Furniture"]):
                 wrong.append("%s: nowhere to hide on story %d" % (self.id, story))
         for name in ("HallDoor", "DogBed", "PlayerSpawn", "Exit"):
             room, x, z = self.places[name]

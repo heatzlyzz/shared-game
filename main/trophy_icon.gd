@@ -1,6 +1,6 @@
 class_name TrophyIcon
 extends Control
-## The sticker of a trophy. Every trophy has its own picture. Until it is won, there is only its outline in the album.
+## The sticker of a trophy. Every trophy has its own picture. Until it is won, there is only a pale print in the album.
 ## Drawn on a field of 64 by 64 with the middle at zero.
 
 ## Trophy -> shape of the sticker, its color.
@@ -45,12 +45,14 @@ func _draw() -> void:
 	var turn := sin(hash(id) * 0.13) * 0.1 + (0.06 * sin(time * 5.0) if is_fresh else 0.0)
 	draw_set_transform(size / 2.0, turn, Vector2.ONE * size.y / 64.0)
 	var shape := _outline(look[0])
+	# In the album there is a pale print of it until it is won.
+	self_modulate = Color.WHITE if is_won else Color(0.62, 0.5, 0.38, 0.42)
 	if not is_won:
-		draw_colored_polygon(shape, Color(UiLook.FADED, 0.1))
+		draw_colored_polygon(shape, Color(1, 1, 1, 0.5))
 		for i in shape.size() / 2:
 			var from := shape[i * 2]
-			draw_line(from, from.lerp(shape[(i * 2 + 1) % shape.size()], 0.95), Color(UiLook.FADED, 0.6), 1.7, true)
-		draw_string(UiLook.heading(), Vector2(-20, 11), "?", HORIZONTAL_ALIGNMENT_CENTER, 40, 30, Color(UiLook.FADED, 0.42))
+			draw_line(from, from.lerp(shape[(i * 2 + 1) % shape.size()], 0.95), INK, 2.2, true)
+		_picture()
 		draw_set_transform(Vector2.ZERO)
 		return
 	if is_fresh:

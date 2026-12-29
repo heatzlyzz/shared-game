@@ -71,7 +71,7 @@ func _ready() -> void:
 
 
 func refresh() -> void:
-	Models.set_outfit(Career.look["outfit"])
+	Models.set_look(Career.look)
 
 
 ## Rooms limit which layers their lamps shine on. What is carried should still be lit by them.
@@ -144,12 +144,15 @@ func _take(item: Grabbable) -> void:
 	var model := _model(item)
 	_item_place = player.camera.global_transform.affine_inverse() * model.global_transform
 	model.layers = LAYER
+	# Something this close that moves all the time would make every lamp draw its shadows again.
+	model.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_grip = _find_grip(item)
 	_held_for = 0.0
 
 
 func _let_go(item: Grabbable) -> void:
 	_model(item).layers = 1
+	_model(item).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	_settling.append([item, _model(item).global_transform, 0.0])
 
 

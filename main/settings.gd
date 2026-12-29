@@ -40,7 +40,8 @@ func _process(delta: float) -> void:
 	if not Career.is_fancy or not get_window().has_focus() or curtain.visible or get_viewport().get_camera_3d() == null:
 		_slow = 0.0
 		return
-	_slow = maxf(0.0, _slow + (delta if delta > SLOW_FRAME else -delta))
+	# One long stop, like dragging the window, says nothing about the computer.
+	_slow = maxf(0.0, _slow + (minf(delta, 0.25) if delta > SLOW_FRAME else -delta))
 	if _slow > PATIENCE:
 		_slow = 0.0
 		set_fancy(false)

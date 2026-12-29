@@ -4,12 +4,12 @@ extends SubViewport
 
 ## What to look at: the "head", the "body" or "all" of a burglar, how far above its middle, how much fits (in heights of it), and which way to turn.
 const VIEWS := {
-	"who": ["all", 0.02, 1.1, 0.3], "build": ["all", 0.02, 1.16, 0.3], "hat": ["head", 0.42, 1.62, 0.4], "face": ["head", 0.08, 1.14, 0.3],
-	"nose": ["head", 0.0, 0.92, 0.75], "brows": ["head", 0.16, 0.86, 0.12], "hair": ["head", 0.2, 1.42, 0.5], "outfit": ["body", -0.05, 1.5, 0.3], "pattern": ["body", 0.02, 1.02, 0.25],
-	"back": ["all", -0.02, 0.82, PI - 0.55], "move": ["all", 0.04, 1.22, 0.3],
+	"who": ["all", 0.07, 1.22, 0.3], "build": ["all", 0.12, 1.34, 0.3], "hat": ["head", 0.42, 1.62, 0.4], "face": ["head", 0.08, 1.14, 0.3],
+	"nose": ["head", 0.0, 0.92, 0.75], "brows": ["head", 0.16, 0.86, 0.12], "hair": ["head", 0.2, 1.42, 0.5], "outfit": ["all", 0.02, 1.08, 0.3], "pattern": ["body", 0.02, 1.02, 0.25],
+	"back": ["all", 0.02, 1.08, PI - 0.55], "move": ["all", 0.02, 1.08, 0.3],
 }
 ## Everybody gets the same picture size, but a tall hat needs room.
-const PIXELS := Vector2i(264, 216)
+const PIXELS := Vector2i(330, 270)
 
 var model := Avatar.new()
 ## Keeps moving, for the card under the mouse.
@@ -65,8 +65,14 @@ func shoot(look: Dictionary, slot: String, move := "") -> void:
 	for i in 45 if move != "" else 6:
 		model.animate(0.03, 0.0)
 	var box: AABB = Mugshot.measure()[VIEWS[slot][0]]
-	# A picture of the whole burglar shows who is small, a picture of the head is always of a head.
-	var tall := 1.0 if VIEWS[slot][0] == "all" else model.build.y
-	_camera.position = Vector3(0, (box.get_center().y + box.size.y * VIEWS[slot][1]) * tall, 4)
-	_camera.size = box.size.y * VIEWS[slot][2]
+	var rise := Mugshot.rise(model)
+	var fits: float = box.size.y * VIEWS[slot][2]
+	# Pictures of everybody show who is small. The others follow the head, or step back for somebody tall.
+	if slot in ["who", "build"]:
+		rise = 0.0
+	elif VIEWS[slot][0] == "all":
+		fits += maxf(0.0, rise)
+		rise = maxf(0.0, rise) / 2.0
+	_camera.position = Vector3(0, box.get_center().y + box.size.y * VIEWS[slot][1] + rise, 4)
+	_camera.size = fits
 	render_target_update_mode = SubViewport.UPDATE_ONCE

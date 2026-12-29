@@ -38,6 +38,7 @@ func build() -> void:
 		"toyworks": _saw_teeth(rects)
 		"igloo": _ice_dome(rects)
 		"observatory": _observatory(rects, shape)
+		"houseboat": _upper_deck(rects)
 		_:
 			_gables(rects)
 	if o.shapes.size() > 1:
@@ -220,6 +221,103 @@ func _dormer(x: float) -> void:
 		_kit.box("shingles", Vector3(1.35, 0.1, 2.7), Vector3(x + side * 0.52, y + 1.3, z - 0.8), o.roof_color, 0.03, Vector3(0, 0, -side * 38.0))
 		_kit.box("paint", Vector3(1.38, 0.14, 0.08), Vector3(x + side * 0.52, y + 1.28, z + 0.56), o.trim, 0.02, Vector3(0, 0, -side * 38.0))
 	_kit.box("siding", Vector3(0.9, 0.9, 0.1), Vector3(x, y + 1.0, z + 0.14), o.wall_color, 0.0, Vector3(0, 0, 45))
+
+
+## A flat deck with a railing, a little bridge, a funnel, and a mast with a gull on it. Laundry instead of flags.
+func _upper_deck(rects: Array[Rect2]) -> void:
+	var red := Color("d0503f")
+	var cream := Color("f4ead2")
+	for rect in rects:
+		var area := rect.grow(0.42)
+		var middle := Vector3(area.get_center().x, _base + 0.02, area.get_center().y)
+		_kit.box("paint", Vector3(area.size.x, 0.2, area.size.y), middle, o.roof_color, 0.05)
+		_kit.box("paint", Vector3(area.size.x + 0.06, 0.07, area.size.y + 0.06), middle + Vector3.UP * 0.1, cream, 0.025)
+	var deck := _main.grow(0.34)
+	var y := _base + 0.14
+	for i in int(deck.size.y / 0.3):
+		_kit.box("wood", Vector3(deck.size.x - 0.3, 0.03, 0.27), Vector3(deck.get_center().x, y, deck.position.y + 0.15 + (i + 0.5) * 0.29), Color("b98f62").darkened(0.05 * (i * 7 % 4)), 0.006)
+	# the railing
+	var edge := deck.grow(-0.1)
+	var corners: Array[Vector2] = [edge.position, Vector2(edge.end.x, edge.position.y), edge.end, Vector2(edge.position.x, edge.end.y)]
+	for i in 4:
+		var from := corners[i]
+		var to := corners[(i + 1) % 4]
+		var count := roundi(from.distance_to(to) / 1.15)
+		for k in count:
+			var at := from.lerp(to, float(k) / count)
+			_kit.rod("paint", Vector3(at.x, y, at.y), Vector3(at.x, y + 0.82, at.y), 0.035, cream, 8)
+			_kit.ball("paint", 0.055, Vector3(at.x, y + 0.86, at.y), red, Vector3.ONE, 10)
+		for high: float in [0.42, 0.8]:
+			_kit.rod("paint", Vector3(from.x, y + high, from.y), Vector3(to.x, y + high, to.y), 0.026, cream, 8)
+	for x: float in [_main.position.x + 2.6, _main.end.x - 2.0]:
+		var at := Vector3(x, y + 0.45, edge.end.y + 0.07)
+		for k in 20:
+			var turned := k * TAU / 20.0
+			_kit.ball("paint", 0.085, at + Vector3(cos(turned) * 0.29, sin(turned) * 0.29, 0), red if k % 5 < 3 else cream, Vector3(1.0, 1.0, 0.8), 8)
+	var board := Vector3(o.door_x, y + 0.42, edge.end.y + 0.08)
+	_kit.box("wood", Vector3(2.9, 0.52, 0.06), board, Color("23314f"), 0.04, Vector3(0, 0, -1.5))
+	_kit.box("paint", Vector3(2.76, 0.4, 0.06), board + Vector3(0, 0, 0.012), cream, 0.03, Vector3(0, 0, -1.5))
+	var words := Label3D.new()
+	words.text = HouseOutside.SIGNS[o.house_id]
+	words.font_size = 96
+	words.pixel_size = 0.0026
+	words.modulate = Color("8f2f28")
+	words.outline_size = 0
+	words.shaded = true
+	words.position = board + Vector3(0, 0, 0.05)
+	words.rotation.z = deg_to_rad(-1.5)
+	o.add_child(words)
+	# the bridge: nobody has been up here in years, except the plants
+	var bridge := Vector3(_main.end.x - 3.1, y, _main.get_center().y + 1.2)
+	_kit.box("siding", Vector3(3.2, 1.7, 2.6), bridge + Vector3.UP * 0.85, o.wall_color, 0.0)
+	_kit.box("paint", Vector3(3.24, 0.24, 2.64), bridge + Vector3.UP * 0.12, red, 0.02)
+	_kit.box("paint", Vector3(3.9, 0.16, 3.3), bridge + Vector3.UP * 1.78, o.roof_color, 0.06, Vector3(-3, 0, 0))
+	for x: float in [-0.98, 0.0, 0.98]:
+		_kit.box("paint", Vector3(0.92, 0.84, 0.07), bridge + Vector3(x, 1.05, 1.31), o.trim, 0.03)
+		o.add_pane(bridge + Vector3(x, 1.05, 1.36), Vector2(0.74, 0.66), 0.0)
+	for k in 14:
+		var spot := bridge + Vector3(-1.4 + k * 0.215, 0.56 + 0.06 * sin(k * 2.3), 1.44)
+		_kit.ball("leaf", 0.12, spot, Color("4f9a48").lightened(0.06 * (k % 3)), Vector3(1, 0.8, 0.8), 8)
+		if k % 2:
+			_kit.ball("paint", 0.045, spot + Vector3(0, 0.08, 0.07), [red, Color("ffd257"), cream][k % 3], Vector3.ONE, 8)
+	_kit.box("wood", Vector3(3.1, 0.14, 0.26), bridge + Vector3(0, 0.42, 1.44), Color("a8703f"), 0.02)
+	# the funnel, a bit bent from a bridge that was lower than it looked
+	var funnel := Vector3(_main.position.x + 3.0, y, _main.get_center().y - 0.6)
+	var bands: Array[Color] = [red, red, cream, red, Color("2c2a33")]
+	for i in 5:
+		_kit.cylinder("paint", 0.56 - i * 0.02, 0.54 - i * 0.02, 0.47, funnel + Vector3(-0.03 * i * i, i * 0.44, 0), bands[i], 24)
+	_kit.cylinder("paint", 0.54, 0.54, 0.1, funnel + Vector3(-0.48, 2.17, 0), cream, 24)
+	_kit.rod("metal", funnel + Vector3(0.72, 0, 0.1), funnel + Vector3(0.6, 1.5, 0.1), 0.07, GOLD, 12)
+	_kit.lathe("metal", PackedVector2Array([Vector2(0.07, 0), Vector2(0.09, 0.1), Vector2(0.2, 0.24), Vector2(0.17, 0.25), Vector2(0, 0.12)]), funnel + Vector3(0.6, 1.48, 0.1), GOLD, 16)
+	# the mast
+	var mast := Vector3(_main.get_center().x - 0.4, y, _main.get_center().y + 2.2)
+	_kit.rod("wood", mast, mast + Vector3.UP * 4.2, 0.09, Color("a8703f"), 12, 0.05)
+	_kit.rod("wood", mast + Vector3(-0.9, 3.2, 0), mast + Vector3(0.9, 3.2, 0), 0.04, Color("a8703f"), 8)
+	for side: float in [-1.0, 1.0]:
+		var far := Vector3(_main.position.x + 0.1 if side < 0.0 else _main.end.x - 0.4, y + (0.8 if side < 0.0 else 1.9), mast.z)
+		var top := mast + Vector3.UP * 3.9
+		var last := top
+		for i in 9:
+			var part := (i + 1) / 9.0
+			var next := top.lerp(far, part) + Vector3.DOWN * 1.3 * part * (1.0 - part)
+			_kit.rod("fabric", last, next, 0.012, cream, 5)
+			if i > 0 and i < 8:
+				_sock(next, [red, Color("ffd257"), Color("3f8f8a"), cream][(i + int(side > 0.0)) % 4], i % 2 == 0)
+			last = next
+	# a gull that has seen it all
+	var gull := mast + Vector3.UP * 4.24
+	_kit.ball("paint", 0.2, gull + Vector3(0, 0.16, 0), Color("fbf8f0"), Vector3(1.5, 0.9, 0.9), 14)
+	_kit.ball("paint", 0.17, gull + Vector3(-0.04, 0.21, 0), Color("a9b3c2"), Vector3(1.6, 0.7, 1.12), 12)
+	_kit.ball("paint", 0.13, gull + Vector3(0.26, 0.38, 0), Color("fbf8f0"), Vector3.ONE, 12)
+	_kit.box("paint", Vector3(0.2, 0.05, 0.05), gull + Vector3(0.43, 0.36, 0), Color("e8a03c"), 0.02, Vector3(0, 0, -8))
+	for side: float in [-1.0, 1.0]:
+		_kit.ball("gloss", 0.022, gull + Vector3(0.32, 0.42, side * 0.095), Color("23202a"), Vector3.ONE, 8)
+
+
+func _sock(at: Vector3, color: Color, is_left: bool) -> void:
+	_kit.box("fabric", Vector3(0.15, 0.36, 0.05), at + Vector3.DOWN * 0.2, color, 0.025)
+	_kit.box("fabric", Vector3(0.27, 0.14, 0.05), at + Vector3(0.06 if is_left else -0.06, -0.38, 0), color, 0.025)
+	_kit.box("fabric", Vector3(0.16, 0.07, 0.055), at + Vector3.DOWN * 0.05, Color("f4ead2"), 0.02)
 
 
 ## A crooked chimney.

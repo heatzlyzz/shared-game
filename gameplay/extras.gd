@@ -117,7 +117,7 @@ func _on_started(items: Array) -> void:
 		actor.job = job
 		actor.is_puppet = not Net.is_host()
 		add_child(actor)
-	_sleeper = Sleeper.new(job.house.get_node("Rooms/Bedroom/Furniture/Bed"), homeowner.info)
+	_sleeper = Sleeper.new(job.house.get_node("Rooms/Bedroom/Furniture").get_children().filter(func(thing): return thing.name in ["Bed", "Hammock"])[0], homeowner.info)
 	add_child(_sleeper)
 	homeowner.bedroom = _sleeper.head() * Vector3(1, 0, 1) + Vector3(0, _sleeper.bed.global_position.y, 0)
 	homeowner.global_position = homeowner.bedroom
@@ -215,6 +215,12 @@ func get_up(room: String, line: String) -> void:
 	_say.rpc(line % homeowner.info["grandpa"])
 
 
+## A hammock swings when the house does.
+func sway(angle: float) -> void:
+	if _sleeper:
+		_sleeper.sway(angle)
+
+
 ## Is grandpa staring at this burglar?
 func is_watching(somebody: Node3D) -> bool:
 	return homeowner.suspicion > 0.0 and homeowner.watched == somebody
@@ -284,7 +290,7 @@ func _say(line: String) -> void:
 func _step(sneaking: bool) -> void:
 	var somebody := job.crew.find(Net.sender())
 	if somebody:
-		add_noise((SNEAK_STEP_NOISE if sneaking else WALK_STEP_NOISE) * (0.6 if Skills.knows(Net.sender(), "soles") else 1.0) * (Burglars.HEAVY_FEET if Burglars.of(Net.sender()) == "muscle" else 1.0), somebody.global_position)
+		add_noise((SNEAK_STEP_NOISE if sneaking else WALK_STEP_NOISE) * (0.6 if Skills.knows(Net.sender(), "soles") else 1.0) * (Burglars.HEAVY_FEET if Burglars.of(Net.sender()) == "muscle" else 1.0) * (Burglars.SHUSH if Burglars.crew_has("dot") else 1.0), somebody.global_position)
 
 
 @rpc("authority", "call_local", "unreliable")

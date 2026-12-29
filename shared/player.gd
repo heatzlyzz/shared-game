@@ -60,6 +60,9 @@ var can_act := true:
 var is_sneaking := false
 ## On the way through a window.
 var is_climbing := false
+## Faster or slower than usual, for a whole night.
+var pace := 1.0
+var _held_for := 0.0
 ## In a wardrobe, or under a bed.
 var is_hidden := false
 var _hidden_yaw := 0.0
@@ -93,6 +96,7 @@ var _crouch := 0.0
 var _avatar: Avatar
 var _highlight := Highlight.new()
 
+@onready var _shape: CollisionShape3D = $Shape
 @onready var camera: Camera3D = $Camera
 @onready var ray: RayCast3D = $Camera/Ray
 @onready var hold_point: Marker3D = $Camera/HoldPoint
@@ -222,9 +226,10 @@ func _move(delta: float) -> void:
 	is_sneaking = can_act and Input.is_action_pressed("sneak")
 	var speed := RUN_SPEED
 	if is_sneaking:
-		speed = SNEAK_SPEED * (TIPTOE if Skills.has("tiptoe") else 1.0) * (Burglars.SNEAK if Burglars.mine() == "cat" else 1.0)
+		speed = SNEAK_SPEED * (TIPTOE if Skills.has("tiptoe") else 1.0) * {"cat": Burglars.SNEAK, "baker": Burglars.ROUND_TIPTOE}.get(Burglars.mine(), 1.0)
 	elif not third_person:
 		speed = WALK_SPEED * (QUICK if Skills.has("quick") else 1.0) * Burglars.WALK.get(Burglars.mine(), 1.0)
+	speed *= pace
 	var flat := Vector2(velocity.x, velocity.z)
 	# On ice it is easy to get going, and hard to stop or turn.
 	var hold := maxf(grip, 0.35) if input != Vector2.ZERO and flat.length() < 1.8 else grip
@@ -275,6 +280,8 @@ func seat(turn: float) -> void:
 func hide_in(view: Transform3D, eyes: float) -> void:
 	_start_slip(0.0)
 	is_hidden = true
+	# Whoever is under the desk must not shove the things on top of it.
+	_shape.disabled = true
 	flashlight.hide()
 	if hands:
 		hands.hide()
@@ -288,6 +295,7 @@ func come_out(at: Vector3) -> void:
 	_start_slip(camera.rotation.x)
 	is_hidden = false
 	_jump_to(at)
+	_shape.disabled = false
 	_crouch = 1.0
 	_eyes = CROUCH_HEIGHT
 	if hands:
@@ -413,8 +421,11 @@ func _update_hint(delta: float) -> void:
 	if not can_act:
 		hint.text = ""
 	elif held_item:
-		hint.text = "Left click: %s    Right click: throw" % ("put it here" if can_place else "drop")
+		_held_for += delta
+		# Everybody knows after a few seconds. Putting something down is worth saying again.
+		hint.text = "Left click: put it here" if can_place else ("Left click: drop    Right click: throw" if _held_for < 5.0 else "")
 	else:
+		_held_for = 0.0
 		var target := look_target()
 		hint.text = "Left click: pick up the %s" % target.item_name if target else ""
 	hint.visible = hint.text != ""
@@ -432,7 +443,7 @@ func _place_hint() -> void:
 	hint.grow_horizontal = Control.GROW_DIRECTION_BEGIN if is_carrying else Control.GROW_DIRECTION_BOTH
 	hint.offset_right = -22.0 if is_carrying else 0.0
 	hint.offset_left = hint.offset_right
-	hint.offset_top = -58.0 if is_carrying else 46.0
+	hint.offset_top = -152.0 if is_carrying else 46.0
 	hint.offset_bottom = hint.offset_top + 36.0
 
 

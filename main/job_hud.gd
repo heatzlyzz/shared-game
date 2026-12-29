@@ -13,7 +13,9 @@ signal photo_picked(index: int)
 signal photo_button_pressed
 
 ## A tip goes away once it has been on screen for this long.
-const TIP_MS := 9000
+const TIP_MS := 7000
+## The words under the clock, and the money when it changes, stay this long.
+const SHOW_MS := 6000
 
 ## Hot or cold, for who has that skill.
 var heat := HeatMeter.new()
@@ -25,6 +27,11 @@ var _peeks := Peeks.new()
 var _tip := PanelContainer.new()
 var _tip_text := KeyHints.new(17)
 var _tip_shown := 0
+var _work_since := 0
+var _money_shown := -SHOW_MS
+var _last_money := -1
+## Strikes and houses, only in a Long Night.
+var _night := NightTag.new()
 var _results := Control.new()
 var _magnifier := Magnifier.new()
 
@@ -62,15 +69,24 @@ func rooms_seen() -> int:
 ## While working: the time until sunrise, money, looks at the photo left, and what to do next.
 func set_work(seconds: float, money: int, peeks: int, held: String, tip: String) -> void:
 	_clock.set_time(seconds)
+	var now := Time.get_ticks_msec()
+	if _last_money < 0:
+		_work_since = now
+	elif money != _last_money:
+		_money_shown = now
+	_last_money = money
+	_clock.words = "until sunrise" if now - _work_since < SHOW_MS else ""
 	_money.set_money(money)
+	_money.visible = now - _money_shown < SHOW_MS
 	_peeks.set_count(peeks)
-	for part: Control in [_clock, _money, _peeks]:
-		part.show()
+	_clock.show()
+	_peeks.show()
 	var line := held if held != "" else tip
 	if _tip_text.text != line:
 		_tip_text.text = line
 		_tip.reset_size()
 		_tip_shown = Time.get_ticks_msec()
+	heat.modulate.a = 0.0 if is_photo_visible() else 1.0
 	_tip.visible = line != "" and not is_photo_visible() and Time.get_ticks_msec() - _tip_shown < TIP_MS
 
 
@@ -81,8 +97,8 @@ func show_photo(index: int, is_on_table := false) -> void:
 
 
 ## Names of the things to look for, and pairs of a title and a line about tonight.
-func show_job_card(job: int, room: String, names: Array[String], notes: Array) -> void:
-	_photo.write_note(job, room, names, notes)
+func show_job_card(title: String, room: String, names: Array[String], notes: Array) -> void:
+	_photo.write_note(title, room, names, notes)
 
 
 func hide_photo() -> void:
@@ -94,11 +110,8 @@ func is_photo_visible() -> bool:
 
 
 func show_results(results: Array, pay: int, lost: String, caught: bool, stars: Array[bool], before: Texture2D, after: Texture2D, xp := 0, is_insured := false, complaints := []) -> void:
-	for part: Control in [_clock, _money, _peeks, _tip]:
-		part.hide()
-	heat.stop()
 	var file := CaseFile.new()
-	_results.add_child(file)
+	show_page(file)
 	file.fill(results, pay, lost, caught, stars, before, after, xp, is_insured, complaints)
 	file.next_pressed.connect(func(): continue_pressed.emit())
 	file.menu_pressed.connect(func(): menu_pressed.emit())
@@ -110,8 +123,23 @@ func show_results(results: Array, pay: int, lost: String, caught: bool, stars: A
 			file.refresh()
 			skills_changed.emit())
 		add_sibling(tree))
-	_magnifier.pictures.assign(file.pictures)
+	show_pictures(file.pictures)
+
+
+## Puts a page over everything, instead of what was there before.
+func show_page(page: Control) -> void:
+	for part: Control in [_clock, _money, _peeks, _tip, _night]:
+		part.hide()
+	heat.stop()
+	for old in _results.get_children():
+		old.queue_free()
+	_results.add_child(page)
 	_results.show()
+
+
+## For the magnifying glass.
+func show_pictures(pictures: Array[TextureRect]) -> void:
+	_magnifier.pictures.assign(pictures)
 
 
 func _add_work_panels() -> void:
@@ -120,10 +148,13 @@ func _add_work_panels() -> void:
 	_clock.position.y += 4
 	add_child(_money)
 	_money.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_money.position += Vector2(-18, 12)
+	_money.position += Vector2(-18, 58)
 	add_child(_peeks)
 	_peeks.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_peeks.position += Vector2(-18, 64)
+	_peeks.position += Vector2(-18, 12)
+	add_child(_night)
+	_night.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_night.position += Vector2(-18, 58)
 	add_child(_tip)
 	var note := UiLook.paper("note")
 	note.tape = ["tl", "tr"]
@@ -138,11 +169,36 @@ func _add_work_panels() -> void:
 	_tip.offset_bottom = -14
 	_tip_text.on_paper = true
 	_tip.add_child(_tip_text)
-	for part: Control in [_clock, _money, _peeks, _tip]:
+	for part: Control in [_clock, _money, _peeks, _tip, _night]:
 		part.hide()
 
 
-## How many looks at the photo are left, as little photos.
+## In a Long Night: which house this is, and the strikes so far. The money comes to lie over it when it changes.
+func show_night(number: int, strikes: int) -> void:
+	_night.set_night(number, strikes)
+
+
+class NightTag extends Control:
+	var _number := 0
+	var _strikes := 0
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(172, 40)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func set_night(number: int, strikes: int) -> void:
+		_number = number
+		_strikes = strikes
+		show()
+		queue_redraw()
+
+	func _draw() -> void:
+		draw_style_box(UiLook.paper("note"), Rect2(0, 0, size.x, 36))
+		draw_string(UiLook.heading(), Vector2(12, 24), "House %d" % _number, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UiLook.INK)
+		NightPage.draw_strikes(self, Vector2(89, 8), _strikes, 20.0)
+
+
+## How many looks at the photo are left: a photo with a number.
 class Peeks extends Control:
 	var _count := -1
 
@@ -161,8 +217,7 @@ class Peeks extends Control:
 			queue_redraw()
 
 	func _draw() -> void:
-		var shown := maxi(1, _count)
-		var wide := 66.0 + (28.0 + (shown - 1) * 15.0 if _count > 0 else 72.0)
+		var wide := 134.0 if _count > 0 else 138.0
 		var from := size.x - wide
 		var paper := UiLook.paper("note")
 		draw_style_box(paper, Rect2(from, 2, wide, 38))
@@ -170,10 +225,11 @@ class Peeks extends Control:
 		if _count <= 0:
 			draw_string(UiLook.heading(), Vector2(from + 58, 26), "no looks", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiLook.FADED)
 			return
-		for i in _count:
-			draw_set_transform(Vector2(from + 73 + i * 15, 21), 0.1 * (1.0 if i % 2 else -1.0))
+		for i in mini(_count, 2):
+			draw_set_transform(Vector2(from + 76 - i * 4, 21), 0.12 - i * 0.2)
 			draw_rect(Rect2(-11, -13, 22, 26), UiLook.INK)
 			draw_rect(Rect2(-9, -11, 18, 22), Color("fffdf4"))
 			draw_rect(Rect2(-7, -9, 14, 12), Color("5f86c4"))
 			draw_colored_polygon(PackedVector2Array([Vector2(-7, 3), Vector2(-1, -4), Vector2(3, 0), Vector2(5, -2), Vector2(7, 3)]), UiLook.LEAF)
 		draw_set_transform(Vector2.ZERO)
+		draw_string(UiLook.heading(), Vector2(from + 95, 28), "x%d" % _count, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UiLook.INK)

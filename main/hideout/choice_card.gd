@@ -15,11 +15,11 @@ var _back: Color
 var _circle := 0.0
 
 
-func _init(words: String, view: LookPicture, number: int) -> void:
+func _init(words: String, view: LookPicture, number: int, tall := WIDE.y) -> void:
 	title = words
 	picture = view
 	_back = BACKS[number % BACKS.size()]
-	custom_minimum_size = WIDE
+	custom_minimum_size = Vector2(WIDE.x, tall)
 	theme_type_variation = "Ghost"
 	for look in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
 		add_theme_stylebox_override(look, StyleBoxEmpty.new())
@@ -52,44 +52,47 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var is_near := is_hovered() or has_focus()
-	var middle := Vector2(size.x / 2.0, 58)
+	# A taller card has a taller picture.
+	var half := (size.y - 34.0) / 2.0
+	var middle := Vector2(size.x / 2.0, half + 6.0)
 	var spot := PackedVector2Array()
 	for i in 40:
 		var angle := TAU * i / 40.0
-		spot.append(middle + Vector2.from_angle(angle) * Vector2(60, 52) * (1.0 + 0.025 * sin(angle * 3.0 + _back.h * 40.0) + 0.02 * sin(angle * 5.0)))
+		spot.append(middle + Vector2.from_angle(angle) * Vector2(60, half) * (1.0 + 0.025 * sin(angle * 3.0 + _back.h * 40.0) + 0.02 * sin(angle * 5.0)))
 	draw_colored_polygon(spot, _back.lightened(0.3) if is_near else (_back if state != "locked" else _back.lerp(Color("b9ac98"), 0.75)))
-	var shown := Vector2(132, 108) * (1.05 if is_near else 1.0)
+	var shown := Vector2(half * 2.0 + 4.0, half * 2.0 + 4.0) * Vector2(LookPicture.PIXELS.aspect(), 1.0) * (1.05 if is_near else 1.0)
 	var dim := Color.WHITE if state != "locked" else Color(0.35, 0.33, 0.38, 0.85)
 	draw_texture_rect(picture.get_texture(), Rect2(middle - shown / 2.0, shown), false, dim)
 	if state in ["worn", "tried"]:
-		_draw_circle_by_hand(middle, UiLook.LEAF if state == "worn" else UiLook.RUST)
+		_draw_circle_by_hand(middle, half, UiLook.LEAF if state == "worn" else UiLook.RUST)
 	if has_focus() and not is_hovered():
 		draw_polyline(spot + PackedVector2Array([spot[0]]), UiLook.INK, 2.5, true)
 	var font := UiLook.heading()
 	var words := title
-	var font_size := 14
+	var font_size := 15
 	while font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > size.x - 4.0 and font_size > 13:
 		font_size -= 1
 	var wide := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var line := size.y - 9.0
 	if wide > size.x:
 		# Too long even so: squeezed a little.
-		draw_set_transform(Vector2(0, 128), 0.0, Vector2(size.x / wide, 1.0))
+		draw_set_transform(Vector2(0, line), 0.0, Vector2(size.x / wide, 1.0))
 		draw_string(font, Vector2.ZERO, words, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, UiLook.INK)
 		draw_set_transform(Vector2.ZERO)
 	else:
-		draw_string(font, Vector2((size.x - wide) / 2.0, 128), words, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, UiLook.INK)
+		draw_string(font, Vector2((size.x - wide) / 2.0, line), words, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, UiLook.INK)
 	if tag != "":
 		_draw_tag()
 
 
 ## A quick loop with a marker, a bit past where it began.
-func _draw_circle_by_hand(middle: Vector2, color: Color) -> void:
+func _draw_circle_by_hand(middle: Vector2, half: float, color: Color) -> void:
 	var line := PackedVector2Array()
 	var steps := roundi(46 * smoothstep(0.0, 1.0, _circle))
 	for i in steps + 1:
 		var part := i / 46.0
 		var angle := -2.2 + part * TAU * 1.07
-		line.append(middle + Vector2.from_angle(angle) * Vector2(63.0 - 3.0 * part, 55.0 - 2.5 * part))
+		line.append(middle + Vector2.from_angle(angle) * Vector2(63.0 - 3.0 * part, half + 3.0 - 2.5 * part))
 	if line.size() > 1:
 		draw_polyline(line, color, 4.0, true)
 	if state == "worn" and _circle >= 1.0:
@@ -101,7 +104,7 @@ func _draw_circle_by_hand(middle: Vector2, color: Color) -> void:
 func _draw_tag() -> void:
 	var font := UiLook.heading()
 	var wide := font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 24.0
-	var at := Vector2(size.x - wide - 1.0, 88)
+	var at := Vector2(size.x - wide - 1.0, size.y - 50.0)
 	var paint: Color = {"price": UiLook.SUN, "poor": Color("eed3c2"), "locked": Color("cfc4b2"), "tried": UiLook.SUN}.get(state, UiLook.SUN)
 	var shape := PackedVector2Array([at + Vector2(9, 0), at + Vector2(wide, 1), at + Vector2(wide - 1, 22), at + Vector2(9, 22), at + Vector2(0, 11)])
 	draw_colored_polygon(Transform2D(0, Vector2(1.5, 3)) * shape, Color(0.1, 0.05, 0.1, 0.25))
