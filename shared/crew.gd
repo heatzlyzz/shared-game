@@ -14,6 +14,7 @@ var _acts := {}
 
 
 func _ready() -> void:
+	Voice.crew = self
 	Net.roster_changed.connect(_refresh)
 	_refresh()
 

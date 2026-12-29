@@ -104,14 +104,14 @@ func _hand_out() -> void:
 
 func _drive_off() -> void:
 	var door := job.yard.exit_point()
-	var eye := door + Vector3(-3.4, 1.35, -2.6)
+	var eye := door + Vector3(-2.7, 1.75, -1.9)
 	var ids := Net.players.keys()
 	for i in ids.size():
 		var burglar := _add_burglar(ids[i], door + Vector3(-0.15 - 0.25 * (i % 2), 0, 0.3 - 0.85 * i), eye)
 		burglar.gesture = "cheer" if i % 2 == 0 else "hero"
 		burglar.face.mood = "happy"
 	focus(6.0)
-	await shoot(CHEER_SECONDS, eye, eye + Vector3(0.5, 0.0, 0.4), door + Vector3.UP * 1.05, door + Vector3.UP * 1.15, 44, 40)
+	await shoot(CHEER_SECONDS, eye, eye + Vector3(0.5, 0.0, 0.4), door + Vector3.UP * 1.0, door + Vector3.UP * 1.1, 50, 45)
 	if is_skipped:
 		return
 	for burglar in _crew:

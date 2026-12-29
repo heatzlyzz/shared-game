@@ -18,6 +18,8 @@ const INVESTIGATE_NOISE := 9.0
 const FIRST_JOB_NOISE := 0.6
 const WHISTLE_NOISE := 26.0
 const WHISTLE_REST := 4.0
+## Closer to him than the first, a voice counts fully. From the second on, only a quarter of it does.
+const VOICE_NEAR := Vector2(3.0, 12.0)
 ## How loud it still seems after the Sandman helped.
 const SLEPT_ON_NOISE := 45.0
 ## What is left of a noise on the other side of a floor.
@@ -61,7 +63,14 @@ func _ready() -> void:
 	hud.hide()
 	add_child(hud)
 	job.started.connect(_on_started)
+	Voice.was_loud.connect(_on_voice)
 	job.finished.connect(func(_results, _pay): _stop())
+
+
+## Somebody in the crew talks out loud. Only the host gets this.
+func _on_voice(amount: float, at: Vector3) -> void:
+	var away := at.distance_to(homeowner.global_position if homeowner.visible else homeowner.bedroom)
+	add_noise(amount * remap(clampf(away, VOICE_NEAR.x, VOICE_NEAR.y), VOICE_NEAR.x, VOICE_NEAR.y, 1.0, 0.25), at)
 
 
 ## Nobody hears what happens out in the yard, except for what is done to the house itself.

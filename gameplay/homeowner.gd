@@ -323,10 +323,11 @@ func _animate(delta: float) -> void:
 	if suspicion > 0.0:
 		var who := watched if is_instance_valid(watched) else job.player as Node3D
 		face.target = who.eye_position()
-		face.mood = "angry"
+		face.mood = "angry" if suspicion > 0.35 else "scared"  # first a fright, then a fist
 	else:
 		face.target = Vector3.INF
-		face.mood = "sleepy" if state == State.LEAVING else "calm"
+		if state != State.SLEEPWALKING:  # dream() closes the eyes
+			face.mood = "sleepy" if state == State.LEAVING else "searching"
 	model.anger = move_toward(model.anger, 1.0 if suspicion > 0.35 else 0.0, delta * 4.0)
 	model.animate(delta, walked, is_moving)
 	model.dream(state == State.SLEEPWALKING, delta)

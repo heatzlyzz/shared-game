@@ -1,4 +1,4 @@
-"""Inside the burglar shop: the shelves, the wall for the line-up, and Fingers, who runs the place. Builds the piece named by the output file."""
+"""Inside the burglar shop: the shelves and the wall for the line-up. Fingers has his own script. Builds the piece named by the output file."""
 import math
 import os
 import sys
@@ -102,49 +102,8 @@ def shop_lineup():
     return out
 
 
-def fingers():
-    """The shopkeeper: a large raccoon in a waistcoat. He is 1.75 m tall and has moving parts."""
-    made = {}
-    body = [melt([ball((0, 0.03, 0.62), (0.36, 0.3, 0.42)), ball((0, 0.02, 0.98), (0.27, 0.22, 0.25))], M("FurGrey"), 0.02, 6, 0.5)]
-    body += [melt([ball((0, 0.0, 0.66), (0.385, 0.315, 0.37)), ball((0, 0.0, 0.97), (0.3, 0.24, 0.2))], M("Vest"), 0.02, 6, 0.5), ball((0, -0.09, 0.86), (0.17, 0.215, 0.33), M("Shirt"), (6, 0, 0))]
-    body += [ball((0, -0.325 + 0.02 * i, 0.72 + i * 0.12), 0.022, M("Gold"), detail=12) for i in range(3)] + [ball((s * 0.075, -0.24, 1.1), (0.08, 0.035, 0.055), M("Mustard"), (0, s * 14, 0), 16) for s in (-1, 1)] + [ball((0, -0.255, 1.1), 0.028, M("TrimRed"), detail=12)]
-    body += [tube([(0.12, -0.32, 0.78), (0.2, -0.34, 0.68), (0.28, -0.24, 0.76)], [0.009] * 3, M("Gold"), 8)] + [ball((s * 0.17, -0.02, 0.17), (0.13, 0.17, 0.17), M("FurGrey"), detail=18) for s in (-1, 1)] + [ball((s * 0.17, -0.12, 0.05), (0.11, 0.19, 0.06), M("FurBlack"), detail=18) for s in (-1, 1)]
-    made["Body"] = (body, (0, 0, 0))
-    head = [melt([ball((0, 0, 1.36), (0.3, 0.25, 0.235)), ball((0.17, -0.03, 1.29), (0.17, 0.16, 0.13)), ball((-0.17, -0.03, 1.29), (0.17, 0.16, 0.13)), ball((0, -0.2, 1.27), (0.115, 0.15, 0.09))], M("FurGrey"), 0.016, 6, 0.5)]
-    # mask, brows, snout
-    head += [ball((s * 0.135, -0.165, 1.375), (0.135, 0.085, 0.085), M("FurBlack"), (0, s * 20, s * 14), 22) for s in (-1, 1)]
-    head += [ball((s * 0.13, -0.165, 1.475), (0.12, 0.07, 0.038), M("FurLight"), (0, s * 16, s * 14), 18) for s in (-1, 1)] + [ball((s * 0.27, -0.1, 1.27), (0.1, 0.1, 0.075), M("FurLight"), detail=18) for s in (-1, 1)]
-    head += [ball((0, -0.275, 1.26), (0.105, 0.125, 0.07), M("FurLight"), detail=22), ball((0, -0.395, 1.3), (0.046, 0.034, 0.034), M("FurBlack"), detail=16), ball((-0.012, -0.424, 1.313), (0.012, 0.006, 0.007), M("Shine"), detail=8)]
-    head += [tube([(-0.075, -0.365, 1.232), (0, -0.395, 1.215), (0.095, -0.36, 1.25)], [0.007] * 3, M("FurBlack"), 8), block((0.045, -0.385, 1.213), (0.026, 0.012, 0.026), "Gold", 0.004)]
-    head += [tube([(s * 0.09, -0.34, z), (s * 0.24, -0.33, z + d)], [0.0035, 0.0015], M("FurLight"), 5) for s in (-1, 1) for z, d in ((1.275, 0.03), (1.26, -0.012))]
-    for s in (-1, 1):
-        head += [ball((s * 0.12, -0.225, 1.385), (0.058, 0.04, 0.06), M("EyeWhite"), detail=20), ball((s * 0.112, -0.258, 1.383), (0.031, 0.014, 0.036), M("FurBlack"), detail=16), ball((s * 0.112 - 0.012, -0.271, 1.398), (0.01, 0.004, 0.011), M("Shine"), detail=8)]
-        head += [melt([ball((s * 0.21, 0.03, 1.565), (0.1, 0.05, 0.115), rotation=(0, s * 24, 0))], M("FurGrey"), 0.012, 3, 0.6), ball((s * 0.212, -0.012, 1.567), (0.066, 0.03, 0.08), M("FurBlack"), (0, s * 24, 0), 16)]
-    # a croupier's visor
-    head += [ring((0, 0.0, 1.5), 0.262, 0.026, M("Felt"), (0, 0, 0), (1.0, 0.86, 1.3))]
-    n = 18
-    inner = [(math.cos(math.pi * (1 + i / n)) * 0.26, math.sin(math.pi * (1 + i / n)) * 0.225, 1.5) for i in range(n + 1)]
-    outer = [(x * 1.32, y * 1.85, 1.465 - 0.02 * abs(x) * 4) for x, y, _ in inner]
-    k = n + 1
-    head.append(solid(inner + outer, [(i, i + 1, k + i + 1, k + i) for i in range(n)] + [(k + i, k + i + 1, i + 1, i) for i in range(n)], "Visor"))
-    made["Head"] = (head, (0, 0.02, 1.16))
-    for s, name in ((-1, "ArmR"), (1, "ArmL")):  # a hand leaning on the counter, a hand for talking
-        arm = [melt([tube([(s * 0.27, 0, 1.02), (s * 0.42, -0.1, 0.82), (s * 0.36, -0.36, 0.86)], [0.095, 0.08, 0.06])], M("Shirt"), 0.016, 5, 0.5), ring((s * 0.365, -0.35, 0.86), 0.062, 0.018, M("Mustard"), (80, 0, s * -10))]
-        arm += [ball((s * 0.355, -0.42, 0.87), (0.06, 0.07, 0.045), M("FurBlack"), detail=16)] + [tube([(s * 0.355 + d, -0.45, 0.875), (s * 0.355 + d * 1.7, -0.54, 0.87)], [0.022, 0.014], M("FurBlack"), 8) for d in (-0.035, -0.012, 0.012, 0.035)]
-        made[name] = (arm, (s * 0.25, 0, 1.02))
-    tail = [ball((0.28 + 0.13 * math.sin(i * 0.5), 0.3 + 0.05 * i - 0.004 * i * i, 0.35 + i * 0.105), (0.13 + 0.05 * math.sin(i * 0.42), 0.13 + 0.05 * math.sin(i * 0.42), 0.085), M("FurBlack" if i % 2 else "FurGrey"), (0, 12, 0), 18) for i in range(8)]
-    made["Tail"] = (tail, (0.25, 0.25, 0.35))
-    return made
-
-
 name = os.path.splitext(os.path.basename(OUT))[0]
 reset()
-if name == "fingers":
-    for part, (pieces, at) in fingers().items():
-        pivot(join(pieces, part), at)
-    export(OUT)
-    preview(PICTURE, (0, 0, 0.95), 5.0, 22, 0.35)
-else:
-    pivot(join(globals()[name](), name.title().replace("_", "")), (0, 0, 0))
-    export(OUT)
-    preview(PICTURE, (-0.5, 0, 1.7), 12, 6, 0.4)
+pivot(join(globals()[name](), name.title().replace("_", "")), (0, 0, 0))
+export(OUT)
+preview(PICTURE, (-0.5, 0, 1.7), 12, 6, 0.4)

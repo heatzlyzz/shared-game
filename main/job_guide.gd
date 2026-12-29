@@ -62,6 +62,7 @@ func _ready() -> void:
 	_coach.offset_top = 146
 	_coach.hide()
 	_arrow.is_on_top = true
+	_arrow.scale = Vector3.ONE * 0.6
 	add_child(_arrow)
 	_refresh()
 
