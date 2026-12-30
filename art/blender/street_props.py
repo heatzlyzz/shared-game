@@ -156,8 +156,8 @@ def fence_gold():
 
 def gnome(hat="TrimRed", coat="TrimBlue"):
     """Garden gnome with a long nose and a coat with buttons."""
-    out = [lathe((0, 0, 0.06), [(0.14, 0), (0.15, 0.05), (0.12, 0.17), (0.07, 0.26), (0, 0.27)], coat, 14), ring((0, 0, 0.16), 0.14, 0.02, M("Rubber")), block((0, -0.14, 0.16), (0.06, 0.02, 0.05), "Gold", 0.005), ball((0, -0.01, 0.36), (0.09, 0.085, 0.085), M("Skin"), detail=14)]
-    tip = tube([(0, 0.01, 0.4), (0, 0.02, 0.56), (0.05, 0.05, 0.74)], [0.115, 0.07, 0.008], M(hat), 14)
+    out = [lathe((0, 0, 0.06), [(0.12, 0), (0.142, 0.012), (0.152, 0.05), (0.15, 0.09), (0.136, 0.14), (0.115, 0.185), (0.09, 0.23), (0.06, 0.26), (0, 0.272)], coat, 28), ring((0, 0, 0.16), 0.14, 0.02, M("Rubber")), block((0, -0.14, 0.16), (0.06, 0.02, 0.05), "Gold", 0.005), ball((0, -0.01, 0.36), (0.09, 0.085, 0.085), M("Skin"), detail=22)] + [ball((0, -0.142 + 0.012 * k, 0.215 + 0.05 * k), 0.011, M("Gold"), detail=8) for k in range(2)]
+    tip = tube([(0, 0.005, 0.4), (0, 0.01, 0.46), (0, 0.02, 0.56), (0.02, 0.035, 0.66), (0.055, 0.052, 0.74)], [0.115, 0.098, 0.066, 0.034, 0.008], M(hat), 28)
     beard = plate((0, -0.08, 0.36), [(-0.09, 0), (0.09, 0), (0.075, -0.1), (0.035, -0.17), (0.0, -0.25), (-0.035, -0.17), (-0.075, -0.1)], 0.05, "Feather", (-8, 0, 0))
     out += [tip, ring((0, 0.0, 0.415), 0.108, 0.018, M(hat)), beard, ball((0, -0.115, 0.375), (0.025, 0.045, 0.025), M("Petal"), detail=10)]
     for s in (-1, 1):
@@ -295,13 +295,39 @@ def laundry():
 
 
 def cone():
-    return [block((0, 0, 0.025), (0.42, 0.42, 0.05), "Orange", 0.02), lathe((0, 0, 0.04), [(0.16, 0), (0.12, 0.2)], "Orange", 16), lathe((0, 0, 0.24), [(0.12, 0), (0.085, 0.17)], "TrimWhite", 16), lathe((0, 0, 0.41), [(0.085, 0), (0.035, 0.24), (0, 0.23)], "Orange", 16)]
+    return [block((0, 0, 0.025), (0.42, 0.42, 0.05), "Orange", 0.02), lathe((0, 0, 0.04), [(0.178, 0), (0.17, 0.012), (0.158, 0.02), (0.12, 0.2)], "Orange", 32), lathe((0, 0, 0.24), [(0.12, 0), (0.123, 0.004), (0.088, 0.166), (0.085, 0.17)], "TrimWhite", 32), lathe((0, 0, 0.41), [(0.085, 0), (0.066, 0.085)], "Orange", 32), lathe((0, 0, 0.495), [(0.066, 0), (0.05, 0.07)], "TrimWhite", 32), lathe((0, 0, 0.565), [(0.05, 0), (0.036, 0.07), (0.034, 0.085), (0.026, 0.088), (0.022, 0.07)], "Orange", 32)] + [block((s * 0.17, t * 0.17, 0.055), (0.05, 0.05, 0.02), "Orange", 0.008) for s in (-1, 1) for t in (-1, 1)]
 
 
 def rocks():
+    """Three weathered boulders with chipped edges and moss on the side that never sees the sun."""
     out = []
-    for x, y, r in ((0, 0, 0.32), (0.4, -0.12, 0.2), (-0.3, -0.2, 0.15)):
-        out.append(block((x, y, r * 0.4), (r * 2.0, r * 1.6, r * 1.2), "Stone", r * 0.4, (rng.uniform(-12, 12), rng.uniform(-12, 12), rng.uniform(0, 90))))
+    for x, y, r in ((0, 0, 0.36), (0.42, -0.12, 0.23), (-0.34, -0.2, 0.18)):
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4, radius=1)
+        obj = bpy.context.object
+        cuts = [(Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-0.35, 1))).normalized(), rng.uniform(0.62, 0.86)) for _ in range(11)]
+        for v in obj.data.vertices:
+            p = v.co.copy()
+            for way, far in cuts:  # flat faces where pieces broke off, with soft edges
+                over = p.dot(way) - far
+                if over > 0:
+                    p -= way * over * 0.92
+            v.co = p * (1 + 0.018 * math.sin(p.x * 11 + p.y * 7) * math.sin(p.z * 13))
+        obj.scale = (r * 1.15, r * 0.95, r * 0.86)
+        obj.rotation_euler = (0, 0, rng.uniform(0, 6))
+        obj.location = (x, y, r * 0.42)
+        select(obj)
+        bpy.ops.object.transform_apply(location=False)
+        obj.data.materials.append(M("Stone"))
+        obj.data.materials.append(M("StoneLight"))
+        obj.data.materials.append(M("LeafDark"))
+        for face in obj.data.polygons:
+            c = face.center
+            if face.normal.z > 0.55 and math.sin(c.x / r * 3 + 1) + math.sin(c.y / r * 4) > 0.75:
+                face.material_index = 2
+            elif face.normal.z > 0.82:
+                face.material_index = 1
+        bpy.ops.object.shade_smooth()
+        out.append(obj)
     return out
 
 
@@ -426,19 +452,6 @@ def shop_c():
     return shop(2)
 
 
-def far_house():
-    """Simple neighbour for the streets behind."""
-    out = [block((0, 0, 1.6), (6.0, 5.0, 3.2), "ClayCream", 0.03), solid([(-3.4, -2.9, 3.1), (3.4, -2.9, 3.1), (3.4, 2.9, 3.1), (-3.4, 2.9, 3.1), (-3.4, 0, 5.7), (3.4, 0, 5.7)], [(0, 1, 5, 4), (2, 3, 4, 5), (3, 2, 1, 0)], "ClayRoofRed", smooth=False), solid([(s * 3.0, y, z) for s in (-1, 1) for y, z in ((-2.5, 3.1), (2.5, 3.1), (0, 5.4))], [(0, 2, 1), (3, 4, 5)], "ClayCream", smooth=False), block((1.6, 0.6, 5.4), (0.8, 0.7, 1.9), "Brick", 0.03, (0, 5, 0))]
-    for x in (-1.9, 1.9):
-        out += [block((x, -2.5, 1.7), (1.3, 0.12, 1.3), "Trim", 0.02), block((x, -2.54, 1.7), (1.06, 0.1, 1.06), "WindowGlow", 0), block((x, -2.6, 1.7), (0.06, 0.04, 1.06), "Trim", 0), block((x, -2.6, 1.8), (1.06, 0.04, 0.06), "Trim", 0)]
-    return out + [block((0, -2.5, 1.15), (1.2, 0.14, 2.3), "Trim", 0.02), block((0, -2.55, 1.1), (0.95, 0.12, 2.1), "DoorTeal", 0.02)]
-
-
-def church():
-    out = [block((0, 1.5, 2.2), (4.6, 7.0, 4.4), "StoneLight", 0.04), solid([(-2.6, -2.1, 4.2), (2.6, -2.1, 4.2), (2.6, 5.2, 4.2), (-2.6, 5.2, 4.2), (0, -2.1, 7.2), (0, 5.2, 7.2)], [(0, 1, 4), (1, 2, 5, 4), (2, 3, 5), (3, 0, 4, 5)], "ClayRoofBlue", smooth=False), block((0, -3.2, 4.4), (2.8, 2.8, 8.8), "StoneLight", 0.05), drum((0, -3.2, 8.7), 2.0, 5.6, "ClayRoofBlue", 0.02, 8)]
-    return out + [ring((0, -4.62, 7.2), 0.75, 0.09, M("Gold"), (90, 0, 0)), drum((0, 0, 0), 0.0, 0.0001, "Gold", sides=3)][:1] + [plate((0, -4.62, 7.2), arc(0.72, 0, 337, 15), 0.06, "WindowGlow"), block((0, -4.67, 7.4), (0.07, 0.04, 0.45), "Iron", 0), block((0.15, -4.67, 7.2), (0.32, 0.04, 0.07), "Iron", 0), plate((0, -4.62, 0), [(-0.8, 0), (0.8, 0)] + [(x * 0.8, 1.9 + z) for x, z in arc(1, 0, 180, 8)], 0.1, "DoorRed"), plate((0, -4.62, 3.6), [(-0.4, 0), (0.4, 0)] + [(x * 0.4, 1.3 + z * 0.5) for x, z in arc(1, 0, 180, 8)], 0.08, "WindowGlow")] + [plate((2.31, y, 1.4), [(-0.4, 0), (0.4, 0)] + [(x * 0.4, 1.3 + z * 0.5) for x, z in arc(1, 0, 180, 8)], 0.08, "WindowGlow", (0, 0, 90)) for y in (0, 2, 4)]
-
-
 def power_pole():
     """Wires are strung in Godot between the insulators at x = -0.8, 0.8 and z = 5.95."""
     out = [tube([(0, 0, -0.1), (0.05, 0, 3), (-0.03, 0, 6.3)], [0.15, 0.13, 0.1], M("Bark"), 10), block((0, -0.1, 5.7), (2.0, 0.12, 0.14), "Wood", 0.02, (0, 2, 0)), block((0.35, -0.1, 5.4), (0.05, 0.05, 0.75), "Iron", 0, (0, 45, 0)), block((-0.35, -0.1, 5.4), (0.05, 0.05, 0.75), "Iron", 0, (0, -45, 0))]
@@ -446,4 +459,4 @@ def power_pole():
 
 
 PIECES = {f.__name__: f for f in (curbs, grate, manhole, bench, bin_can, raccoon, cat, goose_awake, goose_asleep, street_sign, round_sign, notice_board, warning_sign, fence_picket, fence_iron, fence_stone, fence_rope, fence_gold, gnome, gnome_spy, logs, bicycle, parcels, boat, anchor,
-                                  lobster_pot, flamingo, bust, golden_toilet, urn, topiary_goose, laundry, cone, rocks, daisies, tuft, post_box, bus_stop, shop_a, shop_b, shop_c, far_house, church, power_pole)}
+                                  lobster_pot, flamingo, bust, golden_toilet, urn, topiary_goose, laundry, cone, rocks, daisies, tuft, post_box, bus_stop, shop_a, shop_b, shop_c, power_pole)}

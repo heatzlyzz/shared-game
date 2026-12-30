@@ -549,6 +549,52 @@ def fountain():
     return out + [drum((math.cos(a) * r, math.sin(a) * r, 0.21), 0.045, 0.012, "Gold", sides=10) for a, r in [(rng.random() * 6.28, rng.uniform(0.9, 2.0)) for _ in range(26)]]
 
 
+def far_house():
+    """A neighbour in the streets behind. Godot paints ClayCream and ClayRoofRed in other colors."""
+    w, d, h = 6.0, 5.0, 3.0
+    out = [block((0, 0, h / 2), (w, d, h), "ClayCream", 0.03), block((0, 0, 0.18), (w + 0.12, d + 0.12, 0.36), "Stone", 0.03)] + gable(w, d, 2.5, h, "ClayCream", "ClayRoofRed", 0, 0.4)
+    out += [block((sx * w / 2, sy * d / 2, 0.36 + 0.33 * i), (0.36 if i % 2 else 0.26, 0.26 if i % 2 else 0.36, 0.3), "StoneLight", 0.03) for sx in (-1, 1) for sy in (-1, 1) for i in range(8)]
+    for x in (-1.9, 1.9):
+        out += window(x, -d / 2, 1.65, 1.0, 1.2, "TrimGreen")
+    out += window(0, -d / 2, 4.0, 0.8, 0.9, None, box=False)
+    for s in (-1, 1):
+        out += window(s * w / 2, 0.6, 1.65, 0.9, 1.1, None, box=False, side=s)
+    out += chimney(1.5, 0.6, 3.6, 2.5, "Brick", 1) + downpipe(w / 2 - 0.12, -d / 2 - 0.08, h)
+    # door with a small porch, a step, a lamp and a plant
+    out += [block((0, -d / 2 - 0.03, 1.2), (1.24, 0.14, 2.3), "Trim", 0.03), block((0, -d / 2 - 0.09, 1.15), (0.96, 0.08, 2.1), "DoorTeal", 0.02), ball((0.36, -d / 2 - 0.16, 1.15), 0.045, M("Gold"), detail=10), block((0, -d / 2 - 0.45, 0.1), (1.6, 0.9, 0.2), "Stone", 0.03), block((0, -d / 2 - 0.14, 1.75), (0.5, 0.03, 0.4), "WindowGlow", 0.01)]
+    out += [block((x, -d / 2 - 0.14, z), (0.34, 0.03, 0.5), "TrimBlue", 0.02) for x in (-0.22, 0.22) for z in (0.6,)]
+    out += [tube([(s * 0.75, -d / 2 - 0.85, 0.15), (s * 0.75, -d / 2 - 0.85, 2.45)], [0.055, 0.05], M("Trim"), 10) for s in (-1, 1)] + [block((s * 0.48, -d / 2 - 0.5, 2.68), (1.08, 1.05, 0.08), "ClayRoofRed", 0.02, (0, s * 27, 0)) for s in (-1, 1)]
+    return out + lantern(1.05, -d / 2 - 0.02, 2.1) + pot_plant(-1.05, -d / 2 - 0.4, 0.0)
+
+
+def church():
+    """Stone nave with buttresses, a tower with a belfry, and a goose on the very top."""
+    def pointed(wide, tall, steps=8):
+        return [(-wide, 0), (wide, 0)] + [(wide - 2 * wide * i / steps, tall + wide * 1.5 * math.sin(math.pi * i / steps) ** 0.8) for i in range(steps + 1)]
+    nave, tower_ = 4.6, -3.2
+    out = [block((0, 1.5, 2.2), (nave, 7.0, 4.4), "StoneLight", 0.04), block((0, 1.5, 0.25), (nave + 0.3, 7.3, 0.5), "Stone", 0.05)] + gable(nave, 7.0, 3.0, 4.4, "StoneLight", "ClayRoofBlue", 1.5, 0.3)
+    out += [block((0, tower_, 4.4), (2.8, 2.8, 8.8), "StoneLight", 0.05), block((0, tower_, 0.3), (3.1, 3.1, 0.6), "Stone", 0.05)] + [block((0, tower_, z), (3.0, 3.0, 0.16), "Stone", 0.04) for z in (3.4, 6.1, 8.8)]
+    out += [block((sx * 1.4, tower_ + sy * 1.4, 0.75 + 0.45 * i), (0.5 if i % 2 else 0.36, 0.36 if i % 2 else 0.5, 0.41), "Stone", 0.03) for sx in (-1, 1) for sy in (-1, 1) for i in range(18)]
+    # spire in courses, with four corner turrets
+    slope = 14
+    for i in range(slope):
+        t = i / slope
+        out.append(drum((0, tower_, 8.86 + 5.7 * t), 1.98 * (1 - t) + 0.05, 5.7 / slope + 0.06, "ClayRoofBlue" if i % 2 else "ClayRoofBlue2", 1.98 * (1 - t - 1 / slope) + 0.02, 8))
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            out += [drum((sx * 1.28, tower_ + sy * 1.28, 8.7), 0.27, 0.8, "StoneLight", sides=8), drum((sx * 1.28, tower_ + sy * 1.28, 9.5), 0.36, 1.0, "ClayRoofBlue", 0.02, 8)]
+    out += vane(0, tower_, 14.5, GOOSE_CUT)
+    for turn, x, y in ((0, 0, tower_ - 1.42), (90, 1.42, tower_), (-90, -1.42, tower_)):  # clock and belfry on three sides
+        out += [plate((x, y, 5.0), arc(0.74, 0, 345, 23), 0.1, "Gold", (0, 0, turn)), plate((x * 1.03, y - (0.04 if turn == 0 else 0), 5.0), arc(0.62, 0, 345, 23), 0.1, "WindowGlow", (0, 0, turn)), plate((x, y, 6.6), pointed(0.42, 1.0), 0.1, "Stone", (0, 0, turn)), plate((x * 1.02, y - (0.03 if turn == 0 else 0), 6.7), pointed(0.3, 0.9), 0.1, "WindowDark", (0, 0, turn))]
+    out += [block((0, tower_ - 1.53, 5.2), (0.07, 0.04, 0.44), "Iron", 0), block((0.15, tower_ - 1.53, 5.0), (0.34, 0.04, 0.07), "Iron", 0)] + [block((math.sin(a) * 0.52, tower_ - 1.52, 5.0 + math.cos(a) * 0.52), (0.05, 0.03, 0.05), "Iron", 0) for a in [math.tau * i / 12 for i in range(12)]]
+    out += [plate((0, tower_ - 1.42, 0.1), pointed(1.0, 1.9), 0.18, "Stone"), plate((0, tower_ - 1.5, 0.12), pointed(0.78, 1.85), 0.12, "DoorRed"), block((0, tower_ - 1.58, 1.4), (0.04, 0.03, 2.6), "Iron", 0), block((0, tower_ - 1.9, 0.12), (2.6, 1.0, 0.24), "Stone", 0.04)] + [block((s * 0.36, tower_ - 1.58, z), (0.6, 0.03, 0.08), "Iron", 0) for s in (-1, 1) for z in (0.6, 1.7)] + [ball((s * 0.1, tower_ - 1.6, 1.15), 0.05, M("Gold"), detail=8) for s in (-1, 1)]
+    for s in (-1, 1):
+        for y in (0.0, 2.0, 4.0):
+            out += [plate((s * 2.31, y, 1.15), pointed(0.52, 1.45), 0.08, "Stone", (0, 0, 90)), plate((s * 2.34, y, 1.25), pointed(0.4, 1.4), 0.08, "WindowGlow", (0, 0, 90)), block((s * 2.39, y, 2.1), (0.03, 0.05, 1.8), "Stone", 0), block((s * 2.39, y, 2.0), (0.03, 0.8, 0.05), "Stone", 0)]
+        out += [block((s * 2.5, y, 1.5), (0.5, 0.42, 3.0), "Stone", 0.05) for y in (-1.0, 1.0, 3.0, 4.9)] + [block((s * 2.46, y, 3.1), (0.6, 0.46, 0.14), "StoneLight", 0.03, (0, s * 40, 0)) for y in (-1.0, 1.0, 3.0, 4.9)]
+    return out
+
+
 def padlock():
     return [block((0, 0, 0.32), (0.62, 0.22, 0.52), "Gold", 0.09), ring((0, 0, 0.6), 0.2, 0.05, M("Stone"), (90, 0, 0), (1, 1, 1)), ball((0, -0.12, 0.36), (0.07, 0.03, 0.07), M("Iron"), detail=12), block((0, -0.12, 0.25), (0.05, 0.05, 0.16), "Iron", 0.01)]
 
@@ -559,7 +605,7 @@ street_alps.use(globals())
 street_harbor.use(globals())
 street_corner.use(globals())
 PIECES = dict(cottage=cottage, townhouse=townhouse, manor=manor, lighthouse=lighthouse, mansion=mansion, lamp_post=lamp_post, tree=tree, pine=pine, hedge=hedge,
-              mailbox=mailbox, fountain=fountain, padlock=padlock, **street_props.PIECES, **snow_town.PIECES, **street_shops.PIECES, **street_gaps.PIECES, **street_alps.PIECES, **street_harbor.PIECES, **street_corner.PIECES)
+              mailbox=mailbox, fountain=fountain, padlock=padlock, far_house=far_house, church=church, **street_props.PIECES, **snow_town.PIECES, **street_shops.PIECES, **street_gaps.PIECES, **street_alps.PIECES, **street_harbor.PIECES, **street_corner.PIECES)
 GATHERED = {**street_shops.PIECES, **street_gaps.PIECES, **street_alps.PIECES, **street_harbor.PIECES, **street_corner.PIECES}
 GATHERED.pop("washing")  # moves in the wind, so its cloth keeps its names
 folder, only = os.path.dirname(OUT), os.path.splitext(os.path.basename(OUT))[0]

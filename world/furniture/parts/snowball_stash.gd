@@ -19,10 +19,9 @@ func _build() -> void:
 			for k in 3 - level:
 				var at := Vector3((i - (3 - level) / 2.0) * 0.2, 0.39 + level * 0.145, (k - (2 - level) / 2.0) * 0.185)
 				kit.box("plaster", Vector3(0.185, 0.18, 0.185), at, snow.darkened(0.03 * ((i + k) % 3)), 0.078, Vector3(i * 31.0, k * 47.0, level * 20.0))
-	# the top one has seen things
+	# the top one wears a helmet
 	group(Vector3(0.1, 0.79, 0), Vector3(0, 12, 0), 1.0, func():
 		kit.box("plaster", Vector3(0.2, 0.19, 0.2), Vector3.ZERO, snow, 0.085)
-		eyes(Vector3(0, 0.02, 0.096), 0.036, 0.022)
 		kit.lathe("metal", PackedVector2Array([Vector2(0.13, 0), Vector2(0.135, 0.01), Vector2(0.11, 0.07), Vector2(0, 0.1)]), Vector3(0, 0.05, 0), Color("5f7a4a"), 16))
 	# catapult made of a wooden spoon
 	kit.box("wood", Vector3(0.2, 0.06, 0.34), Vector3(0.68, 0.03, 0.02), OAK, 0.012)

@@ -42,7 +42,7 @@ static func plan(day: String) -> Dictionary:
 	var twists := _shuffled(Night.TWISTS.keys().filter(func(id): return id != "calm"), hash("twists " + day))
 	var random := RandomNumberGenerator.new()
 	random.seed = hash("job " + day)
-	return {"house": houses[number % count], "twists": twists.slice(0, random.randi_range(1, 2)), "items": random.randi_range(5, 7), "rooms": random.randi_range(2, 3), "seed": hash("things " + day)}
+	return {"house": houses[number % count], "twists": twists.slice(0, random.randi_range(1, 2)), "items": random.randi_range(5, 7), "rooms": random.randi_range(4, 5), "seed": hash("things " + day)}
 
 
 static func _shuffled(list: Array, with_seed: int) -> Array:

@@ -124,16 +124,13 @@ def clock():
         big = k % 3 == 0
         x, z = 0.152 * math.sin(t), zc + 0.152 * math.cos(t)
         p.append(box(x - 0.005, x + 0.005, -0.189, -0.183, z - (0.018 if big else 0.009), z + (0.018 if big else 0.009), "black", 0.002, rot=(0, 30 * k, 0)))
-    # The hands droop like a mustache under two sleepy eyes
-    for angle, long, wide in ((120, 0.115, 0.013), (240, 0.085, 0.016)):
+    # Two pointed hands at ten past ten
+    for angle, long, wide in ((-55, 0.092, 0.014), (62, 0.132, 0.011)):
         t = math.radians(angle)
-        c, s = math.sin(t), math.cos(t)
-        pts = [(-0.012, 0), (0.25 * long, wide), (0.6 * long, wide * 0.8), (long, 0), (0.6 * long, -wide * 0.35), (0.25 * long, -wide * 0.5)]
-        p.append(slab([(a * c - b * s * (1 if c > 0 else -1), zc + a * s + b * c * (1 if c > 0 else -1)) for a, b in pts], -0.195, -0.188, "black"))
+        c, w = math.cos(t), math.sin(t)
+        pts = [(-0.004, -0.02), (0.004, -0.02), (0.005, long * 0.55), (wide, long * 0.7), (0, long), (-wide, long * 0.7), (-0.005, long * 0.55)]
+        p.append(slab([(a * c + b * w, zc - a * w + b * c) for a, b in pts][::-1], -0.195, -0.188, "black"))
     p.append(ball((0, -0.193, zc), (0.017, 0.012, 0.017), "red", detail=12))
-    for s in (-1, 1):
-        p += [ball((s * 0.052, -0.186, zc + 0.055), (0.016, 0.005, 0.020), "black", detail=12), ball((s * 0.052 + 0.005, -0.1905, zc + 0.062), (0.0045, 0.002, 0.0055), "white", detail=8),
-              rope(curve([(s * 0.03, -0.187, zc + 0.086), (s * 0.052, -0.187, zc + 0.094), (s * 0.076, -0.187, zc + 0.084)], 4), 0.0035, "black", 6)]
     swing = [rope([(0, 0.02, 1.34), (0, 0.02, 0.66)], 0.006, "brass", 8), cyl((0, 0.032, 0.62), 0.062, 0.022, "brass", 0.008, 28, (90, 0, 0)),
              cyl((0, 0.012, 0.62), 0.04, 0.006, "mustard", 0.003, 24, (90, 0, 0))]
     return {"grandfather_clock": (p, None), "Pendulum": (swing, (0, 0.02, 1.34))}

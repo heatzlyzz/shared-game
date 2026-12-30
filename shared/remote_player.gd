@@ -90,6 +90,12 @@ func seat(turn: float) -> void:
 	_avatar.seat_turn = turn
 
 
+## One arm goes up to throw a snowball.
+func throw_pose(is_up: bool) -> void:
+	_avatar.one_arm = is_up
+	_avatar.gesture = "wave" if is_up else ""
+
+
 func eye_position() -> Vector3:
 	return global_position + Vector3.UP * _eyes()
 

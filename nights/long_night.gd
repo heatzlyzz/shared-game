@@ -8,7 +8,7 @@ const HOUSES := 8
 const STRIKES := 3
 ## For the first house, the second, and so on.
 const ITEMS := [3, 4, 4, 5, 5, 6, 6, 7]
-const ROOMS := [1, 2, 2, 2, 3, 3, 4, 4]
+const ROOMS := [2, 3, 3, 4, 4, 5, 5, 6]
 const TWISTS := [0, 1, 1, 2, 2, 2, 3, 3]
 const LESS_SECONDS := 5.0
 const SHORTEST := 45.0

@@ -82,7 +82,7 @@ func _ask_lift(index: int) -> void:
 	_show_team.rpc(index, team)
 	_turns[index] = _best_turn(item, _line(item, team), team.size() == MOST_HANDS)
 	job._last_holders[index] = id
-	job.play_for_all("pick_up", item.global_position, 2.0)
+	job.play_for_all(item.sound("lift"), item.global_position, 2.0)
 
 
 @rpc("any_peer", "call_local", "reliable")
@@ -126,7 +126,7 @@ func _let_go_of(index: int, left: Array, is_gentle: bool) -> void:
 	if not _teams.has(index) and item.is_inside_tree():
 		item.set_down(Vector3(item.global_position.x, floor_at, item.global_position.z), atan2(-way.z, way.x))
 		if is_gentle:
-			job.play_for_all("put_down", item.global_position, 3.0)
+			job.play_for_all(item.sound("set"), item.global_position, 3.0)
 			_make_noise(SET_DOWN_NOISE, item)
 
 

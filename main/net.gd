@@ -6,7 +6,7 @@ signal roster_changed
 signal joined
 signal failed(reason: String)
 
-const VERSION := 11
+const VERSION := 12
 const PORT := 24565
 const MAX_PLAYERS := 4
 const JOIN_SECONDS := 8.0
@@ -191,7 +191,7 @@ func _introduce(version: int, player_name: String, look: Dictionary, skills: Arr
 		_turn_away(id, "They are busy un-burgling. Try again when they are back on the street.")
 	else:
 		players[id] = {"name": player_name.strip_edges().left(16), "look": Wardrobe.clean(look), "skills": Skills.clean(skills), "gear": Gear.clean(gear)}
-		_welcome.rpc_id(id)
+		_welcome.rpc_id(id, {"town": Career.town})
 		_share_roster.rpc(players)
 		roster_changed.emit()
 
@@ -208,8 +208,10 @@ func _refuse(why: String) -> void:
 	_fail(why)
 
 
+## `args` says which town everybody is in.
 @rpc("authority", "call_remote", "reliable")
-func _welcome() -> void:
+func _welcome(args: Dictionary) -> void:
+	job_args = args
 	_joining = 0.0
 	joined.emit()
 	Settings.curtain.change_scene(STREET)

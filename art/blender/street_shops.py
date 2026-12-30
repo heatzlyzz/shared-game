@@ -351,8 +351,11 @@ def puff(w, d, h, mat, z=0.0, buttons=0):
             k = j * (n + 1) + i
             faces += [(k, k + 1, k + n + 2, k + n + 1), (m + k, m + k + n + 1, m + k + n + 2, m + k + 1)]
     out = [solid(verts, faces, mat)]
-    rim = [(-1, -1), (0, -0.92), (1, -1), (0.92, 0), (1, 1), (0, 0.92), (-1, 1), (-0.92, 0), (-1, -1)]
-    return out + [tube([(a * w / 2, b * d / 2, z + h / 2) for a, b in rim], [0.035] * 9, M("Gold"), 6)]
+    # the piping follows the seam exactly
+    fine = 4 if w > 2 else 1  # the small ones in the window are only seen from far away
+    side = [k / fine - 1 for k in range(2 * fine)]
+    rim = [(u, -1) for u in side] + [(1, v) for v in side] + [(-u, 1) for u in side] + [(-1, -v) for v in side] + [(-1, -1)]
+    return out + [tube([(u * w / 2 * (1 - 0.09 * (1 - v * v) * abs(u) ** 6), v * d / 2 * (1 - 0.09 * (1 - u * u) * abs(v) ** 6), z + h / 2) for u, v in rim], [min(0.05, 0.012 + w * 0.006)] * len(rim), M("Gold"), 6)]
 
 
 def shop_pillow():
@@ -370,7 +373,7 @@ def shop_pillow():
     out += put(puff(w + 0.7, 6.8, 2.5, "Violet"), 0, 0, h - 0.7) + put(puff(4.6, 3.6, 1.7, "ClothPillow"), 0.2, -0.5, h + 1.15, 0.08, 5) + put(puff(2.6, 2.2, 1.1, "Pink"), -0.9, -0.7, h + 2.55, -0.15, -8)
     for i in range(5):  # stripes on the big one
         out.append(tube([(0.2 + (i - 2) * 0.75, -2.2, h + 1.95 + 0.05 * (2 - i)), (0.2 + (i - 2) * 0.75, -1.6, h + 2.62 + 0.06 * (2 - i)), (0.2 + (i - 2) * 0.75, -0.6, h + 2.83 + 0.06 * (2 - i))], [0.03] * 3, M("SignBlue"), 5))
-    out += put(cat_sitting("FurDark"), 1.6, -1.2, h + 2.55)
+    out += put(cat_sitting("FurDark"), 1.35, -1.0, h + 2.86)
     for _ in range(26):  # one of them leaks
         x, y = rng.uniform(-2.6, 3.0), rng.uniform(-3.9, -3.2)
         out.append(ball((x, y, h + 0.45 + rng.uniform(-0.05, 0.3)), (0.12, 0.03, 0.012), M("Feather"), (rng.uniform(-30, 30), rng.uniform(-40, 40), rng.uniform(0, 180)), 6))

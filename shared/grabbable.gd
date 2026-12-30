@@ -60,6 +60,11 @@ func hush(seconds: float) -> void:
 	_quiet_left = maxf(_quiet_left, seconds)
 
 
+## Every kind of thing has its own sounds: "lift", "set" and "hit". Made by art/sounds/items.gd.
+func sound(what: String) -> String:
+	return "item_%s_%s" % [kind, what]
+
+
 func half_length() -> float:
 	return ($Shape.shape as BoxShape3D).size.x / 2.0
 

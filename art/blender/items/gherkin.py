@@ -99,11 +99,28 @@ for i in range(70):
     ball((math.sin(a) * min(r, 0.066), math.cos(a) * min(r, 0.066), Z + 0.0115 + (i % 3) * 0.0012), 0.0021, seed, detail=8)
 
 
-# Somebody stuck eyes on the glass and drew the rest with a marker.
-for x, r in ((-0.021, 0.0145), (0.017, 0.0118)):
-    googly((x, -math.sqrt(0.0795 ** 2 - x * x) - 0.0008, Z + 0.148), r, x * 700)
-mouth = [(a, 0.106 + 0.0125 * (a / 0.42) ** 2 + 0.003 * a) for a in (-0.42 + 0.07 * i for i in range(13))]
-rope([(math.sin(a) * 0.0802, -math.cos(a) * 0.0802, Z + z) for a, z in mouth], [0.0009] + [0.0018] * 11 + [0.0009], ink, 6, 2)
+# A paper label that follows the glass, with a blue ribbon printed on it.
+def on_glass(half, low, high, out, mat):
+    points, faces = [], []
+    for k in range(17):
+        a = -half + 2 * half * k / 16
+        for z in (low, high):
+            points.append((math.sin(a) * (0.0802 + out), -math.cos(a) * (0.0802 + out), Z + z))
+    for k in range(16):
+        faces.append([k * 2, k * 2 + 2, k * 2 + 3, k * 2 + 1])
+    return shapes._mesh(points, faces, mat, crisp=80)
+
+
+on_glass(0.62, 0.082, 0.146, 0.0006, matte("Label", (0.93, 0.88, 0.74)))
+for low, high in ((0.085, 0.0885), (0.1395, 0.143)):
+    on_glass(0.6, low, high, 0.0011, matte("Label green", (0.16, 0.34, 0.14)))
+for word, size, z in (("PRIZE", 0.0125, 0.127), ("PICKLE", 0.0165, 0.1105), ("DO NOT EAT", 0.0062, 0.096)):
+    wide = [0.0] * len(word)
+    for k, letter in enumerate(word):
+        if letter == " ":
+            continue
+        a = (k - (len(word) - 1) / 2) * size * 0.8 / 0.081
+        turned(letters((0, 0, 0), letter, size, ink), (math.sin(a) * 0.0815, -math.cos(a) * 0.0815, Z + z), (0, 0, math.degrees(a)))
 
 
 def bend(p):

@@ -9,6 +9,7 @@ const REACH_PER_NOISE := 0.085
 static var _soft_dot: GradientTexture2D
 static var _star: ArrayMesh
 static var _dust_mesh: QuadMesh
+static var _snow_lump: SphereMesh
 
 
 ## A bump you can hear: a sound ring, and stars when it was a hard one.
@@ -73,6 +74,30 @@ static func puff(parent: Node, at: Vector3, width := 0.2) -> void:
 	dust.scale_amount_min = 0.6
 	dust.scale_amount_curve = _curve([Vector2(0, 0.35), Vector2(0.35, 1.0), Vector2(1, 1.25)])
 	dust.color_ramp = _fade(Color(0.9, 0.84, 0.76, 0.42))
+
+
+## Lumps and powder that jump off whatever a snowball lands on.
+static func snow(parent: Node, at: Vector3, away: Vector3) -> void:
+	if _snow_lump == null:
+		_snow_lump = SphereMesh.new()
+		_snow_lump.radius = 0.034
+		_snow_lump.height = 0.058
+		_snow_lump.radial_segments = 8
+		_snow_lump.rings = 4
+		var look := StandardMaterial3D.new()
+		look.albedo_color = Color("eef4ff")
+		look.roughness = 0.95
+		_snow_lump.material = look
+	var lumps := _burst(parent, at, _snow_lump, 18, 0.7)
+	lumps.direction = away
+	lumps.spread = 68.0
+	lumps.initial_velocity_min = 1.0
+	lumps.initial_velocity_max = 3.4
+	lumps.gravity = Vector3.DOWN * 8.0
+	lumps.scale_amount_min = 0.4
+	lumps.scale_amount_max = 1.5
+	lumps.scale_amount_curve = _curve([Vector2(0, 1.0), Vector2(0.6, 0.85), Vector2(1, 0.0)])
+	puff(parent, at, 0.45)
 
 
 ## Cartoon stars for a hard knock.

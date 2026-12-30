@@ -9,6 +9,7 @@ const GLASS := Vector2(0.75, 1.3)
 const PITCH := 0.86
 ## How far the mouse turns the model, to each side.
 const TURN := 0.42
+const MOST_ZOOM := 3.6
 const ROOM_SECONDS := 0.09
 const POP_SECONDS := 0.4
 const APART_SECONDS := 0.9
@@ -40,6 +41,15 @@ var _apart := 0.0
 var _turn := 0.0
 var _middle := Vector3.ZERO
 var _far := 40.0
+## How much closer the camera looks, and where it is going.
+var zoom := 1.0
+var _zoom_to := 1.0
+## The place in the picture that stays where it is while zooming, in pixels.
+var _anchor := Vector2.ZERO
+var _pan := Vector3.ZERO
+var _tall := 0.2
+var _offset := 0.0
+var _all := Rect2()
 var _corners: Array[Vector3] = []
 var _paints := {}
 
@@ -112,8 +122,51 @@ func is_done() -> bool:
 ## "way" is where the mouse is, from -1 to 1.
 func run(delta: float, way: float) -> void:
 	_age += delta
+	_run_zoom(delta)
 	_turn = lerpf(_turn, clampf(way, -1.0, 1.0) * TURN, 1.0 - exp(-6.0 * delta))
 	_place()
+
+
+## Closer or further. "at" is the place in the picture that it zooms in on, from 0 to 1.
+func zoom_by(factor: float, at: Vector2) -> void:
+	_zoom_to = clampf(_zoom_to * factor, 1.0, MOST_ZOOM)
+	_anchor = at * Vector2(size)
+
+
+func is_zoomed() -> bool:
+	return _zoom_to > 1.01
+
+
+## Pulls the model along, from one place in the picture to another.
+func drag(from: Vector2, to: Vector2) -> void:
+	_pan += _on_table(from * Vector2(size)) - _on_table(to * Vector2(size))
+	_place()
+
+
+func zoom_out() -> void:
+	zoom = 1.0
+	_zoom_to = 1.0
+	_pan = Vector3.ZERO
+
+
+## The place on the table under a pixel.
+func _on_table(pixel: Vector2) -> Vector3:
+	var from := camera.project_ray_origin(pixel)
+	var way := camera.project_ray_normal(pixel)
+	return from - way * (from.y / minf(way.y, -0.05))
+
+
+func _run_zoom(delta: float) -> void:
+	if absf(zoom - _zoom_to) < 0.002:
+		return
+	var before := _on_table(_anchor)
+	var was := zoom
+	zoom = lerpf(zoom, _zoom_to, 1.0 - exp(-14.0 * delta))
+	_place()
+	if zoom > was:
+		_pan += before - _on_table(_anchor)
+	else: # back to the middle on the way out
+		_pan *= (zoom - 1.0) / maxf(was - 1.0, 0.001)
 
 
 ## From a place in the real house to a place in the picture, from 0 to 1.
@@ -137,7 +190,15 @@ func _place() -> void:
 		var over := smoothstep(0.15, 1.0, part)
 		stories[1].position = Vector3(_apart * over, lerpf(WALL_TOP + 0.12, 0.0, smoothstep(0.55, 1.0, part)) + sin(part * PI) * 2.2, 0)
 	camera.basis = Basis(Vector3.UP, _turn) * Basis(Vector3.RIGHT, -PITCH)
-	camera.position = _middle + camera.basis.z * _far
+	# Never so far that there is only table.
+	_pan.x = clampf(_pan.x, -_all.size.x / 2.0, _all.size.x / 2.0)
+	_pan.z = clampf(_pan.z, -_all.size.y / 2.0, _all.size.y / 2.0)
+	_pan.y = 0.0
+	if zoom <= 1.001:
+		_pan = Vector3.ZERO
+	camera.fov = rad_to_deg(atan(_tall / zoom)) * 2.0
+	camera.v_offset = _offset / zoom
+	camera.position = _middle + _pan + camera.basis.z * _far
 
 
 ## Finds the distance from which everything just fits, also when the model is turned.
@@ -168,7 +229,9 @@ func _frame_it() -> void:
 			break
 		_far *= 1.015
 	# The words along the top take more room than the ones below.
-	camera.v_offset = (frame.get_center().y - 0.5) * 2.0 * tall * _far
+	_offset = (frame.get_center().y - 0.5) * 2.0 * tall * _far
+	_tall = tall
+	_all = all
 
 
 # --- building ---

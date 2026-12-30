@@ -52,10 +52,12 @@ def car(paint_, roof, bumper="Chrome"):
     for s in (-1, 1):  # pillars, handles, a strip of chrome, mirrors
         out += [tube([(x0, s * 0.62, 0.86), (x1, s * 0.52, 1.44)], [0.05, 0.045], M(paint_), 8) for x0, x1 in ((0.68, 0.42), (-0.2, -0.2), (-1.02, -0.78))]
         out += [tube([(-1.3, s * 0.7, 0.72), (0, s * 0.735, 0.74), (1.3, s * 0.68, 0.72)], [0.022] * 3, M(bumper), 6), block((-0.02, s * 0.73, 0.84), (0.17, 0.05, 0.035), bumper, 0.012), tube([(0.62, s * 0.62, 0.95), (0.62, s * 0.8, 1.02)], [0.018, 0.018], M(bumper), 6), ball((0.6, s * 0.86, 1.04), (0.04, 0.1, 0.08), M(paint_), detail=12), tube([(-0.2, s * 0.722, 0.4), (-0.2, s * 0.722, 0.85)], [0.008, 0.008], M("Rubber"), 4)]
-        # sleepy lamps: glass that a lid covers, and cheeks
-        out += [ball((1.3, s * 0.4, 0.82), (0.13, 0.19, 0.19), M("TrimWhite"), detail=18), ball((1.41, s * 0.39, 0.8), (0.04, 0.085, 0.085), M("Rubber"), detail=12), ball((1.36, s * 0.55, 0.58), (0.05, 0.1, 0.07), M("Petal"), detail=10), ball((-1.45, s * 0.46, 0.72), (0.05, 0.1, 0.1), M("TailGlow"), detail=12)]
+        # headlamps: ribbed glass in a chrome rim, which a lid covers, and an orange indicator below
+        out += [ball((1.3, s * 0.4, 0.82), (0.125, 0.185, 0.185), M("Zinc"), detail=22), ring((1.365, s * 0.4, 0.82), 0.15, 0.024, M(bumper), (0, 90, 0)), ball((1.355, s * 0.4, 0.82), (0.07, 0.142, 0.142), M("WindowGlow"), detail=20)]
+        out += [tube([(1.4 + 0.018 * math.cos(k * 0.8), s * 0.4 + k * 0.045, 0.82 - 0.115 * math.cos(k * 0.5)), (1.424 - 0.012 * abs(k), s * 0.4 + k * 0.045, 0.82), (1.4 + 0.018 * math.cos(k * 0.8), s * 0.4 + k * 0.045, 0.82 + 0.115 * math.cos(k * 0.5))], [0.006] * 3, M("TrimWhite"), 5) for k in (-2, -1, 0, 1, 2)]
+        out += [ball((1.4, s * 0.55, 0.56), (0.04, 0.075, 0.045), M("Orange"), detail=12), ball((-1.45, s * 0.46, 0.72), (0.05, 0.1, 0.1), M("TailGlow"), detail=12)]
     out += [tube([(1.42, -0.66, 0.36), (1.56, -0.3, 0.36), (1.56, 0.3, 0.36), (1.42, 0.66, 0.36)], [0.06] * 4, M(bumper), 10), tube([(-1.42, -0.66, 0.36), (-1.54, -0.3, 0.36), (-1.54, 0.3, 0.36), (-1.42, 0.66, 0.36)], [0.06] * 4, M(bumper), 10)]
-    out += [tube([(1.46, -0.2, 0.58), (1.5, 0, 0.535), (1.46, 0.2, 0.58)], [0.018, 0.024, 0.018], M("Rubber"), 7), block((1.6, 0, 0.36), (0.03, 0.42, 0.13), "PaperCream", 0.01), tube([(-1.52, 0.35, 0.28), (-1.72, 0.35, 0.27)], [0.05, 0.055], M("Zinc"), 10)]
+    out += [*[tube([(1.47, -0.2, 0.52 + 0.045 * k), (1.505, 0, 0.52 + 0.045 * k), (1.47, 0.2, 0.52 + 0.045 * k)], [0.014] * 3, M(bumper), 6) for k in range(4)], block((1.6, 0, 0.36), (0.03, 0.42, 0.13), "PaperCream", 0.01), tube([(-1.52, 0.35, 0.28), (-1.72, 0.35, 0.27)], [0.05, 0.055], M("Zinc"), 10)]
     return out + tyres((-0.87, 0.87), 0.6)
 
 
@@ -263,12 +265,27 @@ def hoop():
     return out + [ball((0.52, -0.2, 0.1), (0.16, 0.12, 0.1), M("PaperCream"), detail=7), ball((-0.6, -0.75, 0.07), (0.1, 0.1, 0.07), M("PaperPink"), detail=6), block((0, -0.05, 3.2), (0.8, 0.05, 0.26), "TrimBlue", 0.02)]
 
 
+def patch_on_ball(r):
+    """A sticking plaster that follows the ball."""
+    out = []
+    for tilt in (0.7, -0.7):
+        verts = []
+        for i in range(9):
+            for j in (-1, 0, 1):
+                u, v = (i - 4) / 4 * 0.27, j * 0.075
+                a, b = 0.79 + u * math.cos(tilt) - v * math.sin(tilt), 0.45 + u * math.sin(tilt) + v * math.cos(tilt)
+                k = r + (0.004 if tilt > 0 else 0.001)
+                verts.append((math.cos(a) * math.cos(b) * k, math.sin(a) * math.cos(b) * k, math.sin(b) * k))
+        out.append(solid(verts, [(i * 3 + j, i * 3 + 3 + j, i * 3 + 4 + j, i * 3 + 1 + j) for i in range(8) for j in range(2)], "PaperCream", outward=False))
+    return out
+
+
 def ball_toy():
     """Panels in four colors, one of them mended."""
     obj = ball((0, 0, 0), 0.27, M("CarCream"), detail=32)
     for i, mat in enumerate(("RedPaint", "TrimBlue", "Mustard")):
         paint(obj, M(mat), lambda x, y, z, i=i: abs(z) < 0.25 and int((math.atan2(y, x) + math.pi) / math.tau * 6) % 6 == i * 2)
-    return [obj, ball((0, 0, 0.255), (0.07, 0.07, 0.025), M("RedPaint"), detail=12), block((0.17, 0.17, 0.12), (0.12, 0.02, 0.1), "PaperCream", 0.004, (0, 0, -45))]
+    return [obj, ball((0, 0, 0.255), (0.07, 0.07, 0.025), M("RedPaint"), detail=12), *patch_on_ball(0.272)]
 
 
 def washing():
@@ -305,7 +322,20 @@ def sentry():
 
 def watch_cap():
     """Sits on a head; brim at z = 0, front to -Y."""
-    return [lathe((0, 0, 0), [(0.2, 0), (0.205, 0.08), (0.27, 0.14), (0.26, 0.19), (0, 0.23)], "TrimBlue", 22), ball((0, -0.17, 0.01), (0.17, 0.12, 0.022), M("Rubber"), detail=14), lathe((0, 0, 0.0), [(0.206, 0.0), (0.21, 0.05)], "Gold", 22), ball((0, -0.22, 0.115), (0.045, 0.02, 0.05), M("Gold"), detail=8)]
+    out = [lathe((0, 0, 0), [(0.2, 0), (0.203, 0.04), (0.205, 0.08), (0.222, 0.098), (0.25, 0.118), (0.268, 0.14), (0.272, 0.158), (0.262, 0.178), (0.235, 0.194), (0.18, 0.208), (0.1, 0.217), (0, 0.22)], "TrimBlue", 48), ring((0, 0, 0.15), 0.27, 0.008, M("Gold")),
+           lathe((0, 0, 0.0), [(0.204, 0.0), (0.211, 0.006), (0.212, 0.044), (0.205, 0.05)], "Gold", 48), ball((0, 0, 0.222), (0.02, 0.02, 0.01), M("Gold"), detail=12)]
+    verts, n = [], 21  # the peak: a curved, shiny half moon
+    for low in (0, 0.012):
+        for i in range(n):
+            a = math.pi * (0.08 + 0.84 * i / (n - 1))
+            for k in range(5):
+                r = 0.198 + k / 4 * 0.125 * math.sin(a) ** 0.8
+                verts.append((math.cos(a) * r, -math.sin(a) * r, 0.02 - low - 0.045 * (k / 4) ** 1.5 * math.sin(a)))
+    faces = [(t * n * 5 + i * 5 + k, t * n * 5 + i * 5 + k + 1, t * n * 5 + i * 5 + k + 6, t * n * 5 + i * 5 + k + 5) for t in (0, 1) for i in range(n - 1) for k in range(4)]
+    faces += [(i * 5 + 4, i * 5 + 9, n * 5 + i * 5 + 9, n * 5 + i * 5 + 4) for i in range(n - 1)]
+    out.append(solid(verts, faces, "Rubber", outward=True))
+    star = [(math.sin(math.tau * i / 10) * (0.034 if i % 2 == 0 else 0.016), math.cos(math.tau * i / 10) * (0.034 if i % 2 == 0 else 0.016)) for i in range(10)]
+    return out + [plate((0, -0.247, 0.112), star, 0.014, "Gold", (-38, 0, 0)), tube([(math.cos(a) * 0.216, -math.sin(a) * 0.216, 0.03 + 0.018 * math.sin(a)) for a in [math.pi * i / 14 for i in range(15)]], [0.007] * 15, M("Rubber"), 6)] + [ball((s * 0.212, -0.01, 0.03), 0.014, M("Gold"), detail=12) for s in (-1, 1)]
 
 
 PIECES = {f.__name__: f for f in (car_snooze, car_lid, car_pickle, car_bed, car_mound, car_snow, kiosk, hotdog, bus, road_block, bell_post, bell, hoop, ball_toy, washing, sentry, watch_cap)}

@@ -59,7 +59,7 @@ def icicles(x0, x1, y, z, count, long=0.42):
 
 def heap(at, size, count=1):
     """A pile of snow."""
-    return [ball((at[0] + rng.uniform(-0.3, 0.3) * size * (count > 1), at[1] + rng.uniform(-0.2, 0.2) * size * (count > 1), at[2]), (size * rng.uniform(0.7, 1.0), size * rng.uniform(0.5, 0.75), size * rng.uniform(0.28, 0.42)), M("Snow"), detail=16) for _ in range(count)]
+    return [ball((at[0] + rng.uniform(-0.3, 0.3) * size * (count > 1), at[1] + rng.uniform(-0.2, 0.2) * size * (count > 1), at[2]), (size * rng.uniform(0.7, 1.0), size * rng.uniform(0.5, 0.75), size * rng.uniform(0.28, 0.42)), M("Snow"), detail=24) for _ in range(count)]
 
 
 def chalet():
@@ -101,14 +101,40 @@ def cog(at, radius, teeth, mat, turn=0.0):
 
 
 def soldier(x, y, k=1.0):
-    """A wooden nutcracker on guard."""
-    p = lambda a, b, c: (x + a * k, y + b * k, c * k)
-    out = [drum(p(0, 0, 0), 0.4 * k, 0.16 * k, "TrimGreen", 0.36 * k), drum(p(0, 0, 0.86), 0.26 * k, 0.72 * k, "RedPaint", 0.3 * k), drum(p(0, 0, 1.58), 0.2 * k, 0.4 * k, "Skin", 0.21 * k), drum(p(0, 0, 1.94), 0.24 * k, 0.5 * k, "Coal", 0.27 * k),
-           block(p(0, -0.19, 1.68), (0.2 * k, 0.06 * k, 0.1 * k), "TrimWhite", 0.01), ring(p(0, 0, 0.92), 0.27 * k, 0.03 * k, M("Gold")), ring(p(0, 0, 1.97), 0.25 * k, 0.025 * k, M("Gold")), ball(p(0, -0.2, 1.79), 0.045 * k, M("Skin"), detail=10)]
+    """A wooden nutcracker on guard, turned on a lathe and painted by hand."""
+    out = [lathe((0, 0, 0), [(0, 0), (0.39, 0), (0.41, 0.025), (0.41, 0.09), (0.385, 0.12), (0.37, 0.15), (0.34, 0.165), (0, 0.165)], "TrimGreen", 40), ring((0, 0, 0.105), 0.4, 0.016, M("Gold"))]
+    # coat with a skirt, belt and collar; tall hat with a band, a plume and a badge
+    out += [lathe((0, 0, 0.8), [(0, 0), (0.29, 0), (0.3, 0.02), (0.262, 0.1), (0.245, 0.17), (0.262, 0.3), (0.292, 0.46), (0.298, 0.57), (0.27, 0.68), (0.19, 0.75), (0.13, 0.78), (0, 0.79)], "RedPaint", 40), ring((0, 0, 0.815), 0.292, 0.02, M("Gold")), ring((0, 0, 0.96), 0.25, 0.034, M("TrimWhite")), block((0, -0.27, 0.96), (0.11, 0.05, 0.09), "Gold", 0.015), ring((0, 0, 1.57), 0.15, 0.04, M("Gold"))]
+    out += [lathe((0, 0, 1.56), [(0, 0), (0.15, 0), (0.185, 0.035), (0.205, 0.1), (0.212, 0.2), (0.212, 0.36), (0.2, 0.42), (0, 0.42)], "Skin", 36), lathe((0, 0, 1.93), [(0, 0), (0.232, 0), (0.24, 0.02), (0.238, 0.08), (0.248, 0.3), (0.268, 0.47), (0.272, 0.5), (0.26, 0.515), (0, 0.52)], "Coal", 40), ring((0, 0, 1.975), 0.238, 0.024, M("Gold")), ring((0, 0, 2.42), 0.268, 0.016, M("Gold"))]
+    out += [ball((0, -0.2, 1.94), (0.16, 0.13, 0.016), M("Coal"), (14, 0, 0), 20), plate((0, -0.262, 2.17), [(0, 0.1), (0.075, 0.05), (0.06, -0.05), (0, -0.09), (-0.06, -0.05), (-0.075, 0.05)], 0.03, "Gold", (-4, 0, 0)), ball((0, -0.283, 2.175), (0.026, 0.014, 0.026), M("TrimRed"), detail=10)]
+    out += [tube([(0, -0.19, 2.42), (0, -0.2, 2.56), (0.01, -0.17, 2.68)], [0.035, 0.05, 0.02], M("TrimRed"), 12)] + [ball((0.03 * math.sin(q * 2.4), -0.2 + 0.03 * math.cos(q * 2.4), 2.48 + 0.025 * q), 0.032, M("TrimRed"), detail=8) for q in range(8)]
+    # the jaw that cracks the nuts, a moustache, a white beard
+    out += [block((0, -0.195, 1.7), (0.2, 0.07, 0.085), "TrimWhite", 0.014), block((0, -0.234, 1.7), (0.2, 0.006, 0.008), "Coal", 0), *[block((q * 0.04, -0.234, 1.7), (0.006, 0.006, 0.075), "Coal", 0) for q in (-2, -1, 0, 1, 2)], tube([(0, -0.2, 1.88), (0, -0.25, 1.83), (0, -0.245, 1.79)], [0.026, 0.04, 0.046], M("Skin"), 14), ball((0, -0.215, 1.635), (0.12, 0.04, 0.035), M("Skin"), detail=14)]
+    out += [tube([(q * 0.032, -0.2, 1.62), (q * 0.036, -0.235, 1.53), (q * 0.022, -0.255, 1.43 + 0.022 * abs(q))], [0.026, 0.028, 0.006], M("TrimWhite"), 8) for q in range(-3, 4)]
     for s in (-1, 1):
-        out += [drum(p(s * 0.13, 0, 0.14), 0.11 * k, 0.74 * k, "TrimBlue"), drum(p(s * 0.36, 0, 0.92), 0.075 * k, 0.6 * k, "RedPaint", 0.09 * k), ball(p(s * 0.36, 0, 0.9), 0.09 * k, M("TrimWhite"), detail=12), ball(p(s * 0.3, 0, 1.55), (0.14 * k, 0.12 * k, 0.07 * k), M("Gold"), detail=12),
-                ball(p(s * 0.08, -0.19, 1.87), 0.028 * k, M("Coal"), detail=8), tube([p(s * 0.01, -0.215, 1.755), p(s * 0.1, -0.21, 1.76), p(s * 0.16, -0.17, 1.8)], [0.03 * k, 0.025 * k, 0.01 * k], M("Coal"), 8), ball(p(0, -0.27, 1.1 + 0.18 * s), 0.03 * k, M("Gold"), detail=8)]
-    return out
+        out += [tube([(s * 0.008, -0.235, 1.772), (s * 0.075, -0.245, 1.755), (s * 0.14, -0.22, 1.78), (s * 0.17, -0.19, 1.82)], [0.03, 0.03, 0.02, 0.005], M("Coal"), 10), ball((s * 0.082, -0.19, 1.885), (0.026, 0.016, 0.03), M("Coal"), detail=12), ball((s * 0.075, -0.205, 1.895), 0.007, M("TrimWhite"), detail=6), tube([(s * 0.045, -0.2, 1.93), (s * 0.12, -0.185, 1.935)], [0.013, 0.009], M("Coal"), 7), ball((s * 0.13, -0.165, 1.8), (0.036, 0.014, 0.03), M("Petal"), detail=10)]
+        out += [ball((s * 0.2, 0.03, 1.8), (0.035, 0.12, 0.17), M("TrimWhite"), detail=16)]  # hair
+        # trousers with a gold stripe and tall boots
+        out += [lathe((s * 0.135, 0, 0.16), [(0.1, 0), (0.118, 0.02), (0.115, 0.1), (0.104, 0.24), (0.116, 0.3), (0.116, 0.33), (0.1, 0.33)], "Coal", 24), ball((s * 0.135, -0.09, 0.2), (0.1, 0.15, 0.062), M("Coal"), detail=18), lathe((s * 0.135, 0, 0.47), [(0.1, 0), (0.112, 0.08), (0.12, 0.38)], "TrimBlue", 24), tube([(s * 0.24, 0, 0.5), (s * 0.254, 0, 0.8)], [0.013, 0.013], M("Gold"), 6)]
+        # arms with a joint, white gloves, epaulettes with a fringe
+        out += [tube([(s * 0.3, 0, 1.46), (s * 0.375, 0, 1.36), (s * 0.385, -0.01, 1.19)], [0.075, 0.084, 0.072], M("RedPaint"), 18), tube([(s * 0.385, -0.01, 1.2), (s * 0.375, -0.05, 1.02)], [0.074, 0.066], M("RedPaint"), 18), ring((s * 0.376, -0.047, 1.03), 0.066, 0.017, M("Gold")), ball((s * 0.374, -0.06, 0.955), (0.068, 0.072, 0.082), M("TrimWhite"), detail=16), ball((s * 0.33, -0.1, 0.965), (0.025, 0.03, 0.045), M("TrimWhite"), detail=10)]
+        out += [ball((s * 0.32, 0, 1.505), (0.135, 0.125, 0.04), M("Gold"), (0, s * 16, 0), 20)] + [tube([(s * (0.32 + math.cos(a) * 0.125), math.sin(a) * 0.115, 1.49 - 0.035 * math.cos(a)), (s * (0.325 + math.cos(a) * 0.135), math.sin(a) * 0.125, 1.42 - 0.035 * math.cos(a))], [0.012, 0.009], M("Gold"), 5) for a in [math.radians(-80 + 20 * q) for q in range(9)]]
+        out += [ball((s * 0.09, -0.262 - 0.008 * q, 1.12 + 0.13 * q), 0.024, M("Gold"), detail=10) for q in range(3)]
+    out += [tube([(-0.09, -0.27 - 0.008 * q, 1.12 + 0.13 * q), (0.09, -0.27 - 0.008 * q, 1.12 + 0.13 * q)], [0.01, 0.01], M("Gold"), 5) for q in range(3)]
+    # a sabre at the shoulder
+    out += [tube([(0.374, -0.08, 0.86), (0.374, -0.12, 0.99)], [0.02, 0.02], M("Coal"), 10), ring((0.374, -0.125, 0.99), 0.05, 0.012, M("Gold"), (18, 0, 0)), plate((0.374, -0.13, 1.0), [(-0.024, 0), (0.024, 0), (0.026, 0.55), (0.0, 0.68), (-0.02, 0.55)], 0.014, "Zinc", (16, 0, 90))]
+    obj = put_at(out, x, y, k)
+    return [obj]
+
+
+def put_at(parts, x, y, k):
+    obj = join(parts)
+    pivot(obj, (0, 0, 0))
+    obj.scale = (k, k, k)
+    obj.location = (x, y, 0)
+    select(obj)
+    bpy.ops.object.transform_apply()
+    return obj
 
 
 def toyworks():
@@ -293,8 +319,17 @@ def fence_log():
 
 
 def gondola():
-    out = [block((0, 0, -1.55), (1.25, 1.7, 1.25), "RedPaint", 0.22), block((0, 0, -1.3), (1.3, 1.45, 0.55), "WindowGlow", 0.08), block((0, 0, -1.3), (1.05, 1.76, 0.55), "WindowGlow", 0.08), block((0, 0, -0.9), (1.36, 1.8, 0.12), "TrimWhite", 0.05), tube([(0, 0, -0.9), (0, 0.0, -0.45), (0.0, 0.1, 0)], [0.05, 0.045, 0.05], M("Iron"), 8), block((0, 0, 0.02), (0.14, 0.5, 0.12), "Iron", 0.03)]
-    return out + [block((s * 0.64, 0, -1.95), (0.03, 1.5, 0.1), "TrimWhite", 0.01) for s in (-1, 1)] + [blanket(lambda u, v: ((u - 0.5) * 1.25, (v - 0.5) * 1.7, -0.84), 6, 8, 0.12)]
+    """A cable car for four, with a bench, a door and somebody's skis on the back. Hangs from the origin."""
+    out = [block((0, 0, -1.86), (1.25, 1.7, 0.62), "RedPaint", 0.16), block((0, 0, -1.3), (1.12, 1.56, 0.62), "WindowGlow", 0.08), block((0, 0, -0.96), (1.34, 1.8, 0.14), "RedPaint", 0.06), block((0, 0, -1.56), (1.3, 1.75, 0.06), "TrimWhite", 0.02)]
+    for sx in (-1, 1):
+        out += [tube([(sx * 0.56, sy * 0.78, -1.62), (sx * 0.55, sy * 0.77, -0.95)], [0.055, 0.05], M("RedPaint"), 10) for sy in (-1, 1)] + [block((sx * 0.57, y, -1.28), (0.05, 0.06, 0.62), "TrimWhite", 0.015) for y in (-0.3, 0.3)]
+        out += [block((sx * 0.632, 0, -1.84), (0.025, 0.5, 0.46), "TrimRed", 0.03), block((sx * 0.65, 0.17, -1.74), (0.03, 0.1, 0.03), "Zinc", 0.01), block((sx * 0.63, 0, -2.14), (0.16, 0.62, 0.035), "Iron", 0.012)]
+        out += [tube([(sx * 0.66, y, -2.06), (sx * 0.66, y, -1.98)], [0.09, 0.09], M("Iron"), 12) for y in (-0.7, 0.7)]
+    out += [block((0, sy * 0.79, -1.28), (0.05, 0.05, 0.62), "TrimWhite", 0.015) for sy in (-1, 1)] + [tube([(0.0, -0.88, -1.86), (0, -0.89, -1.86)], [0.15, 0.15], M("TrimWhite"), 24)]
+    # hanger, two grips with wheels on the rope
+    out += [tube([(0, 0, -0.9), (0, 0.0, -0.5), (0.0, 0.06, -0.2), (0, 0.04, -0.02)], [0.06, 0.05, 0.05, 0.06], M("Iron"), 12), ring((0, 0, -0.89), 0.12, 0.035, M("Zinc")), block((0, 0, -0.02), (0.1, 0.62, 0.1), "Iron", 0.03)] + [ring((0, y, 0.05), 0.055, 0.028, M("Zinc"), (0, 90, 0)) for y in (-0.22, 0.22)]
+    out += [tube([(-0.2 + 0.1 * q, 0.94, -2.05), (-0.18 + 0.1 * q, 0.95, -1.1), (-0.17 + 0.1 * q, 0.99, -0.85)], [0.022, 0.024, 0.012], M(("TrimBlue", "TrimBlue", "DoorMustard", "DoorMustard")[q]), 8) for q in range(4)] + [block((0, 0.9, -1.75), (0.6, 0.1, 0.05), "Iron", 0.015)]
+    return out + [blanket(lambda u, v: ((u - 0.5) * 1.25, (v - 0.5) * 1.7, -0.88), 8, 10, 0.15)]
 
 
 def pylon():

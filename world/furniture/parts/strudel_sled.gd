@@ -27,7 +27,6 @@ func _build() -> void:
 		kit.box("gloss", Vector3(0.02, 0.05, 0.05), Vector3(-0.457, 0.34 + (i % 3) * 0.05, -0.08 + (i % 4) * 0.055), RED if i % 3 == 0 else Color("a8c45a"), 0.012, Vector3(i * 30.0, 0, 0))
 	for i in 40: # sugar
 		kit.box("plaster", Vector3(0.022, 0.012, 0.022), Vector3(-0.38 + fmod(i * 0.217, 0.74), 0.515 - 0.02 * absf(sin(i * 1.9)), sin(i * 1.9) * 0.1), Color("fbf8f2"), 0.005, Vector3(0, i * 25.0, 0))
-	group(Vector3(0.3, 0.42, 0.19), Vector3(0, 20, 0), 1.0, func(): eyes(Vector3.ZERO, 0.045, 0.028))
 	kit.ball("plaster", 0.09, Vector3(0.05, 0.55, 0), Color("fbf8f2"), Vector3(1.1, 0.6, 1.1))
 	kit.ball("gloss", 0.04, Vector3(0.05, 0.62, 0), RED)
 	sign_board("NOT FOR DOGS", Vector3(-0.05, 0.16, 0.26), Vector2(0.56, 0.12), 0.07, Vector3(-4, 0, -2))

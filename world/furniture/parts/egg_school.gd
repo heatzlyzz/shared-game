@@ -23,13 +23,11 @@ func _build() -> void:
 				kit.rod("metal", Vector3(x, 0.012, -0.08), Vector3(x, 0.2, -0.05), 0.011, IRON, 6)
 			kit.box("wood", Vector3(0.32, 0.03, 0.2), Vector3(0, 0.2, -0.03), Color("c99f67"), 0.01)
 			kit.box("paper", Vector3(0.11, 0.008, 0.08), Vector3(-0.05, 0.36, 0.2), CREAM, 0.0, Vector3(6, 14, 0))
-			# pupil
+			# the egg that is learning
 			kit.ball("gloss", 0.12, Vector3(0, 0.36, -0.02), shells[i], Vector3(0.95, 1.3, 0.95), 20)
 			for k in 6:
 				var way := Vector3(cos(k * 2.4), 0.7 - k * 0.2, sin(k * 2.4)).normalized()
 				kit.ball("paint", 0.01, Vector3(0, 0.36, -0.02) + way * Vector3(0.113, 0.154, 0.113), shells[i].darkened(0.3), Vector3.ONE, 6)
-			# the one in the middle is not paying attention
-			group(Vector3(0, 0.39, -0.02), Vector3(0, 165 if i == 1 else 0, 0), 1.0, eyes.bind(Vector3(0, 0, 0.105), 0.035, 0.022, i == 2))
 			if i == 0:
 				kit.lathe("fabric", PackedVector2Array([Vector2(0, 0.0), Vector2(0.085, 0), Vector2(0.09, 0.02), Vector2(0.06, 0.06), Vector2(0, 0.07)]), Vector3(0, 0.475, -0.02), RED, 16)
 				kit.box("fabric", Vector3(0.1, 0.01, 0.07), Vector3(0, 0.485, 0.08), RED, 0.004)

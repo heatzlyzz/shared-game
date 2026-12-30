@@ -20,7 +20,7 @@ for x in (-0.6, 0.6):
         lathe([(0, 0), (0.024, 0), (0.03, 0.012), (0.022, 0.03), (0.036, 0.06), (0.044, 0.095), (0.03, 0.12), (0, 0.12)], legs, (x, y, 0), 20)
 # The base, with a fat piping along its front.
 slab((0, 0.01, 0.2), (1.32, 0.56, 0.18), 0.055, deep, rounds=4)
-rope([(-0.62, -0.272, 0.125), (0, -0.284, 0.118), (0.62, -0.272, 0.125)], [0.014, 0.014, 0.014], sunny, 12)
+rope([(-0.55, -0.268, 0.165), (0, -0.27, 0.165), (0.55, -0.268, 0.165)], [0.009, 0.009, 0.009], sunny, 12)
 # Two seat cushions that bulge.
 for s in (-1, 1):
     cushion = slab((s * 0.276, -0.045, 0.345), (0.545, 0.49, 0.17), 0.075, pink, (0, s * 1.5, 0), rounds=5)
@@ -41,9 +41,12 @@ for s in (-1, 1):
     arm = bpy.context.object
     for v in arm.data.vertices:
         v.co.x += s * 0.64
-    ring((s * 0.64, -0.316, 0.5), 0.07, 0.009, sunny, (90, 0, 0))
-    daisy((s * 0.64, -0.322, 0.5), 0.05, lace, (0, 0, 0), 10)
-    ball((s * 0.64, -0.33, 0.5), (0.015, 0.01, 0.015), sunny, detail=12)
+    ring((s * 0.64, -0.329, 0.5), 0.068, 0.009, sunny, (90, 0, 0))
+    # Pleats that run to a covered button.
+    for k in range(12):
+        a = math.tau * k / 12
+        rope([(s * 0.64 + math.cos(a) * 0.018, -0.343, 0.5 + math.sin(a) * 0.018), (s * 0.64 + math.cos(a) * 0.064, -0.333, 0.5 + math.sin(a) * 0.06)], [0.0045, 0.002], deep, 6)
+    ball((s * 0.64, -0.343, 0.5), (0.021, 0.012, 0.021), sunny, detail=16)
 # A doily on one arm, with a scalloped edge.
 for i in range(9):
     ball((-0.64 + math.sin(math.radians(-64 + i * 16)) * 0.106, -0.12, 0.503 + math.cos(math.radians(-64 + i * 16)) * 0.106), (0.018, 0.012, 0.018), lace, detail=10)
@@ -63,8 +66,12 @@ for i in range(5):
     for z in (0.148, 0.252):
         rope([(0.28 + i * 0.025, -0.302, z - 0.01), (0.282 + i * 0.025, -0.302, z + 0.01)], [0.0028, 0.0028], lace, 6)
 slab((-0.36, 0.03, 0.51), (0.27, 0.11, 0.25), 0.052, teal, (-22, 12, 14), rounds=5)
-coil = [(0.14 + math.cos(i * 0.75) * 0.026, -0.1 + math.sin(i * 0.75) * 0.026, 0.415 + i * 0.0032) for i in range(34)]
-rope(coil, [0.0045] * len(coil), brass, 8, 1)
+# It comes up through a tear, with the stuffing round it.
+coil = [(0.17 + math.cos(i * 0.6) * (0.03 - i * 0.0002) + i * 0.0005, -0.1 + math.sin(i * 0.6) * (0.03 - i * 0.0002), 0.4 + i * 0.0026) for i in range(45)]
+rope(coil, [0.0055] * len(coil), brass, 8, 1)
+for k in range(9):
+    a = math.tau * k / 9
+    ball((0.17 + math.cos(a) * 0.041, -0.1 + math.sin(a) * 0.041, 0.4285), (0.02, 0.02, 0.013), lace, (0, 0, k * 40), 12)
 
 
 finish()

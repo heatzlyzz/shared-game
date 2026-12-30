@@ -24,6 +24,7 @@ var _button := Button.new()
 var _model: HouseModel
 ## Where the mouse was at first. The model starts straight from the front.
 var _mouse_from := INF
+var _is_dragging := false
 
 
 func _init() -> void:
@@ -46,7 +47,7 @@ func _init() -> void:
 	_title.add_child(lines)
 	_title.rotation_degrees = -0.8
 	_hint.on_paper = true
-	_hint.text = "[Mouse] turn it  [M] close"
+	_hint.text = "[Scroll] zoom  [Drag] move  [Mouse] turn  [M] close"
 	_keys.add_theme_stylebox_override("panel", UiLook.paper("note"))
 	_keys.add_child(_hint)
 	_button.theme_type_variation = "Gold"
@@ -76,6 +77,8 @@ func open(the_job: Job) -> void:
 		_model.finish()
 	_model.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_mouse_from = INF
+	_is_dragging = false
+	_model.zoom_out()
 	is_open = true
 	show()
 
@@ -87,6 +90,27 @@ func close() -> void:
 	hide()
 	_model.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	closed.emit()
+
+
+## The wheel zooms in on what is under the mouse, and holding a button pulls the model along.
+func _gui_input(event: InputEvent) -> void:
+	if not is_open:
+		return
+	var corner := (size - STAGE) / 2.0
+	if event is InputEventMouseButton:
+		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			if event.pressed:
+				_model.zoom_by(1.25 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 0.8, (event.position - corner) / STAGE)
+		elif event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
+			_is_dragging = event.pressed
+	elif event is InputEventMagnifyGesture:
+		_model.zoom_by(event.factor, (event.position - corner) / STAGE)
+	elif event is InputEventMouseMotion and _is_dragging and _model.is_zoomed():
+		_model.drag((event.position - event.relative - corner) / STAGE, (event.position - corner) / STAGE)
+		_mouse_from += event.relative.x # pulling does not turn it
+	else:
+		return
+	accept_event()
 
 
 func _process(delta: float) -> void:
@@ -108,7 +132,7 @@ func _process(delta: float) -> void:
 	var mouse := get_local_mouse_position().x
 	if _mouse_from == INF:
 		_mouse_from = mouse
-	_model.run(delta, (mouse - _mouse_from) / maxf(size.x, 1.0) * 2.0)
+	_model.run(delta, (mouse - _mouse_from) / maxf(size.x, 1.0) * 2.0 / _model.zoom)
 	_marks.queue_redraw()
 
 
@@ -168,18 +192,20 @@ func _face(where: Vector3, picture: Texture2D, taken: Array[Rect2]) -> void:
 
 ## The name of a room, with a red cross for each thing that belongs there.
 func _tag(at: Vector2, text: String, things: int, taken: Array[Rect2]) -> void:
-	var words := UiLook.heading().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-	var room := Vector2(words + 14.0 + (things * 15.0 + 3.0 if things > 0 else 0.0), 23.0)
+	var letters := roundi(lerpf(14.0, 20.0, clampf(_model.zoom - 1.0, 0.0, 1.0)))
+	var big := letters / 14.0
+	var words := UiLook.heading().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x
+	var room := Vector2(words + (14.0 + (things * 15.0 + 3.0 if things > 0 else 0.0)) * big, 23.0 * big)
 	var box := _free(Rect2(at - room / 2.0, room), taken)
 	var paper := UiLook.paper("note")
 	paper.shadow = 2.0
 	paper.corner = 3.0
 	_marks.draw_style_box(paper, box)
-	_marks.draw_string(UiLook.heading(), box.position + Vector2(7, 16.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, UiLook.INK)
+	_marks.draw_string(UiLook.heading(), box.position + Vector2(7, 16.5) * big, text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters, UiLook.INK)
 	for i in things:
-		var middle := box.position + Vector2(words + 17.0 + i * 15.0, 11.5)
+		var middle := box.position + Vector2(words + (17.0 + i * 15.0) * big, 11.5 * big)
 		for way: Vector2 in [Vector2(4.5, 4.5), Vector2(4.5, -4.5)]:
-			_marks.draw_line(middle - way, middle + way, UiLook.BLOOD, 3.2, true)
+			_marks.draw_line(middle - way * big, middle + way * big, UiLook.BLOOD, 3.2 * big, true)
 
 
 ## Moves a tag up or down until it covers nothing that is there already.

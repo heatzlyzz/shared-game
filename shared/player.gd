@@ -431,6 +431,13 @@ func sit(place: Transform3D) -> void:
 	_jump_to(place.origin)
 
 
+## One arm goes up to throw a snowball.
+func throw_pose(is_up: bool) -> void:
+	if _avatar:
+		_avatar.one_arm = is_up
+		_avatar.gesture = "wave" if is_up else ""
+
+
 func get_up() -> void:
 	is_climbing = false
 	_jump_to(global_position + Basis(Vector3.UP, _avatar.seat_turn) * Vector3(0, 0, 0.85))

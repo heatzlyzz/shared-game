@@ -20,7 +20,9 @@ const COMPUTER_DISTANCE := 1.1
 ## With friends, everybody gets at least this long to study each photo.
 const STUDY_SECONDS := 12.0
 const MAX_ITEMS := 8
-const EXTRA_ROOM_SECONDS := 30.0
+## The things of one night are spread over this many rooms at most.
+const MAX_ROOMS := 6
+const EXTRA_ROOM_SECONDS := 26.0
 ## Carrying things in from the truck takes a while.
 const WALK_SECONDS := 45.0
 ## And up and down the stairs.
@@ -536,10 +538,10 @@ func _play_at(sound: String, at: Vector3, volume_db: float) -> void:
 
 func _connect_player() -> void:
 	player.grabbed.connect(func(item):
-		sounds.play("pick_up", -6.0)
+		sounds.play(item.sound("lift"), -5.0, 0.05)
 		_ask_grab.rpc_id(1, items.find(item)))
 	player.placed.connect(func(item):
-		sounds.play_at("put_down", item.global_position)
+		sounds.play_at(item.sound("set"), item.global_position)
 		_ask_let_go.rpc_id(1, items.find(item), true, item.global_position, item.rotation.y))
 	player.thrown.connect(func(item):
 		sounds.play("whoosh", -6.0)
@@ -713,15 +715,15 @@ func _place_items_at_home() -> void:
 	var kinds := _shuffled(ItemKinds.small())
 	var count := mini(Net.job_args.get("items", 3 + _round), MAX_ITEMS)
 	var choices := house.get_node("Rooms").get_children().filter(func(room): return room.get_node("Spots").get_child_count() >= 3)
-	# The first job is always in the first room; later jobs spread through the house.
+	# The first job starts in the first room, with one more. Later jobs go all through the house, and hardly any room gets two.
 	var others := _shuffled(choices.slice(1))
-	if Net.job_args.get("big", 0) > 1: # not every living room has space for two
-		var roomy := others.filter(func(room): return not BigSpots.of(house_id, room.name).is_empty())
-		if not roomy.is_empty():
-			others.erase(roomy[0])
-			others.push_front(roomy[0])
-	rooms.assign([choices[0]] + others.slice(0, Net.job_args.get("rooms", 1 + mini(floori(_round / 2.0), 3)) - 1))
-	var spots := rooms.map(func(room): return _shuffled(room.get_node("Spots").get_children()))
+	var order := [choices[0]] + others if _round == 1 else _shuffled([choices[0]] + _on_both_floors(others))
+	order = _on_both_floors(order)
+	if Net.job_args.get("big", 0) > 0: # not every room has space for a piano
+		var roomy := order.filter(func(room): return not BigSpots.of(house_id, room.name).is_empty()).slice(0, Net.job_args["big"])
+		order = roomy + order.filter(func(room): return not room in roomy)
+	rooms.assign(order.slice(0, mini(Net.job_args.get("rooms", 2 if _round == 1 else MAX_ROOMS), count)))
+	var spots := rooms.map(func(room): return _far_apart(_shuffled(room.get_node("Spots").get_children())))
 	var huge := _pick_huge(count)
 	for i in count:
 		var item: Grabbable = ITEM.instantiate()
@@ -729,12 +731,42 @@ func _place_items_at_home() -> void:
 		item.kind = huge[i][0] if huge.has(i) else kinds[i]
 		add_child(item)
 		item.noise_made.connect(_on_noise_made.bind(item))
-		item.home = huge[i][1] if huge.has(i) else spots[i % rooms.size()].pop_back().global_position
+		item.home = huge[i][1] if huge.has(i) else spots[i % rooms.size()].pop_front().global_position
 		item.set_down(item.home, huge[i][2] if huge.has(i) else 0.0)
 		if not Net.is_host():
 			item.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 			item.freeze = true
 		items.append(item)
+
+
+## Takes turns between downstairs and upstairs, as long as there are rooms on both.
+func _on_both_floors(list: Array) -> Array:
+	var floors := [[], []]
+	for room in list:
+		floors[HousePlan.story_at(room.global_position.y)].append(room)
+	var story := HousePlan.story_at(list[0].global_position.y) if not list.is_empty() else 0
+	var result := []
+	while result.size() < list.size():
+		if not floors[story].is_empty():
+			result.append(floors[story].pop_front())
+		story = 1 - story
+	return result
+
+
+## The same places, so that each one is as far as possible from those before it.
+func _far_apart(spots: Array) -> Array:
+	var result := [spots.pop_front()]
+	while not spots.is_empty():
+		var best: Node3D = null
+		var most := -1.0
+		for spot: Node3D in spots:
+			var nearest: float = result.map(func(other): return spot.global_position.distance_to(other.global_position)).min()
+			if nearest > most:
+				most = nearest
+				best = spot
+		spots.erase(best)
+		result.append(best)
+	return result
 
 
 ## Which of tonight's things are huge: number -> [kind, place, turn]. The same on every computer.
@@ -971,7 +1003,10 @@ func _on_noise_made(loudness: float, at: Vector3, item: Grabbable) -> void:
 	if item.is_big:
 		play_for_all("piano_crash" if item.kind == "piano" else "couch_bump", at, -3.0)
 		return
-	play_for_all("bump_hard" if loudness > 3.0 else "bump_soft", at)
+	# The harder it lands, the louder it is, and what it is made of can always be heard.
+	play_for_all(item.sound("hit"), at, lerpf(-9.0, 2.0, clampf(loudness / 6.0, 0.0, 1.0)))
+	if loudness > 3.0:
+		play_for_all("bump_hard", at, -7.0)
 
 
 ## Zooms in as far as it can with everything of this room still in the picture.

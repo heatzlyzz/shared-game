@@ -236,8 +236,9 @@ static func paint_house(house: Node3D, i: int) -> void:
 			var id := mesh.mesh.surface_get_material(k).resource_name
 			if id == "ClayCream":
 				mesh.set_surface_override_material(k, Textures.make("siding" if i % 2 else "plaster", WALLS[i % WALLS.size()]))
-			elif id == "ClayRoofRed":
-				mesh.set_surface_override_material(k, Textures.make("shingles", ROOFS[(i + 1) % ROOFS.size()]))
+			elif id.begins_with("ClayRoofRed"): # every other tile is a little lighter
+				var roof: Color = ROOFS[(i + 1) % ROOFS.size()]
+				mesh.set_surface_override_material(k, Textures.make("shingles", roof.lightened(0.12) if id.ends_with("2") else roof))
 
 
 func _add_watch() -> void:

@@ -68,13 +68,14 @@ static func job_args(house: String, mode: String) -> Dictionary:
 		"moving":
 			args["big"] = 2
 			args["items"] = clampi(2 + round_number, 4, 6)
-			args["rooms"] = 2
+			args["rooms"] = 3
 		"witness":
 			var ids := Net.players.keys()
 			ids.sort()
 			args["witness"] = ids[round_number % ids.size()]
 			args["round_seconds"] += WITNESS_SECONDS
 		"rush":
+			args["rooms"] = 4
 			args["seconds"] = RUSH_SECONDS + RUSH_STAIRS * (HousePlan.stories(house) - 1)
 		"chaos":
 			var twists := Night.TWISTS.keys().filter(func(id): return id != "calm")

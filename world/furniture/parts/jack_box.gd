@@ -28,13 +28,16 @@ func _build() -> void:
 		var next := Vector3(cos(a) * 0.14 + sin((high - 0.56) * 3.0) * 0.1, high, sin(a) * 0.14)
 		kit.rod("metal", last, next, 0.014, Color("b9bec4"), 6)
 		last = next
-	# a boxing glove with a polite face
+	# a boxing glove, laced up
 	group(Vector3(0.1, 1.16, 0), Vector3(0, 0, -7), 1.0, func():
 		kit.cylinder("fabric", 0.115, 0.125, 0.13, Vector3(0, -0.02, 0), CREAM, 18)
 		kit.box("fabric", Vector3(0.02, 0.09, 0.02), Vector3(0, 0.045, 0.125), RED, 0.006)
 		kit.box("gloss", Vector3(0.36, 0.36, 0.3), Vector3(0, 0.29, 0), RED, 0.13)
 		kit.box("gloss", Vector3(0.32, 0.17, 0.16), Vector3(0, 0.41, 0.1), RED.lightened(0.06), 0.075)
 		kit.box("gloss", Vector3(0.13, 0.25, 0.15), Vector3(-0.2, 0.24, 0.05), RED.darkened(0.1), 0.06, Vector3(0, 0, 14))
-		eyes(Vector3(0.01, 0.33, 0.172), 0.055, 0.034)
-		kit.box("paint", Vector3(0.1, 0.018, 0.014), Vector3(0.01, 0.25, 0.152), IRON, 0.006))
+		kit.box("fabric", Vector3(0.17, 0.1, 0.016), Vector3(0.03, 0.18, 0.146), CREAM, 0.006)
+		for i in 3:
+			for s: float in [-1.0, 1.0]:
+				kit.rod("fabric", Vector3(0.03 - 0.05 * s, 0.15 + i * 0.025, 0.157), Vector3(0.03 + 0.05 * s, 0.17 + i * 0.025, 0.157), 0.0065, IRON, 6)
+		kit.box("gloss", Vector3(0.3, 0.012, 0.012), Vector3(0, 0.33, 0.155), RED.darkened(0.3), 0.005))
 	sign_board("CAREFUL: TESTED\nON GUNTHER", Vector3(-0.02, 0.1, 0.345), Vector2(0.44, 0.15), 0.053, Vector3(-5, 0, -2))

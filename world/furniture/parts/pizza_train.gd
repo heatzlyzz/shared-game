@@ -28,7 +28,8 @@ func _build() -> void:
 				kit.box("paint", Vector3(0.12, 0.17, 0.08), Vector3(0, 0.16, -0.08), RED.darkened(0.1), 0.01)
 				kit.box("paint", Vector3(0.14, 0.018, 0.11), Vector3(0, 0.252, -0.08), IRON, 0.006)
 				kit.lathe("metal", PackedVector2Array([Vector2(0.016, 0), Vector2(0.018, 0.05), Vector2(0.034, 0.085), Vector2(0, 0.085)]), Vector3(0, 0.17, 0.065), GOLD, 12)
-				eyes(Vector3(0, 0.14, 0.108), 0.024, 0.016)
+				kit.cylinder("metal", 0.026, 0.024, 0.012, Vector3(0, 0.145, 0.103), GOLD, 16, Vector3(90, 0, 0))
+				kit.cylinder("glow", 0.018, 0.018, 0.004, Vector3(0, 0.145, 0.115), CREAM, 16, Vector3(90, 0, 0))
 			else:
 				# one slice in every wagon
 				kit.box("paint", Vector3(0.125, 0.04, 0.23), Vector3(0, 0.085, 0), [RED, YELLOW, TEAL, BLUE][i], 0.008)

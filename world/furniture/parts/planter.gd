@@ -13,7 +13,7 @@ func _build() -> void:
 		kit.box("paint", Vector3(0.22, 0.26, 0.012), Vector3(-0.58 + i * 0.29, 0.25, 0.222), Color("5aa58b"), 0.006)
 	for i in 3:
 		for k in 11:
-			kit.leaf(0.42 + 0.1 * (k % 3), 0.085, 0.5, Vector3(-0.5 + i * 0.5, 0.5, -0.04), Color("4f8f4a").lightened(0.06 * (k % 3)), Vector3(35 + 14 * (k % 3), k * 33 + i * 20, 0))
+			kit.leaf(0.42 + 0.1 * (k % 3), 0.085, 0.16, Vector3(-0.5 + i * 0.5, 0.5, -0.04), Color("4f8f4a").lightened(0.06 * (k % 3)), Vector3(-38 - 14 * (k % 3), k * 33 + i * 20, 0))
 	for i in 7:
 		var at := Vector3(-0.6 + i * 0.2, 0.5, 0.09 + 0.05 * sin(i * 2.0))
 		var top := at + Vector3(0.02 * sin(i * 3.0), 0.3 + 0.06 * (i % 3), 0.02)

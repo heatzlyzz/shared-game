@@ -111,7 +111,7 @@ def legs(xs, ys, low=-1.9, mat="WoodWet", top=0.0):
 def fish(length, mats=("FishBlue", "FishPale"), at=(0, 0, 0), turn=0.0, tilt=0.0):
     """A small fish lying along X, surprised by all this."""
     r = length * 0.17
-    out = [lathe((0, 0, 0), [(0, 0), (r * 0.55, length * 0.06), (r, length * 0.3), (r * 0.8, length * 0.55), (r * 0.25, length * 0.8), (r * 0.2, length * 0.84)], mats[0], 14)]
+    out = [lathe((0, 0, 0), [(0, 0), (r * 0.26, length * 0.012), (r * 0.5, length * 0.045), (r * 0.76, length * 0.11), (r * 0.94, length * 0.2), (r, length * 0.3), (r * 0.96, length * 0.42), (r * 0.8, length * 0.55), (r * 0.52, length * 0.69), (r * 0.27, length * 0.8), (r * 0.2, length * 0.85)], mats[0], 14 if length < 0.7 else 26)]
     out[0].rotation_euler = (0, math.radians(90), 0)
     out[0].scale = (1.0, 0.62, 1.0)
     select(out[0])
@@ -119,6 +119,15 @@ def fish(length, mats=("FishBlue", "FishPale"), at=(0, 0, 0), turn=0.0, tilt=0.0
     paint(out[0], M(mats[1]), lambda x, y, z: z < -r * 0.25)
     out += [plate((length * 0.8, 0, 0), [(0, -0.03 * length), (length * 0.2, -0.15 * length), (length * 0.14, 0), (length * 0.2, 0.15 * length), (0, 0.03 * length)], r * 0.12, "FishFin"), plate((length * 0.36, 0, r * 0.8), [(-0.1 * length, 0), (0.14 * length, 0), (0.12 * length, 0.09 * length)], r * 0.12, "FishFin")]
     for s in (-1, 1):
+        if length > 0.7:  # a big one has scales, gills, a mouth and fins at its sides
+            for row in range(5):
+                for k in range(5 - row % 2):
+                    x, z = length * (0.34 + 0.075 * k + 0.037 * (row % 2)), r * (0.62 - 0.22 * row)
+                    wide = r * (0.98 if x < length * 0.45 else 0.98 - (x / length - 0.45) * 1.75)
+                    if abs(z) < wide * 0.9:
+                        out.append(ball((x, s * 0.62 * math.sqrt(wide * wide - z * z), z), (length * 0.036, r * 0.05, r * 0.13), M("FishDeep" if z > -0.2 * r else mats[1]), (0, 0, s * -8), 10))
+            out += [tube([(length * 0.235, s * r * 0.3, r * 0.8), (length * 0.262, s * r * 0.6, 0), (length * 0.235, s * r * 0.36, -r * 0.7)], [r * 0.035, r * 0.05, r * 0.03], M("FishDeep"), 6), tube([(0, 0, -r * 0.12), (length * 0.04, s * r * 0.27, -r * 0.16), (length * 0.075, s * r * 0.4, -r * 0.1)], [r * 0.04] * 3, M("FishDeep"), 6)]
+            out.append(plate((length * 0.29, s * r * 0.68, -r * 0.3), [(0, -r * 0.1), (length * 0.14, -r * 0.5), (length * 0.16, -r * 0.18), (length * 0.13, r * 0.08), (0, r * 0.1)], r * 0.1, "FishFin", (0, 0, s * 22)))
         out += [ball((length * 0.13, s * r * 0.42, r * 0.3), (r * 0.24, r * 0.14, r * 0.24), M("Feather"), detail=8), ball((length * 0.12, s * r * 0.54, r * 0.3), (r * 0.11, r * 0.06, r * 0.11), M("Rubber"), detail=6)]
     return put(out, *at, turn / 90, tilt)
 
@@ -145,8 +154,13 @@ def gull(mat="Feather", wings=True, k=1.0):
     out += [tube([(0, -0.2, 0.355), (0, -0.29, 0.35), (0, -0.335, 0.315)], [0.032, 0.026, 0.008], M("Mustard"), 8), ball((0, -0.315, 0.325), (0.012, 0.014, 0.012), M("RedPaint"), detail=6), plate((0, 0.32, 0.17), [(-0.07, -0.01), (0.07, -0.01), (0.05, 0.015), (-0.05, 0.015)], 0.2, "FurDark", (-10, 0, 0))]
     for s in (-1, 1):
         out += [ball((s * 0.055, -0.185, 0.385), (0.022, 0.016, 0.026), M("TrimWhite"), detail=8), ball((s * 0.06, -0.2, 0.383), 0.009, M("Rubber"), detail=6), block((s * 0.056, -0.19, 0.412), (0.05, 0.03, 0.012), "Fur", 0.003, (0, s * 22, 0))]
-        if wings:
-            out += [ball((s * 0.115, 0.1, 0.22), (0.04, 0.21, 0.1), M("Fur"), (-14, s * -8, 0), 14), ball((s * 0.075, 0.3, 0.2), (0.022, 0.13, 0.03), M("FurDark"), (-6, s * 8, 0), 10)]
+        if wings:  # folded: a shoulder, then rows of feathers that get longer and darker
+            out += [ball((s * 0.108, 0.04, 0.235), (0.042, 0.13, 0.085), M("Fur"), (-14, s * -8, 0), 18)]
+            for row in range(3):
+                for q in range(4):
+                    out.append(ball((s * (0.132 - 0.012 * q - 0.004 * row), 0.05 + 0.052 * q + 0.02 * row, 0.268 - 0.036 * row - 0.012 * q), (0.011, 0.062 + 0.012 * row, 0.024), M("Fur" if q + row < 5 else "FurDark"), (-16, 0, s * 12), 12))
+            out += [ball((s * (0.07 - 0.008 * q), 0.29 + 0.022 * q, 0.205 - 0.012 * q), (0.011, 0.11, 0.018), M("FurDark"), (-8, 0, s * 14), 10) for q in range(3)]
+            out += [tube([(s * 0.05, -0.0, 0.012), (s * 0.05 + t * 0.032, -0.082, 0.007)], [0.009, 0.006], M("Orange"), 5) for t in (-1, 0, 1)]
             out += [tube([(s * 0.05, 0.03, 0.1), (s * 0.05, 0.01, 0.0)], [0.012, 0.012], M("Orange"), 6), block((s * 0.05, -0.03, 0.006), (0.07, 0.1, 0.012), "Orange", 0.004)]
         else:
             out += [tube([(s * 0.05, 0.12, 0.1), (s * 0.05, 0.3, 0.07)], [0.012, 0.012], M("Orange"), 6)]
@@ -668,7 +682,7 @@ def barrels():
 
 
 def bollard():
-    out = [lathe((0, 0, 0), [(0.26, 0), (0.24, 0.06), (0.15, 0.12), (0.14, 0.36), (0.24, 0.45), (0.25, 0.52), (0.16, 0.58), (0, 0.6)], "Iron", 20)]
+    out = [lathe((0, 0, 0), [(0.27, 0), (0.272, 0.025), (0.25, 0.05), (0.2, 0.075), (0.165, 0.11), (0.148, 0.16), (0.142, 0.25), (0.148, 0.34), (0.175, 0.39), (0.215, 0.42), (0.245, 0.45), (0.255, 0.485), (0.245, 0.52), (0.21, 0.555), (0.14, 0.58), (0.06, 0.592), (0, 0.595)], "Iron", 40)] + [ball((math.cos(k * math.tau / 6 + 0.3) * 0.238, math.sin(k * math.tau / 6 + 0.3) * 0.238, 0.056), 0.02, M("Zinc"), detail=8) for k in range(6)]
     coil = [(math.cos(i * 0.6) * (0.17 + 0.004 * (i % 4)), math.sin(i * 0.6) * 0.17, 0.15 + i * 0.0052) for i in range(34)]
     return out + [tube(coil + [(0.3, -0.4, 0.04), (0.6, -0.5, 0.03)], [0.032] * 36, M("Rope"), 6)]
 

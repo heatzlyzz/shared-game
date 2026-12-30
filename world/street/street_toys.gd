@@ -193,37 +193,37 @@ func _happen(what: String, number: int, id: int) -> void:
 				street.corner.wake()
 			if number % 3 == 0:
 				_later(0.9, func(): sounds.play_at("dog_bark", Vector3(-22, 1, -4), -4.0))
-			_pop(["Everybody up!", "False alarm.", "Who wants cake?", "Shhh!"][number % 4], bell_at + Vector3(0.6, 3.05, 0))
+			pop(["Everybody up!", "False alarm.", "Who wants cake?", "Shhh!"][number % 4], bell_at + Vector3(0.6, 3.05, 0))
 		"coin":
 			_flip_coin(id, FORTUNES[number % FORTUNES.size()])
 		"ice":
 			sounds.play_at("thud", Vector3(0, 0.2, 0), -4.0)
 			_later(0.8, func(): sounds.play_at("thud", Vector3(0, 0.2, 0), -12.0))
-			_later(1.0, func(): _pop(ICE[number % ICE.size()], Vector3(0, 2.4, 0)))
+			_later(1.0, func(): pop(ICE[number % ICE.size()], Vector3(0, 2.4, 0)))
 		"kiosk":
 			sounds.play_at("rustle", StreetSet.Corner.KIOSK, 0.0)
-			_pop(HEADLINES[number % HEADLINES.size()], StreetSet.Corner.KIOSK.normalized() * 9.9 + Vector3.UP * 2.95, 5.0)
+			pop(HEADLINES[number % HEADLINES.size()], StreetSet.Corner.KIOSK.normalized() * 9.9 + Vector3.UP * 2.95, 5.0)
 		"cart":
 			sounds.play_at("squeak", StreetSet.Corner.CART + Vector3.UP, -4.0)
-			_pop(SAUSAGE[number % SAUSAGE.size()], StreetSet.Corner.CART + Vector3(-0.6, 2.05, 0.3))
+			pop(SAUSAGE[number % SAUSAGE.size()], StreetSet.Corner.CART + Vector3(-0.6, 2.05, 0.3))
 			street.corner.poke()
 		"car":
 			sounds.play_at("honk", street.corner.car_spot(), -2.0)
 			street.corner.wake(3.0)
-			_pop(CAR[number % CAR.size()], street.corner.car_spot() + Vector3.UP * 2.35)
+			pop(CAR[number % CAR.size()], street.corner.car_spot() + Vector3.UP * 2.35)
 		"captain":
 			sounds.play_at("whistle", CAPTAIN + Vector3.UP * 3.0, -8.0)
-			_pop(SALUTES[number % SALUTES.size()], CAPTAIN + Vector3.UP * 3.7, 4.0)
+			pop(SALUTES[number % SALUTES.size()], CAPTAIN + Vector3.UP * 3.7, 4.0)
 		"splash":
 			var at := Vector3(number % 100 - 50.0, -0.9, floorf(number / 100.0) - 50.0)
 			sounds.play_at("whoosh", at, -4.0)
 			Effects.puff(self, at, 1.2)
-			_pop("Plop.", at + Vector3.UP * 1.6, 1.5)
+			pop("Plop.", at + Vector3.UP * 1.6, 1.5)
 		"score":
 			score = number
 			_show_score()
 			sounds.play_at("perfect", _hoop * RING, -4.0)
-			_pop(CHEERS.get(number, ["In!", "The bin says yum.", "Two points! Or one.", "Litter never looked better."][number % 4]), _hoop * Vector3(0, 3.75, 0.3))
+			pop(CHEERS.get(number, ["In!", "The bin says yum.", "Two points! Or one.", "Litter never looked better."][number % 4]), _hoop * Vector3(0, 3.75, 0.3))
 			var tween := create_tween()
 			tween.tween_property(_board, "scale", Vector3.ONE * 1.5, 0.12)
 			tween.tween_property(_board, "scale", Vector3.ONE, 0.3).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
@@ -417,11 +417,11 @@ func _flip_coin(id: int, fortune: String) -> void:
 		coin.queue_free()
 		sounds.play_at("pop", goal, -4.0)
 		Effects.puff(self, goal, 0.5)
-		_pop(fortune, Vector3(0, 3.6, 0) + Vector3(from.x, 0, from.z).normalized() * 1.2, 4.5))
+		pop(fortune, Vector3(0, 3.6, 0) + Vector3(from.x, 0, from.z).normalized() * 1.2, 4.5))
 
 
 ## Words that jump up, hang there for a moment and go.
-func _pop(text: String, at: Vector3, seconds := 3.0) -> void:
+func pop(text: String, at: Vector3, seconds := 3.0) -> void:
 	var label := _words(text, at, 0.0052)
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.outline_size = 16

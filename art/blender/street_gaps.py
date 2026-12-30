@@ -194,9 +194,10 @@ def sunflowers():
         for p in range(14):
             a = math.tau * p / 14
             out.append(ball((c[0] + math.cos(a) * 0.19 * k, c[1] + 0.01, c[2] + math.sin(a) * 0.19 * k), (0.085 * k, 0.018, 0.038 * k), M("Mustard" if p % 2 else "Plastic Yellow"), (0, -math.degrees(a), 0), 7))
-        out.append(ball(c, (0.13 * k, 0.05, 0.13 * k), M("Bark"), detail=12))
-        if i in (1, 4):  # these two are asleep
-            out += [tube([(c[0] + s * 0.05 - 0.025, c[1] - 0.05, c[2] + 0.02), (c[0] + s * 0.05, c[1] - 0.055, c[2]), (c[0] + s * 0.05 + 0.025, c[1] - 0.05, c[2] + 0.02)], [0.007] * 3, M("Feather"), 5) for s in (-1, 1)]
+        out.append(ball(c, (0.13 * k, 0.05, 0.13 * k), M("Bark"), detail=20))
+        for q in range(34):  # seeds, in the spiral that real ones have
+            a, r = q * 2.39996, 0.118 * k * math.sqrt(q / 34)
+            out.append(ball((c[0] + math.cos(a) * r, c[1] - 0.05 * math.sqrt(max(0.0, 1 - (r / (0.13 * k)) ** 2)), c[2] + math.sin(a) * r), 0.0085 * k, M("Crust" if r > 0.075 * k else "WoodDark" if "WoodDark" in COLORS else "Soil"), detail=5))
     return out
 
 

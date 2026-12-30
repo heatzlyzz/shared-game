@@ -67,6 +67,14 @@ func _ready() -> void:
 	_toys.sounds = sounds
 	_toys.street = street
 	add_child(_toys)
+	if is_snowy:
+		var balls := Snowballs.new()
+		balls.player = player
+		balls.crew = _crew
+		balls.sounds = sounds
+		balls.street = street
+		balls.toys = _toys
+		add_child(balls)
 	for id in street.doors:
 		_add_sign(id)
 	add_child(JobBoard.new())
@@ -346,7 +354,7 @@ func _build_hud() -> void:
 	top.add_child(_facts)
 	_facts.add_theme_constant_override("separation", 7)
 	var help := KeyHints.new(16)
-	help.text = "[WASD] walk [Shift] sneak [G] funny moves [E] use a door, the shop or the truck [Esc] pause"
+	help.text = "[WASD] walk [Shift] sneak " + ("[Click] hold and let go: snowball " if street.is_snowy() else "") + "[G] funny moves [E] use a door, the shop or the truck [Esc] pause"
 	hud.add_child(help)
 	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 14)
 	_prompt = PanelContainer.new()

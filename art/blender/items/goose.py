@@ -47,7 +47,7 @@ def drape(middle, out, z):
     return Vector((math.sin(side) * out, middle - math.cos(side) * out, z))
 
 
-fall = [Vector(p) for p in curve_through([tuple(drape(*p)) for p in ((-0.091, 0.033, 0.238), (-0.0915, 0.0385, 0.222), (-0.087, 0.0385, 0.2), (-0.075, 0.0475, 0.176), (-0.05, 0.0605, 0.152))], 4)]
+fall = [Vector(p) for p in curve_through([tuple(drape(*p)) for p in ((-0.091, 0.027, 0.246), (-0.0915, 0.0305, 0.228), (-0.087, 0.0335, 0.204), (-0.075, 0.0435, 0.178), (-0.05, 0.0565, 0.153))], 4)]
 for i, (p, q) in enumerate(zip(fall, fall[1:])):
     out = Vector((math.sin(side), -math.cos(side), 0))
     goose.append(slab((p + q) / 2, (0.0195, 0.0062, (q - p).length * 1.12), 0.0024, (red, cream)[i // 2 % 2], (-math.degrees(math.atan2((q - p).dot(out), p.z - q.z)), 0, math.degrees(side)), 2))
