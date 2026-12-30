@@ -196,7 +196,7 @@ static func peeks() -> int:
 
 
 static func round_seconds() -> float:
-	return 75.0 + 15.0 * levels["watch"] + (15.0 if Skills.crew_knows("early") else 0.0)
+	return 60.0 + 15.0 * levels["watch"] + (15.0 if Skills.crew_knows("early") else 0.0)
 
 
 static func cost(id: String) -> int:

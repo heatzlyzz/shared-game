@@ -20,6 +20,10 @@ const FALLS := {
 	"zip": {"seconds": 9.0, "sound": "whoosh", "every": 0.42, "tap": "squeak"},
 	"tumble_back": {"seconds": 2.75, "sound": "whoosh", "every": 0.36, "tap": "bonk"},
 }
+## Work for both hands. Not a funny move: the camera stays where it is.
+const WORK := {"snow": {"seconds": 1.75}}
+## Then the ball is big enough, and gets patted firm in front of the chest.
+const PAT_FROM := 1.15
 ## When the rolling ends, when they start to get up, and when they stand.
 const ROLL_SECONDS := 1.45
 const DAZED_UNTIL := 2.05
@@ -148,6 +152,23 @@ func _pose(t: float) -> void:
 			feet = [Vector3(0, 0.16 + 0.1 * kick, 0.2 + 0.12 * kick), Vector3(0, 0.16 - 0.1 * kick, 0.2 - 0.12 * kick)]
 			head = Vector3(-0.1, 0.1 * sin(t * 3.0), 0)
 			mood = "scared"
+		"snow":
+			# Down on bent knees, both hands around a ball that grows on the ground.
+			var turn := t * 9.0
+			hips = Vector3(0.03 * sin(turn), -0.27 + 0.015 * sin(turn * 2.0), -0.14)
+			lean = Vector3(0.95 + 0.06 * sin(turn), 0.1 * sin(turn), 0)
+			head = Vector3(-0.45, -0.08 * sin(turn), 0)
+			for side in ["L", "R"]:
+				var round_ := turn + (0.0 if side == "L" else PI)
+				_arms[side] = Vector4(-1.25 + 0.22 * sin(round_), 0.1 + 0.1 * cos(round_), -0.3 + 0.15 * cos(round_), -0.35)
+			var up := smoothstep(PAT_FROM - 0.05, PAT_FROM + 0.28, t)
+			var pat := absf(sin((t - PAT_FROM) * 13.0))
+			hips *= 1.0 - up
+			lean = lean.lerp(Vector3(0.1, 0, 0), up)
+			head = head.lerp(Vector3(0.22, 0, 0.05 * pat), up)
+			for side in ["L", "R"]:
+				_arms[side] = _arms[side].lerp(Vector4(-0.8, 0.12 + 0.22 * pat, -0.8, -0.62), up)
+			mood = "happy"
 		"wave":
 			_arms["L"] = Vector4(-0.45, 1.8, -0.15, 0.3 + 0.55 * sin(t * 10.0))
 			lean.z = 0.08 + 0.05 * sin(t * 5.0)

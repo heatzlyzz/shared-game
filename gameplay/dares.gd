@@ -9,7 +9,7 @@ const ALL := {
 	"dance": {"line": "Dance beside the sleeping %s", "pay": 40},
 	"throw": {"line": "Throw something right onto its spot", "pay": 60},
 	"dark": {"line": "Finish with all flashlights off", "pay": 40, "keep": true},
-	"early": {"line": "Everything back with a minute left", "pay": 50, "keep": true},
+	"early": {"line": "Everything back with half a minute left", "pay": 50, "keep": true},
 	"tidy": {"line": "Knock nothing over all night", "pay": 30, "keep": true},
 	"hush": {"line": "Keep the noise under half", "pay": 40, "keep": true},
 	"window": {"line": "Climb in with something in your hands", "pay": 30},
@@ -21,7 +21,7 @@ const NEAR_BED := 3.2
 const DANCE_SECONDS := 3.0
 const HIDE_SECONDS := 12.0
 const DARK_GRACE := 12.0
-const EARLY_SECONDS := 60.0
+const EARLY_SECONDS := 30.0
 const FLIGHT := 1.5
 
 var job: Job

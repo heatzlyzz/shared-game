@@ -18,17 +18,17 @@ const CLOSE_PAY := 10
 const EXIT_DISTANCE := 1.7
 const COMPUTER_DISTANCE := 1.1
 ## With friends, everybody gets at least this long to study each photo.
-const STUDY_SECONDS := 12.0
+const STUDY_SECONDS := 9.0
 const MAX_ITEMS := 8
 ## The things of one night are spread over this many rooms at most.
 const MAX_ROOMS := 6
-const EXTRA_ROOM_SECONDS := 26.0
+const EXTRA_ROOM_SECONDS := 9.0
 ## Carrying things in from the truck takes a while.
-const WALK_SECONDS := 45.0
+const WALK_SECONDS := 25.0
 ## And up and down the stairs.
-const STAIRS_SECONDS := 25.0
+const STAIRS_SECONDS := 15.0
 ## The very first night is longer.
-const FIRST_JOB_SECONDS := 60.0
+const FIRST_JOB_SECONDS := 30.0
 const REACH := 4.5
 const SYNCS_PER_SECOND := 20.0
 const PHOTO_SIZE := Vector2i(2304, 1296)

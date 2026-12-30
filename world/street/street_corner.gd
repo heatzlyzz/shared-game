@@ -22,7 +22,8 @@ var watchman: Node3D
 var _set: StreetSet
 var _random := RandomNumberGenerator.new()
 var _car: Node3D
-var _lids: Array[Node3D] = []
+var _lamps: Array[Node3D] = []
+var _glows: Array[StandardMaterial3D] = []
 ## How far the car has opened its eyes, and for how long it stays awake.
 var _awake := 0.0
 var _awake_left := 0.0
@@ -54,9 +55,12 @@ func _process(delta: float) -> void:
 		_awake_left = maxf(_awake_left, 1.2)
 	_awake = move_toward(_awake, 1.0 if _awake_left > 0.0 else 0.0, delta * 5.0)
 	_car.scale = Vector3(1.0, 1.0 + (0.022 * sin(_time * 1.6)) * (1.0 - _awake), 1.0)
-	for i in _lids.size():
-		# One eye is quicker than the other.
-		_lids[i].rotation.z = lerpf(-0.95, 0.75, smoothstep(0.25 * i, 0.75 + 0.25 * i, _awake))
+	for i in _lamps.size():
+		# One lamp is quicker than the other.
+		var on := smoothstep(0.25 * i, 0.75 + 0.25 * i, _awake)
+		_lamps[i].visible = on > 0.01
+		_glows[i].emission_energy_multiplier = 2.5 * on
+		(_lamps[i].get_child(0) as OmniLight3D).light_energy = 0.9 * on
 	_drive_bus()
 
 
@@ -90,23 +94,18 @@ func _park() -> void:
 		var car := _set.piece(spot[0], at, turn)
 		_set.wall_box(at + Vector3.UP * 0.8, Vector3(3.6, 1.6, 2.1) if spot[0] == "car_mound" else Vector3(3.2, 1.6, 1.45), turn)
 		if PLATES.has(spot[0]):
-			var plate := _words(car, PLATES[spot[0]], Vector3(1.69 if spot[0] == "car_pickle" else 1.62 if spot[0] == "car_snooze" else 1.47, 0.36 if spot[0] == "car_snooze" else 0.42 if spot[0] == "car_pickle" else 0.5, 0.0), 0.0013, Color(0.16, 0.13, 0.12))
+			var plate := _words(car, PLATES[spot[0]], Vector3(1.69 if spot[0] == "car_pickle" else 1.68 if spot[0] == "car_snooze" else 1.47, 0.36 if spot[0] == "car_snooze" else 0.42 if spot[0] == "car_pickle" else 0.5, 0.0), 0.0013, Color(0.16, 0.13, 0.12))
 			plate.rotation.y = PI / 2.0
 		if spot[0] == "car_pickle":
 			for side: float in [-1.0, 1.0]:
-				var words := _words(car, "PRIZE PICKLES\n(ONE MISSING)", Vector3(-0.25, 1.2, side * 0.862), 0.0024, Color(0.62, 0.12, 0.1))
+				var words := _words(car, "PRIZE PICKLES\n(ONE MISSING)", Vector3(-0.42, 1.19, side * 0.852), 0.0018, Color(0.62, 0.12, 0.1))
 				words.rotation.y = 0.0 if side > 0.0 else PI
 		elif spot[0] == "car_mound":
 			_words(car, "FREE\nCAR", Vector3(0.862, 1.85, 0.12), 0.0017, Color(0.2, 0.12, 0.1)).rotation.y = PI / 2.0
 		elif spot[0] == "car_snooze":
 			_car = car
 			for side: float in [-1.0, 1.0]:
-				var lid := _set.piece("car_lid", Vector3.ZERO, 0.0)
-				lid.get_parent().remove_child(lid)
-				lid.position = Vector3(1.3, 0.83, side * 0.4)
-				car.add_child(lid)
-				StreetSet.keep_small(lid)
-				_lids.append(lid)
+				_add_lamp(Vector3(1.47, 0.75, side * 0.44))
 			var snore := Snore.new()
 			snore.position = Vector3(1.1, 1.35, 0)
 			car.add_child(snore)
@@ -114,6 +113,33 @@ func _park() -> void:
 			var snow := _set.piece("car_snow", Vector3.ZERO, 0.0)
 			snow.get_parent().remove_child(snow)
 			car.add_child(snow)
+
+
+## The sleeping car's headlight, switched on: a glow over the glass and light on the road.
+func _add_lamp(at: Vector3) -> void:
+	var glass := MeshInstance3D.new()
+	var ball := SphereMesh.new()
+	ball.radius = 0.139
+	ball.height = 0.278
+	ball.radial_segments = 24
+	ball.rings = 12
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = Color(1.0, 0.95, 0.75)
+	glow.emission_enabled = true
+	glow.emission = Color(1.0, 0.85, 0.5)
+	glass.mesh = ball
+	glass.material_override = glow
+	glass.scale.x = 0.42
+	glass.position = at
+	glass.visible = false
+	_car.add_child(glass)
+	var light := OmniLight3D.new()
+	light.position.x = 1.2
+	light.light_color = Color(1.0, 0.88, 0.6)
+	light.omni_range = 3.5
+	glass.add_child(light)
+	_lamps.append(glass)
+	_glows.append(glow)
 
 
 func _add_stands() -> void:

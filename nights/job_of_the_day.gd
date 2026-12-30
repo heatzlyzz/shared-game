@@ -9,7 +9,7 @@ const QUIET := 150
 const PER_SECOND := 2
 const MOST_SPEED := 200
 const PHOTO_SECONDS := 14.0
-const ROUND_SECONDS := 100.0
+const ROUND_SECONDS := 75.0
 const LOOKS := 2
 ## Points for one dollar.
 const DOLLAR := 5

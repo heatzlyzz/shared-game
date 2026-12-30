@@ -1,6 +1,7 @@
 class_name Snowballs
 extends Node3D
-## Snowball fights in a snowy town. Hold the left mouse button to pack a ball, let go to throw it.
+## Snowball fights in a snowy town. Click to bend down and roll a ball out of the snow.
+## With a ball in the hand: hold the button to aim, let go to throw.
 ## The host says who throws and who is hit. Every computer flies the balls itself, which looks the same everywhere.
 
 const RADIUS := 0.105
@@ -8,13 +9,19 @@ const FALL := 11.0
 ## From a quick flick to a well packed one.
 const SLOWEST := 10.0
 const FASTEST := 21.0
-const PACK_SECONDS := 0.8
+const PACK_SECONDS := 0.6
+## Rolling a ball on the ground, patting it firm in both hands, and lifting it.
+const ROLL_SECONDS := Emotes.PAT_FROM
+const MAKE_SECONDS := 1.75
+const RISE_SECONDS := 0.32
+const CRUMB_SECONDS := 0.27
+## On the ground it lies this far ahead of the feet, and is this much bigger than when it is pressed together.
+const AHEAD := 0.52
+const LOOSE := 1.5
 const REST_MSEC := 330
 const LIFE := 5.0
 const MOST_MARKS := 36
 const MARK_SECONDS := 14.0
-## Where a ball is held, seen from the feet.
-const HAND := Vector3(-0.56, 1.36, -0.12)
 ## Whoever throws from further away than this from where they stand is not believed.
 const ARM := 3.0
 const BODY := 0.42
@@ -23,6 +30,8 @@ const LOW := 1.15
 const CRIES := ["Splat!", "Bullseye!", "Right on the hat!", "Brrr!", "Cold!", "Snow way!"]
 const FRIENDS := ["Hey! Same team!", "He did not even blink.", "More snow. Thanks.", "Rude."]
 const SLEEPERS := ["Zzz... is it winter?", "Five more minutes!", "Who put the roof on?"]
+
+enum Stage {NONE, ROLLING, HELD}
 
 var player: Player
 var crew: Crew
@@ -36,10 +45,11 @@ var _next := 0
 var _asked := {}
 ## How often everybody hit somebody tonight.
 var _hits := {}
-## 0 to 1 while packing, below 0 with empty hands.
+## Who has a ball or is making one: id -> {stage, age, node, crumbs}.
+var _makers := {}
+## 0 to 1 while aiming, below 0 otherwise.
 var _packed := -1.0
 var _rest := 0.0
-var _in_hand := MeshInstance3D.new()
 var _aim := AimDot.new()
 var _face := SnowOnScreen.new()
 var _marks: Array[MeshInstance3D] = []
@@ -53,11 +63,6 @@ static var _mark_mesh: ArrayMesh
 
 func _ready() -> void:
 	name = "Snowballs"
-	_in_hand.mesh = _make_ball()
-	_in_hand.top_level = true
-	_in_hand.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	_in_hand.hide()
-	add_child(_in_hand)
 	var screen := CanvasLayer.new()
 	screen.layer = 0
 	add_child(screen)
@@ -71,33 +76,140 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_rest = maxf(0.0, _rest - delta)
-	var may := player.can_act and player.emote == "" and not player.is_hidden
-	if _packed >= 0.0:
-		if not may:
-			_packed = -1.0
-			player.throw_pose(false)
-		else:
-			_packed = minf(1.0, _packed + delta / PACK_SECONDS)
-			if not Input.is_action_pressed("grab"):
-				_let_go()
-	_in_hand.visible = _packed >= 0.0
-	_aim.visible = _packed >= 0.0
-	_aim.packed = _packed
-	if _packed >= 0.0:
-		_in_hand.global_position = _hand()
-		_in_hand.scale = Vector3.ONE * lerpf(0.45, 1.0, _packed)
 	for id: int in _arms.keys():
 		_arms[id] -= delta
 		if _arms[id] <= 0.0:
 			_arms.erase(id)
 			_raise_arm(id, false)
+	for id: int in _makers.keys():
+		_show_ball(id, delta)
+	_use_ball(delta)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("grab") and player.can_act and player.emote == "" and _packed < 0.0 and _rest <= 0.0:
+	if not event.is_action_pressed("grab") or not _may() or _packed >= 0.0 or _rest > 0.0:
+		return
+	match stage_of(Net.my_id()):
+		Stage.NONE:
+			_tell(Stage.ROLLING)
+		Stage.HELD:
+			_packed = 0.0
+
+
+func _may() -> bool:
+	return player.can_act and player.emote == "" and not player.is_hidden
+
+
+func stage_of(id: int) -> Stage:
+	return _makers[id]["stage"] if _makers.has(id) else Stage.NONE
+
+
+## My own ball: from the ground into the hand, and off it goes.
+func _use_ball(delta: float) -> void:
+	var stage := stage_of(Net.my_id())
+	if stage != Stage.NONE and not _may():
+		_tell(Stage.NONE)
+		stage = Stage.NONE
+	elif stage == Stage.ROLLING and _makers[Net.my_id()]["age"] >= MAKE_SECONDS:
+		_tell(Stage.HELD)
+		stage = Stage.HELD
+	if stage != Stage.HELD:
+		_packed = -1.0
+	elif _packed >= 0.0:
+		_packed = minf(1.0, _packed + delta / PACK_SECONDS)
+		if not Input.is_action_pressed("grab"):
+			_let_go()
+	elif _rest <= 0.0 and _makers[Net.my_id()]["age"] >= RISE_SECONDS and Input.is_action_pressed("grab"):
+		# Still holding the button since the first snow.
 		_packed = 0.0
-		player.throw_pose(true)
-		sounds.play("snow_scoop", -10.0, 0.08)
+	player.is_aiming = _packed >= 0.0
+	_aim.visible = stage == Stage.HELD
+	_aim.packed = maxf(0.0, _packed)
+
+
+## Everybody sees who bends down and who has a ball. The host passes it on.
+func _tell(stage: Stage) -> void:
+	_set_stage(Net.my_id(), stage)
+	if not Net.is_host():
+		_say.rpc_id(1, stage)
+	elif Net.is_online and Net.is_everyone_ready():
+		_show.rpc(Net.my_id(), stage)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _say(stage: int) -> void:
+	var id := Net.sender()
+	if not Net.is_host() or crew.find(id) == null or stage < Stage.NONE or stage > Stage.HELD:
+		return
+	# Nobody has a ball without making it.
+	if stage == Stage.HELD and stage_of(id) != Stage.ROLLING:
+		return
+	_set_stage(id, stage)
+	if Net.is_everyone_ready():
+		_show.rpc(id, stage)
+
+
+@rpc("authority", "call_remote", "reliable")
+func _show(id: int, stage: int) -> void:
+	if id != Net.my_id():
+		_set_stage(id, stage)
+
+
+func _set_stage(id: int, stage: int) -> void:
+	var who := crew.find(id)
+	if stage == Stage.NONE or who == null:
+		if _makers.has(id):
+			_makers[id]["node"].queue_free()
+			_makers.erase(id)
+	else:
+		if not _makers.has(id):
+			var ball := MeshInstance3D.new()
+			ball.mesh = _make_ball()
+			ball.top_level = true
+			ball.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+			ball.scale = Vector3.ONE * 0.05
+			add_child(ball)
+			_makers[id] = {"node": ball, "crumbs": 0.0}
+		_makers[id]["stage"] = stage
+		_makers[id]["age"] = 0.0
+	if who:
+		who.work = "snow" if stage == Stage.ROLLING else ""
+		_raise_arm(id, stage == Stage.HELD)
+
+
+## Rolls round and round and grows, then goes up into the hand and is pressed together.
+func _show_ball(id: int, delta: float) -> void:
+	var who := crew.find(id)
+	if who == null or who.is_hidden:
+		_set_stage(id, Stage.NONE)
+		return
+	var one: Dictionary = _makers[id]
+	var ball: Node3D = one["node"]
+	one["age"] += delta
+	var frame: Transform3D = who.body_frame()
+	if one["stage"] == Stage.ROLLING:
+		var both: Vector3 = (who.palm("L") + who.palm("R")) / 2.0
+		var up := smoothstep(0.0, 0.25, one["age"] - ROLL_SECONDS)
+		var done := clampf(one["age"] / ROLL_SECONDS, 0.0, 1.0)
+		# The hands have to get there first.
+		var size := lerpf(0.05, LOOSE, smoothstep(0.12, 1.0, done))
+		var turn: float = one["age"] * 9.0
+		var about := Vector3(cos(turn), 0, sin(turn)) * 0.075
+		var ground := frame * (Vector3(0, RADIUS * size * 0.9, AHEAD) + about * (1.0 - up))
+		ball.global_position = ground.lerp(both, up)
+		# Every pat makes it a bit smaller and rounder.
+		ball.scale = Vector3.ONE * lerpf(size, 1.0, smoothstep(0.0, MAKE_SECONDS - ROLL_SECONDS, one["age"] - ROLL_SECONDS))
+		one["last"] = ball.global_position
+		ball.rotate(Vector3(sin(turn + 0.3), 0.2, cos(turn)).normalized(), 9.0 * delta * (1.0 - up))
+		one["crumbs"] -= delta
+		if one["crumbs"] <= 0.0 and done < 0.95:
+			one["crumbs"] = CRUMB_SECONDS
+			Effects.snow(self, ball.global_position, Vector3.UP)
+			sounds.play_at("snow_scoop", ball.global_position, -9.0, 0.22)
+	else:
+		var up := smoothstep(0.0, RISE_SECONDS, one["age"])
+		ball.global_position = one.get("last", _hand(who)).lerp(_hand(who), up)
+		ball.scale = Vector3.ONE
 
 
 func _physics_process(delta: float) -> void:
@@ -105,9 +217,8 @@ func _physics_process(delta: float) -> void:
 		_fly(number, delta)
 
 
-func _hand() -> Vector3:
-	var body := player.get_global_transform_interpolated()
-	return body * (HAND - Vector3(0, 0.45 if player.is_sneaking else 0.0, 0))
+func _hand(who: Node3D) -> Vector3:
+	return who.palm("L", 0.95) + who.body_frame().basis * Vector3(0, 0.05, 0.05)
 
 
 ## Throws at whatever the dot in the middle of the screen is on.
@@ -115,7 +226,7 @@ func _let_go() -> void:
 	var speed := lerpf(SLOWEST, FASTEST, _packed)
 	_packed = -1.0
 	_rest = REST_MSEC / 1000.0 + 0.05
-	var from := _hand()
+	var from := _hand(player)
 	var eye := player.camera.global_position
 	var way := -player.camera.global_basis.z
 	# Nothing between the camera and the thrower counts.
@@ -136,6 +247,8 @@ func _ask(from: Vector3, speed: Vector3) -> void:
 		return
 	if not from.is_finite() or not speed.is_finite() or from.distance_to(who.global_position) > ARM:
 		return
+	if stage_of(id) != Stage.HELD:
+		return
 	_asked[id] = Time.get_ticks_msec() + REST_MSEC
 	_next += 1
 	speed = speed.limit_length(FASTEST + FALL)
@@ -152,6 +265,7 @@ func _throw(number: int, id: int, from: Vector3, speed: Vector3) -> void:
 	add_child(ball)
 	ball.global_position = from
 	ball.reset_physics_interpolation()
+	_set_stage(id, Stage.NONE)
 	_balls[number] = {"node": ball, "speed": speed, "thrower": id, "age": 0.0}
 	sounds.play_at("whoosh", from, -13.0, 0.15)
 	_raise_arm(id, true)

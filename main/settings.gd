@@ -5,6 +5,8 @@ extends Node
 ## Slower than this for a while, and the fancy graphics go off.
 const SLOW_FRAME := 1.0 / 35.0
 const PATIENCE := 6.0
+## How loud each kind is with its slider all the way up.
+const LOUDEST := {"Music": 0.5, "Sounds": 0.5}
 
 var curtain := Curtain.new()
 
@@ -68,7 +70,7 @@ func _dress(air: Environment) -> void:
 func set_volume(bus: String, volume: float) -> void:
 	Career.volumes[bus] = volume
 	var index := AudioServer.get_bus_index(bus)
-	AudioServer.set_bus_volume_db(index, linear_to_db(maxf(volume, 0.001)))
+	AudioServer.set_bus_volume_db(index, linear_to_db(maxf(volume * LOUDEST.get(bus, 1.0), 0.001)))
 	AudioServer.set_bus_mute(index, volume <= 0.0)
 
 

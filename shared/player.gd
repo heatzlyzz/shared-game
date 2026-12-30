@@ -108,9 +108,15 @@ var stride := 0.0
 ## The picture finish. Set grade.danger when somebody is awake.
 var grade := ScreenGrade.new()
 var hands: HandsView
+## Third person: half sideways, so that the work is not hidden behind the back.
+const WORK_TURN := -1.05
 ## The funny move being done, or "", and who takes care of it.
 var emote := ""
 var emotes := EmoteView.new()
+## Something both hands are busy with, one of Emotes.WORK. Nobody walks meanwhile.
+var work := ""
+## Third person: turn to where the camera looks.
+var is_aiming := false
 ## Seconds since the fall began, below 0 on two feet.
 var _tumbling := -1.0
 var _tumble_way := Vector3.ZERO
@@ -268,8 +274,10 @@ func _move(delta: float) -> void:
 	var input := Vector2.ZERO
 	if can_act:
 		input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	if work != "":
+		input = Vector2.ZERO
 	var direction := global_basis * Vector3(input.x, 0.0, input.y)
-	is_sneaking = can_act and Input.is_action_pressed("sneak")
+	is_sneaking = can_act and work == "" and Input.is_action_pressed("sneak")
 	var speed := RUN_SPEED
 	if is_sneaking:
 		speed = SNEAK_SPEED * (TIPTOE if Skills.has("tiptoe") else 1.0) * {"cat": Burglars.SNEAK, "baker": Burglars.ROUND_TIPTOE}.get(Burglars.mine(), 1.0)
@@ -435,7 +443,17 @@ func sit(place: Transform3D) -> void:
 func throw_pose(is_up: bool) -> void:
 	if _avatar:
 		_avatar.one_arm = is_up
-		_avatar.gesture = "wave" if is_up else ""
+		_avatar.gesture = "lob" if is_up else ""
+
+
+## A point on the inside of a glove. See Avatar.palm.
+func palm(side: String, far := 0.8) -> Vector3:
+	return _avatar.palm(side, far)
+
+
+## Where the body is and which way it faces (+Z), as drawn.
+func body_frame() -> Transform3D:
+	return _avatar.get_global_transform_interpolated() if _avatar else get_global_transform_interpolated()
 
 
 func get_up() -> void:
@@ -684,9 +702,11 @@ func _follow(delta: float, at: Vector3) -> void:
 	_distance = free if free < _distance else lerpf(_distance, free, 1.0 - exp(-4.0 * delta))
 	camera.global_position = pivot + camera.global_basis.z * _distance
 	_avatar.visible = _distance > NEAREST or emotes.is_showing()
-	if Vector2(velocity.x, velocity.z).length() > 0.3:
+	if work != "" or is_aiming:
+		_avatar.global_rotation.y = lerp_angle(_avatar.global_rotation.y, global_rotation.y + PI + (WORK_TURN if work != "" else 0.0), 1.0 - exp(-14.0 * delta))
+	elif Vector2(velocity.x, velocity.z).length() > 0.3:
 		_avatar.global_rotation.y = lerp_angle(_avatar.global_rotation.y, atan2(velocity.x, velocity.z), 1.0 - exp(-11.0 * delta))
-	_avatar.emotes.goal = emote
+	_avatar.emotes.goal = emote if emote != "" else work
 	_avatar.animate(delta, Vector2(velocity.x, velocity.z).length(), is_sneaking)
 
 

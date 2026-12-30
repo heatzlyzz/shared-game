@@ -117,7 +117,8 @@ Every night starts with a cardboard model of the house on the desk (`main/night_
 | Hideout with looks and moves, eight reworked burglars, The Long Night, job of the day, replays, voice chat | A | Done |
 | Smooth new character models, eyelids and hair that never clip, new walk and crouch, stair falls, locked doors, tree house with zipline | A | Done |
 | 3D plan of the house before every night | A | Done |
-| Snowball fights in the snow town | A | Done |
+| Snowball fights in the snow town, rolled by hand | A | Done |
+| Shorter nights, quieter sounds, new cars, photo cards for the modes | A | Done |
 | Zoom on the plan, things spread over up to 6 rooms, sounds for each item, rebuilt item, furniture and town models | A | Done |
 | Third town (harbor) with the houseboat | A | In progress |
 | Own rooms for every house, stairs, burglar shop, 30 skills, sleeping grandpa, hiding views, new menus and models, better walking | A | Done |
@@ -138,7 +139,7 @@ Every night starts with a cardboard model of the house on the desk (`main/night_
 - Anything with `@rpc` functions needs a fixed `name` before it is added, or messages between players get lost.
 - Move physics items only right after `await get_tree().physics_frame`, or the move is undone.
 
-Controls: WASD move, Shift sneak, F flashlight, left click pick up or put down (in the snow town: hold and let go to throw a snowball), right click throw, Tab peek, M house plan, Q give the dog a treat, V whistle, B talk (voice chat, off until turned on), G funny moves, E doors, windows, light switches, hiding, computer and driving off, Esc menu.
+Controls: WASD move, Shift sneak, F flashlight, left click pick up or put down (in the snow town: click to bend down and roll a snowball, then hold and let go to throw it), right click throw, Tab peek, M house plan, Q give the dog a treat, V whistle, B talk (voice chat, off until turned on), G funny moves, E doors, windows, light switches, hiding, computer and driving off, Esc menu.
 
 ## Multiplayer
 `main/net.gd` (autoload `Net`) connects players and changes scenes for everybody. The host decides everything in a round: items (`main/job.gd`), grandpa and dog (`gameplay/extras.gd`). Guests ask the host with functions marked `@rpc` and copy what it sends. Alone, you are simply a host without guests, so write new things once, the online way. It uses port 24565 and works on the same Wi-Fi.
@@ -146,7 +147,9 @@ Controls: WASD move, Shift sneak, F flashlight, left click pick up or put down (
 Models: our own Blender scripts are in `art/blender/`, and each one rebuilds its `.glb` files.
 
 ## Notes for the other side
-- Snowballs are in `world/street/snowballs.gd`: the host checks every throw and says who is hit. Sounds: `art/sounds/snowballs.gd`.
+- The pictures on the mode cards are photos of our own models: `art/pictures/modes.gd` takes them, into `nights/pictures/`.
+- How long a night lasts: the constants at the top of `main/job.gd` and `Career.round_seconds()`. How loud the game is at full slider: `LOUDEST` in `main/settings.gd`.
+- Snowballs are in `world/street/snowballs.gd`: the host checks every throw and says who is hit. `player.work` (one of `Emotes.WORK`) is something both hands are busy with: nobody walks meanwhile, and the camera stays put. `palm(side)` is where a glove is. Sounds: `art/sounds/snowballs.gd`.
 - On the house plan the mouse wheel zooms and dragging moves it.
 - Each item has its own sounds: `item.sound("lift")`, `"set"` or `"hit"` gives the name for `job.sounds.play()`. They are made by `art/sounds/items.gd`. A new item needs all three.
 - `main/job.gd` spreads the things over up to `MAX_ROOMS` rooms and both floors, and gives extra time for each extra room.

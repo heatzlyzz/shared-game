@@ -13,6 +13,8 @@ var is_hidden := false
 var pitch := 0.0
 ## The funny move they are doing, or "".
 var emote := ""
+## Something both hands are busy with, one of Emotes.WORK.
+var work := ""
 var sounds: SoundBox
 
 var _avatar := Avatar.new()
@@ -64,7 +66,7 @@ func _physics_process(delta: float) -> void:
 	is_hidden = move.size() > 6 and bool(move[6])
 	_avatar.visible = not is_hidden
 	emote = Emotes.clean(move[7])
-	_avatar.emotes.goal = emote
+	_avatar.emotes.goal = emote if emote != "" else work
 	_seen = true
 	show()
 	if jumped:
@@ -93,7 +95,17 @@ func seat(turn: float) -> void:
 ## One arm goes up to throw a snowball.
 func throw_pose(is_up: bool) -> void:
 	_avatar.one_arm = is_up
-	_avatar.gesture = "wave" if is_up else ""
+	_avatar.gesture = "lob" if is_up else ""
+
+
+## A point on the inside of a glove. See Avatar.palm.
+func palm(side: String, far := 0.8) -> Vector3:
+	return _avatar.palm(side, far)
+
+
+## Where the body is and which way it faces (+Z), as drawn.
+func body_frame() -> Transform3D:
+	return _avatar.get_global_transform_interpolated()
 
 
 func eye_position() -> Vector3:

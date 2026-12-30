@@ -21,11 +21,11 @@ const ALL := {
 	"daily": {"name": "Job of the Day", "short": "One try, same for everybody.", "color": Color("ffe9a8"),
 		"about": "The same job for every burglar in the world. Your first try today counts, and a new one comes at midnight."},
 }
-const RUSH_SECONDS := 90.0
-const RUSH_STAIRS := 25.0
+const RUSH_SECONDS := 70.0
+const RUSH_STAIRS := 15.0
 const RUSH_BONUS := 20.0
 const RELAXED_SECONDS := 1800.0
-const WITNESS_SECONDS := 40.0
+const WITNESS_SECONDS := 30.0
 const WITNESS_LOOKS := 9
 const CHAOS := 3
 ## How often there is something huge in a normal job.

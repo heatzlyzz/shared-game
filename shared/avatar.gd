@@ -49,6 +49,7 @@ const FIDGET_SECONDS := 1.9
 const GESTURES := {
 	"hold": [-0.72, 0.02, -0.75, -0.6],
 	"wave": [-0.1, 2.1, -0.2, 0.5],
+	"lob": [-0.1, 2.1, -0.2, 0.5],
 	"cheer": [-0.35, 2.55, -0.3, 0.1],
 	"scared": [-1.15, 0.42, -1.55, -0.45],
 	"hands_up": [-0.45, 1.8, -0.35, 0.8],
@@ -223,6 +224,13 @@ func _bend(part: MeshInstance3D, part_name: String, holder: String) -> void:
 
 func _place(at: Vector3, on_head: bool) -> Vector3:
 	return shape.head_point(at) if on_head else shape.body_point(at)
+
+
+## A point on the inside of a glove, in global space: 0 is the elbow, 1 the tips of the fingers.
+func palm(side: String, far := 0.8) -> Vector3:
+	var fore: MeshInstance3D = _parts["Fore" + side]
+	var box := fore.mesh.get_aabb()
+	return fore.global_transform * Vector3(box.get_center().x, box.position.y * far, box.get_center().z)
 
 
 ## Where something carried in both hands belongs, in global space.

@@ -35,9 +35,21 @@ def bump(at, size, turn=(0, 0, 0)):
 
 def nightcap(k=1.0, mats=("ClothNight", "ClothWhite")):
     """Droops to +X. Brim at z = 0."""
-    out = [tube([(0, 0, 0.0), (0.02, 0, 0.2), (0.14, 0, 0.42), (0.36, 0, 0.44), (0.5, 0, 0.26)], [0.27, 0.23, 0.15, 0.08, 0.04], M(mats[0]), 14), ring((0, 0, 0.02), 0.26, 0.075, M(mats[1])), ball((0.52, 0, 0.18), 0.085, M(mats[1]), detail=12)]
-    for i in range(3):
-        out.append(ring((0.02 + 0.05 * i * i, 0, 0.14 + 0.1 * i), 0.225 - 0.045 * i, 0.03, M(mats[1]), (0, 18 * i, 0)))
+    knots = [(0, 0.0, 0.27), (0.02, 0.2, 0.235), (0.14, 0.4, 0.16), (0.34, 0.43, 0.09), (0.5, 0.26, 0.045)]
+
+    def along(t):
+        """A smooth line through the knots: x, height and radius at t, 0 to 4."""
+        i = min(int(t), 3)
+        p = [knots[max(0, min(4, i + k))] for k in (-1, 0, 1, 2)]
+        u = t - i
+        return [0.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u ** 3) for a, b, c, d in zip(*p)]
+
+    def piece(t0, t1, fat, mat, n):
+        line = [along(t0 + (t1 - t0) * k / n) for k in range(n + 1)]
+        return tube([(x, 0, z) for x, z, _ in line], [r * fat for *_, r in line], M(mat), 24)
+
+    out = [piece(0, 4, 1.0, mats[0], 18), ring((0, 0, 0.02), 0.26, 0.075, M(mats[1])), ball((0.52, 0, 0.18), 0.085, M(mats[1]), detail=24)]
+    out += [piece(t, t + 0.3, 1.035, mats[1], 3) for t in (0.75, 1.5, 2.25)]
     obj = put(out, 0, 0, 0)[0]
     obj.scale = (k, k, k)
     select(obj)
@@ -45,60 +57,200 @@ def nightcap(k=1.0, mats=("ClothNight", "ClothWhite")):
     return [obj]
 
 
+def outline(w, h, soft=0.35, n=10):
+    """A rounded rectangle, half as wide as w and half as high as h, counter-clockwise."""
+    r, pts = soft, []
+    for cx, cy, a0 in ((1 - r, 1 - r, 0), (r - 1, 1 - r, 90), (r - 1, r - 1, 180), (1 - r, r - 1, 270)):
+        pts += [((cx + r * math.cos(math.radians(a0 + 90 * k / n))) * w, (cy + r * math.sin(math.radians(a0 + 90 * k / n))) * h) for k in range(n + 1)]
+    # long sides get points in between, so that they can follow a curve
+    out = []
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1]):
+        steps = max(1, math.ceil(max(abs(x1 - x0) / w, abs(y1 - y0) / h) / 0.14))
+        out += [(x0 + (x1 - x0) * k / steps, y0 + (y1 - y0) * k / steps) for k in range(steps)]
+    return out
+
+
+def on_skin(skin, middle, u, v, off=0.0):
+    """A point on a curved surface, lifted a little off it. `middle` is inside."""
+    p, e = Vector(skin(u, v)), 0.01
+    normal = (Vector(skin(u + e, v)) - Vector(skin(u - e, v))).cross(Vector(skin(u, v + e)) - Vector(skin(u, v - e))).normalized()
+    return p + normal * (off if normal.dot(p - Vector(middle)) > 0 else -off)
+
+
+def patch(skin, middle, at, size, mat, rim=None, soft=0.35, off=0.01, skew=0.0, thick=0.017):
+    """A window or a sticker that follows a curved surface, with a rim round it."""
+    line = [(at[0] + x + skew * y, at[1] + y) for x, y in outline(size[0], size[1], soft)]
+    n, rings = len(line), 8
+    verts = [on_skin(skin, middle, at[0], at[1], off)]
+    for k in range(1, rings + 1):
+        verts += [on_skin(skin, middle, at[0] + (u - at[0]) * k / rings, at[1] + (v - at[1]) * k / rings, off) for u, v in line]
+    faces = [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)]
+    faces += [(1 + (k - 1) * n + i, 1 + k * n + i, 1 + k * n + (i + 1) % n, 1 + (k - 1) * n + (i + 1) % n) for k in range(1, rings) for i in range(n)]
+    out = solid(verts, faces, mat)
+    normal = out.data.polygons[0].normal
+    if normal.dot(verts[0] - Vector(middle)) < 0:
+        out.data.flip_normals()
+    return [out] + ([tube([*verts[-n:], verts[-n]], [thick] * (n + 1), M(rim), 6)] if rim else [])
+
+
+def wheel(x, y, r=0.31, hub="Chrome", wall="TrimWhite"):
+    """Rubber with a white wall, a painted rim and a shiny cap. Faces +Y or -Y, whichever side it is on."""
+    s = 1 if y > 0 else -1
+    parts = [lathe((0, 0, 0), [(r * 0.5, -0.09), (r * 0.86, -0.095), (r * 0.97, -0.075), (r, -0.04), (r, 0.04), (r * 0.97, 0.075), (r * 0.9, 0.092), (r * 0.64, 0.096), (r * 0.6, 0.08)], "Rubber", 26), lathe((0, 0, 0), [(r * 0.66, 0.098), (r * 0.7, 0.103), (r * 0.8, 0.101), (r * 0.84, 0.095)], wall, 26),
+             lathe((0, 0, 0), [(r * 0.62, 0.09), (r * 0.6, 0.1), (r * 0.52, 0.07), (r * 0.34, 0.062), (0, 0.06)], "CarCream", 26), lathe((0, 0, 0), [(r * 0.36, 0.06), (r * 0.34, 0.095), (r * 0.2, 0.125), (0, 0.133)], hub, 26)]
+    parts += [ball((math.cos(a) * r * 0.45, math.sin(a) * r * 0.45, 0.068), 0.014, M("Iron"), detail=6) for a in [math.tau * k / 8 for k in range(8)]]
+    obj = join(parts)
+    pivot(obj, (0, 0, 0))
+    obj.rotation_euler = (math.radians(-90 * s), 0, 0)
+    obj.location = (x, y - s * 0.1, r)
+    select(obj)
+    bpy.ops.object.transform_apply()
+    return obj
+
+
+CAR_LONG = 1.5
+
+
+def car_side(x, a):
+    """Skin of the lower body: x along the car, a the angle round it (0 is the left side, 90 the top)."""
+    end = max(0.0, 1 - abs(x / CAR_LONG) ** 4.5) ** (1 / 3.2)
+    wide = (0.705 - 0.035 * (x / CAR_LONG) ** 2) * (0.35 + 0.65 * end) * min(1, end * 9)
+    # round wings over the wheels
+    wings = 0.062 * sum(math.exp(-((x - k) / 0.5) ** 4) for k in (-0.9, 0.9))
+    # bonnet and boot fall away softly, the bonnet a little longer
+    top = 0.36 - 0.07 * max(0, x / CAR_LONG) ** 2.2 - 0.05 * max(0, -x / CAR_LONG) ** 2.2
+    c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+    y = math.copysign(abs(c) ** (0.55 if s > 0 else 0.4), c) * (wide + wings * end * max(0.0, 1 - max(0.0, s) ** 1.6 * 1.35))
+    z = 0.62 + math.copysign(abs(s) ** (0.72 if s > 0 else 0.4), s) * (top if s > 0 else 0.3) * (0.25 + 0.75 * end) * min(1, end * 9)
+    return (x, y, z)
+
+
+def car_cabin(a, v):
+    """Skin of the cabin: a the angle round it (0 is ahead, 90 the left), v goes up the wall to 1 and over the roof to 2."""
+    c, s = math.cos(math.radians(a)), math.sin(math.radians(a))
+    up = min(v, 1.0)
+    long_, wide = 0.99 - 0.36 * up ** 1.25, 0.655 - 0.125 * up ** 1.5
+    z = 0.88 + 0.54 * up
+    if v > 1:
+        k = math.radians(90 * (v - 1))
+        long_, wide, z = long_ * math.cos(k) ** 0.62, wide * math.cos(k) ** 0.62, z + 0.135 * math.sin(k)
+    return (-0.17 - 0.05 * up + math.copysign(abs(c) ** 0.55, c) * long_, math.copysign(abs(s) ** 0.55, s) * wide, z)
+
+
+def skinned(skin, us, vs, mat, caps=False):
+    """Closed the short way round (u or v runs over 360 degrees first)."""
+    n = len(us)
+    verts = [skin(u, v) for v in vs for u in us]
+    faces = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(vs) - 1) for i in range(n)]
+    if caps:
+        faces += [tuple(range(n))[::-1], tuple(range((len(vs) - 1) * n, len(vs) * n))]
+    return solid(verts, faces, mat, outward=True)
+
+
 def car(paint_, roof, bumper="Chrome"):
-    """Small, round and fast asleep. The lids over the lamps are pieces of their own: car_lid."""
-    out = [shell_of([bump((0, 0, 0.62), (2.75, 1.36, 0.5)), ball((0.98, 0, 0.72), (0.52, 0.6, 0.36)), ball((-1.0, 0, 0.7), (0.5, 0.62, 0.38))] + [ball((x, s * 0.56, 0.5), (0.47, 0.22, 0.4)) for x in (-0.87, 0.87) for s in (-1, 1)], paint_)]
-    out += [shell_of([bump((-0.18, 0, 1.12), (1.42, 1.1, 0.62), (0, 0, 0)), ball((-0.18, 0, 1.2), (0.85, 0.58, 0.36))], "WindowDark", 0.05), shell_of([ball((-0.2, 0, 1.47), (0.76, 0.57, 0.13)), bump((-0.2, 0, 1.45), (1.05, 0.95, 0.1))], roof, 0.035)]
-    for s in (-1, 1):  # pillars, handles, a strip of chrome, mirrors
-        out += [tube([(x0, s * 0.62, 0.86), (x1, s * 0.52, 1.44)], [0.05, 0.045], M(paint_), 8) for x0, x1 in ((0.68, 0.42), (-0.2, -0.2), (-1.02, -0.78))]
-        out += [tube([(-1.3, s * 0.7, 0.72), (0, s * 0.735, 0.74), (1.3, s * 0.68, 0.72)], [0.022] * 3, M(bumper), 6), block((-0.02, s * 0.73, 0.84), (0.17, 0.05, 0.035), bumper, 0.012), tube([(0.62, s * 0.62, 0.95), (0.62, s * 0.8, 1.02)], [0.018, 0.018], M(bumper), 6), ball((0.6, s * 0.86, 1.04), (0.04, 0.1, 0.08), M(paint_), detail=12), tube([(-0.2, s * 0.722, 0.4), (-0.2, s * 0.722, 0.85)], [0.008, 0.008], M("Rubber"), 4)]
-        # headlamps: ribbed glass in a chrome rim, which a lid covers, and an orange indicator below
-        out += [ball((1.3, s * 0.4, 0.82), (0.125, 0.185, 0.185), M("Zinc"), detail=22), ring((1.365, s * 0.4, 0.82), 0.15, 0.024, M(bumper), (0, 90, 0)), ball((1.355, s * 0.4, 0.82), (0.07, 0.142, 0.142), M("WindowGlow"), detail=20)]
-        out += [tube([(1.4 + 0.018 * math.cos(k * 0.8), s * 0.4 + k * 0.045, 0.82 - 0.115 * math.cos(k * 0.5)), (1.424 - 0.012 * abs(k), s * 0.4 + k * 0.045, 0.82), (1.4 + 0.018 * math.cos(k * 0.8), s * 0.4 + k * 0.045, 0.82 + 0.115 * math.cos(k * 0.5))], [0.006] * 3, M("TrimWhite"), 5) for k in (-2, -1, 0, 1, 2)]
-        out += [ball((1.4, s * 0.55, 0.56), (0.04, 0.075, 0.045), M("Orange"), detail=12), ball((-1.45, s * 0.46, 0.72), (0.05, 0.1, 0.1), M("TailGlow"), detail=12)]
-    out += [tube([(1.42, -0.66, 0.36), (1.56, -0.3, 0.36), (1.56, 0.3, 0.36), (1.42, 0.66, 0.36)], [0.06] * 4, M(bumper), 10), tube([(-1.42, -0.66, 0.36), (-1.54, -0.3, 0.36), (-1.54, 0.3, 0.36), (-1.42, 0.66, 0.36)], [0.06] * 4, M(bumper), 10)]
-    out += [*[tube([(1.47, -0.2, 0.52 + 0.045 * k), (1.505, 0, 0.52 + 0.045 * k), (1.47, 0.2, 0.52 + 0.045 * k)], [0.014] * 3, M(bumper), 6) for k in range(4)], block((1.6, 0, 0.36), (0.03, 0.42, 0.13), "PaperCream", 0.01), tube([(-1.52, 0.35, 0.28), (-1.72, 0.35, 0.27)], [0.05, 0.055], M("Zinc"), 10)]
-    return out + tyres((-0.87, 0.87), 0.6)
+    """A small round town car: real doors, windows with rubber round them, chrome, and wheels in their arches."""
+    axles, low, inside = (-0.9, 0.9), (0, 0, 0.6), (-0.2, 0, 1.1)
+    xs = [CAR_LONG * math.sin(math.pi / 2 * (i / 24 - 1)) for i in range(49)]
+    body = skinned(lambda a, x: car_side(x, a), [360 * i / 72 for i in range(72)], xs, paint_, caps=True)
+    for x in axles:  # the arches are cut out, and dark inside
+        bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=0.385, depth=2.2, location=(x, 0, 0.33), rotation=(math.pi / 2, 0, 0))
+        cut = bpy.context.object
+        cut.data.materials.append(M("Rubber"))
+        mod = body.modifiers.new("arch", "BOOLEAN")
+        mod.operation, mod.object, mod.solver = "DIFFERENCE", cut, "EXACT"
+        select(body)
+        bpy.ops.object.modifier_apply(modifier="arch")
+        bpy.data.objects.remove(cut)
+    bpy.ops.object.shade_auto_smooth()
+    out = [body, block((0, 0, 0.5), (2.5, 0.98, 0.34), "Rubber", 0.03), skinned(car_cabin, [360 * i / 72 for i in range(72)], [i / 10 for i in range(11)], paint_), skinned(car_cabin, [360 * i / 72 for i in range(72)], [0.985 + 0.0] + [1 + i / 9 * 0.995 for i in range(10)], roof)]
+    skin = lambda a, v: car_cabin(a, v)
+    # gutter where the roof begins, glass in every opening, two bright streaks on it
+    out.append(tube([on_skin(skin, inside, 360 * i / 60, 1.0, 0.006) for i in range(61)], [0.02] * 61, M(bumper), 7))
+    for a, half, skew in ((0, 40, 0), (180, 36, 0)):
+        out += patch(skin, inside, (a, 0.53), (half, 0.34), "WindowDark", "Rubber", 0.3)
+    out += [p for a in (16, 25) for p in patch(skin, inside, (a, 0.55), (2.6 if a == 16 else 1.2, 0.25), "PaperBlue", None, 0.6, 0.014, 14)]
+    for s in (-1, 1):
+        out += patch(skin, inside, (s * 73, 0.53), (13.5, 0.32), "WindowDark", "Rubber", 0.35) + patch(skin, inside, (s * 105, 0.53), (13.5, 0.32), "WindowDark", "Rubber", 0.35)
+        out += [p for a in (70, 74) for p in patch(skin, inside, (s * a, 0.54), (1.3 if a == 70 else 0.6, 0.22), "PaperBlue", None, 0.6, 0.014, s * -5)]
+        # wing mirror on a stalk, wipers
+        out += [tube([(0.56, s * 0.58, 0.9), (0.6, s * 0.74, 1.0)], [0.024, 0.02], M(bumper), 8), ball((0.6, s * 0.79, 1.03), (0.055, 0.1, 0.075), M(paint_), detail=28), ball((0.565, s * 0.79, 1.03), (0.03, 0.082, 0.06), M("Zinc"), detail=24)]
+        out.append(tube([on_skin(skin, inside, s * 6 - 3, 0.1, 0.02), on_skin(skin, inside, s * 6 + 17, 0.27, 0.024)], [0.011, 0.008], M("Rubber"), 6))
+    side = lambda x, a: car_side(x, a)
+    for s in (-1, 1):
+        flip = (lambda a: a) if s > 0 else (lambda a: 180 - a)
+        # the door: a seam all the way round, a handle, a chrome strip along the whole side
+        seam = [(x, a) for x, a in [(0.47, 52), (0.475, 20), (0.45, -8), (0.38, -24), (0.2, -30), (-0.2, -30), (-0.33, -27), (-0.4, -10), (-0.42, 20), (-0.42, 52)]]
+        out.append(tube([on_skin(side, low, x, flip(a), 0.0) for x, a in seam], [0.0085] * len(seam), M("Rubber"), 6))
+        strip = [on_skin(side, low, -1.22 + 2.44 * i / 20, flip(8), 0.004) for i in range(21)]
+        out.append(tube(strip, [0.006] + [0.017] * 19 + [0.006], M(bumper), 7))
+        h = on_skin(side, low, -0.27, flip(27), 0.03)
+        out += [tube([h + Vector((-0.075, 0, 0)), h + Vector((0, s * 0.012, 0.004)), h + Vector((0.075, 0, 0))], [0.015, 0.019, 0.015], M(bumper), 8), ball(on_skin(side, low, -0.27, flip(27), 0.0), (0.075, 0.012, 0.03), M("Rubber"), detail=12)]
+        for x in axles:  # a soft lip round each arch, exactly on the skin
+            lip = []
+            for a in range(0, 181, 10):
+                px, pz = x + math.cos(math.radians(a)) * 0.39, 0.335 + math.sin(math.radians(a)) * 0.39
+                on = min((car_side(px, k * 0.5 - 85) for k in range(330)), key=lambda p: abs(p[2] - pz))
+                lip.append((px, s * (abs(on[1]) - 0.008), pz))
+            out.append(tube(lip, [0.026] * len(lip), M(paint_), 9))
+            out.append(wheel(x, s * 0.7, 0.31, bumper))
+        out.append(tube([(-0.5, s * 0.69, 0.35), (0.5, s * 0.69, 0.35)], [0.03, 0.03], M(bumper), 8))  # sill
+        # round lamps in chrome rings, indicators, tail lamps in a ring
+        out += [tube([(0.95, s * 0.44, 0.76), (1.15, s * 0.44, 0.755), (1.36, s * 0.44, 0.75), (1.46, s * 0.44, 0.75)], [0.09, 0.15, 0.172, 0.168], M(paint_), 36), tube([(1.44, s * 0.44, 0.75), (1.485, s * 0.44, 0.75)], [0.17, 0.158], M(bumper), 40), ball((1.47, s * 0.44, 0.75), (0.055, 0.137, 0.137), M("TrimWhite"), detail=32)]
+        out += [tube([(1.519 - 0.002 * k * k, s * 0.44 + 0.035 * k, 0.75 - 0.09 * math.cos(k * 0.45)), (1.529 - 0.002 * k * k, s * 0.44 + 0.035 * k, 0.75), (1.519 - 0.002 * k * k, s * 0.44 + 0.035 * k, 0.75 + 0.09 * math.cos(k * 0.45))], [0.004] * 3, M("Zinc"), 5) for k in (-2, -1, 0, 1, 2)]
+        out += [ball((1.4, s * 0.46, 0.52), (0.05, 0.065, 0.038), M("Orange"), detail=16), tube([(-1.3, s * 0.47, 0.68), (-1.43, s * 0.47, 0.68)], [0.085, 0.08], M(bumper), 22), ball((-1.43, s * 0.47, 0.68), (0.035, 0.066, 0.066), M("TailGlow"), detail=18)]
+    # bonnet seam and badge, a wide grille, bumpers with horns, plate, exhaust
+    out += [tube([on_skin(side, low, 0.86 + 0.5 * math.sin(math.pi * i / 16) ** 0.35, 40 + 100 * i / 16, 0.0) for i in range(17)], [0.0075] * 17, M("Rubber"), 6), tube([on_skin(side, low, 0.8 + 0.6 * i / 8, 90, 0.004) for i in range(9)], [0.012] * 8 + [0.02], M(bumper), 7)]
+    out += [tube([(1.52, y, 0.6), (1.53, y, 0.72)], [0.011, 0.011], M(bumper), 7) for y in [-0.17 + 0.0425 * k for k in range(9)]] + [tube([(1.46, -0.21, z), (1.535, -0.13, z), (1.535, 0.13, z), (1.46, 0.21, z)], [0.017] * 4, M(bumper), 8) for z in (0.59, 0.73)] + [block((1.485, 0, 0.66), (0.06, 0.37, 0.13), "Rubber", 0.01)]
+    for way in (-1, 1):
+        bar = [(way * (1.2 if abs(y) > 0.7 else 1.62 - 0.36 * abs(y) ** 2.4), y, 0.38) for y in (-0.74, -0.66, -0.5, -0.3, 0, 0.3, 0.5, 0.66, 0.74)]
+        out += [tube(bar, [0.045] + [0.055] * 7 + [0.045], M(bumper), 14)] + [tube([(way * 1.63, s * 0.33, 0.29), (way * 1.655, s * 0.33, 0.39), (way * 1.63, s * 0.33, 0.5)], [0.02, 0.036, 0.02], M(bumper), 12) for s in (-1, 1)]
+    out += [block((1.665, 0, 0.36), (0.02, 0.44, 0.135), "PaperCream", 0.008), block((-1.665, 0, 0.36), (0.02, 0.44, 0.135), "PaperCream", 0.008), tube([(-1.35, 0.4, 0.25), (-1.66, 0.4, 0.24)], [0.04, 0.045], M("Zinc"), 14), ball((-1.66, 0.4, 0.24), (0.006, 0.034, 0.034), M("Rubber"), detail=12)]
+    # aerial, back lid with a handle
+    return out + [tube([(0.72, 0.5, 0.9), (0.6, 0.52, 1.75)], [0.01, 0.005], M("Iron"), 6), ball((0.6, 0.52, 1.76), 0.018, M("RedPaint"), detail=10), tube([on_skin(side, low, -0.92 - 0.42 * math.sin(math.pi * i / 16) ** 0.35, 40 + 100 * i / 16, 0.0) for i in range(17)], [0.0075] * 17, M("Rubber"), 6), tube([(-1.47, -0.09, 0.72), (-1.5, 0, 0.72), (-1.47, 0.09, 0.72)], [0.015, 0.02, 0.015], M(bumper), 8)]
 
 
 def car_snooze():
-    """Parked at nine, in bed by ten past: a nightcap, a pillow on the bonnet, a parking ticket for the fourth night."""
-    out = car("CarPeach", "CarCream") + put(nightcap(1.25), -0.25, 0, 1.56, 0, -6)
-    out += [ball((0.95, 0.05, 1.12), (0.3, 0.42, 0.1), M("ClothPillow"), (0, 10, 12), 18)] + [ball((0.95 + a * 0.24, 0.05 + b * 0.36, 1.1 - a * 0.05), (0.07, 0.07, 0.04), M("ClothPillow"), detail=8) for a in (-1, 1) for b in (-1, 1)]
-    return out + [block((0.6, -0.25 + 0.07 * i, 1.12 + 0.02 * i), (0.2, 0.12, 0.012), ("PaperCream", "PaperPink", "PaperCream", "PaperBlue")[i], 0, (0, 35, 15 * i - 20)) for i in range(4)]
+    """Parked at nine, in bed by ten past: a nightcap, and a parking ticket for the fourth night."""
+    out = car("CarPeach", "CarCream") + put(nightcap(1.0), -0.22, 0, 1.53, 0, -4)
+    return out + [block((0.62 - 0.015 * i, -0.12 + 0.075 * i, 1.03 + 0.02 * i), (0.19, 0.12, 0.008), ("PaperCream", "PaperPink", "PaperCream", "PaperBlue")[i], 0, (0, 47, 12 * i - 16)) for i in range(4)]
 
 
-def car_lid():
-    """Covers one lamp of a sleeping car; turned up it is awake. Hinge at the origin."""
-    n, verts, faces = 12, [], []
-    for j in range(7):
-        b = math.pi / 2 * j / 6 * 1.12
-        for i in range(n + 1):
-            a = math.pi * (i / n - 0.5)
-            verts.append((math.cos(b) * math.cos(a) * 0.17, math.sin(a) * 0.205 * math.cos(b) ** 0.6 if j < 6 else 0, 0.205 * math.sin(b) - 0.04))
-    faces = [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(6) for i in range(n)]
-    out = [solid(verts, faces + [f[::-1] for f in faces], "CarPeach")]
-    return out + [tube([(math.cos(a) * 0.172, math.sin(a) * 0.207, -0.045) for a in [math.pi * (i / 8 - 0.5) for i in range(9)]], [0.014] * 9, M("Rubber"), 6)]
+def pickle_skin(x, a):
+    """x along the van, a the angle round it (0 is the left side, 90 the top)."""
+    t = min(abs(x / 1.65), 1.0)
+    r = (0.81 - 0.05 * x / 1.65) * (1 - t ** 3.0) ** (1 / 2.1)
+    return (x, math.cos(math.radians(a)) * r, 1.08 + math.sin(math.radians(a)) * r)
 
 
 def car_pickle():
     """Delivery van of a pickle company that lost its best pickle."""
-    prof = [(0, 0), (0.42, 0.05), (0.66, 0.3), (0.78, 0.8), (0.8, 1.6), (0.76, 2.4), (0.62, 2.95), (0.36, 3.25), (0, 3.3)]
-    body = lathe((0, 0, 0), prof, "CarPickle", 40)
-    body.rotation_euler = (0, math.radians(90), 0)
-    body.location = (-1.65, 0, 1.08)
-    select(body)
-    bpy.ops.object.transform_apply()
-    paint(body, M("CarPickle2"), lambda x, y, z: int((math.atan2(z - 1.08, y) + math.pi) / math.tau * 40) % 8 == 0 and abs(x) < 1.35)
-    out = [body] + [ball((x, math.cos(a) * 0.79, 1.08 + math.sin(a) * 0.79), rng.uniform(0.04, 0.085), M("CarPickle2"), detail=8) for x, a in [(rng.uniform(-1.3, 0.7), rng.uniform(0.2, 2.9)) for _ in range(70)]]
-    out += [shell_of([ball((1.02, 0, 1.3), (0.5, 0.67, 0.36))], "WindowDark", 0.04), tube([(1.44, 0, 0.98), (1.36, 0, 1.4), (0.85, 0, 1.75)], [0.035] * 3, M("CarPickle"), 8), block((0, 0, 0.42), (2.7, 1.1, 0.2), "Iron", 0.05)]
+    inside = (0, 0, 1.08)
+    out = [skinned(lambda a, x: pickle_skin(x, a), [360 * i / 96 for i in range(96)], [1.6499 * math.sin(math.pi / 2 * (i / 32 - 1)) for i in range(65)], "CarPickle", caps=True)]
+    warts = []
+    while len(warts) < 34:
+        x, a = rng.uniform(-1.4, 0.42), rng.uniform(40, 140)
+        if all(math.hypot(x - u, (a - b) / 72) > 0.17 for u, b, _ in warts):
+            warts.append((x, a, rng.uniform(0.05, 0.085)))
+    out += [ball(on_skin(pickle_skin, inside, x, a, -0.012), (k * 1.2, k, k * 0.72), M("CarPickle2"), detail=20) for x, a, k in warts]
+    # cab: a windscreen and a window in each door
+    out += patch(pickle_skin, inside, (1.02, 90), (0.26, 46), "WindowDark", "Rubber", 0.45, 0.012, 0, 0.026) + [tube([on_skin(pickle_skin, inside, 0.72 + 0.56 * i / 6, 90, 0.018) for i in range(7)], [0.016] * 7, M("Rubber"), 10)]
+    out += patch(pickle_skin, inside, (1.0, 66), (0.035, 11), "PaperBlue", None, 0.6, 0.02, 0.004) + [block((0, 0, 0.42), (2.7, 1.1, 0.2), "Iron", 0.05)]
     for s in (-1, 1):
-        out += [ball((1.36, s * 0.36, 0.86), (0.13, 0.15, 0.15), M("Chrome"), detail=16), ball((1.44, s * 0.37, 0.86), (0.08, 0.11, 0.11), M("LampGlow"), detail=14), ball((-1.55, s * 0.36, 0.95), (0.08, 0.09, 0.09), M("TailGlow"), detail=12)]
-        out += [plate((-0.25, s * 0.83, 1.2), [(x * 0.8, z * 0.42) for x, z in arc(1, 0, 345, 23)], 0.05, "TrimWhite"), plate((-0.25, s * 0.815, 1.2), [(x * 0.86, z * 0.48) for x, z in arc(1, 0, 345, 23)], 0.05, "RedPaint"), ball((0.62, s * 0.8, 0.52), (0.42, 0.14, 0.2), M("CarPickle"), detail=14), ball((-1.0, s * 0.74, 0.52), (0.42, 0.14, 0.2), M("CarPickle"), detail=14)]
-    out += [tube([(1.36, -0.6, 0.42), (1.6, 0, 0.42), (1.36, 0.6, 0.42)], [0.065] * 3, M("Chrome"), 10), block((1.67, 0, 0.42), (0.03, 0.46, 0.14), "PaperCream", 0.01), tube([(1.56, -0.2, 0.68), (1.6, 0, 0.62), (1.56, 0.2, 0.68)], [0.02] * 3, M("Rubber"), 6)]
-    # a fork through the roof as an aerial, a bent toothpick flag
-    out += put([tube([(0, 0, -0.3), (0, 0, 0.75)], [0.035, 0.03], M("Chrome"), 8), block((0, 0, 0.8), (0.3, 0.04, 0.08), "Chrome", 0.015)] + [tube([(x, 0, 0.8), (x, 0, 1.12)], [0.02, 0.012], M("Chrome"), 6) for x in (-0.12, -0.04, 0.04, 0.12)], -0.7, 0.1, 1.85, 0, -16)
-    return out + tyres((-1.0, 0.62), 0.68, 0.32)
+        flip = (lambda a: a) if s > 0 else (lambda a: 180 - a)
+        out += patch(pickle_skin, inside, (0.78, flip(13)), (0.2, 15), "WindowDark", "Rubber", 0.35, 0.012, 0, 0.018)
+        seam = [(0.54, -5), (0.53, -20), (0.56, -38), (0.97, -38), (1.02, -20), (1.02, -5)]
+        out += [tube([on_skin(pickle_skin, inside, x, flip(a), 0.002) for x, a in seam], [0.011] * 6, M("Rubber"), 6), tube([on_skin(pickle_skin, inside, 0.58, flip(-12), 0.03), on_skin(pickle_skin, inside, 0.72, flip(-12), 0.03)], [0.018, 0.018], M("Chrome"), 8)]
+        # lamps on stalks beside the nose, tail lamps, the oval sign, mudguards
+        out += [tube([(1.2, s * 0.42, 0.72), (1.42, s * 0.44, 0.74)], [0.13, 0.145], M("CarPickle"), 24), ring((1.425, s * 0.44, 0.74), 0.135, 0.022, M("Chrome"), (0, 90, 0)), ball((1.41, s * 0.44, 0.74), (0.05, 0.12, 0.12), M("LampGlow"), detail=20), ball((-1.55, s * 0.36, 0.95), (0.08, 0.09, 0.09), M("TailGlow"), detail=14)]
+        out += patch(pickle_skin, inside, (-0.42, flip(8)), (0.74, 27), "TrimWhite", "RedPaint", 1.0, 0.016, 0, 0.034)
+        for x in (-1.0, 0.72):
+            guard = [(x + math.cos(math.radians(a)) * 0.4, s * 0.7, 0.34 + math.sin(math.radians(a)) * 0.4) for a in range(0, 181, 6)]
+            out += [tube(guard, [0.03, 0.075, 0.105] + [0.12] * (len(guard) - 6) + [0.105, 0.075, 0.03], M("CarPickle"), 20), wheel(x, s * 0.7, 0.32)]
+        out.append(tube([(1.66 - 0.1, s * 0.3, 0.32), (1.68, s * 0.3, 0.42), (1.66 - 0.1, s * 0.3, 0.54)], [0.02, 0.032, 0.02], M("Chrome"), 10))
+    out += [tube([(1.36, -0.7, 0.42), (1.58, -0.45, 0.42), (1.62, 0, 0.42), (1.58, 0.45, 0.42), (1.36, 0.7, 0.42)], [0.055] * 5, M("Chrome"), 14), block((1.68, 0, 0.42), (0.02, 0.46, 0.14), "PaperCream", 0.008)] + [tube([(1.555, y, 0.58), (1.575, y, 0.78)], [0.013, 0.013], M("Chrome"), 7) for y in [-0.2 + 0.05 * k for k in range(9)]] + [block((1.48, 0, 0.68), (0.14, 0.5, 0.24), "Rubber", 0.05)]
+    # a fork through the roof as an aerial
+    out += put([tube([(0, 0, -0.3), (0, 0, 0.75)], [0.035, 0.03], M("Chrome"), 12), tube([(-0.13, 0, 0.84), (-0.09, 0, 0.77), (0, 0, 0.74), (0.09, 0, 0.77), (0.13, 0, 0.84)], [0.024] * 5, M("Chrome"), 10)] + [tube([(x, 0, 0.8), (x, 0, 1.12)], [0.02, 0.01], M("Chrome"), 8) for x in (-0.125, -0.042, 0.042, 0.125)], -0.7, 0.1, 1.85, 0, -16)
+    return out
 
 
 def car_bed():
@@ -142,7 +294,7 @@ def car_mound():
 
 def car_snow():
     """Lies on the roof, the bonnet and the boot of car_snooze."""
-    return [shell_of([ball((-0.25, 0, 1.56), (0.78, 0.6, 0.14)), ball((1.0, 0, 1.03), (0.4, 0.5, 0.1)), ball((-1.12, 0, 1.03), (0.36, 0.52, 0.12))], "Snowy", 0.05)]
+    return [shell_of([ball((-0.22, 0, 1.52), (0.62, 0.5, 0.11)), ball((1.0, 0, 0.94), (0.34, 0.46, 0.08)), ball((-1.18, 0, 0.92), (0.2, 0.46, 0.09))], "Snowy", 0.05)]
 
 
 def kiosk():
@@ -204,10 +356,7 @@ def hotdog():
     # the sausage in bed: a bun, a blanket of mustard, a nightcap
     out += [shell_of([tube([(-0.62, s * 0.17, 1.24), (0, s * 0.2, 1.22), (0.62, s * 0.17, 1.24)], [0.16, 0.19, 0.16]) for s in (-1, 1)] + [bump((0, 0, 1.15), (1.2, 0.4, 0.12))], "Bun", 0.035)]
     out += [tube([(-0.92, 0, 1.42), (-0.5, 0, 1.36), (0.5, 0, 1.36), (0.92, 0, 1.42)], [0.12, 0.165, 0.165, 0.12], M("Sausage"), 18), tube([(-0.35 + 0.11 * i, 0.08 * (1 if i % 2 else -1), 1.515) for i in range(9)], [0.03] * 9, M("Mustard"), 8)]
-    for s in (-1, 1):  # face on the left end, looking to -Y and up
-        x = -0.72 + s * 0.075
-        out += [tube([(x - 0.045, -0.13, 1.44), (x, -0.142, 1.425), (x + 0.045, -0.13, 1.44)], [0.012] * 3, M("Rubber"), 6)]
-    out += [ball((-0.72, -0.145, 1.375), (0.03, 0.02, 0.022), M("Rubber"), detail=8)] + put(nightcap(0.62, ("ClothMint", "ClothWhite")), -0.86, 0, 1.54, 0, -24)
+    out += put(nightcap(0.62, ("ClothMint", "ClothWhite")), -0.86, 0, 1.54, 0, -24)
     for i, m in enumerate(("Mustard", "RedPaint")):  # bottles that lean on each other
         out += put([lathe((0, 0, 0), [(0.07, 0), (0.075, 0.2), (0.03, 0.27), (0.012, 0.36), (0, 0.36)], m, 12)], 0.52 + 0.14 * i, 0.28, 1.1, 0, (6, -8)[i])
     return out + [block((0.3, -0.45, 0.27), (0.74, 0.03, 0.24), "PaperCream", 0.01, (0, 5, 0)), tube([(0.0, -0.43, 0.55), (0.0, -0.45, 0.4)], [0.01, 0.01], M("Rope"), 5), tube([(0.6, -0.43, 0.55), (0.6, -0.45, 0.35)], [0.01, 0.01], M("Rope"), 5), lathe((0.95, 0.35, 0), [(0.2, 0), (0.23, 0.55), (0.24, 0.55)], "Zinc", 14)] + leaves([ball((0.95, 0.35, 0.55), (0.18, 0.18, 0.06), M("PaperCream"), detail=8)], 26, 0.13, ("PaperCream", "PaperPink"))
@@ -338,4 +487,4 @@ def watch_cap():
     return out + [plate((0, -0.247, 0.112), star, 0.014, "Gold", (-38, 0, 0)), tube([(math.cos(a) * 0.216, -math.sin(a) * 0.216, 0.03 + 0.018 * math.sin(a)) for a in [math.pi * i / 14 for i in range(15)]], [0.007] * 15, M("Rubber"), 6)] + [ball((s * 0.212, -0.01, 0.03), 0.014, M("Gold"), detail=12) for s in (-1, 1)]
 
 
-PIECES = {f.__name__: f for f in (car_snooze, car_lid, car_pickle, car_bed, car_mound, car_snow, kiosk, hotdog, bus, road_block, bell_post, bell, hoop, ball_toy, washing, sentry, watch_cap)}
+PIECES = {f.__name__: f for f in (car_snooze, car_pickle, car_bed, car_mound, car_snow, kiosk, hotdog, bus, road_block, bell_post, bell, hoop, ball_toy, washing, sentry, watch_cap)}
