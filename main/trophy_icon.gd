@@ -12,6 +12,7 @@ const LOOKS := {
 	"peak": ["six", Color("8ed3ea")], "clock": ["shield", Color("e0a05a")], "slide": ["seal", Color("6fc3ff")],
 	"peak_houses": ["six", Color("9fc96b")], "peak_stars": ["shield", Color("7d8fe8")], "skills": ["square", Color("f0c04a")],
 	"gary": ["shield", Color("e58ad0")], "naughty": ["seal", Color("8fd06a")], "dares": ["six", Color("ff9a5c")],
+	"excuse": ["square", Color("f08a7a")], "catch": ["seal", Color("5fc0b5")],
 }
 const WHITE := Color("fffdf6")
 const INK := UiLook.INK
@@ -199,6 +200,19 @@ func _picture() -> void:
 			draw_circle(Vector2(-8, -8), 1.8, INK, true, -1.0, true)
 			for x: float in [6.0, 12.0, 18.0]:
 				_line([x, -16, x + 2, -20 + x * 0.2], INK, 1.8)
+		"excuse": # a speech bubble that says yes
+			_shape([-19, -16, 19, -16, 19, 9, 0, 9, -10, 19, -9, 9, -19, 9], WHITE)
+			_line([-9, -4, -2, 3, 11, -10], INK, 8.0)
+			_line([-9, -4, -2, 3, 11, -10], Color("3fae74"), 4.6)
+		"catch": # a vase, and the two gloves waiting for it
+			for x: float in [-9.0, 0.0, 9.0]:
+				_line([x, -22, x, -16], INK, 2.4)
+			_shape([-4, -11, 4, -11, 3, -6, 8, 0, 5, 8, -5, 8, -8, 0, -3, -6], Color("4f8fd0"))
+			for side: float in [-1.0, 1.0]: # open gloves, thumbs up, seen from the front
+				for finger: Array in [[20, 4, 20, -8], [15, 5, 15.5, -6]]:
+					_line([side * finger[0], finger[1], side * finger[2], finger[3]], INK, 8.0)
+					_line([side * finger[0], finger[1], side * finger[2], finger[3]], Color("f0a93a"), 4.6)
+				_shape([side * 23, 2, side * 20, 15, side * 5, 19, side * 2, 13, side * 11, 9, side * 13, 2], Color("f0a93a"))
 		"dares": # two dice
 			_shape([-20, -8, -4, -14, 3, 2, -13, 9], WHITE)
 			_shape([0, 0, 17, -2, 19, 15, 2, 17], Color("d9503f"))

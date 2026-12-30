@@ -178,6 +178,13 @@ func _physics_process(delta: float) -> void:
 			_follow_host(delta)
 			_animate(delta)
 		return
+	if job.excuse.is_busy():
+		# Waits for an answer, and sees nobody else meanwhile.
+		suspicion = 1.0
+		if is_instance_valid(watched):
+			turn_toward(watched.global_position, delta, 3.0)
+		_animate(delta)
+		return
 	match state:
 		State.WAKING:
 			_timer -= delta
@@ -277,10 +284,13 @@ func _look_for_player(delta: float) -> void:
 			_speech.text = Emotes.RUG_LINES.pick_random()
 		if suspicion >= 1.0 and (Skills.knows(who, "talker") or job.is_first()) and not _talked.has(who):
 			_talked[who] = true
-			_believe()
+			_excuse()
 		elif suspicion >= 1.0:
-			_speech.text = "PUT THAT... back?"
-			caught_somebody.emit()
+			if job.excuse.ask(who):
+				_speech.text = "Well?!"
+				stop()
+			else:
+				catch_them()
 	else:
 		suspicion = maxf(0.0, suspicion - delta)
 
@@ -299,13 +309,23 @@ func _is_lamp(somebody: Node3D, delta: float) -> bool:
 	return true
 
 
-## Falls for an excuse, and shuffles off to bed.
-func _believe() -> void:
+func catch_them() -> void:
+	_speech.text = "PUT THAT... back?"
+	caught_somebody.emit()
+
+
+func _excuse() -> void:
+	believe("Oh. Carry on, then.")
+	spoke.emit("You: \"%s\"   %s: \"Oh. Carry on, then.\"" % [EXCUSES.pick_random(), info["grandpa"]])
+
+
+## Falls for it, and shuffles off to bed.
+func believe(line: String) -> void:
 	suspicion = 0.0
 	_excused = EXCUSED_SECONDS
-	_speech.text = "Oh. Carry on, then."
+	_speech.text = line
 	job.play_for_all(voice("sleepy"), global_position)
-	spoke.emit("You: \"%s\"   %s: \"Oh. Carry on, then.\"" % [EXCUSES.pick_random(), info["grandpa"]])
+	spoke.emit("%s: %s" % [info["grandpa"], line])
 	state = State.LEAVING
 	walk_to(bedroom)
 

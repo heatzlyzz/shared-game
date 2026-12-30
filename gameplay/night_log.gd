@@ -26,7 +26,7 @@ func _ready() -> void:
 
 func note(id: int) -> Dictionary:
 	if not _notes.has(id):
-		_notes[id] = {"drops": 0, "hidden": 0.0, "sneaked": 0.0, "carried": {}, "knocks": 0, "strolled": 0.0}
+		_notes[id] = {"drops": 0, "hidden": 0.0, "sneaked": 0.0, "carried": {}, "knocks": 0, "strolled": 0.0, "catches": 0}
 	return _notes[id]
 
 

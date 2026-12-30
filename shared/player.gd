@@ -39,6 +39,8 @@ const CLAW := 1.6
 const BOTH_ARMS := 1.8
 const MOUSE_SENSITIVITY := 0.0025
 const THROW_SPEED := 6.0
+## A throw to a friend may be a bit faster.
+const PASS_SPEED := 9.0
 const HOLD_STRENGTH := 14.0
 const MAX_HOLD_DISTANCE := 1.8
 ## Something that lags behind this long is stuck, and slips out of the hands. A quick turn does not count.
@@ -74,6 +76,8 @@ const BUMP_SECONDS := 0.36
 var held_item: Grabbable
 ## One end of something big, how many people hold it, and half its length.
 var hauling: Grabbable
+## Returns the friend who would catch a throw now, or null.
+var pass_to := Callable()
 var haul_hands := 1
 var haul_reach := 0.0
 ## Whoever has the photos in their hands can not carry small things, but still help with big ones.
@@ -232,7 +236,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			grab()
 	elif event.is_action_pressed("throw") and held_item:
-		release(-camera.global_basis.z * THROW_SPEED)
+		var friend: Node3D = pass_to.call() if pass_to.is_valid() else null
+		release(Catches.lob(held_item.global_position, Catches.chest(friend)) if friend else -camera.global_basis.z * THROW_SPEED)
 	elif event.is_action_pressed("flashlight") and not third_person and not is_hidden:
 		flashlight.visible = not flashlight.visible
 	elif event.is_action_pressed("goggles") and goggles:
@@ -537,13 +542,27 @@ func grab() -> void:
 		return
 	if has_full_hands:
 		return
-	_highlight.clear()
-	held_item = target
-	add_collision_exception_with(target)
-	ray.add_exception(target)
-	target.gravity_scale = 0.0
-	target.sleeping = false
+	_hold(target)
 	grabbed.emit(target)
+
+
+## Something a friend threw lands in these hands. False when they are busy after all.
+func take(item: Grabbable) -> bool:
+	if held_item or hauling or is_hidden or is_climbing:
+		return false
+	_hold(item)
+	return true
+
+
+func _hold(item: Grabbable) -> void:
+	_highlight.clear()
+	held_item = item
+	_held_for = 0.0
+	_lagging = 0.0
+	add_collision_exception_with(item)
+	ray.add_exception(item)
+	item.gravity_scale = 0.0
+	item.sleeping = false
 
 
 ## Sets the item exactly where the player is looking, or drops it if that is not a flat surface.
@@ -621,7 +640,11 @@ func _update_hint(delta: float) -> void:
 	elif held_item:
 		_held_for += delta
 		# Everybody knows after a few seconds. Putting something down is worth saying again.
-		hint.text = "Left click: put it here" if can_place else ("Left click: drop    Right click: throw" if _held_for < 5.0 else "")
+		var friend: Node3D = pass_to.call() if pass_to.is_valid() else null
+		if friend:
+			hint.text = "Right click: throw it to %s" % Net.players.get(friend.id, {}).get("name", "your friend")
+		else:
+			hint.text = "Left click: put it here" if can_place else ("Left click: drop    Right click: throw" if _held_for < 5.0 else "")
 	else:
 		_held_for = 0.0
 		var target := look_target()

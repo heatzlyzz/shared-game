@@ -69,6 +69,10 @@ var heavy := HeavyLifting.new()
 var mischief := Mischief.new()
 var rival := Rival.new()
 var dares := Dares.new()
+## The question that gets a burglar out of trouble.
+var excuse := Excuse.new()
+## Things that fly from friend to friend.
+var catches := Catches.new()
 ## Seconds from the start of the work until sunrise.
 var night_length := 1.0
 ## Added to how far off still counts as perfect.
@@ -332,6 +336,20 @@ func slip_from_hands(index: int, velocity: Vector3) -> void:
 	items[index].linear_velocity = velocity
 
 
+## Host only. Something in the air is now in the hands of this burglar.
+func hand_over(index: int, id: int) -> void:
+	_holders[index] = id
+	_last_holders[index] = id
+	items[index].gravity_scale = 0.0
+	items[index].sleeping = false
+
+
+## It hit this player at a bad moment: tells the host to let it fall.
+func drop_caught(index: int) -> void:
+	_ask_let_go.rpc_id(1, index, false, Vector3.ZERO, 0.0)
+	items[index].gravity_scale = 1.0
+
+
 func last_holder(item: Grabbable) -> int:
 	return _last_holders.get(items.find(item), 0)
 
@@ -369,10 +387,15 @@ func is_loaded() -> bool:
 	return _photos_ready
 
 
+## Can this player walk and grab now, as far as the menus are concerned?
+func may_act() -> bool:
+	return phase == Phase.WORK and not pause.is_open and not excuse.is_mine
+
+
 ## Gives control back after the photo or the pause menu.
 func _on_resumed() -> void:
-	player.can_act = phase == Phase.WORK
-	if player.can_act:
+	player.can_act = may_act()
+	if phase == Phase.WORK:
 		Pointer.play_with(Input.MOUSE_MODE_CAPTURED)
 
 
@@ -408,14 +431,18 @@ func _start_work() -> void:
 	heavy.name = "Heavy"
 	heavy.job = self
 	add_child(heavy)
-	for part: Node in [mischief, rival, dares]:
+	for part: Node in [mischief, rival, dares, excuse, catches]:
 		part.job = self
 	mischief.name = "Mischief"
 	rival.name = "Rival"
 	dares.name = "Dares"
+	excuse.name = "Excuse"
+	catches.name = "Catches"
 	add_child(mischief)
 	add_child(rival)
 	add_child(dares)
+	add_child(excuse)
+	add_child(catches)
 	var saver := ShadowSaver.new()
 	saver.job = self
 	add_child(saver)
@@ -424,6 +451,7 @@ func _start_work() -> void:
 
 ## Nobody works any more. Everything that was open closes.
 func close_up() -> void:
+	excuse.shut()
 	pc.close()
 	if pause.is_open:
 		pause.close()
@@ -585,6 +613,7 @@ func _ask_let_go(index: int, place: bool, value: Vector3, yaw: float) -> void:
 	_holders.erase(index)
 	if not place and value.length() > 3.0:
 		dares.was_thrown(index)
+		catches.was_thrown(index, id)
 	var is_magic: bool = place and Skills.knows(id, "magnet") and value.distance_to(items[index].home) < MAGNET_DISTANCE
 	if id == Net.my_id():
 		if is_magic:
@@ -597,7 +626,7 @@ func _ask_let_go(index: int, place: bool, value: Vector3, yaw: float) -> void:
 	if friend == null or not value.is_finite():
 		return
 	if not place:
-		item.linear_velocity = value.limit_length(Player.THROW_SPEED)
+		item.linear_velocity = value.limit_length(Player.PASS_SPEED)
 	elif value.distance_to(friend.eye_position()) < REACH:
 		await get_tree().physics_frame
 		item.set_down((item.home if is_magic else value) - Vector3.UP * 0.005, yaw)
@@ -909,7 +938,7 @@ func _on_plan_closed() -> void:
 	sounds.play("rustle")
 	if phase == Phase.WORK:
 		Pointer.give_back(hud.plan)
-		player.can_act = not pause.is_open
+		player.can_act = may_act()
 
 
 func _run_peek(delta: float) -> void:
@@ -930,7 +959,7 @@ func close_peek() -> void:
 	peek_time = 0.0
 	hud.hide_photo()
 	Pointer.give_back(hud)
-	player.can_act = phase == Phase.WORK and not pause.is_open
+	player.can_act = may_act()
 
 
 ## Beside the photo: what was stolen from this room, and what is special about tonight.

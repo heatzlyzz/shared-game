@@ -5,7 +5,7 @@ extends VBoxContainer
 signal collected
 
 const COLUMNS := 7
-const CELL := Vector2(83, 140)
+const CELL := Vector2(83, 104)
 
 var _title := UiLook.ink_label("", 23, UiLook.INK)
 var _state := UiLook.ink_label("", 17, UiLook.RUST)
@@ -63,7 +63,7 @@ func _make_button(id: String) -> Button:
 		spot.grain = 0.0
 		button.add_theme_stylebox_override(state, spot)
 	var is_fresh: bool = Career.trophies.get(id, true) == false
-	var icon := TrophyIcon.new(Career.trophies.has(id), 80, is_fresh, id)
+	var icon := TrophyIcon.new(Career.trophies.has(id), 66, is_fresh, id)
 	button.add_child(icon)
 	icon.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	var title := UiLook.ink_label(Trophies.ALL[id]["name"], 14, UiLook.INK if Career.trophies.has(id) else UiLook.FADED, false)
@@ -74,7 +74,7 @@ func _make_button(id: String) -> Button:
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(title)
 	title.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	title.offset_top = 92.0 - CELL.y
+	title.offset_top = 70.0 - CELL.y
 	var money := UiLook.chip("$%d" % Trophies.ALL[id]["pay"], Color("d93a2b"), 13, Color.WHITE)
 	money.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	money.visible = is_fresh
@@ -96,7 +96,7 @@ func _make_button(id: String) -> Button:
 func _stick(button: Button) -> void:
 	var paid := InkStamp.new("PAID", UiLook.LEAF, 24)
 	button.add_child(paid)
-	paid.position = (CELL - paid.size) / 2.0 - Vector2(0, 18)
+	paid.position = (CELL - paid.size) / 2.0 - Vector2(0, 14)
 	paid.slam()
 	var tween := paid.create_tween()
 	tween.tween_interval(1.6)

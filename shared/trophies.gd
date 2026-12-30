@@ -12,6 +12,8 @@ const ALL := {
 	"gary": {"name": "Thief of thieves", "info": "Scare Grabby Gary so badly that he drops his money.", "pay": 30},
 	"naughty": {"name": "Babysitter", "info": "Bring ten naughty things home.", "pay": 75},
 	"dares": {"name": "Double dare", "info": "Do ten dares.", "pay": 75},
+	"excuse": {"name": "Of course I live here", "info": "Answer the question right when you get caught.", "pay": 30},
+	"catch": {"name": "Safe hands", "info": "Catch something a friend throws to you.", "pay": 30},
 	"storm": {"name": "Rolling thunder", "info": "Finish a stormy night without waking anybody.", "pay": 30},
 	"dark": {"name": "Night vision", "info": "Get everything back during a power cut.", "pay": 30},
 	"ghost": {"name": "Ghost", "info": "Earn three stars in one night.", "pay": 50},

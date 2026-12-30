@@ -52,6 +52,10 @@ func hands_on(item: Grabbable) -> int:
 	return _teams.get(job.items.find(item), []).size()
 
 
+func is_hauling(id: int) -> bool:
+	return _teams.values().any(func(team): return team.has(id))
+
+
 func is_carried(item: Grabbable) -> bool:
 	return hands_on(item) > 0
 

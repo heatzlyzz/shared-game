@@ -5,6 +5,7 @@ extends RefCounted
 ## What was counted -> the title, what is written below it, and how much of it is really a lot.
 const PRIZES := {
 	"knocks": ["Enemy of Furniture", "Bumped and bonked %d times. The chairs have a lawyer now.", 2.0],
+	"catches": ["Safest Hands in Town", "Caught %d flying things. The circus called.", 1.5],
 	"drops": ["Golden Butterfingers", "Dropped things %d times. Gravity says thanks.", 3.0],
 	"hidden": ["Part of the Furniture", "Hid for %d seconds. The wardrobe misses you already.", 14.0],
 	"carried": ["Moving Company of the Year", "Carried %d different things. Now ask for a tip.", 3.0],
@@ -27,7 +28,7 @@ static func pick(notes: Dictionary, ids: Array) -> Dictionary:
 			idle += 1
 			continue
 		for what: String in PRIZES:
-			var amount: float = note[what].size() if note[what] is Dictionary else note[what]
+			var amount: float = note[what].size() if note.get(what) is Dictionary else note.get(what, 0.0)
 			claims.append([amount / PRIZES[what][2], id, what, amount])
 	claims.sort_custom(func(a, b): return a[0] > b[0])
 	var given := {}
