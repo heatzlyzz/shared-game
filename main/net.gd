@@ -6,7 +6,7 @@ signal roster_changed
 signal joined
 signal failed(reason: String)
 
-const VERSION := 8
+const VERSION := 9
 const PORT := 24565
 const MAX_PLAYERS := 4
 const JOIN_SECONDS := 8.0
@@ -110,9 +110,8 @@ func go_to_street() -> void:
 	_go.rpc(false, {"town": Career.town})
 
 
-func go_to_job(house: String) -> void:
-	start_job({"house": house, "seed": randi(), "round": Career.round_number,
-		"photo_seconds": Career.photo_seconds(), "round_seconds": Career.round_seconds()})
+func go_to_job(house: String, mode := "classic") -> void:
+	start_job(Modes.job_args(house, mode))
 
 
 ## Takes everybody to a job. See LongNight.job_args() for what can be in there.

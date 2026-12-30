@@ -90,7 +90,7 @@ func fill(results: Array, pay: int, lost: String, caught: bool, stars: Array[boo
 	_stage.add_child(verdict)
 	_slam(verdict, end, -3.0)
 	if complaints.is_empty():
-		complaints = [RUDE if caught else (AWAKE if not stars[2] else HAPPY[Net.job_args.get("round", 1) % HAPPY.size()])]
+		complaints = [RUDE if caught else (AWAKE if not stars[2] and Modes.now() != "relaxed" else HAPPY[Net.job_args.get("round", 1) % HAPPY.size()])]
 	var says := OwnerSays.new(complaints, Houses.ALL[Net.job_args.get("house", "cottage")].get("who", "grandpa"), 676.0)
 	says.sounds = sounds
 	says.position = Vector2(40, 341)

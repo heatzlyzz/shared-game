@@ -99,7 +99,7 @@ func _refresh() -> void:
 	var inside := 0
 	for i in _rows.size():
 		var item := job.items[i]
-		var is_mine := job.player.held_item == item
+		var is_mine := job.player.held_item == item or job.player.hauling == item
 		var is_in := HousePlan.is_indoors(job.house_id, item.global_position)
 		_rows[i].show_state(is_in and not is_mine, is_mine)
 		inside += int(is_in and not is_mine)

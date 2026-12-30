@@ -75,6 +75,8 @@ func _on_voice(amount: float, at: Vector3) -> void:
 
 ## Nobody hears what happens out in the yard, except for what is done to the house itself.
 func add_noise(amount: float, at: Vector3, is_house := false) -> void:
+	if Modes.now() == "relaxed":
+		return
 	if not is_active or not Net.is_host() or not (is_house or HousePlan.is_indoors(job.house_id, at)):
 		return
 	amount = job.night.muffle(amount) * (FIRST_JOB_NOISE if job.is_first() else 1.0)

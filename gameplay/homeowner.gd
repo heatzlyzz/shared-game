@@ -62,6 +62,8 @@ func _ready() -> void:
 
 ## Something loud happened. Starts waking up, with a warning first.
 func wake(noise_at: Vector3) -> void:
+	if Modes.now() == "relaxed":
+		return
 	_noise_at = noise_at
 	if state == State.SLEEPWALKING:
 		_wake_on_his_feet()

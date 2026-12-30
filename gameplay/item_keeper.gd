@@ -23,7 +23,8 @@ func _ready() -> void:
 	if not Net.is_host():
 		# Their copies follow the host, so what a friend carries must not push somebody into a wall.
 		for item in job.items:
-			job.player.add_collision_exception_with(item)
+			if not item.is_big:
+				job.player.add_collision_exception_with(item)
 		job.player.released.connect(func(item: Grabbable): job.player.add_collision_exception_with(item))
 
 
@@ -42,7 +43,7 @@ func _physics_process(delta: float) -> void:
 		_stuck[item] = _stuck.get(item, 0) + 1
 		if _stuck[item] >= PATIENCE or item.global_position.y < LOWEST:
 			_stuck.erase(item)
-			var spot := job.yard.item_spot(i)
+			var spot := job.truck_spot(i)
 			item.set_down(spot.origin, spot.basis.get_euler().y)
 			job.extras.say_to_all("The %s got stuck. It is back in the truck." % item.item_name)
 

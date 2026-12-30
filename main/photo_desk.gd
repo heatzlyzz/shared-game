@@ -124,6 +124,7 @@ func update(seconds: float, time: LookTime, button: String, is_waiting: bool, he
 	_strip.update(_index, _seen, time)
 	_button.text = button
 	_button.disabled = is_waiting
+	_button.size.x = _wide - 46.0 # longer words made it wider
 	if _help.text != help:
 		_help.text = help
 	_keys.reset_size()

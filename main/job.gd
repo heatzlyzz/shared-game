@@ -31,6 +31,9 @@ const REACH := 4.5
 const SYNCS_PER_SECOND := 20.0
 const PHOTO_SIZE := Vector2i(2304, 1296)
 const WIDEST_PHOTO := 68.0
+## Something huge pays more, and nobody has to hit the spot to the centimeter.
+const BIG_PAY := 3
+const BIG_SLACK := 0.6
 const ITEM := preload("res://shared/grabbable.tscn")
 
 var phase := Phase.PHOTO
@@ -58,6 +61,8 @@ var story := NightLog.new()
 var shift: NightShift
 ## Remembers where everybody was, for the replay after the job.
 var tape: NightTape
+## Pianos and couches.
+var heavy := HeavyLifting.new()
 ## Seconds from the start of the work until sunrise.
 var night_length := 1.0
 ## Added to how far off still counts as perfect.
@@ -68,6 +73,10 @@ var _guide := JobGuide.new()
 var _round_seconds := 0.0
 var _random := RandomNumberGenerator.new()
 var _last_tick := 0
+## In Rush Hour: things that gave their extra seconds already.
+var _paid_time := {}
+var _rush_timer := 0.0
+var _was_blind := false
 ## While looking at the photos again, or null.
 var _peek: LookTime
 ## Who is done with studying the photos.
@@ -148,7 +157,9 @@ func _ready() -> void:
 	Pointer.play_with(Input.MOUSE_MODE_VISIBLE)
 	var names: Array[String] = []
 	names.assign(rooms.map(where_is))
-	hud.set_photos(names, photos)
+	_was_blind = is_blind()
+	hud.set_photos(names, await _covers() if _was_blind else photos)
+	Net.roster_changed.connect(_open_eyes)
 	hud.photo_picked.connect(pick_photo)
 	hud.photo_button_pressed.connect(func():
 		if phase == Phase.PHOTO:
@@ -176,8 +187,9 @@ func _process(delta: float) -> void:
 	elif is_near_computer():
 		help = "[E] use the computer"
 	hud.set_work(time_left, shift.money() if shift else Career.money, peeks_left, _held_text(), help)
-	if player.held_item and (Skills.has("gut") or is_first()) and HousePlan.is_indoors(house_id, player.global_position):
-		hud.heat.feel(player.held_item.global_position.distance_to(player.held_item.home))
+	var in_hands := player.hauling if player.hauling else player.held_item
+	if in_hands and not is_blind() and (Skills.has("gut") or is_first()) and HousePlan.is_indoors(house_id, player.global_position):
+		hud.heat.feel(off_by(in_hands))
 	else:
 		hud.heat.stop()
 	if time_left <= 0.0 and Net.is_host():
@@ -189,6 +201,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if Net.is_host():
 		_carry_for_friends()
+		if Modes.now() == "rush":
+			_give_time(delta)
 		_sync_timer -= delta
 		if Net.is_online and _sync_timer <= 0.0:
 			_sync_timer = 1.0 / SYNCS_PER_SECOND
@@ -230,8 +244,9 @@ func finish(caught := false) -> void:
 	if phase != Phase.WORK or not Net.is_host():
 		return
 	var distances := PackedFloat32Array()
+	heavy.drop_all()
 	for item in items:
-		distances.append(item.global_position.distance_to(item.home))
+		distances.append(off_by(item))
 	if Net.is_online:
 		_send_items()
 	story.publish()
@@ -239,6 +254,28 @@ func finish(caught := false) -> void:
 		shift.remember(caught)
 	tape.publish(caught)
 	_end.rpc(distances, caught, not extras.homeowner.was_woken)
+
+
+## How far this is from where it belongs, in meters that count.
+func off_by(item: Grabbable) -> float:
+	var way := item.global_position - item.home
+	if not item.is_big:
+		return way.length()
+	if absf(way.y) < 0.4: # still in the hands
+		way.y = 0.0
+	return way.length() * BIG_SLACK
+
+
+## In Eyewitness only one of the crew sees the photos.
+func is_blind() -> bool:
+	return Modes.witness() != 0 and Modes.witness() != Net.my_id()
+
+
+## Where a thing waits in the beginning, and where it goes when it got lost.
+func truck_spot(index: int) -> Transform3D:
+	if not items[index].is_big:
+		return yard.item_spot(index)
+	return yard.big_spot(items.slice(0, index).filter(func(item): return item.is_big).size())
 
 
 ## How far off still counts as perfect tonight. One pair of steady hands helps the whole crew.
@@ -306,7 +343,10 @@ func _start_work() -> void:
 		return
 	phase = Phase.WORK
 	time_left = _round_seconds + WALK_SECONDS + EXTRA_ROOM_SECONDS * (rooms.size() - 1) + STAIRS_SECONDS * (HousePlan.stories(house_id) - 1) + (FIRST_JOB_SECONDS if is_first() else 0.0)
-	peeks_left = Career.peeks()
+	if Net.job_args.has("seconds"):
+		time_left = Net.job_args["seconds"]
+	peeks_left = 0 if is_blind() else (Modes.WITNESS_LOOKS if Modes.witness() != 0 else Career.peeks())
+	player.has_full_hands = Modes.witness() == Net.my_id()
 	hud.hide_photo()
 	if pause.is_open:
 		pause.close()
@@ -325,6 +365,9 @@ func _start_work() -> void:
 	tape.name = "Tape"
 	tape.job = self
 	add_child(tape)
+	heavy.name = "Heavy"
+	heavy.job = self
+	add_child(heavy)
 	var saver := ShadowSaver.new()
 	saver.job = self
 	add_child(saver)
@@ -341,6 +384,7 @@ func close_up() -> void:
 	player.can_act = false
 	if player.held_item:
 		player.release()
+	player.hauling = null
 	hud.hide_photo()
 	for loop: String in ["sneaky_music", "rain", "mountain_wind"]:
 		sounds.stop_loop(loop)
@@ -358,7 +402,7 @@ func _end(distances: PackedFloat32Array, caught: bool, was_quiet: bool) -> void:
 	var pay := 0
 	var any_wrong := false
 	var shown_room := 0
-	var factor: float = shift.pay_factor() if shift else Houses.ALL[house_id]["pay"] * night.pay()
+	var factor: float = shift.pay_factor() if shift else Houses.ALL[house_id]["pay"] * night.pay() * Modes.pay()
 	for i in items.size():
 		var grade := "WRONG"
 		var item_pay := 0
@@ -371,10 +415,10 @@ func _end(distances: PackedFloat32Array, caught: bool, was_quiet: bool) -> void:
 		elif not any_wrong:
 			any_wrong = true
 			shown_room = i % rooms.size()
-		item_pay = roundi(item_pay * factor)
+		item_pay = roundi(item_pay * factor * (BIG_PAY if items[i].is_big else 1))
 		pay += item_pay
 		results.append({"name": items[i].item_name, "grade": grade, "pay": item_pay})
-	var stars: Array[bool] = [not any_wrong, results.all(func(result): return result["grade"] == "PERFECT"), was_quiet and not caught]
+	var stars: Array[bool] = [not any_wrong, results.all(func(result): return result["grade"] == "PERFECT"), was_quiet and not caught and Modes.now() != "relaxed"]
 	var xp := Skills.earned(results, stars, Houses.ALL[house_id]["pay"])
 	if Burglars.mine() == Burglars.ROOKIE:
 		xp = roundi(xp * Burglars.LEARNER)
@@ -390,6 +434,7 @@ func _end(distances: PackedFloat32Array, caught: bool, was_quiet: bool) -> void:
 		if Burglars.crew_has("baker"):
 			pay = roundi(pay * Burglars.CAKE)
 		Career.money += pay
+		Modes.book(pay)
 		Career.stars[house_id] = maxi(Career.stars.get(house_id, 0), stars.count(true))
 		is_insured = any_wrong and Skills.has("insured") and randf() < 0.5
 		lost = Career.downgrade() if any_wrong and not is_insured and not is_first() else ""
@@ -554,27 +599,113 @@ func _follow_host(delta: float) -> void:
 			item.global_transform = item.global_transform.interpolate_with(_targets[i], weight)
 
 
+# --- the modes ---
+
+## In Rush Hour everything that comes home gives more time, once.
+func _give_time(delta: float) -> void:
+	_rush_timer -= delta
+	if _rush_timer > 0.0:
+		return
+	_rush_timer = 0.25
+	for i in items.size():
+		if not _paid_time.has(i) and not _holders.has(i) and not heavy.is_carried(items[i]) and off_by(items[i]) <= CLOSE_DISTANCE:
+			_paid_time[i] = true
+			_more_time.rpc(Modes.RUSH_BONUS)
+
+
+@rpc("authority", "call_local", "reliable")
+func _more_time(seconds: float) -> void:
+	time_left += seconds
+	sounds.play("perfect", -5.0)
+	extras.hud.say("That is the spot! +%d seconds" % roundi(seconds))
+
+
+## What everybody sees who is not the eyewitness.
+func _covers() -> Array[Texture2D]:
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(1152, 648)
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(viewport)
+	viewport.add_child(SecretPhoto.new(Net.players[Modes.witness()]["name"]))
+	for i in 3:
+		await RenderingServer.frame_post_draw
+	var image := viewport.get_texture().get_image()
+	viewport.queue_free()
+	image.generate_mipmaps()
+	var covers: Array[Texture2D] = []
+	for i in rooms.size():
+		covers.append(ImageTexture.create_from_image(image))
+	return covers
+
+
+## The eyewitness left. Somebody has to know where everything goes.
+func _open_eyes() -> void:
+	if not _was_blind or is_blind() or phase == Phase.RESULTS:
+		return
+	_was_blind = false
+	var names: Array[String] = []
+	names.assign(rooms.map(where_is))
+	hud.set_photos(names, photos)
+	if phase == Phase.WORK:
+		peeks_left = Career.peeks()
+		extras.hud.say("The eyewitness is gone. The photos are yours now: [Tab]")
+	else:
+		hud.show_photo(photo_index, true)
+
+
 # --- setting up ---
 
 func _place_items_at_home() -> void:
-	var kinds := _shuffled(ItemKinds.ALL.keys())
+	var kinds := _shuffled(ItemKinds.small())
 	var count := mini(Net.job_args.get("items", 3 + _round), MAX_ITEMS)
 	var choices := house.get_node("Rooms").get_children().filter(func(room): return room.get_node("Spots").get_child_count() >= 3)
 	# The first job is always in the first room; later jobs spread through the house.
-	rooms.assign([choices[0]] + _shuffled(choices.slice(1)).slice(0, Net.job_args.get("rooms", 1 + mini(floori(_round / 2.0), 3)) - 1))
+	var others := _shuffled(choices.slice(1))
+	if Net.job_args.get("big", 0) > 1: # not every living room has space for two
+		var roomy := others.filter(func(room): return not BigSpots.of(house_id, room.name).is_empty())
+		if not roomy.is_empty():
+			others.erase(roomy[0])
+			others.push_front(roomy[0])
+	rooms.assign([choices[0]] + others.slice(0, Net.job_args.get("rooms", 1 + mini(floori(_round / 2.0), 3)) - 1))
 	var spots := rooms.map(func(room): return _shuffled(room.get_node("Spots").get_children()))
+	var huge := _pick_huge(count)
 	for i in count:
 		var item: Grabbable = ITEM.instantiate()
 		item.name = "Item%d" % i
-		item.kind = kinds[i]
+		item.kind = huge[i][0] if huge.has(i) else kinds[i]
 		add_child(item)
-		item.noise_made.connect(_on_noise_made)
-		item.home = spots[i % rooms.size()].pop_back().global_position
-		item.set_down(item.home)
+		item.noise_made.connect(_on_noise_made.bind(item))
+		item.home = huge[i][1] if huge.has(i) else spots[i % rooms.size()].pop_back().global_position
+		item.set_down(item.home, huge[i][2] if huge.has(i) else 0.0)
 		if not Net.is_host():
 			item.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 			item.freeze = true
 		items.append(item)
+
+
+## Which of tonight's things are huge: number -> [kind, place, turn]. The same on every computer.
+func _pick_huge(count: int) -> Dictionary:
+	var found := {}
+	var random := RandomNumberGenerator.new()
+	random.seed = hash([night_seed(), "huge"])
+	var kinds := ItemKinds.big()
+	var free: Array = []
+	for i in rooms.size():
+		for spot: Array in BigSpots.of(house_id, rooms[i].name):
+			free.append([i, spot])
+	while found.size() < Net.job_args.get("big", 0) and not free.is_empty() and not kinds.is_empty():
+		var pick: Array = free.pop_at(random.randi() % free.size())
+		# Things belong to the rooms in turn, so it takes the last number that belongs to this room.
+		var number := -1
+		for i in range(pick[0], count, rooms.size()):
+			if not found.has(i):
+				number = i
+		if number < 0:
+			continue
+		var at := Vector3(pick[1][0], rooms[pick[0]].global_position.y, pick[1][1])
+		found[number] = [kinds.pop_at(random.randi() % kinds.size()), at, pick[1][2]]
+		free = free.filter(func(other): return Vector2(other[1][0], other[1][1]).distance_to(Vector2(at.x, at.z)) > 1.9)
+	return found
 
 
 ## Same seed, same order, on every computer.
@@ -590,7 +721,7 @@ func _shuffled(list: Array) -> Array:
 
 func _move_items_to_truck() -> void:
 	for i in items.size():
-		var spot := yard.item_spot(i)
+		var spot := truck_spot(i)
 		items[i].set_down(spot.origin, spot.basis.get_euler().y)
 
 
@@ -628,6 +759,8 @@ func _photo_phase(delta: float) -> void:
 	elif _done.has(Net.my_id()):
 		button = "Waiting for %d more" % missing
 	var help := "[A][D] %d of %d seen" % [hud.rooms_seen(), rooms.size()] if rooms.size() > 1 else "[Enter] when ready"
+	if is_blind():
+		help = "No peeking!"
 	hud.set_look(-1.0 if is_alone else time_left, null, button, is_loading or _done.has(Net.my_id()), help)
 	if Net.is_host() and not is_loading and (missing == 0 or time_left <= 0.0):
 		_start_work.rpc()
@@ -706,6 +839,8 @@ func _show_job_card() -> void:
 	var notes := []
 	if Houses.ALL[house_id].has("quirk"):
 		notes.append([Houses.ALL[house_id]["name"], Houses.ALL[house_id]["quirk"]])
+	if not shift and Modes.now() != "classic":
+		notes.push_front([Modes.ALL[Modes.now()]["name"], Modes.ALL[Modes.now()]["about"], Modes.ALL[Modes.now()]["short"]])
 	notes.append_array(night.notes())
 	hud.show_job_card(shift.title() if shift else "Job %d" % _round, where_is(rooms[photo_index]), names, notes)
 
@@ -744,9 +879,10 @@ func _nearest_room_index() -> int:
 
 ## Which room the carried item belongs in.
 func _held_text() -> String:
-	if player.held_item == null or rooms.size() == 1:
+	var item := player.hauling if player.hauling else player.held_item
+	if item == null or rooms.size() == 1 or is_blind():
 		return ""
-	return "The %s goes in the %s" % [player.held_item.item_name, where_is(rooms[items.find(player.held_item) % rooms.size()])]
+	return "The %s goes in the %s" % [item.item_name, where_is(rooms[items.find(item) % rooms.size()])]
 
 
 func _tick_last_seconds() -> void:
@@ -756,7 +892,10 @@ func _tick_last_seconds() -> void:
 	_last_tick = second
 
 
-func _on_noise_made(loudness: float, at: Vector3) -> void:
+func _on_noise_made(loudness: float, at: Vector3, item: Grabbable) -> void:
+	if item.is_big:
+		play_for_all("piano_crash" if item.kind == "piano" else "couch_bump", at, -3.0)
+		return
 	play_for_all("bump_hard" if loudness > 3.0 else "bump_soft", at)
 
 
@@ -766,9 +905,14 @@ func _aim_photo(camera: Camera3D, room: Node3D) -> void:
 	camera.fov = WIDEST_PHOTO
 	var corners := AABB()
 	for i in range(rooms.find(room), items.size(), rooms.size()):
-		var at := camera.to_local(items[i].home + Vector3.UP * 0.15)
-		var flat := Vector3(at.x / -at.z, at.y / -at.z, 0.0)
-		corners = AABB(flat, Vector3.ZERO) if i < rooms.size() else corners.expand(flat)
+		var points: Array[Vector3] = [items[i].home + Vector3.UP * 0.15]
+		if items[i].is_big:
+			for side: float in [-1.0, 1.0]:
+				points.append(items[i].home + items[i].global_basis.x * items[i].half_length() * side + Vector3.UP * 0.8)
+		for point in points:
+			var at := camera.to_local(point)
+			var flat := Vector3(at.x / -at.z, at.y / -at.z, 0.0)
+			corners = AABB(flat, Vector3.ZERO) if corners == AABB() else corners.expand(flat)
 	var middle := corners.get_center()
 	var half := maxf(corners.size.y / 2.0, corners.size.x / 2.0 * PHOTO_SIZE.y / PHOTO_SIZE.x) * 1.3 + 0.16
 	camera.look_at(camera.to_global(Vector3(middle.x, middle.y, -1.0)))

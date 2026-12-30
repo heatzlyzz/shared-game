@@ -23,5 +23,17 @@ const ALL := {
 	"cuckoo": {"name": "cuckoo clock", "mass": 1.5, "size": Vector3(0.236, 0.414, 0.17)},
 	"gherkin": {"name": "prize pickle", "mass": 1.7, "size": Vector3(0.224, 0.345, 0.224)},
 	"phone": {"name": "telephone", "mass": 1.6, "size": Vector3(0.27, 0.2, 0.195)},
+	"couch": {"name": "pink couch", "mass": 40.0, "size": Vector3(1.48, 0.76, 0.62), "is_big": true},
+	"piano": {"name": "little piano", "mass": 60.0, "size": Vector3(1.2, 1.06, 0.5), "is_big": true},
 	"fish": {"name": "singing fish", "mass": 1.1, "size": Vector3(0.352, 0.232, 0.122)},
 }
+
+
+## What fits into one pair of hands.
+static func small() -> Array:
+	return ALL.keys().filter(func(kind): return not ALL[kind].has("is_big"))
+
+
+## What takes two.
+static func big() -> Array:
+	return ALL.keys().filter(func(kind): return ALL[kind].has("is_big"))

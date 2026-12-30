@@ -40,6 +40,12 @@ func item_spot(index: int) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, -side * PI / 2.0), at)
 
 
+## Too big for the shelves: beside the ramp.
+func big_spot(number: int) -> Transform3D:
+	var side := -1.0 if number % 2 == 0 else 1.0
+	return Transform3D(Basis(Vector3.UP, side * PI / 2.0), Vector3(DOOR_X + side * 1.42, 0.02, 8.75))
+
+
 func spawn_point(index: int) -> Vector3:
 	return TRUCK_AT + Vector3([0.0, 0.0, -0.3, 0.3][index % 4], CARGO_FLOOR + 0.05, [-0.6, -1.7, -2.5, 0.3][index % 4])
 

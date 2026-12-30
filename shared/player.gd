@@ -8,6 +8,9 @@ signal placed(item: Grabbable)
 signal thrown(item: Grabbable)
 signal dropped(item: Grabbable)
 signal stepped(sneaking: bool)
+## Something too big for one pair of hands. HeavyLifting answers by setting "hauling".
+signal wants_to_haul(item: Grabbable)
+signal wants_to_let_go
 
 const CameraFeel := preload("res://shared/effects/camera_feel.gd")
 const HandsView := preload("res://shared/effects/hands_view.gd")
@@ -40,6 +43,12 @@ const MAX_HOLD_DISTANCE := 1.8
 const SLIP_AWAY_SECONDS := 0.3
 const WEDGED_SECONDS := 0.3
 const STEP_LENGTH := 1.3
+## How fast one or two people move with something big, and how tight they hold on to it.
+const DRAG_PACE := 0.5
+const SNEAKY_DRAG_PACE := 0.8
+const TEAM_PACE := 0.8
+const HAUL_ROOM := Vector2(0.2, 0.62)
+const HAUL_PULL := 5.0
 const STAND_HEIGHT := 1.55
 const CROUCH_HEIGHT := 0.7
 const FOLLOW_OFFSET := Vector3(0.55, 1.75, 0.0)
@@ -52,6 +61,12 @@ const SPEED_UP := 26.0
 @export var third_person := false
 
 var held_item: Grabbable
+## One end of something big, how many people hold it, and half its length.
+var hauling: Grabbable
+var haul_hands := 1
+var haul_reach := 0.0
+## Whoever has the photos in their hands can not carry small things, but still help with big ones.
+var has_full_hands := false
 ## Turned off while the photo or the results are on screen.
 var can_act := true:
 	set(value):
@@ -188,7 +203,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif emote != "" and event is InputEventMouseButton:
 		emotes.stop()
 	elif event.is_action_pressed("grab"):
-		if held_item:
+		if hauling:
+			wants_to_let_go.emit()
+		elif held_item:
 			put_down()
 		else:
 			grab()
@@ -238,13 +255,15 @@ func _move(delta: float) -> void:
 		speed = SNEAK_SPEED * (TIPTOE if Skills.has("tiptoe") else 1.0) * {"cat": Burglars.SNEAK, "baker": Burglars.ROUND_TIPTOE}.get(Burglars.mine(), 1.0)
 	elif not third_person:
 		speed = WALK_SPEED * (QUICK if Skills.has("quick") else 1.0) * Burglars.WALK.get(Burglars.mine(), 1.0)
-	speed *= pace
+	speed *= pace * _haul_pace()
 	var flat := Vector2(velocity.x, velocity.z)
 	# On ice it is easy to get going, and hard to stop or turn.
 	var hold := maxf(grip, 0.35) if input != Vector2.ZERO and flat.length() < 1.8 else grip
 	flat = flat.move_toward(Vector2(direction.x, direction.z) * speed, SPEED_UP * hold * delta)
 	velocity.x = flat.x
 	velocity.z = flat.y
+	if hauling:
+		_hold_on()
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 	move_and_slide()
@@ -257,6 +276,32 @@ func _move(delta: float) -> void:
 	_count_steps(delta)
 	_carry_held_item()
 	_update_hint(delta)
+
+
+func _haul_pace() -> float:
+	if hauling == null:
+		return 1.0
+	if haul_hands > 1:
+		return 1.0 if is_sneaking else TEAM_PACE
+	return SNEAKY_DRAG_PACE if is_sneaking else DRAG_PACE
+
+
+## Nobody walks away from their end of the piano, or into it.
+func _hold_on() -> void:
+	var way := (hauling.global_position - global_position) * Vector3(1, 0, 1)
+	var far := way.length()
+	if far < 0.05:
+		return
+	way /= far
+	var reach := haul_reach
+	if reach == 0.0: # alone, any side will do
+		reach = lerpf(hauling.half_depth(), hauling.half_length(), absf(way.dot(hauling.global_basis.x)))
+	var toward := velocity.dot(way)
+	var most := far - reach
+	if most > HAUL_ROOM.y:
+		velocity += way * (maxf(toward, (most - HAUL_ROOM.y) * HAUL_PULL) - toward)
+	elif most < HAUL_ROOM.x:
+		velocity += way * (minf(toward, (most - HAUL_ROOM.x) * HAUL_PULL) - toward)
 
 
 ## Squeezed in between furniture, the physics engine sometimes allows no way out at all. Then this finds the nearest free spot.
@@ -378,6 +423,12 @@ func grab() -> void:
 	var target := ray.get_collider() as Grabbable
 	if target == null:
 		return
+	if target.is_big:
+		_highlight.clear()
+		wants_to_haul.emit(target)
+		return
+	if has_full_hands:
+		return
 	_highlight.clear()
 	held_item = target
 	add_collision_exception_with(target)
@@ -457,6 +508,8 @@ func _update_hint(delta: float) -> void:
 		place_marker.hide_ghost()
 	if not can_act:
 		hint.text = ""
+	elif hauling:
+		hint.text = "Left click: let go" if haul_hands > 1 else ("Left click: let go    A friend can take the other end!" if Net.players.size() > 1 else "Left click: let go    Sneaking drags it quietly")
 	elif held_item:
 		_held_for += delta
 		# Everybody knows after a few seconds. Putting something down is worth saying again.
@@ -464,14 +517,18 @@ func _update_hint(delta: float) -> void:
 	else:
 		_held_for = 0.0
 		var target := look_target()
-		hint.text = "Left click: pick up the %s" % target.item_name if target else ""
+		hint.text = ""
+		if target and target.is_big:
+			hint.text = "Left click: grab one end of the %s" % target.item_name
+		elif target:
+			hint.text = "You hold the photos! Tell the others where it goes" if has_full_hands else "Left click: pick up the %s" % target.item_name
 	hint.visible = hint.text != ""
 	_place_hint()
 
 
 ## Under the crosshair when there is something to pick up, out of the way in the corner while carrying.
 func _place_hint() -> void:
-	var is_carrying := held_item != null
+	var is_carrying := held_item != null or hauling != null
 	var spot := 1.0 if is_carrying else 0.5
 	hint.anchor_left = spot
 	hint.anchor_right = spot
@@ -501,7 +558,7 @@ func _update_height(delta: float) -> void:
 
 ## The item that a click would pick up, or null.
 func look_target() -> Grabbable:
-	return ray.get_collider() as Grabbable if can_act and held_item == null and not third_person and not is_hidden else null
+	return ray.get_collider() as Grabbable if can_act and held_item == null and hauling == null and not third_person and not is_hidden else null
 
 
 ## Dust from under something that was just put down, once it has settled into place.

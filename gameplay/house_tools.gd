@@ -145,7 +145,7 @@ func _physics_process(delta: float) -> void:
 func _find_near() -> void:
 	var player := job.player
 	near = null
-	if player.is_climbing or not player.can_act or player.slip < 1.0:
+	if player.hauling or player.is_climbing or not player.can_act or player.slip < 1.0:
 		return
 	var best := Usable.REACH
 	for thing in things:

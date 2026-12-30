@@ -8,10 +8,17 @@ const ItemModels := preload("res://shared/items/item_models.gd")
 const QUIET_SPEED := 1.0
 ## Stops one bump from being heard twice, and covers items settling after being set down.
 const QUIET_TIME := 0.12
+## Something big bumps into a lot of things at once.
+const BIG_QUIET_TIME := 0.7
+const BIG_LOUDNESS := 1.3
 
 @export var kind := "vase"
 
 var item_name := "item"
+## Takes two people to carry. HeavyLifting moves it.
+var is_big := false
+## Scrapes along the floor. That noise is counted somewhere else.
+var is_dragged := false
 ## Where the owner had it. Set by the job at the start of a round.
 var home := Vector3.ZERO
 
@@ -24,6 +31,7 @@ func _ready() -> void:
 	var info: Dictionary = ItemKinds.ALL[kind]
 	item_name = info["name"]
 	mass = info["mass"]
+	is_big = info.has("is_big")
 	var shape := BoxShape3D.new()
 	shape.size = info["size"]
 	$Shape.shape = shape
@@ -46,6 +54,20 @@ func set_down(at: Vector3, yaw := 0.0) -> void:
 	reset_physics_interpolation()
 
 
+func half_length() -> float:
+	return ($Shape.shape as BoxShape3D).size.x / 2.0
+
+
+func half_depth() -> float:
+	return ($Shape.shape as BoxShape3D).size.z / 2.0
+
+
+## Does somebody stand in it, or closer than this?
+func is_around(feet: Vector3, margin: float) -> bool:
+	var at := to_local(feet)
+	return absf(at.x) < half_length() + margin and absf(at.z) < half_depth() + margin and absf(at.y) < 1.6
+
+
 func _physics_process(delta: float) -> void:
 	_quiet_left -= delta
 	# Bumps are reported after the item has already bounced, so remember how fast it was going.
@@ -54,5 +76,10 @@ func _physics_process(delta: float) -> void:
 
 func _on_body_entered(_body: Node) -> void:
 	if _quiet_left <= 0.0 and _last_speed > QUIET_SPEED:
+		if is_big:
+			_quiet_left = BIG_QUIET_TIME
+			if not is_dragged:
+				noise_made.emit(minf(_last_speed * BIG_LOUDNESS, 6.0), global_position)
+			return
 		_quiet_left = QUIET_TIME
 		noise_made.emit(_last_speed * mass, global_position)

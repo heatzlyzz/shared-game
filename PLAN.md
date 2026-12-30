@@ -22,6 +22,12 @@ For one player, or up to four on the same Wi-Fi. Godot 4.8 standard, not .NET (b
 - From the second job on, a night can be special: thunderstorm, power cut, midnight snack, creaky floor, sleepwalker or balloon party (`gameplay/night.gd`).
 - Three stars for each house: everything back, all perfect, nobody woke up.
 
+## Heavy things and modes
+- From job 2 on there can be a couch or a piano (`is_big` in `shared/item_kinds.gd`). It waits beside the ramp and pays three times as much. One person can only drag an end (loud, unless sneaking), two people lift it (`gameplay/heavy_lifting.gd`). On stairs it slides down.
+- Where they can stand is in `shared/big_spots.gd`. Run `art/rooms/big_spots.gd` again after moving furniture.
+- The door of a house opens the mode selector (`nights/mode_screen.gd`): Classic, Moving Day, Eyewitness, Rush Hour, Chaos Night, Sweet Dreams, The Long Night, Job of the Day. Rules and pay are in `nights/modes.gd`. `Net.go_to_job(house, mode)` starts one.
+- Network version is 9: both players need the same new copy.
+
 ## Slapstick
 - Running into loose furniture makes it wobble and then fall (`gameplay/wobbly.gd`, `gameplay/knocks.gd`). Something tall in your hands bonks on doorways. E sets things upright.
 - The owner comments on every wrong item on the results page (`main/owner_notes.gd`), and friends win silly awards (`gameplay/night_awards.gd`). `gameplay/night_log.gd` remembers what everybody did.

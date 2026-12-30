@@ -93,7 +93,7 @@ func close() -> void:
 
 
 func buy_look() -> bool:
-	if _look or Career.money < look_cost():
+	if _look or _job.is_blind() or Career.money < look_cost():
 		return false
 	Career.money -= look_cost()
 	Career.save()
@@ -214,6 +214,9 @@ func _update_text() -> void:
 	var missing := look_cost() - Career.money
 	_buy.text = "See the photos\nagain  $%d" % look_cost() if missing <= 0 or looking else "Photos: $%d\nYou need $%d more" % [look_cost(), missing]
 	_buy.disabled = looking or missing > 0
+	if _job.is_blind():
+		_buy.text = "The eyewitness\nhas the photos"
+		_buy.disabled = true
 
 
 func _map_name(story: int) -> String:

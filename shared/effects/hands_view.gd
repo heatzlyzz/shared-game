@@ -8,6 +8,8 @@ const LAYER := 1 << 19
 const SETTLE_TIME := 0.13
 const TORCH_POSE := Vector3(0.25, -0.235, -0.44)
 const REACH_POSE := Vector3(-0.21, -0.27, -0.5)
+const HAUL_POSE := Vector3(0.0, -0.33, -0.62)
+const HAUL_GRIP := Vector2(0.26, 0.0)
 const DOWN := Vector3(0.0, -0.34, 0.1)
 
 ## Held by the foot, because the middle is too thin or in the way.
@@ -173,7 +175,8 @@ func _settle(delta: float) -> void:
 
 
 func _pose_hands(delta: float) -> void:
-	var is_holding := _item != null
+	var is_hauling := player.hauling != null
+	var is_holding := _item != null or is_hauling
 	_holding = _ease_to(_holding, 1.0 if is_holding else 0.0, 11.0 if is_holding else 8.0, delta)
 	_torch_up = _ease_to(_torch_up, 0.0 if is_holding else 1.0, 9.0, delta)
 	var target := player.look_target()
@@ -195,7 +198,9 @@ func _pose_hands(delta: float) -> void:
 		var idle := Transform3D(Basis.from_euler(Vector3(0.5, 0.3 * side, 0.0)), Vector3(0.24 * side, -0.36, -0.55) + DOWN * 0.7)
 		if side < 0.0:
 			idle.origin = idle.origin.lerp(REACH_POSE + bob + drift, _reach * _raise)
-		var hug := _item_place * Transform3D(Basis.from_euler(Vector3(0.62, 0.6 * side, -0.1 * side)), Vector3((_grip.x + 0.02) * side, _grip.y, 0.012))
+		var place := Transform3D(Basis.IDENTITY, HAUL_POSE + bob + drift) if is_hauling and _item == null else _item_place
+		var grip := HAUL_GRIP if is_hauling and _item == null else _grip
+		var hug := place * Transform3D(Basis.from_euler(Vector3(0.62, 0.6 * side, -0.1 * side)), Vector3((grip.x + 0.02) * side, grip.y, 0.012))
 		var pose := idle.interpolate_with(hug, _holding)
 		pose.origin += throw + DOWN * (1.0 - _raise)
 		if side < 0.0:

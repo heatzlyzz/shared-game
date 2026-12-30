@@ -33,6 +33,8 @@ var _newcomer_time := 0.0
 var _pause: PauseMenu
 var _shop: ShopScreen
 var _board: BoardScreen
+## Picking a mode for a house, or null.
+var _modes: ModeScreen
 ## The arrival movie is on: keys belong to it.
 var _is_arriving := false
 
@@ -120,7 +122,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("ui_cancel"):
 		_pause.toggle()
-	elif event.is_action_pressed("finish") and not _pause.is_open and _shop == null and _board == null and _near != "":
+	elif event.is_action_pressed("finish") and not _pause.is_open and _shop == null and _board == null and _modes == null and _near != "":
 		if _near == BOARD:
 			read_board()
 			return
@@ -164,6 +166,18 @@ func read_board() -> void:
 	Pointer.borrow(_board)
 
 
+## What kind of night will it be?
+func pick_mode(house: String) -> void:
+	player.can_act = false
+	_modes = ModeScreen.new(house)
+	_modes.closed.connect(func():
+		Pointer.give_back(_modes)
+		_modes = null
+		player.can_act = true)
+	add_child(_modes)
+	Pointer.borrow(_modes)
+
+
 ## Takes everybody to the next town, once there are enough stars.
 func drive() -> void:
 	var next := Towns.after(street.town)
@@ -183,8 +197,11 @@ func use_door(id: String) -> void:
 	if not Net.is_host():
 		return
 	if Career.owns(id):
-		sounds.play("door")
-		Net.go_to_job(id)
+		if Career.round_number == 1: # the first job is always the normal one
+			sounds.play("door")
+			Net.go_to_job(id)
+		else:
+			pick_mode(id)
 	elif Career.buy_house(id):
 		sounds.play("unlock")
 		var lock: Node3D = _locks[id]

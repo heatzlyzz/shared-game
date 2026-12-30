@@ -316,7 +316,8 @@ static func _values() -> Dictionary:
 
 static func _clean_records(from: Variant) -> Dictionary:
 	var found := {}
-	var numbers := {"long_night": {"houses": 0, "money": 0, "rank": ""}, "daily": {"day": "", "score": 0, "streak": 0, "best": 0, "best_day": ""}}
+	var numbers := {"long_night": {"houses": 0, "money": 0, "rank": ""}, "daily": {"day": "", "score": 0, "streak": 0, "best": 0, "best_day": ""},
+		"mode": {"id": "classic"}, "mode_best": {"classic": 0, "moving": 0, "witness": 0, "rush": 0, "chaos": 0, "relaxed": 0}}
 	if from is Dictionary:
 		for kind: String in numbers:
 			if from.get(kind) is Dictionary and not from[kind].is_empty():
