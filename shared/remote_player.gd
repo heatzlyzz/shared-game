@@ -5,6 +5,7 @@ extends Node3D
 const SMOOTHING := 14.0
 const STAND_EYES := 1.55
 const CROUCH_EYES := 0.7
+const TOO_CLOSE := 0.85
 const HOLD_OFFSET := Vector3(0.22, -0.5, -0.95)
 
 var id := 0
@@ -64,7 +65,7 @@ func _physics_process(delta: float) -> void:
 	pitch = move[2]
 	is_sneaking = bool(move[3])
 	is_hidden = move.size() > 6 and bool(move[6])
-	_avatar.visible = not is_hidden
+	_avatar.visible = not is_hidden and not _is_in_the_way()
 	emote = Emotes.clean(move[7])
 	_avatar.emotes.goal = emote if emote != "" else work
 	_seen = true
@@ -80,6 +81,16 @@ func _physics_process(delta: float) -> void:
 	if _walked > Player.STEP_LENGTH and sounds:
 		_walked = 0.0
 		sounds.play_at("footstep_%d" % randi_range(1, 4), global_position, -14.0 if is_sneaking else -4.0, 0.08)
+
+
+## Somebody looks out of a wardrobe, right into the inside of this head.
+func _is_in_the_way() -> bool:
+	var camera := get_viewport().get_camera_3d()
+	var player := camera.get_parent() as Player if camera else null
+	if player == null or not player.is_hidden:
+		return false
+	var way := global_position - camera.global_position
+	return Vector2(way.x, way.z).length() < TOO_CLOSE and absf(way.y) < 2.0
 
 
 ## Moves the mouth. 0 is silent, 1 is shouting.

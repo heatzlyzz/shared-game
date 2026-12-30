@@ -1,6 +1,7 @@
 class_name HidingSpot
 extends Usable
 ## A wardrobe, bed or desk to disappear in. Its state is the id of whoever is inside, 0 when free.
+## The owner of the house also locks burglars up in it. Then only a friend gets them out, see BatFight.
 
 ## Model name -> eye height inside, what to call it, and what it looks like from in there.
 const PLACES := {
@@ -12,6 +13,7 @@ const PLACES := {
 
 ## Closer than this, a wall fills the whole view.
 const NEAREST_WALL := 1.3
+const PICK_SECONDS := 1.4
 
 var words := ""
 var eyes := 1.0
@@ -21,6 +23,15 @@ var inside: PackedScene
 var view := Transform3D.IDENTITY
 var way_out := Vector3.ZERO
 
+## Whoever is inside did not go in by themself.
+var is_locked := false:
+	set(value):
+		is_locked = value
+		_show_lock()
+## Host only: who picked the lock.
+var freed_by := 0
+
+var _padlock: Node3D
 var _around: Node3D
 var _job: Job
 
@@ -81,6 +92,8 @@ func _process(_delta: float) -> void:
 
 
 func prompt(player: Player) -> String:
+	if is_locked:
+		return _job.fight.locked_words() if state == Net.my_id() else "Hold [E] to pick the lock"
 	if state == Net.my_id():
 		return "[E] come out"
 	if state != 0 or player.is_hidden:
@@ -89,14 +102,34 @@ func prompt(player: Player) -> String:
 
 
 func can_use(player: Player) -> bool:
-	return player.is_hidden or player.held_item == null
+	return is_locked or player.is_hidden or player.held_item == null
+
+
+func hold_seconds(player: Player) -> float:
+	return PICK_SECONDS if is_locked and state != Net.my_id() and not player.is_hidden else 0.0
+
+
+func sound() -> String:
+	return "locked" if is_locked else super()
+
+
+func used_by(_player: Player) -> void:
+	if is_locked and state == Net.my_id():
+		_job.fight.rattle(index)
 
 
 func wanted_state(player_id: int) -> int:
+	if is_locked:
+		if state == player_id:
+			return -1
+		freed_by = player_id
+		return 0
 	return player_id if state == 0 else (0 if state == player_id else -1)
 
 
 func noise(is_sneaking: bool) -> float:
+	if is_locked:
+		return 1.5
 	return 1.0 if is_sneaking else 4.0
 
 
@@ -107,11 +140,74 @@ func set_state(value: int) -> void:
 	if job == null:
 		return
 	if value == Net.my_id():
-		if job.extras.homeowner.state != Homeowner.State.ASLEEP:
+		if not is_locked and job.extras.homeowner.state != Homeowner.State.ASLEEP:
 			Settings.win_trophy("hide")
 		job.player.hide_in(view, eyes)
 	elif before == Net.my_id():
-		job.player.come_out(way_out)
+		job.player.come_out(_free_way_out(job))
+	if value == 0 and is_locked:
+		is_locked = false
+		job.fight.was_freed(before, freed_by)
+		freed_by = 0
+
+
+## Not into the friend who just opened it: a step to the side then.
+func _free_way_out(job: Job) -> Vector3:
+	var friends := job.crew.everyone().filter(func(one: Node3D) -> bool: return one != job.player)
+	var out := -view.basis.z
+	var side := view.basis.x
+	var query := PhysicsShapeQueryParameters3D.new()
+	var shape := CapsuleShape3D.new()
+	shape.radius = 0.3
+	shape.height = 1.5
+	query.shape = shape
+	query.exclude = [job.player.get_rid()]
+	for way: Vector3 in [Vector3.ZERO, side * 0.85, -side * 0.85, out * 0.9, side * 0.7 + out * 0.6, -side * 0.7 + out * 0.6]:
+		var at := way_out + way
+		if friends.any(func(one: Node3D) -> bool: return one.global_position.distance_to(at) < 0.75):
+			continue
+		query.transform = Transform3D(Basis.IDENTITY, at + Vector3.UP * 0.82)
+		var line := PhysicsRayQueryParameters3D.create(way_out + Vector3.UP * 0.9, at + Vector3.UP * 0.9)
+		line.exclude = query.exclude
+		var space := get_world_3d().direct_space_state
+		if way == Vector3.ZERO or (space.intersect_shape(query, 1).is_empty() and space.intersect_ray(line).is_empty()):
+			return at
+	return way_out
+
+
+## A fat brass padlock on the front. Whoever is inside does not see it.
+func _show_lock() -> void:
+	if _padlock:
+		_padlock.queue_free()
+		_padlock = null
+	if not is_locked or state == Net.my_id():
+		return
+	_padlock = Node3D.new()
+	add_child(_padlock)
+	_padlock.global_transform = view * Transform3D(Basis(Vector3.UP, PI), Vector3(0, maxf(0.3, eyes * 0.75), -0.05))
+	var body := BoxMesh.new()
+	body.size = Vector3(0.17, 0.14, 0.06)
+	var bow := TorusMesh.new()
+	bow.inner_radius = 0.045
+	bow.outer_radius = 0.068
+	var hole := CylinderMesh.new()
+	hole.top_radius = 0.016
+	hole.bottom_radius = 0.016
+	hole.height = 0.012
+	var slot := BoxMesh.new()
+	slot.size = Vector3(0.012, 0.05, 0.012)
+	for piece: Array in [[bow, Vector3(0, 0.075, 0), Color("aab2bf")], [body, Vector3.ZERO, Bat.BRASS], [hole, Vector3(0, 0.012, 0.028), Color("2b2433")], [slot, Vector3(0, -0.018, 0.028), Color("2b2433")]]:
+		var part := MeshInstance3D.new()
+		part.mesh = piece[0]
+		part.position = piece[1]
+		if piece[0] == bow or piece[0] == hole:
+			part.rotation.x = PI / 2.0
+		var paint := StandardMaterial3D.new()
+		paint.albedo_color = piece[2]
+		paint.roughness = 0.4
+		paint.metallic = 0.3 if piece[0] != hole and piece[0] != slot else 0.0
+		part.material_override = paint
+		_padlock.add_child(part)
 
 
 ## Made at the start of the night, so that nothing stutters when somebody hides.

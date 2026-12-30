@@ -104,7 +104,7 @@ func tell(answer: int, right: int) -> void:
 	for i in _buttons.size():
 		_buttons[i].mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_buttons[i].modulate = UiLook.MINT if i == right else (UiLook.CORAL if i == answer else Color(1, 1, 1, 0.35))
-	_foot.text = "He believes it!" if answer == right else ("Too slow!" if answer < 0 else "Uh oh. Here comes the bat...")
+	_foot.text = "He believes it!" if answer == right else ("Too slow!" if answer < 0 else "Uh oh. Now you did it...")
 	await get_tree().create_timer(Excuse.TOLD_SECONDS).timeout
 	if not is_asking:
 		hide()

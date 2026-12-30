@@ -24,6 +24,8 @@ var light := SpotLight3D.new()
 var fury := 0.0
 ## Hidden in bed, and in his dreams.
 var bat := Bat.new()
+var _dazed := 0.0
+var _dazed_from := 1.0
 
 var _parts := {}
 var _body := Node3D.new()
@@ -105,7 +107,9 @@ func animate(delta: float, walked: float, _is_moving: bool) -> void:
 		_parts["Leg" + side].position = Vector3(0.115 - 0.23 * i + sway, height, 0)
 		Gait.reach(_parts["Leg" + side], _parts["Shin" + side], _parts["Foot" + side], _gait.ankle_at(i), THIGH, SHIN, _gait.foot_basis(i))
 	_lean = lerpf(_lean, 0.03 + 0.07 * amount + 0.1 * anger, 1.0 - exp(-6.0 * delta))
-	_body.rotation = Vector3(_lean, cos(angle) * 0.07 * amount, -sway * 1.7)
+	_dazed = maxf(0.0, _dazed - delta)
+	var daze := sqrt(_dazed / _dazed_from)
+	_body.rotation = Vector3(_lean - (0.2 + 0.1 * cos(_time * 5.0)) * daze, cos(angle) * 0.07 * amount, -sway * 1.7 + 0.17 * sin(_time * 5.0) * daze)
 	_body.position = Vector3(sway, height + 0.004 * sin(_time * 1.6), 0) - _body.basis * Vector3(0, HIP_HEIGHT, 0)
 	var arm: Node3D = _parts["ArmL"]
 	arm.rotation.x = lerpf(cos(angle - 0.3) * 0.38 * amount, -1.5, anger)
@@ -125,6 +129,19 @@ func animate(delta: float, walked: float, _is_moving: bool) -> void:
 func swing(wind: float) -> void:
 	_swing = 0.0
 	_wind = wind
+
+
+## Right now, whatever he was waiting for.
+func hurry() -> void:
+	if _swing >= 0.0:
+		_swing = maxf(_swing, _wind - HIT_SECONDS * 0.6)
+
+
+## Something hit his head. Rocks on his heels for so long.
+func stagger(seconds: float) -> void:
+	_swing = -1.0
+	_dazed = seconds
+	_dazed_from = maxf(seconds, 0.1)
 
 
 ## Nothing stopped the bat.

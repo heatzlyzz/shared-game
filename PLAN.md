@@ -155,6 +155,9 @@ Models: our own Blender scripts are in `art/blender/`, and each one rebuilds its
 - `main/job.gd` spreads the things over up to `MAX_ROOMS` rooms and both floors, and gives extra time for each extra room.
 - Caught? `gameplay/excuse.gd` asks the burglar one question about the house, once a night each. Add questions in `_question()` and `ABOUT`. Right: he goes to bed. Wrong or too slow: he comes with the bat. `job.may_act()` says whether menus let the player move.
 - The bat: `gameplay/bat_fight.gd` runs the chase (`Homeowner.State.CHASING`), the swings and who is hit. All numbers are at the top. During a swing `Engine.time_scale` goes down for the whole crew, so real-time things must use `Time.get_ticks_msec()`. The green strip is `gameplay/weave_bar.gd`, the step aside is `player.weave()`. The second bonk ends the night. Sounds: `art/sounds/bat.gd`.
+- Weapons: `gameplay/bat.gd` has what each owner swings (`HOUSES`, `KINDS`). A new house has the bat until it gets a line there.
+- Throwing at the owner: `BatFight.is_stopped()` decides. He sees stars, or while he swings he hits it back to the thrower, who can catch it.
+- Second bonk with friends: locked up in a wardrobe (`HidingSpot.is_locked`), a friend holds E to pick the lock, and after `LOCK_HOLDS` seconds it breaks. Caught only when nobody is left to help. Alone, you pick the lock from the inside (`rattle()`, three times in the green), once a night.
 - `gameplay/catches.gd`: a thrown thing is caught by a friend who faces it with empty hands. Throwing while looking at a friend aims by itself (`player.pass_to`). `job.hand_over(index, id)` puts a thing into somebody's hands (host only).
 - Both players need the same version: `Net.VERSION` is 14, and older games cannot join. Raise it when a message between players changes.
 Write new signals, functions or scenes the other person needs here.

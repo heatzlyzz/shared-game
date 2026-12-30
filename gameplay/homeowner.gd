@@ -384,6 +384,7 @@ func _animate(delta: float) -> void:
 
 func _build() -> void:
 	model = HomeownerModel.new(info["pajamas"], VIEW_ANGLE, info.get("who", "grandpa"))
+	model.bat.become(Bat.of_info(info))
 	add_child(model)
 	_speech = _speech_label(2.05)
 

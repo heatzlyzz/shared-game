@@ -12,7 +12,7 @@ const LOOKS := {
 	"peak": ["six", Color("8ed3ea")], "clock": ["shield", Color("e0a05a")], "slide": ["seal", Color("6fc3ff")],
 	"peak_houses": ["six", Color("9fc96b")], "peak_stars": ["shield", Color("7d8fe8")], "skills": ["square", Color("f0c04a")],
 	"gary": ["shield", Color("e58ad0")], "naughty": ["seal", Color("8fd06a")], "dares": ["six", Color("ff9a5c")],
-	"excuse": ["square", Color("f08a7a")], "catch": ["seal", Color("5fc0b5")], "weave": ["six", Color("e8c05a")],
+	"excuse": ["square", Color("f08a7a")], "catch": ["seal", Color("5fc0b5")], "weave": ["six", Color("e8c05a")], "beaned": ["shield", Color("b58be8")], "jailbreak": ["square", Color("7fb2f0")],
 }
 const WHITE := Color("fffdf6")
 const INK := UiLook.INK
@@ -210,6 +210,18 @@ func _picture() -> void:
 			_shape([-9, 6, 9, -17, 16, -19, 19, -16, 17, -9, -6, 9], Color("d9a05b"))
 			for at: Vector2 in [Vector2(-17, -5), Vector2(-12, -13), Vector2(8, 14), Vector2(15, 7)]:
 				_line([at.x, at.y, at.x + 5, at.y - 6], INK, 2.6)
+		"jailbreak": # an open padlock
+			for wide: float in [8.0, 4.4]:
+				_line([-8, 0, -8, -11, -4, -17, 3, -17, 7, -12, 7, -9], INK if wide > 5.0 else Color("aab2bf"), wide)
+			_shape([-16, -1, 16, -1, 16, 19, -16, 19], GOLD)
+			_ball(0, 6, 3.4, INK)
+			_line([0, 7, 0, 13], INK, 3.4)
+		"beaned": # a nightcap, a flying boot and stars
+			_shape([-17, 14, -14, 1, -4, -7, 7, -5, 13, 3, 14, 14], Color("5b8fe0"))
+			_shape([-20, 11, 17, 11, 17, 18, -20, 18], WHITE)
+			_shape([-3, -22, 6, -22, 6, -14, 16, -11, 16, -6, -3, -6], Color("a8683a"))
+			StarRow.star(self, Vector2(-15, -11), 6.0, GOLD)
+			StarRow.star(self, Vector2(17, 2), 4.5, GOLD)
 		"catch": # a vase, and the two gloves waiting for it
 			for x: float in [-9.0, 0.0, 9.0]:
 				_line([x, -22, x, -16], INK, 2.4)

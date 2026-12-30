@@ -533,6 +533,10 @@ func seat(turn: float) -> void:
 
 ## Disappears into a hiding spot, looking along -Z of view.
 func hide_in(view: Transform3D, eyes: float) -> void:
+	if is_tumbling(): # carried off before they could get up
+		_tumbling = -1.0
+		is_climbing = false
+		emotes.stop()
 	_start_slip(0.0)
 	is_hidden = true
 	# Whoever is under the desk must not shove the things on top of it.

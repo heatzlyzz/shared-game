@@ -3,7 +3,9 @@ extends Node
 ## He is sure now, and he has a bat. He runs after the burglar and swings: slow enough to see it coming, so weave out of the way.
 ## While the bat comes, the night goes into slow motion for the whole crew, and a baseball rolls over a strip of paper:
 ## pressing the key in the green gets the burglar out of the way.
-## The first bonk knocks somebody over, the second one ends the night. After enough misses his back gives up.
+## The first bonk knocks somebody over. After the second one they are locked up in a wardrobe until a friend picks the lock.
+## With nobody left to do that, the night is over. Who plays alone gets to pick the lock from the inside, once a night. After enough misses his back gives up.
+## Something thrown at him makes him see stars. While he swings he hits it instead: a home run, straight back to who threw it.
 ## The host moves him and decides who is hit.
 
 const PACE := 2.75
@@ -35,7 +37,22 @@ const BONKS := 2
 const WEAVE_MSEC := 420
 const DOWN_MSEC := 4600
 const GRUDGE := 6.0
-const BATTLE_CRIES := ["Batter up!", "Out! OUT of my house!", "I was champion in 1961!", "Come here, you raccoon!"]
+## The locks in these houses are old.
+const LOCK_HOLDS := 50.0
+const PINS := 3
+const PIN_SECONDS := 1.15
+const LOCK_LINES := ["Stay in there and think about it!", "That will keep you busy!", "One down. Now, where is my pillow?"]
+## Seconds he sees stars. Every time he gets used to it a little more.
+const DAZED := [2.6, 1.8, 1.0]
+## How close to him something has to fly to hit him, and how close for his bat.
+const TOUCHES := 0.6
+const BATS_AT := 1.7
+const BATS_ARC := deg_to_rad(80.0)
+## The owner, as somebody who throws things.
+const BATTER := -1
+const OUCHES := ["Ow! Who threw that?!", "My poor noggin!", "I felt that one!", "That was MY %s!"]
+const RETURNS := ["Return to sender!", "Out of the park!", "Still got it!"]
+const BATTLE_CRIES := ["Out! OUT of my house!", "Come here, you raccoon!"]
 const WHIFFS := ["Hold still!", "Strike one!", "Ooh, my hip!", "That was a warm-up!"]
 const HITS := ["HOME RUN!", "And stay down!", "Right in the stripes!"]
 
@@ -55,15 +72,27 @@ var _safe := {}
 var _hint := PanelContainer.new()
 var _words := KeyHints.new(20)
 var _bar := WeaveBar.new()
+var _bar_y := 0.0
 ## Peer id -> how well they weaved out of the way of this swing.
 var _weaved := {}
 ## Seconds of slow motion left, in the time of the night.
 var _slow_left := 0.0
 var _is_slow := false
 var _swings := 0
+var _dazes := 0
+## Busy carrying somebody off.
+var _is_locking := false
+## Playing alone: whether the one lock of the night was used, and how many of its pins are up.
+var _was_locked_alone := false
+var _pins := 0
+## Host only: hiding spot -> seconds its lock still holds.
+var _locks := {}
+## Counts up with every swing, so the whoosh of one that ended early stays away.
+var _swing_number := 0
 
 
 func _ready() -> void:
+	Net.roster_changed.connect(_look_who_is_left, CONNECT_DEFERRED)
 	job.player.weaved.connect(func(): _tell_weave.rpc_id(1, _bar.result))
 	job.player.can_weave = _press
 	var layer := CanvasLayer.new()
@@ -85,6 +114,7 @@ func _ready() -> void:
 	layer.add_child(_bar)
 	_bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_bar.position += Vector2(0, 92)
+	_bar_y = _bar.position.y
 
 
 func _exit_tree() -> void:
@@ -115,13 +145,20 @@ func _press() -> bool:
 func _process(delta: float) -> void:
 	if job.phase != Job.Phase.WORK:
 		return
+	for spot: HidingSpot in _locks.keys():
+		_locks[spot] -= delta
+		if _locks[spot] <= 0.0:
+			_locks.erase(spot)
+			job.tools._change.rpc(spot.index, 0)
 	_slow_left -= delta
 	if _slow_left > 0.0 or _is_slow:
 		var real := delta / maxf(0.05, Engine.time_scale)
 		_is_slow = true
 		Engine.time_scale = move_toward(Engine.time_scale, SLOW, real / SLOW_DOWN) if _slow_left > 0.0 else move_toward(Engine.time_scale, 1.0, real / SPEED_UP)
 		_is_slow = _slow_left > 0.0 or Engine.time_scale < 1.0
-	_hint.visible = _bar.visible
+	_hint.visible = _bar.visible and not job.player.is_hidden
+	# Out of the way of the words about the lock.
+	_bar.position.y = _bar_y - (95.0 if job.player.is_hidden else 0.0)
 	if _hint.visible:
 		_words.text = "[Space] weave when the ball is in the green"
 		if _bar.visible and not _bar.is_running():
@@ -144,15 +181,84 @@ func begin(who: Node3D) -> void:
 	_total = 0.0
 	_misses = 0
 	_swings = 0
+	_dazes = 0
 	_repath = 0.0
-	owner_.say(BATTLE_CRIES.pick_random(), "angry", true)
-	job.extras.say_to_all("%s has a bat! Run, hide, or weave out of the way!" % owner_.info["grandpa"])
+	owner_.say((BATTLE_CRIES + weapon()["cries"]).pick_random(), "angry", true)
+	job.extras.say_to_all("%s has %s! Run, hide, weave, or throw something!" % [owner_.info["grandpa"], weapon()["name"]])
 	job.tape.mark("seen", job.crew.id_of(who), who.global_position, owner_.info["grandpa"], 4.0)
+
+
+## What he swings in this house.
+func weapon() -> Dictionary:
+	return Bat.KINDS[Bat.of_house(job.house_id)]
+
+
+## Something flies through the house. True if he stops it, one way or the other.
+func is_stopped(index: int, by: int) -> bool:
+	var owner_ := job.extras.homeowner
+	if by == BATTER or not owner_.visible or not owner_.state in [Homeowner.State.SEARCHING, Homeowner.State.LEAVING, Homeowner.State.CHASING]:
+		return false
+	var item := job.items[index]
+	var way := item.global_position - owner_.global_position
+	if way.y < 0.0 or way.y > 2.0:
+		return false
+	way.y = 0.0
+	if _wind >= 0.0 and way.length() < BATS_AT and owner_.global_basis.z.angle_to(way) < BATS_ARC:
+		_home_run(index, by)
+		return true
+	if way.length() < TOUCHES:
+		_daze(index, by)
+		return true
+	return false
+
+
+## He hits that, and not the burglar in front of him.
+func _home_run(index: int, by: int) -> void:
+	var owner_ := job.extras.homeowner
+	var item := job.items[index]
+	_wind = -1.0
+	_rest = MISS_REST
+	_misses += 1
+	owner_.say(RETURNS.pick_random(), "huh")
+	var thrower := job.crew.find(by)
+	var goal := owner_.global_position + owner_.global_basis.z * 4.0 + Vector3.UP
+	if thrower and not thrower.is_hidden:
+		goal = Catches.chest(thrower)
+	item.linear_velocity = Catches.lob(item.global_position, goal).limit_length(11.0)
+	item.angular_velocity = Vector3(9, 4, 0)
+	job.catches.was_thrown(index, BATTER)
+	_show_home_run.rpc(item.global_position)
+
+
+func _daze(index: int, by: int) -> void:
+	var owner_ := job.extras.homeowner
+	var item := job.items[index]
+	var thrower := job.crew.find(by)
+	var line: String = OUCHES.pick_random()
+	line = line % item.item_name if line.contains("%s") else line
+	if owner_.state != Homeowner.State.CHASING:
+		if thrower == null:
+			return
+		begin(thrower) # now he knows that somebody is there
+	elif thrower and not thrower.is_hidden:
+		owner_.watched = thrower
+	owner_.stop()
+	_rest = DAZED[mini(_dazes, DAZED.size() - 1)]
+	_dazes += 1
+	_lost = 0.0
+	_wind = -1.0
+	owner_.say(line, "huh")
+	var back := (item.global_position - owner_.global_position) * Vector3(1, 0, 1)
+	item.linear_velocity = back.normalized() * 1.2 + Vector3.UP * 1.6
+	_show_daze.rpc(by, owner_.global_position + Vector3.UP * 1.75, _rest)
 
 
 ## Every step of the chase.
 func chase(delta: float) -> void:
 	var owner_ := job.extras.homeowner
+	if _is_locking:
+		owner_.stop()
+		return
 	_total += delta
 	if _wind >= 0.0:
 		_swing(delta)
@@ -262,7 +368,7 @@ func _swing(delta: float) -> void:
 		_show_bonk.rpc(id, somebody.eye_position(), owner_.global_position, bonks[id])
 		if bonks[id] >= BONKS:
 			owner_.watched = somebody
-			_out()
+			_out(id)
 
 
 func _is_in_arc(at: Vector3) -> bool:
@@ -295,11 +401,92 @@ func _give_up(line: String) -> void:
 	owner_.believe(line)
 
 
-## Lets the second bonk sink in, and then it is over.
-func _out() -> void:
+## Lets the second bonk sink in, and then it is over. Or somebody goes into the wardrobe.
+func _out(id: int) -> void:
+	_is_locking = true
 	await get_tree().create_timer(1.3).timeout
-	if job.phase == Job.Phase.WORK:
+	var spot := _free_spot(id)
+	var is_alone := Net.players.size() < 2 and not _was_locked_alone
+	if spot and (is_alone or not _free_friends().is_empty()):
+		await get_tree().create_timer(Emotes.FALLS["tumble_back"]["seconds"] - 1.4).timeout
+	_is_locking = false
+	if job.phase != Job.Phase.WORK or not Net.players.has(id):
+		return
+	if spot == null or spot.state != 0 or (_free_friends().is_empty() and not is_alone):
 		job.extras.homeowner.catch_them()
+		return
+	_was_locked_alone = _was_locked_alone or is_alone
+	_pins = 0
+	_locks[spot] = LOCK_HOLDS
+	_lock_up.rpc(spot.index, id)
+	job.extras.say_to_all("Locked %s! Pick the lock: press [E] when the ball is in the green." % spot.words if is_alone else "%s is locked %s! A friend has to pick the lock." % [_name(id), spot.words])
+	_give_up(LOCK_LINES.pick_random())
+
+
+## Who could still let somebody out.
+func _free_friends() -> Array:
+	return job.crew.everyone().filter(func(somebody: Node3D) -> bool:
+		var id := job.crew.id_of(somebody)
+		return bonks.get(id, 0) < BONKS and Net.players.has(id))
+
+
+## The nearest one that is empty. A wardrobe if there is one: it has doors to lock.
+func _free_spot(id: int) -> HidingSpot:
+	var somebody := job.crew.find(id)
+	var best: HidingSpot = null
+	var nearest := INF
+	for thing in job.tools.things:
+		if somebody and thing is HidingSpot and thing.state == 0:
+			var way: Vector3 = thing.global_position - somebody.global_position
+			var far := Vector2(way.x, way.z).length() + absf(way.y) * 6.0 + (0.0 if thing.words.contains("wardrobe") else 60.0)
+			if far < nearest:
+				nearest = far
+				best = thing
+	return best
+
+
+## Somebody left the game. If only the locked ones are still here, it is over.
+func _look_who_is_left() -> void:
+	if Net.is_host() and job.phase == Job.Phase.WORK and not _locks.is_empty() and _free_friends().is_empty():
+		job.extras.homeowner.catch_them()
+
+
+## Called on every computer. "by" is only known to the host, and 0 when the lock gave up by itself.
+func was_freed(id: int, by: int) -> void:
+	if not Net.is_host():
+		return
+	for spot: HidingSpot in _locks.keys():
+		if spot.state == 0:
+			_locks.erase(spot)
+	if not Net.players.has(id):
+		return
+	bonks[id] = BONKS - 1 # no second chance is free
+	_safe[id] = Time.get_ticks_msec() + DOWN_MSEC
+	_show_free.rpc(id, by)
+	job.extras.say_to_all("%s got %s out! Shh, now sneak." % [_name(by), _name(id)] if by != 0 else ("Click! You are out. Next time will be the last!" if _pins >= PINS else "The old lock broke. %s is free!" % _name(id)))
+
+
+## What E does for whoever is inside.
+func locked_words() -> String:
+	if Net.players.size() > 1:
+		return "Locked in! [E] bang on it, so a friend finds you"
+	return "[E] now! In the green!" if _bar.is_running() else "Locked in! [E] pick the lock  %d / %d" % [_pins, PINS]
+
+
+## Whoever is inside pressed E.
+func rattle(index: int) -> void:
+	if Net.players.size() > 1:
+		_show_banging.rpc(index)
+	elif not _bar.is_running():
+		_bar.start(randf(), WeaveBar.width(_pins + 1), PIN_SECONDS)
+	elif _press():
+		_pins += 1
+		if _pins >= PINS:
+			job.tools._change.rpc(index, 0)
+
+
+func _name(id: int) -> String:
+	return Net.players.get(id, {}).get("name", "Somebody")
 
 
 ## They duck and jump aside on their own computer. The host only has to know when.
@@ -315,15 +502,82 @@ func _tell_weave(result: int) -> void:
 # --- everybody ---
 
 @rpc("authority", "call_local", "reliable")
+func _lock_up(index: int, id: int) -> void:
+	var spot := job.tools.things[index] as HidingSpot
+	if id == Net.my_id():
+		var player := job.player
+		if player.hauling:
+			player.wants_to_let_go.emit()
+		if player.held_item:
+			var item := player.held_item
+			player.release()
+			player.dropped.emit(item)
+	spot.state = id
+	spot.is_locked = true
+	spot.set_state(id)
+	job.sounds.play_at("bump_hard", spot.global_position + Vector3.UP * 0.8, -2.0)
+	Wobbly.shout(job, "CLICK!", spot.way_out + Vector3.UP * 1.5, UiLook.CORAL)
+
+
+## So that friends hear, and see through the walls, where to go.
+@rpc("any_peer", "call_local", "reliable")
+func _show_banging(index: int) -> void:
+	if index < 0 or index >= job.tools.things.size() or job.phase != Job.Phase.WORK:
+		return
+	var spot := job.tools.things[index] as HidingSpot
+	if spot and spot.is_locked and spot.state == Net.sender() and spot.state != Net.my_id():
+		job.sounds.play_at("bump_hard", spot.way_out + Vector3.UP, -4.0, 0.1)
+		Wobbly.shout(job, "KNOCK KNOCK!", spot.way_out + Vector3.UP * 1.5, UiLook.SUN)
+
+
+@rpc("authority", "call_local", "reliable")
+func _show_free(id: int, by: int) -> void:
+	var somebody := job.crew.find(id)
+	if somebody:
+		job.sounds.play_at("unlock", somebody.global_position + Vector3.UP, 0.0)
+		Wobbly.shout(job, "FREE!", somebody.global_position + Vector3.UP * 1.8, UiLook.MINT)
+	if by != 0 and by == Net.my_id():
+		Settings.win_trophy("jailbreak")
+
+@rpc("authority", "call_local", "reliable")
 func _show_wind(id: int, place: float, wide: float) -> void:
 	job.extras.homeowner.model.swing(WIND)
+	_swing_number += 1
+	var number := _swing_number
 	if id == Net.my_id():
 		_bar.start(place, wide, WIND)
 	_slow_left = WIND + 0.06
 	job.sounds.play_at("bat_lift", job.extras.homeowner.global_position + Vector3.UP * 1.4, -4.0, 0.06)
 	await get_tree().create_timer(WIND - 0.1).timeout
-	if job.phase == Job.Phase.WORK:
+	if job.phase == Job.Phase.WORK and number == _swing_number:
 		job.sounds.play_at("bat_swing", job.extras.homeowner.global_position + Vector3.UP * 1.2, 0.0, 0.08)
+
+
+## The swing ends early, and so does the slow motion.
+@rpc("authority", "call_local", "reliable")
+func _show_home_run(at: Vector3) -> void:
+	_swing_number += 1
+	_slow_left = 0.0
+	_bar.stop()
+	job.extras.homeowner.model.hurry()
+	job.sounds.play_at("bat_swing", at, -2.0, 0.08)
+	job.sounds.play_at(_bonk_sound(), at, 0.0, 0.08)
+	Wobbly.shout(job, "HOME RUN!", at + Vector3.DOWN * 0.35, UiLook.SUN)
+	Effects.stars(job, at)
+
+
+@rpc("authority", "call_local", "reliable")
+func _show_daze(by: int, head: Vector3, seconds: float) -> void:
+	job.extras.homeowner.model.stagger(seconds)
+	job.sounds.play_at("bonk", head, 0.0, 0.1)
+	Wobbly.shout(job, "BOINK!", head + Vector3.DOWN * 0.55, UiLook.MINT)
+	Effects.stars(job, head + Vector3.UP * 0.15)
+	if by == Net.my_id():
+		Settings.win_trophy("beaned")
+
+
+func _bonk_sound() -> String:
+	return SoundBox.variant("pan_bonk") if Bat.of_house(job.house_id) == "pan" else "bat_bonk"
 
 
 @rpc("authority", "call_local", "reliable")
@@ -338,13 +592,13 @@ func _show_miss(weavers: Array, is_perfect: bool, at: Vector3) -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _show_bonk(id: int, head: Vector3, from: Vector3, times: int) -> void:
-	job.sounds.play_at("bat_bonk", head, 2.0, 0.08)
-	Wobbly.shout(job, "BONK!" if times < BONKS else "OUT!", head + Vector3.UP * 0.25, UiLook.CORAL)
+	job.sounds.play_at(_bonk_sound(), head, 2.0, 0.08)
+	Wobbly.shout(job, "BONK!" if times < BONKS else "KNOCKOUT!", head + Vector3.UP * 0.25, UiLook.CORAL)
 	Effects.stars(job, head)
 	Effects.puff(job, head + Vector3.DOWN * 0.8, 0.5)
 	if id == Net.my_id():
 		job.player.knock_over((job.player.global_position - from) * Vector3(1, 0, 1))
 		if times < BONKS:
-			job.extras.hud.say("Ouch! One more like that, and the night is over.")
+			job.extras.hud.say("Ouch! One more like that, and you are done for.")
 	elif times < BONKS:
-		job.extras.hud.say("%s got the bat! One more, and the night is over." % Net.players.get(id, {}).get("name", "Somebody"))
+		job.extras.hud.say("%s got %s! One more, and they are done for." % [Net.players.get(id, {}).get("name", "Somebody"), weapon()["it"]])

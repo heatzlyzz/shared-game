@@ -1,5 +1,5 @@
 extends "res://art/sounds/gen.gd"
-## Grandpa's baseball bat: lifted, swung through the air, and on a woolly hat.
+## Grandpa's baseball bat: lifted, swung through the air, and on a woolly hat. And grandma's frying pan.
 ## Run: godot --headless --path . --script res://art/sounds/bat.gd
 
 func _init() -> void:
@@ -20,4 +20,10 @@ func _init() -> void:
 		mix(tone(0.3, 620 + k * 40, 940 + k * 60, [1.0, 0.2], 0.02, 9, 13.0, 0.05), 0.11, 0.22)
 		room(0.12, 0.4)
 		save("bat_bonk_%d" % (k + 1), -14.0, 0.001, 0.08)
+	for k in 2:
+		begin(1.0)
+		mix(modal(0.8, [[523 + k * 40, 1.0, 6], [1240 + k * 70, 0.6, 8], [2110 + k * 90, 0.35, 11], [3270, 0.18, 16]]), 0.004, 1.0)
+		mix(tone(0.12, 200, 90, [1.0, 0.3], 0.001, 24), 0.004, 0.7)
+		room(0.12, 0.4)
+		save("pan_bonk_%d" % (k + 1), -16.0, 0.001, 0.2)
 	quit()

@@ -92,6 +92,10 @@ func _physics_process(delta: float) -> void:
 		if flight[1] < LEAVES_HANDS:
 			continue
 		var item := job.items[index]
+		if job.fight.is_stopped(index, flight[0]):
+			if _flying.get(index) == flight: # not on its way back
+				_flying.erase(index)
+			continue
 		for somebody in job.crew.everyone():
 			if job.crew.id_of(somebody) != flight[0] and _can_catch(somebody, item):
 				_flying.erase(index)
@@ -118,6 +122,8 @@ func _catch(index: int, id: int, by: int) -> void:
 
 
 func _name(id: int) -> String:
+	if id == BatFight.BATTER:
+		return job.extras.homeowner.info["grandpa"]
 	return Net.players.get(id, {}).get("name", "Somebody")
 
 

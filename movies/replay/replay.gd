@@ -447,6 +447,7 @@ func _build_actors() -> void:
 		_crew[id] = burglar
 	var info := job.extras.homeowner.info
 	_owner = HomeownerModel.new(info["pajamas"], Homeowner.VIEW_ANGLE, info.get("who", "grandpa"))
+	_owner.bat.become(Bat.of_info(info))
 	_dog = DogModel.new(info["fur"])
 	_stage.add_child(_owner)
 	_stage.add_child(_dog)
