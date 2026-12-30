@@ -6,7 +6,7 @@ signal spoke(line: String)
 signal caught_somebody
 signal went_to_bed
 
-enum State { ASLEEP, WAKING, SEARCHING, LEAVING, SLEEPWALKING }
+enum State { ASLEEP, WAKING, SEARCHING, LEAVING, SLEEPWALKING, CHASING }
 
 const WAKE_SECONDS := 3.0
 const SEARCH_STOPS := 4
@@ -84,7 +84,7 @@ func voice(mood: String) -> String:
 
 ## Really up, and not just walking in a dream?
 func is_awake() -> bool:
-	return state in [State.WAKING, State.SEARCHING, State.LEAVING]
+	return state in [State.WAKING, State.SEARCHING, State.LEAVING, State.CHASING]
 
 
 ## Gets out of bed without waking up. He sees nothing, but do not bump into him.
@@ -193,6 +193,8 @@ func _physics_process(delta: float) -> void:
 		State.SEARCHING:
 			_search(delta)
 			_look_for_player(delta)
+		State.CHASING:
+			job.fight.chase(delta)
 		State.LEAVING:
 			_follow_path(delta)
 			_look_for_player(delta)
@@ -290,7 +292,7 @@ func _look_for_player(delta: float) -> void:
 				_speech.text = "Well?!"
 				stop()
 			else:
-				catch_them()
+				job.fight.begin(seen)
 	else:
 		suspicion = maxf(0.0, suspicion - delta)
 
@@ -307,6 +309,12 @@ func _is_lamp(somebody: Node3D, delta: float) -> bool:
 	if suspicion == 0.0:
 		_speech.text = "Nice lamp."
 	return true
+
+
+## Says something short above his head. "is_loud" is for when everybody should jump.
+func say(line: String, mood: String, is_loud := false) -> void:
+	_speech.text = line
+	job.play_for_all(voice(mood), global_position + Vector3.UP * 1.4, 3.0 if is_loud else 0.0)
 
 
 func catch_them() -> void:
@@ -352,7 +360,10 @@ func can_see(somebody: Node3D) -> bool:
 
 func _animate(delta: float) -> void:
 	var face := model.face
-	if suspicion > 0.0:
+	if state == State.CHASING:
+		face.target = watched.eye_position() if is_instance_valid(watched) else Vector3.INF
+		face.mood = "angry"
+	elif suspicion > 0.0:
 		var who := watched if is_instance_valid(watched) else job.player as Node3D
 		face.target = who.eye_position()
 		face.mood = "angry" if suspicion > 0.35 else "scared"  # first a fright, then a fist
@@ -361,6 +372,8 @@ func _animate(delta: float) -> void:
 		if state != State.SLEEPWALKING:  # dream() closes the eyes
 			face.mood = "sleepy" if state == State.LEAVING else "searching"
 	model.anger = move_toward(model.anger, 1.0 if suspicion > 0.35 else 0.0, delta * 4.0)
+	model.fury = move_toward(model.fury, 1.0 if state == State.CHASING else 0.0, delta * 4.0)
+	model.bat.visible = state != State.SLEEPWALKING
 	# He stands still to stare, also halfway through a walk.
 	model.animate(delta, walked, is_moving and not (state == State.SEARCHING and suspicion > 0.0))
 	model.dream(state == State.SLEEPWALKING, delta)
@@ -387,7 +400,7 @@ func apply_sync(data: Array) -> void:
 	suspicion = data[3]
 	is_moving = data[4]
 	_speech.text = data[5]
-	var is_up := state in [State.SEARCHING, State.LEAVING, State.SLEEPWALKING]
+	var is_up := state in [State.SEARCHING, State.LEAVING, State.SLEEPWALKING, State.CHASING]
 	if is_up and not visible:
 		global_position = _target_position
 		reset_physics_interpolation()

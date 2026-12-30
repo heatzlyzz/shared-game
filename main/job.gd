@@ -73,6 +73,8 @@ var dares := Dares.new()
 var excuse := Excuse.new()
 ## Things that fly from friend to friend.
 var catches := Catches.new()
+## Grandpa and his baseball bat.
+var fight := BatFight.new()
 ## Seconds from the start of the work until sunrise.
 var night_length := 1.0
 ## Added to how far off still counts as perfect.
@@ -431,18 +433,20 @@ func _start_work() -> void:
 	heavy.name = "Heavy"
 	heavy.job = self
 	add_child(heavy)
-	for part: Node in [mischief, rival, dares, excuse, catches]:
+	for part: Node in [mischief, rival, dares, excuse, catches, fight]:
 		part.job = self
 	mischief.name = "Mischief"
 	rival.name = "Rival"
 	dares.name = "Dares"
 	excuse.name = "Excuse"
 	catches.name = "Catches"
+	fight.name = "Fight"
 	add_child(mischief)
 	add_child(rival)
 	add_child(dares)
 	add_child(excuse)
 	add_child(catches)
+	add_child(fight)
 	var saver := ShadowSaver.new()
 	saver.job = self
 	add_child(saver)
@@ -452,6 +456,7 @@ func _start_work() -> void:
 ## Nobody works any more. Everything that was open closes.
 func close_up() -> void:
 	excuse.shut()
+	fight.shut()
 	pc.close()
 	if pause.is_open:
 		pause.close()

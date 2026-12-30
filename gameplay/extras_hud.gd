@@ -123,6 +123,13 @@ func update(noise: float, warning_level: float, homeowner: Homeowner, dog: Dog, 
 		_grandpa.is_alarmed = true
 		face = "angry"
 		color = DANGER
+	elif homeowner.state == Homeowner.State.CHASING:
+		_grandpa.mood = "BATTER UP!"
+		_grandpa.words = "Run or weave!"
+		_grandpa.amount = -1.0
+		_grandpa.is_alarmed = true
+		face = "angry"
+		color = DANGER
 	elif homeowner.state == Homeowner.State.WAKING:
 		_grandpa.mood = "HIDE!"
 		_grandpa.words = "She is getting up" if is_her else "He is getting up"
@@ -160,7 +167,7 @@ func update(noise: float, warning_level: float, homeowner: Homeowner, dog: Dog, 
 		_news = 3.0
 	_grandpa.is_open = _hello > 0.0 or noise > QUIET or homeowner.state != Homeowner.State.ASLEEP
 	_dog.is_open = _hello > 0.0 or dog.state == Dog.State.GROWLING or _news > 0.0 and dog.state == Dog.State.HAPPY
-	_alarm.material.set_shader_parameter("amount", clampf(homeowner.suspicion * 1.2, 0.0, 0.9))
+	_alarm.material.set_shader_parameter("amount", 0.45 if homeowner.state == Homeowner.State.CHASING else clampf(homeowner.suspicion * 1.2, 0.0, 0.9))
 
 
 func _process(delta: float) -> void:

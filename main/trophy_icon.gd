@@ -12,7 +12,7 @@ const LOOKS := {
 	"peak": ["six", Color("8ed3ea")], "clock": ["shield", Color("e0a05a")], "slide": ["seal", Color("6fc3ff")],
 	"peak_houses": ["six", Color("9fc96b")], "peak_stars": ["shield", Color("7d8fe8")], "skills": ["square", Color("f0c04a")],
 	"gary": ["shield", Color("e58ad0")], "naughty": ["seal", Color("8fd06a")], "dares": ["six", Color("ff9a5c")],
-	"excuse": ["square", Color("f08a7a")], "catch": ["seal", Color("5fc0b5")],
+	"excuse": ["square", Color("f08a7a")], "catch": ["seal", Color("5fc0b5")], "weave": ["six", Color("e8c05a")],
 }
 const WHITE := Color("fffdf6")
 const INK := UiLook.INK
@@ -204,6 +204,12 @@ func _picture() -> void:
 			_shape([-19, -16, 19, -16, 19, 9, 0, 9, -10, 19, -9, 9, -19, 9], WHITE)
 			_line([-9, -4, -2, 3, 11, -10], INK, 8.0)
 			_line([-9, -4, -2, 3, 11, -10], Color("3fae74"), 4.6)
+		"weave": # a bat, and the air it hit
+			_line([-15, 16, -8, 9], INK, 7.6)
+			_line([-15, 16, -8, 9], Color("33406e"), 4.2)
+			_shape([-9, 6, 9, -17, 16, -19, 19, -16, 17, -9, -6, 9], Color("d9a05b"))
+			for at: Vector2 in [Vector2(-17, -5), Vector2(-12, -13), Vector2(8, 14), Vector2(15, 7)]:
+				_line([at.x, at.y, at.x + 5, at.y - 6], INK, 2.6)
 		"catch": # a vase, and the two gloves waiting for it
 			for x: float in [-9.0, 0.0, 9.0]:
 				_line([x, -22, x, -16], INK, 2.4)

@@ -4,6 +4,8 @@ extends CharacterBody3D
 
 signal grabbed(item: Grabbable)
 signal released(item: Grabbable)
+## Ducked and jumped aside.
+signal weaved
 signal placed(item: Grabbable)
 signal thrown(item: Grabbable)
 signal dropped(item: Grabbable)
@@ -69,6 +71,11 @@ const HANDS_FULL := 1.5
 const SURE_SECONDS := 14.0
 const TUMBLE_SPEED := 3.6
 const BUMP_SECONDS := 0.36
+## A quick step aside, with the head down.
+const WEAVE_SECONDS := 0.3
+const WEAVE_REST := 0.75
+const WEAVE_SPEED := 6.2
+const WEAVE_TILT := 0.2
 
 ## Shows the burglar from behind, for walking around outside.
 @export var third_person := false
@@ -126,6 +133,12 @@ var _tumbling := -1.0
 var _tumble_way := Vector3.ZERO
 var _next_bump := 0.0
 var _sure_feet := 0.0
+## Seconds since the last step aside began, which way it went, and the side it leans to.
+var _weaving := 10.0
+var _weave_way := Vector3.ZERO
+var _weave_side := 1.0
+## Asked first. When it returns false, they stay where they are.
+var can_weave := Callable()
 ## Only for whoever bought them.
 var goggles: NightGoggles
 
@@ -238,6 +251,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("throw") and held_item:
 		var friend: Node3D = pass_to.call() if pass_to.is_valid() else null
 		release(Catches.lob(held_item.global_position, Catches.chest(friend)) if friend else -camera.global_basis.z * THROW_SPEED)
+	elif event.is_action_pressed("dodge") and not event.is_echo():
+		weave()
 	elif event.is_action_pressed("flashlight") and not third_person and not is_hidden:
 		flashlight.visible = not flashlight.visible
 	elif event.is_action_pressed("goggles") and goggles:
@@ -261,6 +276,9 @@ func _physics_process(delta: float) -> void:
 
 func _move(delta: float) -> void:
 	_sure_feet -= delta
+	_weaving += delta
+	if not third_person:
+		camera.rotation.z = -_weave_side * WEAVE_TILT * sin(PI * clampf(_weaving / (WEAVE_SECONDS * 1.6), 0.0, 1.0))
 	if is_tumbling():
 		_tumble(delta)
 		return
@@ -295,6 +313,11 @@ func _move(delta: float) -> void:
 	flat = flat.move_toward(Vector2(direction.x, direction.z) * speed, SPEED_UP * hold * delta)
 	velocity.x = flat.x
 	velocity.z = flat.y
+	if _weaving < WEAVE_SECONDS:
+		is_sneaking = true
+		var fast := _weave_way * WEAVE_SPEED * (1.0 - 0.6 * _weaving / WEAVE_SECONDS)
+		velocity.x = fast.x
+		velocity.z = fast.z
 	if hauling:
 		_hold_on()
 	if not is_on_floor():
@@ -321,20 +344,57 @@ func _maybe_slip() -> void:
 		tumble(is_going_down)
 
 
+## Ducks and jumps to the side, or wherever they were walking.
+func weave() -> void:
+	if third_person or _weaving < WEAVE_REST or is_hidden or is_tumbling() or slip < 1.0:
+		return
+	if can_weave.is_valid() and not can_weave.call():
+		return
+	if hauling:
+		wants_to_let_go.emit()
+	if is_climbing: # through a window: pulling the head in has to do
+		_weaving = 0.0
+		weaved.emit()
+		return
+	emotes.stop()
+	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	if input == Vector2.ZERO:
+		input = Vector2(-_weave_side, 0) # the other way than last time
+	_weave_side = signf(input.x) if absf(input.x) > 0.1 else -_weave_side
+	_weave_way = (global_basis * Vector3(input.x, 0, input.y)).normalized()
+	_weaving = 0.0
+	weaved.emit()
+
+
+## Something hit them so hard that they fly over backwards, away from it.
+func knock_over(way: Vector3) -> void:
+	if is_tumbling() or is_hidden:
+		return
+	if is_climbing: # half through a window, that has to be enough
+		return
+	_start_fall(way.normalized() if way.length() > 0.05 else global_basis.z, false)
+
+
 ## Head over heels down the slope under the feet.
 func tumble(is_going_down: bool) -> void:
 	var slope := get_floor_normal() * Vector3(1, 0, 1)
-	_tumble_way = slope.normalized() if slope.length() > 0.05 else -global_basis.z * (1.0 if is_going_down else -1.0)
+	_start_fall(slope.normalized() if slope.length() > 0.05 else -global_basis.z * (1.0 if is_going_down else -1.0), is_going_down)
+	tumbled.emit(true)
+
+
+func _start_fall(way: Vector3, is_going_down: bool) -> void:
+	_tumble_way = way
 	_tumbling = 0.0
 	_next_bump = 0.0
 	_sure_feet = SURE_SECONDS
 	is_climbing = true
 	if held_item:
+		var item := held_item
 		release()
+		dropped.emit(item)
 	# Rolls straight down the stairs, however they were running.
 	rotation.y = atan2(-_tumble_way.x, -_tumble_way.z) + (0.0 if is_going_down else PI)
 	emotes.fall("tumble" if is_going_down else "tumble_back")
-	tumbled.emit(true)
 
 
 func is_tumbling() -> bool:

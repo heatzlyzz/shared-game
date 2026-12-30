@@ -203,14 +203,16 @@ func _reel(at: float) -> float:
 
 func _show_owner(info: Dictionary, at: float, passed: float) -> void:
 	var state: int = info["state"]
-	_owner.visible = state in [Homeowner.State.SEARCHING, Homeowner.State.LEAVING, Homeowner.State.SLEEPWALKING]
+	_owner.visible = state in [Homeowner.State.SEARCHING, Homeowner.State.LEAVING, Homeowner.State.SLEEPWALKING, Homeowner.State.CHASING]
 	job.extras._sleeper.follow(state, 0.0, passed)
 	if not _owner.visible:
 		return
 	_walked.x += minf(0.3, _owner.global_position.distance_to(info["place"]))
 	_owner.global_position = info["place"]
 	_owner.rotation.y = info["turn"]
-	var is_cross: bool = info["sure"] > 0.0
+	var is_cross: bool = info["sure"] > 0.0 or state == Homeowner.State.CHASING
+	_owner.bat.visible = state != Homeowner.State.SLEEPWALKING
+	_owner.fury = 1.0 if state == Homeowner.State.CHASING else 0.0
 	_owner.face.mood = "angry" if is_cross else ("sleepy" if state == Homeowner.State.LEAVING else "calm")
 	_owner.face.target = _crew[_pick["who"]].global_position + Vector3.UP * 1.3 if is_cross and _crew.has(_pick["who"]) else Vector3.INF
 	_owner.anger = 1.0 if info["sure"] > 0.35 or _pick["kind"] == "caught" and at > _pick["at"] - 0.3 else 0.0

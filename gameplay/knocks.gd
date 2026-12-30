@@ -18,6 +18,8 @@ const WOBBLE_NOISE := 3.0
 const BONK_NOISE := 5.0
 const PAINTING_REACH := 6.5
 const OWNER_REACH := 1.3
+## Instead of a peer id: the owner did it himself, with the bat.
+const OWNER := -1
 const TIDY_LINES := ["Who put the %s to bed?", "Get up, %s. I am the only one who sleeps here.", "Even the %s is tired.", "Again, %s? Really?"]
 
 var job: Job
@@ -188,7 +190,10 @@ func _show_knock(index: int, way: int, angle: float, id: int) -> void:
 	Wobbly.shout(job, "CLONK!" if thing.loudness < 20.0 else "CLANG!", top)
 	thing.set_state(way)
 	job.sounds.play_at("bonk", top, 0.0, 0.1)
-	job.extras.hud.say(thing.sorry if id == Net.my_id() else "%s lost a fight against a %s." % [_name_of(id), thing.what])
+	if id == OWNER:
+		job.extras.hud.say("He hit his own %s!" % thing.what if job.extras.homeowner.info.get("who", "grandpa") == "grandpa" else "She hit her own %s!" % thing.what)
+	else:
+		job.extras.hud.say(thing.sorry if id == Net.my_id() else "%s lost a fight against a %s." % [_name_of(id), thing.what])
 	await get_tree().create_timer(Wobbly.FALL_SECONDS * 0.4).timeout
 	if is_instance_valid(thing):
 		job.sounds.play_at("bump_hard", thing.global_position, 0.0, 0.1)
@@ -226,7 +231,7 @@ func _show_bonk(at: Vector3, painting: int, turn: int) -> void:
 ## When the owner is up and comes past, he grumbles and puts it right.
 func _let_owner_tidy() -> void:
 	var owner_ := job.extras.homeowner
-	if owner_.suspicion > 0.0 or not owner_.is_moving:
+	if owner_.suspicion > 0.0 or not owner_.is_moving or owner_.state == Homeowner.State.CHASING:
 		return
 	for thing in things:
 		if thing.is_lying() and thing.global_position.distance_to(owner_.global_position) < OWNER_REACH + (0.9 if thing.is_painting else 0.0) and not _is_in_the_way(thing):

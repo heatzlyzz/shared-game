@@ -156,13 +156,16 @@ func _judge(answer: int) -> void:
 	_is_told = true
 	_tell.rpc(answer, _right)
 	await get_tree().create_timer(TOLD_SECONDS).timeout
+	var asked := _who
 	_who = 0
 	if job.phase != Job.Phase.WORK:
 		return
 	if answer == _right:
 		job.extras.homeowner.believe(RIGHT.pick_random())
+	elif job.crew.find(asked):
+		job.fight.begin(job.crew.find(asked))
 	else:
-		job.extras.homeowner.catch_them()
+		job.extras.homeowner.believe("...Where did they go?")
 
 
 @rpc("authority", "call_local", "reliable")

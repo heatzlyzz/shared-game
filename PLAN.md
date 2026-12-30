@@ -139,7 +139,7 @@ Every night starts with a cardboard model of the house on the desk (`main/night_
 - Anything with `@rpc` functions needs a fixed `name` before it is added, or messages between players get lost.
 - Move physics items only right after `await get_tree().physics_frame`, or the move is undone.
 
-Controls: WASD move, Shift sneak, F flashlight, left click pick up or put down (in the snow town: click to bend down and roll a snowball, then hold and let go to throw it), right click throw (to a friend, if you look at one), 1 2 3 answer when caught, Tab peek, M house plan, Q give the dog a treat, V whistle, B talk (voice chat, off until turned on), G funny moves, E doors, windows, light switches, hiding, computer and driving off, Esc menu.
+Controls: WASD move, Shift sneak, F flashlight, left click pick up or put down (in the snow town: click to bend down and roll a snowball, then hold and let go to throw it), right click throw (to a friend, if you look at one), 1 2 3 answer when caught, Space weave out of the way of the bat (while the ball is in the green), Tab peek, M house plan, Q give the dog a treat, V whistle, B talk (voice chat, off until turned on), G funny moves, E doors, windows, light switches, hiding, computer and driving off, Esc menu.
 
 ## Multiplayer
 `main/net.gd` (autoload `Net`) connects players and changes scenes for everybody. The host decides everything in a round: items (`main/job.gd`), grandpa and dog (`gameplay/extras.gd`). Guests ask the host with functions marked `@rpc` and copy what it sends. Alone, you are simply a host without guests, so write new things once, the online way. It uses port 24565 and works on the same Wi-Fi.
@@ -153,7 +153,8 @@ Models: our own Blender scripts are in `art/blender/`, and each one rebuilds its
 - On the house plan the mouse wheel zooms and dragging moves it.
 - Each item has its own sounds: `item.sound("lift")`, `"set"` or `"hit"` gives the name for `job.sounds.play()`. They are made by `art/sounds/items.gd`. A new item needs all three.
 - `main/job.gd` spreads the things over up to `MAX_ROOMS` rooms and both floors, and gives extra time for each extra room.
-- Caught? `gameplay/excuse.gd` asks the burglar one question about the house, once a night each. Add questions in `_question()` and `ABOUT`. Right: he goes to bed. Wrong or too slow: caught. `job.may_act()` says whether menus let the player move.
+- Caught? `gameplay/excuse.gd` asks the burglar one question about the house, once a night each. Add questions in `_question()` and `ABOUT`. Right: he goes to bed. Wrong or too slow: he comes with the bat. `job.may_act()` says whether menus let the player move.
+- The bat: `gameplay/bat_fight.gd` runs the chase (`Homeowner.State.CHASING`), the swings and who is hit. All numbers are at the top. During a swing `Engine.time_scale` goes down for the whole crew, so real-time things must use `Time.get_ticks_msec()`. The green strip is `gameplay/weave_bar.gd`, the step aside is `player.weave()`. The second bonk ends the night. Sounds: `art/sounds/bat.gd`.
 - `gameplay/catches.gd`: a thrown thing is caught by a friend who faces it with empty hands. Throwing while looking at a friend aims by itself (`player.pass_to`). `job.hand_over(index, id)` puts a thing into somebody's hands (host only).
 - Both players need the same version: `Net.VERSION` is 14, and older games cannot join. Raise it when a message between players changes.
 Write new signals, functions or scenes the other person needs here.

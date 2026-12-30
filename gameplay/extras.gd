@@ -166,7 +166,7 @@ func _process(delta: float) -> void:
 		_run_house(delta)
 	_sleeper.follow(homeowner.state, noise / MAX_NOISE, delta)
 	_zs.is_asleep = homeowner.state == Homeowner.State.ASLEEP and noise < WARNING_LEVEL
-	job.player.grade.danger = 1.0 if homeowner.state in [Homeowner.State.WAKING, Homeowner.State.SEARCHING] else 0.0
+	job.player.grade.danger = 1.0 if homeowner.state in [Homeowner.State.WAKING, Homeowner.State.SEARCHING, Homeowner.State.CHASING] else 0.0
 	hud.update(noise, WARNING_LEVEL, homeowner, dog, treats)
 	_change_music(homeowner.is_awake())
 	if _heart:
@@ -230,7 +230,7 @@ func sway(angle: float) -> void:
 
 ## Is grandpa staring at this burglar?
 func is_watching(somebody: Node3D) -> bool:
-	return homeowner.suspicion > 0.0 and homeowner.watched == somebody
+	return homeowner.watched == somebody and (homeowner.suspicion > 0.0 or homeowner.state == Homeowner.State.CHASING and homeowner.global_position.distance_to(somebody.global_position) < 2.5)
 
 
 ## A message for one player only.

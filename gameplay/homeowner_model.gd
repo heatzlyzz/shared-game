@@ -9,11 +9,21 @@ const SHIN := 0.27
 const ANKLE := 0.1
 ## How far the body bends to sit up in bed.
 const SIT_UP := 1.15
+## Where the free fist closes, from the elbow.
+const FIST := Vector3(0.01, -0.258, 0.05)
+## How long the bat needs to come around, and to get back up.
+const HIT_SECONDS := 0.2
+const AFTER_SECONDS := 0.55
+const SPIN_SECONDS := 1.7
 
 var face: Face
 ## 1 leans in and shakes the free fist.
 var anger := 0.0
 var light := SpotLight3D.new()
+## 1 runs with the bat up in the air.
+var fury := 0.0
+## Hidden in bed, and in his dreams.
+var bat := Bat.new()
 
 var _parts := {}
 var _body := Node3D.new()
@@ -24,6 +34,11 @@ var _last := Transform3D.IDENTITY
 var _walked := 0.0
 var _lean := 0.0
 var _puff := 0.0
+## Seconds since the swing began, or below 0, and how long the wind-up takes.
+var _swing := -1.0
+var _wind := 0.7
+## 1 to 0 while the swing carries him all the way around.
+var _spin := 0.0
 
 
 func _init(pajamas := Color(0.42, 0.6, 0.9), view_angle := 32.0, who := "grandpa") -> void:
@@ -46,6 +61,9 @@ func _init(pajamas := Color(0.42, 0.6, 0.9), view_angle := 32.0, who := "grandpa
 		Face.hang(_parts["Foot" + side], _parts["Shin" + side])
 		Face.hang(_parts["Shin" + side], _parts["Leg" + side])
 	Face.hang(_parts["ForeL"], _parts["ArmL"])
+	bat.position = FIST
+	bat.hide()
+	_parts["ForeL"].add_child(bat)
 	# Slippers: hardly off the floor, and flat.
 	_gait.stride = 0.9
 	_gait.duty = 0.54
@@ -93,6 +111,7 @@ func animate(delta: float, walked: float, _is_moving: bool) -> void:
 	arm.rotation.x = lerpf(cos(angle - 0.3) * 0.38 * amount, -1.5, anger)
 	arm.rotation.z = lerpf(0.0, 0.25, anger)
 	_parts["ForeL"].rotation.x = lerpf(-0.15 - 0.2 * amount + 0.18 * cos(angle - 1.2) * amount, -1.35 + 0.3 * sin(_time * 17.0), anger)
+	_hold_bat(delta, amount, angle)
 	# The flashlight keeps still, whatever the rest of him does.
 	_parts["ArmR"].rotation = -_body.rotation * 0.8
 	face.nod = 0.0
@@ -100,6 +119,61 @@ func animate(delta: float, walked: float, _is_moving: bool) -> void:
 	_flutter()
 	if not face.target.is_finite():
 		face.head.rotation -= _body.rotation * 0.7
+
+
+## Winds up for so long, and then swings.
+func swing(wind: float) -> void:
+	_swing = 0.0
+	_wind = wind
+
+
+## Nothing stopped the bat.
+func spin() -> void:
+	_spin = 1.0
+
+
+## Over the shoulder on a walk, high up when he is furious, and then all the way around.
+func _hold_bat(delta: float, amount: float, angle: float) -> void:
+	if not bat.visible:
+		return
+	var arm: Node3D = _parts["ArmL"]
+	var fore: Node3D = _parts["ForeL"]
+	var bob := 0.05 * sin(angle * 2.0) * amount
+	# Shoulder, elbow and wrist. The bat hardly turns in the fist: the whole arm rolls instead.
+	var carry := [Vector3(-0.5 + bob, 0.0, 0.2), -1.75, 0.1]
+	var up := [Vector3(-2.15 + bob * 2.0, 0.0, 0.3), -0.75, 0.25]
+	var arm_now: Vector3 = (carry[0] as Vector3).lerp(up[0], fury)
+	var fore_now := lerpf(carry[1], up[1], fury)
+	var wrist := lerpf(carry[2], up[2], fury)
+	if anger > 0.0 and fury < 1.0: # shakes it at somebody
+		var shake := anger * (1.0 - fury)
+		arm_now = arm_now.lerp(Vector3(-1.5, 0.0, 0.25), shake)
+		fore_now = lerpf(fore_now, -0.75 + 0.2 * sin(_time * 17.0), shake)
+	var twist := 0.0
+	var roll := 0.42 # past his ear, not through it
+	if _swing >= 0.0:
+		_swing += delta
+		var back := smoothstep(0.0, _wind * 0.6, _swing)
+		var hit := clampf((_swing - _wind + HIT_SECONDS * 0.6) / HIT_SECONDS, 0.0, 1.0)
+		hit = hit * hit * (3.0 - 2.0 * hit)
+		var after := smoothstep(0.0, 1.0, (_swing - _wind - 0.25) / AFTER_SECONDS)
+		var on := back * (1.0 - after)
+		twist = (lerpf(1.0, -1.75, hit) + 0.03 * sin(_time * 40.0) * (1.0 - hit)) * on
+		arm_now = arm_now.lerp(Vector3(-1.45, lerpf(0.75, -0.35, hit), 0.0), on)
+		fore_now = lerpf(fore_now, lerpf(-0.75, -0.1, hit), on)
+		wrist = lerpf(wrist, lerpf(-0.1, 0.35, hit), on)
+		roll = lerpf(roll, lerpf(0.35, 1.5, minf(1.0, hit * 2.0)), on)
+		if after >= 1.0:
+			_swing = -1.0
+	arm.basis = Basis.from_euler(arm_now) * Basis(Vector3.UP, roll)
+	fore.rotation.x = fore_now
+	bat.rotation.x = wrist
+	_spin = move_toward(_spin, 0.0, delta / SPIN_SECONDS)
+	twist -= TAU * 2.0 * (1.0 - pow(_spin, 2.0)) if _spin > 0.0 else 0.0
+	_body.rotation.y += twist
+	var turned := Basis.from_euler(_body.rotation)
+	# Turns around his hips, not around the floor.
+	_body.position += Basis.from_euler(_body.rotation - Vector3(0, twist, 0)) * Vector3(0, HIP_HEIGHT, 0) - turned * Vector3(0, HIP_HEIGHT, 0)
 
 
 ## Every snore blows the moustache up, and anger makes it bristle.
