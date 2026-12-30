@@ -6,6 +6,8 @@ everybody's (shared/looks.gd). Hat_none is the hair a hat would squash.
 import math
 import random
 
+import bmesh
+
 from mathutils import Euler, Matrix, Vector
 
 from clay import *
@@ -13,38 +15,58 @@ from burglar_body import BIG
 from people import *
 
 EYES = (0, 0, 1.405)
-EYE = 0.076
-EYE_AT = {s: Vector((s * 0.086, -0.152, 1.405)) for s in (1, -1)}
+EYE = 0.086
+EYE_AT = {s: Vector((s * 0.083, -0.142, 1.392)) for s in (1, -1)}
 SIDES = ((1, "L"), (-1, "R"))
 CROWN = Vector((0, 0.01, 1.42))
+UNDER_HAT = 1.448  # above this everybody may wear a hat
+# Smooth toy heads. Everybody has one clear shape: "jaw" and "top" are how wide the lower and the upper half are, "low" how far the chin hangs,
+# "square" how boxy the jaw is, "cheeks" how much they puff. The nose is one simple form.
 FACES = {
-    "rookie": {"nose": [((0.004, -0.262, -0.05), 0.044), ((0.014, -0.298, -0.066), 0.066)], "wings": 0.0, "ears": 1.25, "cheeks": 1.15, "chin": 0.9},
-    "cat": {"jaw": 0.86, "chin": 0.62, "drop": 0.012, "cheeks": 0.9, "nose": [((0, -0.246, -0.056), 0.022), ((0, -0.268, -0.054), 0.021)], "wings": 0.012, "brow": 0.8},
-    "muscle": {"jaw": 1.08, "chin": 1.7, "drop": 0.016, "cheeks": 0.95, "ears": 0.86, "nose": [((-0.014, -0.25, -0.035), 0.04), ((0.006, -0.272, -0.07), 0.055)], "wings": 0.036},
-    "professor": {"jaw": 0.86, "chin": 0.75, "drop": -0.008, "cheeks": 0.86, "ears": 1.25, "nose": [((0, -0.256, -0.062), 0.027), ((0, -0.288, -0.088), 0.031), ((0, -0.288, -0.106), 0.03)], "wings": 0.019, "old": 0.55},
-    "acrobat": {"jaw": 0.96, "chin": 1.5, "drop": 0.026, "cheeks": 1.0, "nose": [((0, -0.254, -0.04), 0.025), ((0, -0.268, -0.074), 0.027), ((0, -0.262, -0.088), 0.024)], "wings": 0.018, "ears": 0.9, "brow": 0.8},
-    "granny": {"jaw": 1.1, "chin": 0.8, "drop": -0.012, "cheeks": 1.2, "nose": [((0, -0.256, -0.066), 0.03), ((0, -0.27, -0.074), 0.037)], "wings": 0.02, "old": 0.8, "ears": 1.05},
-    "baker": {"jaw": 1.16, "chin": 0.55, "drop": -0.004, "cheeks": 1.12, "ears": 0.8, "nose": [((0.0, -0.25, -0.05), 0.03), ((-0.004, -0.27, -0.052), 0.046)], "wings": 0.0},
-    "dot": {"jaw": 0.84, "chin": 0.6, "drop": 0.0, "cheeks": 0.95, "ears": 1.1, "nose": [((0, -0.25, -0.05), 0.022), ((0.004, -0.29, -0.036), 0.024), ((0.006, -0.315, -0.022), 0.018)], "wings": 0.0, "old": 0.3},
+    "rookie": {"jaw": 1.0, "cheeks": 1.0, "ears": 1.1, "nose": [((0, -0.235, -0.078), 0.036)], "flat": (1.15, 0.9, 0.86)},
+    "cat": {"jaw": 0.76, "low": 0.012, "cheeks": 0.6, "ears": 0.85, "nose": [((0, -0.222, -0.076), 0.02)], "flat": (1.2, 0.8, 0.8)},
+    "muscle": {"jaw": 1.16, "low": 0.022, "square": 1.0, "cheeks": 0.3, "ears": 0.8, "nose": [((0, -0.24, -0.07), 0.052)], "flat": (1.25, 0.85, 0.85)},
+    "professor": {"jaw": 0.78, "low": 0.02, "cheeks": 0.3, "ears": 1.2, "nose": [((0, -0.235, -0.055), 0.026), ((0, -0.272, -0.1), 0.034)]},
+    "acrobat": {"jaw": 0.9, "low": 0.034, "cheeks": 0.5, "ears": 0.85, "nose": [((0, -0.23, -0.05), 0.02), ((0, -0.248, -0.086), 0.027)]},
+    "granny": {"jaw": 1.12, "low": -0.012, "cheeks": 1.4, "ears": 0.95, "nose": [((0, -0.24, -0.078), 0.032)], "flat": (1.1, 1.0, 0.9)},
+    "baker": {"jaw": 1.22, "low": 0.0, "cheeks": 1.5, "ears": 0.75, "nose": [((0, -0.235, -0.07), 0.028)], "flat": (1.1, 0.9, 0.9)},
+    "dot": {"jaw": 0.9, "low": -0.006, "cheeks": 1.0, "ears": 0.95, "nose": [((0, -0.225, -0.076), 0.021)]},
 }
 # Noses, brows and hair anybody can choose, by their names in shared/looks.gd.
 NOSES = {
-    "button": {"nose": [((0, -0.24, -0.052), 0.022), ((0, -0.255, -0.05), 0.03)], "wings": 0.0},
-    "potato": {"nose": [((-0.004, -0.255, -0.05), 0.05), ((0.008, -0.292, -0.074), 0.072)], "wings": 0.032},
-    "long": {"nose": [((0, -0.26, -0.05), 0.027), ((0.004, -0.34, -0.052), 0.026), ((0.012, -0.415, -0.036), 0.031)], "wings": 0.014},
-    "hook": {"nose": [((0.004, -0.275, -0.012), 0.029), ((0.0, -0.305, -0.055), 0.029), ((-0.004, -0.285, -0.112), 0.023)], "wings": 0.02},
-    "clown": {"nose": [((0, -0.285, -0.055), 0.068)], "wings": 0.0},
+    "button": {"nose": [((0, -0.226, -0.074), 0.025)]},
+    "potato": {"nose": [((0, -0.262, -0.08), 0.062)], "flat": (1.15, 0.9, 0.88)},
+    "long": {"nose": [((0, -0.22, -0.066), 0.027), ((0, -0.31, -0.07), 0.028), ((0, -0.375, -0.062), 0.033)]},
+    "hook": {"nose": [((0, -0.235, -0.036), 0.024), ((0, -0.285, -0.062), 0.028), ((0, -0.278, -0.112), 0.022)]},
+    "clown": {"nose": [((0, -0.27, -0.074), 0.062)]},
 }
 HAIRS = ("messy", "curly", "bun", "pony", "bob", "mohawk", "braids", "afro")
 # How thick, how arched, how many loose hairs, and how much higher the inner and the outer end are.
-BROWS = {"rookie": (1.45, 0.018, 3, 0, 0), "cat": (0.62, 0.028, 0, 0, 0.014), "muscle": (1.7, 0.008, 3, -0.004, 0), "professor": (1.15, 0.018, 5, 0, 0), "acrobat": (0.6, 0.032, 0, 0, 0), "granny": (0.62, 0.022, 0, 0, 0),
-         "baker": (0.95, 0.034, 0, 0.004, -0.006), "dot": (0.75, 0.012, 2, 0.006, 0),
-         "thin": (0.5, 0.036, 0, 0.018, 0.012), "thick": (1.9, 0.016, 7, 0, 0), "angry": (1.35, 0.0, 0, -0.026, 0.03), "one": (1.35, 0.004, 4, -0.004, 0)}
+BROWS = {"rookie": (1.25, 0.016, 0, 0, 0), "cat": (0.7, 0.024, 0, 0, 0.012), "muscle": (1.75, 0.0, 0, -0.008, 0), "professor": (1.35, 0.022, 0, 0, 0), "acrobat": (0.7, 0.03, 0, 0, 0), "granny": (0.7, 0.02, 0, 0, 0),
+         "baker": (0.95, 0.026, 0, 0, 0), "dot": (0.8, 0.014, 0, 0.006, 0),
+         "thin": (0.5, 0.036, 0, 0.018, 0.012), "thick": (2.0, 0.012, 0, 0, 0), "angry": (1.35, 0.0, 0, -0.026, 0.026), "one": (1.35, 0.004, 0, -0.004, 0)}
+
+
+def toy_head(s, at, look, ears=True):
+    """One smooth form, wide at the cheeks, without any creases. "at" is between the eyes."""
+    p = lambda x, y, z: (at[0] + x, at[1] + y, at[2] + z)
+    jaw, low, square, cheeks = look.get("jaw", 1.0), look.get("low", 0.0), look.get("square", 0.0), look.get("cheeks", 1.0)
+    s.add(s.ellipse(p(0, 0.012, 0.02), (0.214, 0.204, 0.182)))
+    s.add(s.ellipse(p(0, -0.004, -0.095 - low * 0.6), (0.222 * jaw, 0.196, 0.142 + low * 0.4)), 0.14)
+    if square:
+        s.add(s.block(p(0, -0.01, -0.115 - low), (0.2 * jaw, 0.172, 0.108), 0.085), 0.09 - 0.03 * square)
+    if cheeks:
+        s.add(s.ellipse(p(0.12 * jaw, -0.09, -0.105), (0.095, 0.088, 0.07 + 0.012 * cheeks), True), 0.05 + 0.03 * cheeks)
+    s.add(s.line([p(0, 0.02, -0.1), p(0, 0.012, -0.29)], [0.08, 0.085]), 0.03)
+    if ears:
+        e = look.get("ears", 1.0)
+        s.add(s.ellipse(p(0.228, 0.02, -0.035), (0.03 * e, 0.032 * e, 0.052 * e), True, (0, 10, -22)), 0.014)
+        s.cut(s.ellipse(p(0.228 + 0.026 * e, -0.008, -0.033), (0.018 * e, 0.018 * e, 0.03 * e), True, (0, 10, -22)), 0.012)
 
 
 def skull(who, mat, triangles, ears=True, nose=True):
-    s = Sculpt((-0.32, -0.36, 1.1), (0.32, 0.24, 1.63), 0.0052)
-    cartoon_head(s, EYES, FACES[who] if nose else {**FACES[who], "wings": 0.0, "nose": [((0, -0.205, -0.05), 0.02)]}, ears)
+    s = Sculpt((-0.34, -0.36, 1.1), (0.34, 0.26, 1.63), 0.0052)
+    toy_head(s, EYES, FACES[who], ears)
     return s.mesh(mat, triangles)
 
 
@@ -52,42 +74,67 @@ def nose_of(kind, triangles=900):
     """Only the nose. Its root is hidden in the skull."""
     look = NOSES.get(kind) or FACES[kind]
     honk = kind == "clown"
-    p = lambda x, y, z: (EYES[0] + x, EYES[1] + y, EYES[2] + z)
-    s = Sculpt((-0.13, -0.47, 1.23), (0.13, -0.14, 1.47), 0.0044)
-    spots, sizes = [p(*q) for q, _ in look["nose"]], [r for _, r in look["nose"]]
-    if honk:
-        s.add(s.ellipse(spots[0], (sizes[0],) * 3))
-    else:
-        s.add(s.line([p(0, -0.19, 0.03), p(0, -0.21, -0.03)] + spots, [0.014, 0.022] + sizes), 0.03)
-        s.add(s.ellipse(spots[-1], (sizes[-1] * 1.02,) * 3), 0.01)
-    if look["wings"]:
-        x, y, z = spots[-1]
-        r, w = sizes[-1], look["wings"]
-        s.add(s.ellipse((x + r * 0.9, y + 0.034, z - r * 0.12), (w, w * 1.3, w * 0.9), True), 0.014)
-        s.cut(s.ellipse((x + r * 0.5, y + 0.006, z - r * 0.95), (w * 0.5, w * 0.7, w * 0.45), True), 0.008)
+    s = Sculpt((-0.13, -0.47, 1.23), (0.13, -0.1, 1.47), 0.0044)
+    spots, sizes = [tuple(EYES[i] + q[i] for i in range(3)) for q, _ in look["nose"]], [r for _, r in look["nose"]]
+    x, y, z = spots[0]
+    r = sizes[-1]
+    s.add(s.line([(x, y + 0.1, z + 0.004)] + spots, [sizes[0] * 0.85] + sizes))
+    s.add(s.ellipse(spots[-1], tuple(r * k * 1.06 for k in look.get("flat", (1, 1, 1)))), 0.014)
     made = s.mesh(material("Honk", (0.86, 0.12, 0.1), 0.55) if honk else material("Skin", (0.95, 0.72, 0.57), 0.5), triangles)
-    tip, wide = Vector(spots[-1]), sizes[-1] * 1.5
+    tip, wide = Vector(spots[-1]), r * 1.7
     if not honk:
         def ruddy(x, y, z):
-            red = 0.8 * math.exp(-((Vector((x, y, z)) - tip).length / wide) ** 2)
-            return 1 - 0.02 * red, 1 - 0.3 * red, 1 - 0.32 * red
+            red = math.exp(-((Vector((x, y, z)) - tip).length / wide) ** 2)
+            return 1 - 0.02 * red, 1 - 0.2 * red, 1 - 0.2 * red
         tint(made, ruddy)
     return made
+
+
+def over_eye(x, z):
+    """Just in front of the open lids, where eyebrows show under every hat."""
+    middle = EYE_AT[1]
+    deep = (EYE * 1.12) ** 2 - (z - middle.z) ** 2 - (abs(x) - middle.x) ** 2 * 0.6
+    return Vector((x, middle.y - math.sqrt(max(deep, 0.0009)) - 0.008, z))
 
 
 def brows_of(kind, on, hair, light, name, head=None):
     thick, arch, bushy, inner, outer = BROWS[kind]
     for s, side in SIDES:
-        lift = 0.016 if s == 1 else 0.0  # one a little higher than the other
-        if kind == "rookie":  # as if he had an idea
-            lift, arch = (0.002, 0.024) if s == 1 else (-0.027, 0.002)
+        lift = 0.02 + (0.01 if s == 1 else 0.0)  # one a little higher than the other
         start = 0.004 if kind == "one" else 0.024
-        brow = [on.front(s * x, z + lift * (0.4 if kind == "one" else 1), 0.021) for x, z in ((start, 1.474 + inner), (0.085, 1.474 + arch + (inner + outer) / 2), (0.154, 1.468 + outer))]
-        hairs = [strand(brow, [0.012 * thick, 0.0175 * thick, 0.005 * thick], hair, 8, 6, 0.8)]
+        brow = [over_eye(s * x, z + lift * (0.4 if kind == "one" else 1) - 0.026) for x, z in ((start + 0.012, 1.474 + inner), (0.085, 1.474 + arch + (inner + outer) / 2), (0.142, 1.47 + outer))]
+        hairs = [strand(brow, [0.012 * thick, 0.0155 * thick, 0.012 * thick], hair, 10, 6, 0.9)]
         for i in range(bushy):
             t = (i + 1) / (bushy + 1)
             hairs.append(tuft(on.front(s * (0.03 + 0.12 * t), 1.474 + arch * math.sin(t * math.pi) + lift, 0.022), (s * 0.8, -0.25, 0.55 - i * 0.12), 0.045 if kind == "professor" else 0.03, 0.0095 * thick, light if i % 2 else hair, (0, 0, -0.004), 5))
         part(name("Brow" + side), hairs, (s * 0.085, -0.2, 1.48), head)
+
+
+def comb(objects, scalp, is_low):
+    """Parts hair around the ears and the open eyes, and presses what a hat covers flat against the head."""
+    ears = [(Vector((s * 0.232, 0.018, 1.37)), Vector((0.046, 0.046, 0.068))) for s in (1, -1)]
+    eyes = [(EYE_AT[s], Vector((EYE, EYE, EYE)) * 1.16) for s in (1, -1)]
+    for obj in objects:
+        if any("Scrunchie" in m.name for m in obj.data.materials if m):
+            continue
+        into, back = obj.matrix_world.copy(), obj.matrix_world.inverted()
+        for v in obj.data.vertices:
+            at = into @ v.co
+            for middle, size in ears + eyes:
+                off = at - middle
+                q = Vector((off.x / size.x, off.y / size.y, off.z / size.z))
+                if q.length < 1.0:
+                    q = q.normalized() if q.length > 0.001 else Vector((0, 1, 0))
+                    at = middle + Vector((q.x * size.x, q.y * size.y, q.z * size.z))
+            if is_low and at.z > UNDER_HAT - 0.035:
+                skin_, _, _, _ = scalp.tree.ray_cast(CROWN + (at - CROWN).normalized() * 2, -(at - CROWN).normalized())
+                if skin_:
+                    lift = (at - CROWN).length - (skin_ - CROWN).length
+                    t = min(1.0, (at.z - UNDER_HAT + 0.035) / 0.035)
+                    most = 0.007 + 0.05 * (1 - t) ** 2
+                    if lift > most:
+                        at = skin_ + (at - CROWN).normalized() * most
+            v.co = back @ at
 
 
 def hair_of(kind, bald, hair, light):
@@ -274,7 +321,7 @@ def hair_of(kind, bald, hair, light):
             else:
                 high.append(ring(spot(180, 74, 0.008), 0.056, 0.014, material("Scrunchie", (0.93, 0.35, 0.5), 0.85), (-16, 0, 0)))
         elif kind == "pony":
-            root = spot(180, 6, 0.03)
+            root = spot(180, -6, 0.03)
             low.append(ring(root, 0.034, 0.015, material("Scrunchie", (0.93, 0.35, 0.5), 0.85), (76, 0, 0)))
             for dx, long, mat in ((0, 0.3, hair), (0.024, 0.26, light), (-0.026, 0.27, hair), (0.008, 0.22, hair)):
                 low.append(strand([root + Vector((dx * 0.4, -0.02, 0)), root + Vector((dx, 0.085, 0.03)), root + Vector((dx * 1.9, 0.15, -0.06)), root + Vector((dx * 2.2, 0.15, -long * 0.72)), root + Vector((dx + 0.03, 0.2, -long))], [0.024, 0.036, 0.046, 0.04, 0.004], mat, 9, 5))
@@ -286,7 +333,69 @@ def hair_of(kind, bald, hair, light):
                     r = 0.035 - 0.0011 * i
                     low.append(ball(at + Vector((s * 0.012 * (-1) ** i, 0.006 * (-1) ** i, 0)), (r, r * 0.9, r * 0.74), light if i % 4 == 1 else hair, (0, 24 * (-1) ** i, 0), 12))
                 low += [ring(line_[-1] + Vector((0, 0, -0.018)), 0.017, 0.01, material("Scrunchie", (0.93, 0.35, 0.5), 0.85)), tuft(line_[-1] + Vector((0, 0, -0.022)), (s * 0.2, -0.1, -1), 0.055, 0.024, hair, (0, 0, 0), 8)]
+    comb(low, under_hair, True)
+    comb(high, under_hair, False)
     return low, high
+
+
+def toy_lid(at, size, mat, eye_=EYE):
+    """Half a shell around the very middle of the eye. Nothing of it ever comes nearer than 1.05 eyes, so it cannot cut into the eye."""
+    size *= eye_
+    dome = lathe([(eye_ * 1.052, 0.0)] + [(max(math.cos(a) * size, 0.0004), math.sin(a) * size) for a in [math.pi / 2 * i / 9 for i in range(10)]], mat, 36, at)
+    bm = bmesh.new()
+    bm.from_mesh(dome.data)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if len(f.verts) > 4], context="FACES_ONLY")  # the flat bottom would lie inside the eye
+    bm.to_mesh(dome.data)
+    bm.free()
+    return dome
+
+
+def toy_eye(at, white, iris, ink, shine, eye_=EYE):
+    """A big clean eye: mostly pupil, a thin ring of color and one bright spot."""
+    pieces = [ball(at, eye_, white, detail=32)]
+    for r, lift, mat, x, z in ((0.56, 1.012, iris, 0, 0), (0.45, 1.024, ink, 0, 0), (0.155, 1.036, shine, 0.17, 0.2)):
+        spots = [Vector((x, 0, z))]
+        rows = 5
+        for i in range(1, rows + 1):
+            spots += [Vector((x + math.cos(a) * r * i / rows, 0, z + math.sin(a) * r * i / rows)) for a in [math.tau * j / 32 for j in range(32)]]
+        points = [at + Vector((q.x, -math.sqrt(1 - q.x ** 2 - q.z ** 2), q.z)) * lift * eye_ for q in spots]
+        faces = [(0, 1 + j, 1 + (j + 1) % 32) for j in range(32)]
+        faces += [(1 + i * 32 + j, 33 + i * 32 + j, 33 + i * 32 + (j + 1) % 32, 1 + i * 32 + (j + 1) % 32) for i in range(rows - 1) for j in range(32)]
+        disc = shape(points, faces, mat)
+        if disc.data.polygons[0].normal.y > 0:
+            disc.data.flip_normals()
+        pieces.append(disc)
+    return join(pieces)
+
+
+def toy_smile(on, z, x, wide, opened, up, tilt, inside, white, tongue, gold, lips):
+    """A line that smiles, or a grin like a slice of melon with one clean row of teeth."""
+    high = lambda q: z + up * ((q - x) / wide) ** 2 + tilt * (q - x) / wide
+    round_ = lambda q, w=1.0, m=0.0: max(0.0, 1 - ((q - x - m) / (wide * w)) ** 2) ** 0.5
+    low = lambda q: high(q) - opened * round_(q) - 0.0005
+    pieces = []
+    line = [on.front(q, high(q), 0.0012) for q in [x - wide + 2 * wide * i / 16 for i in range(17)]]
+    if opened:
+        pieces.append(decal(on, x - wide, x + wide, low, high, inside, 0.0015, 32, 6))
+        pieces.append(decal(on, x - wide * 0.5, x + wide * 0.5, lambda q: low(q) + 0.001, lambda q: low(q) + opened * 0.36 * round_(q, 0.5), tongue, 0.003, 16, 3))
+        deep = lambda q: high(q) - min(opened * round_(q) * 0.8, opened * 0.3)
+        pieces.append(decal(on, x - wide * 0.86, x + wide * 0.86, deep, high, white, 0.0042, 28, 2))
+        if gold:
+            pieces.append(decal(on, x + wide * 0.2, x + wide * 0.46, lambda q: deep(q) - 0.001, high, gold, 0.0062, 6, 2))
+        if lips:
+            pieces.append(strand([on.front(q, low(q), 0.002) for q in [x + wide * math.sin(math.pi * (i / 16 - 0.5)) for i in range(17)]], [0.006, 0.009, 0.006], lips, 8, 1))
+    pieces.append(strand(line, [0.0065, 0.0075, 0.0065], lips or inside, 8, 1))
+    return pieces
+
+
+def toy_oh(on, inside, tongue, lips):
+    w, h, z = 0.038, 0.048, 1.258
+    round_ = lambda q, k=1.0: h * max(0.0, 1 - (q / (w * k)) ** 2) ** 0.5
+    pieces = [decal(on, -w, w, lambda q: z - round_(q), lambda q: z + round_(q), inside, 0.0015, 18, 6),
+              decal(on, -w * 0.7, w * 0.7, lambda q: z - round_(q) + 0.001, lambda q: z - h * 0.71 + 0.4 * round_(q, 0.7), tongue, 0.003, 12, 3)]
+    if lips:
+        pieces.append(strand([on.front(math.sin(a) * w, z + math.cos(a) * h, 0.002) for a in [math.tau * i / 24 for i in range(25)]], [0.007] * 2, lips, 8, 1))
+    return pieces
 
 
 def make_head(who, body=None):
@@ -306,77 +415,45 @@ def make_head(who, body=None):
     bpy.context.collection.objects.link(face_bare)
     on = Surface(face)
     ruddy = {"rookie": 1.0, "granny": 1.0, "professor": 0.8, "baker": 1.3}.get(who, 0.6)
-    beard = {"rookie": 0.8, "muscle": 1.6}.get(who, 0.0)
+    beard = {"muscle": 1.6}.get(who, 0.0)
 
     def complexion(x, y, z):
-        blush = 0.0 if y > 0.02 else math.exp(-((abs(x) - 0.132) / 0.042) ** 2 - ((z - 1.318) / 0.032) ** 2) * 0.85
-        blush = max(blush, 0.55 * min(1.0, max(0.0, (abs(x) - 0.205) * 30))) * ruddy
-        stubble = min(1.0, max(0.0, (1.29 - z - 0.25 * abs(x)) * 22)) * (y < 0.03) * min(1.0, max(0.0, (z - 1.16) * 20)) * beard
-        return (1 - 0.18 * stubble, 1 - 0.3 * blush - 0.18 * stubble, 1 - 0.32 * blush - 0.15 * stubble)
+        """Two soft round spots of blush, and a shadow where a beard would grow."""
+        blush = 0.0 if y > 0.02 else math.exp(-(((abs(x) - 0.15) / 0.045) ** 2 + ((z - 1.3) / 0.034) ** 2) ** 1.5) * 0.7 * ruddy
+        stubble = min(1.0, max(0.0, (1.285 - z - 0.2 * abs(x)) * 30)) * (y < 0.03) * beard
+        return (1 - 0.1 * stubble, 1 - 0.26 * blush - 0.1 * stubble, 1 - 0.24 * blush - 0.07 * stubble)
 
     tint(face, complexion)
     bald = skull(who, None, 4500, False, False)
     low, high = hair_of(who, bald, hair, light)
     head = [face]
-    extra = lambda x, z, r, mat, lift=0.0005: ball(on.front(x, z, lift), (r, r * 0.45, r), mat, detail=8)
-    if who == "rookie":
-        head += [extra(s * (0.105 + dx), 1.338 + dz, r, fold) for s in (1, -1) for dx, dz, r in ((0, 0, 0.005), (0.022, 0.007, 0.0042), (0.04, -0.004, 0.0046), (0.014, -0.018, 0.0038), (-0.02, -0.007, 0.0036))]
-        tape, dots = material("Plaster", (0.93, 0.7, 0.5), 0.8), material("PlasterPad", (0.98, 0.9, 0.78), 0.8)  # a plaster from the last job
-        at = Vector((-0.125, 0, 1.292))
-        for turn, mat, wide, lift in ((0.5, tape, 0.034, 0.0035), (0.5, dots, 0.012, 0.0055)):
-            c, d = math.cos(turn), math.sin(turn)
-            grid = [on.front(at.x + u * wide * c - v * 0.0125 * d, at.z + u * wide * d + v * 0.0125 * c, lift) for u in (-1, -0.6, 0, 0.6, 1) for v in ((-0.6, 0, 0.6) if abs(u) == 1 and mat is tape else (-1, 0, 1))]
-            strip = shape(grid, [(i * 3 + j, i * 3 + 3 + j, i * 3 + 4 + j, i * 3 + 1 + j) for i in range(4) for j in range(2)], mat)
-            if sum(f.normal.y for f in strip.data.polygons) > 0:
-                strip.data.flip_normals()
-            head.append(strip)
-    if who == "cat":
-        head += [extra(-0.088, 1.302, 0.0055, ink)]
     if who == "muscle":
-        ear = on.out((0, 0, 1.36), (1, 0.12, 0), 0.0)
-        head.append(ring(ear + Vector((0.004, 0, -0.012)), 0.0155, 0.004, gold, (90, 0, 65)))
-        head.append(strand([on.front(0.004, 1.194 + dz, -0.0005) for dz in (0.014, 0.0, -0.014)], [0.0015, 0.005, 0.0015], fold, 6, 3))
-    if who == "professor":
-        head += [extra(x, z, 0.0048, fold, 0) for x, z in ((0.06, 1.53), (0.088, 1.545), (-0.09, 1.515))]
-        head += [extra(0.142, 1.262, 0.008, ink), extra(0.152, 1.273, 0.005, ink)]  # his pen leaks
+        ear = on.out((0, 0, 1.36), (1, 0.1, 0), 0.0)
+        head.append(ring(ear + Vector((0.004, 0, -0.024)), 0.019, 0.0055, gold, (90, 0, 65)))
     if who == "acrobat":
-        head += [extra(0.072, 1.293, 0.006, ink)]
         for s in (1, -1):
-            ear = on.out((0, 0, 1.345), (s, 0.1, 0), 0.0)
-            head += [ball(ear + Vector((s * 0.003, -0.004, 0.002)), 0.009, gold, detail=10), ring(ear + Vector((s * 0.008, -0.004, -0.04)), 0.034, 0.0048, gold, (90, 0, 78))]
+            head.append(ring(on.out((0, 0, 1.345), (s, 0.1, 0), 0.0) + Vector((s * 0.004, -0.004, -0.044)), 0.036, 0.006, gold, (90, 0, 78)))
     if who == "granny":
         for s in (1, -1):
-            ear = on.out((0, 0, 1.34), (s, 0.1, 0), 0.0)
-            head += [ball(ear + Vector((s * 0.006, -0.008, -0.004)), 0.017, pearl, detail=12)]
-        for s in (1, -1):
-            head.append(strand([on.front(s * (0.078 + dx), 1.262 + dz, 0.0) for dx, dz in ((0.03, 0.03), (0.042, 0.004), (0.034, -0.022))], [0.0015, 0.0042, 0.0015], fold, 6, 4))
-    head.append(strand([on.front(x, 1.207 + FACES[who].get("drop", 0) * -0.6 + 1.5 * (x - 0.008) ** 2, -0.0008) for x in (-0.034, 0.008, 0.05)], [0.002, 0.005, 0.002], fold, 6, 4))
+            head.append(ball(on.out((0, 0, 1.335), (s, 0.1, 0), 0.0) + Vector((s * 0.004, -0.008, -0.01)), 0.02, pearl, detail=14))
     name = lambda part_: part_ if who == "rookie" else part_ + "_" + who
     head = part(name("Head"), head, (0, 0, 1.13), body)
 
-    mats = (inside, white, fold, red, gold)
-    lips = (lipstick, 0.0075) if lipstick else None
-    smile = {"rookie": dict(z=1.25, x=0.018, wide=0.104, opened=0.06, curve_=0.03, tilt=0.014, teeth=((-0.62, -0.13), (0.1, 0.62))),
-             "cat": dict(z=1.243, x=0.01, wide=0.07, opened=0.0, curve_=0.02, tilt=0.011),
-             "muscle": dict(z=1.25, x=0.0, wide=0.09, opened=0.036, curve_=0.014, teeth=((-0.6, -0.33), (-0.31, -0.02), (0.0, 0.29), (0.31, 0.6)), gold=2),
-             "professor": dict(z=1.247, x=0.0, wide=0.066, opened=0.036, curve_=0.02, tilt=-0.004, teeth=((-0.32, -0.02), (0.02, 0.32))),
-             "acrobat": dict(z=1.25, x=0.004, wide=0.088, opened=0.046, curve_=0.026, tilt=0.003, teeth=((-0.78, 0.78),), lips=lips),
-             "granny": dict(z=1.25, x=0.0, wide=0.066, opened=0.0, curve_=0.018, tilt=0.003, lips=lips),
-             "baker": dict(z=1.256, x=-0.006, wide=0.082, opened=0.03, curve_=0.034, tilt=-0.006, teeth=((-0.5, 0.5),)),
-             "dot": dict(z=1.246, x=0.01, wide=0.05, opened=0.022, curve_=0.012, tilt=0.008, teeth=((-0.45, -0.02), (0.04, 0.5)))}[who]
-    at = (0.012, -0.2, 1.246)
-    made = mouth_of(on, mats, **smile)
-    if who == "cat":  # one fang
-        made.append(decal(on, 0.036, 0.05, lambda q: 1.234 + abs(q - 0.043) * 2.0, lambda q: 1.2515, white, 0.0045, 6, 2))
-    part(name("MouthSmile"), made, at, head)
-    part(name("MouthOh"), mouth_oh(on, mats, size=1.1 if who == "muscle" else 1.0, lips=lips), at, head)
-    part(name("MouthWorry"), mouth_worry(on, mats, lips=lips), at, head)
+    lips = lipstick or fold
+    # height, middle, width, how far open, how far the corners go up, and how much one corner goes up more
+    smile = {"rookie": (1.292, 0.012, 0.092, 0.062, 0.022, 0.01), "cat": (1.272, 0.008, 0.056, 0.0, 0.02, 0.008), "muscle": (1.272, 0.0, 0.082, 0.034, 0.008, 0.0), "professor": (1.272, 0.0, 0.052, 0.032, 0.012, -0.004),
+             "acrobat": (1.275, 0.0, 0.088, 0.062, 0.022, 0.0), "granny": (1.268, 0.0, 0.06, 0.0, 0.022, 0.0), "baker": (1.288, 0.0, 0.074, 0.046, 0.022, 0.0), "dot": (1.276, 0.006, 0.036, 0.0, 0.012, 0.006)}[who]
+    at = (0.0, -0.2, 1.262)
+    part(name("MouthSmile"), toy_smile(on, *smile, inside, white, red, gold if who == "muscle" else None, lipstick), at, head)
+    part(name("MouthOh"), toy_oh(on, inside, red, lipstick), at, head)
+    wave = [on.front(0.06 * u, 1.262 - 0.012 * u * u + 0.006 * math.sin(u * 8.5), 0.001) for u in [i / 10 - 1 for i in range(21)]]
+    part(name("MouthWorry"), [strand(wave, [0.0065] * 3, lipstick or inside, 8, 2)], at, head)
 
     for s, side in SIDES:
         at = EYE_AT[s]
         if who == "rookie":
-            part("Eye" + side, [eye(at, EYE, eyes, iris, ink, shine, (0, 0), ((0.17, 0.2, 0.13),))], at, head)
-        dome = [lid(at, EYE * 1.075, shadow, fold)]
+            part("Eye" + side, [toy_eye(at, eyes, iris, ink, shine)], at, head)
+        dome = [toy_lid(at, 1.115, shadow)]
         if shadow != skin:  # lashes
             for i in range(5 if who != "granny" else 3):
                 a = s * math.radians((26, 44, 60, 74, 87)[i])
@@ -385,10 +462,10 @@ def make_head(who, body=None):
                 long = (0.012 + 0.0055 * i) * (1 if who != "granny" else 0.8)
                 dome.append(strand([foot, foot + out * long * 0.7 + Vector((s * 0.002, 0, -0.002)), foot + out * long + Vector((s * 0.006, 0, 0.012))], [0.0042, 0.0034, 0.0008], ink, 6, 3))
         dome = join(dome)
-        dome.data.transform(Matrix.Translation(at) @ Euler(({"muscle": -0.3, "cat": -0.46}.get(who, -0.62), s * -0.14, 0)).to_matrix().to_4x4() @ Matrix.Translation(-at))
+        dome.data.transform(Matrix.Translation(at) @ Euler(({"muscle": -0.42, "cat": -0.6, "granny": -0.75}.get(who, -0.95), s * {"cat": 0.12, "granny": -0.16}.get(who, 0.0), 0)).to_matrix().to_4x4() @ Matrix.Translation(-at))
         part(name("Lid" + side), [dome], at, head)
-        under = lid(at, EYE * 1.065, skin)
-        under.data.transform(Matrix.Translation(at) @ Euler((math.pi + 0.78, 0, 0)).to_matrix().to_4x4() @ Matrix.Translation(-at))
+        under = toy_lid(at, 1.08, skin)
+        under.data.transform(Matrix.Translation(at) @ Euler((math.pi + 0.98, 0, 0)).to_matrix().to_4x4() @ Matrix.Translation(-at))
         part(name("Under" + side), [under], at, head)
     brows_of(who, on, hair, light, name, head)
     part(name("Nose"), [nose_of(who)], (0, -0.2, 1.36), head)
@@ -400,58 +477,18 @@ def make_head(who, body=None):
 
 
 def make_mask(name, face, head):
-    """A cloth mask that follows this very face, nose and all."""
-    cloth_, thread = material("Dark", (0.07, 0.07, 0.1), 0.65), material("Thread", (0.93, 0.85, 0.66), 0.9)
-    holes = lambda x, y, z: min(math.hypot(x - s * 0.088, z - 1.405) for s in (-1, 1)) - EYE * 1.1 if y < 0 else 1
-    bridge = lambda x: math.exp(-(x / 0.047) ** 2)  # it only just crosses the nose
-    side = lambda y: 0.103 - 0.076 * min(1.0, max(0.0, (y + 0.17) / 0.17))
-    middle = lambda y: 1.402 + 0.062 * min(1.0, max(0.0, (y + 0.15) / 0.15))
-    top = lambda x, y: middle(y) + side(y) - 0.028 * bridge(x) * (y < 0)
-    low = lambda x, y: middle(y) - side(y) + 0.137 * bridge(x) * (y < 0)
-    bare = lambda x, y, z: 1 if z > 1.39 else y + 0.236  # never onto the tip of the nose
-    mask = patch(face, cloth_, lambda x, y, z: min(top(x, y) - z, z - low(x, y), holes(x, y, z), 0.216 - abs(x) + max(0.0, -y - 0.05), bare(x, y, z)), 0.004, 0.0075, 2)
-    on_mask = Surface(mask)
-    pieces = [mask]
-    on_face = Surface(face)
-
-    def runs(spots, inside):
-        """Splits a line into the pieces that are on the mask."""
-        found, now = [], []
-        for spot in spots + [None]:
-            if spot and inside(*spot):
-                now.append(spot)
-            elif now:
-                found.append(now)
-                now = []
-        return [run for run in found if len(run) > 4]
-
-    def between(x, z):
-        y = on_face.front(x, z).y
-        return min(top(x, y) - z, z - low(x, y), bare(x, y, z))
-
-    def edge(x, line):
-        """Height of the upper or lower edge as seen from the front."""
-        z = 1.405
-        for _ in range(6):
-            z = line(x, on_face.front(x, z).y)
-        return z
-    hems = []
-    for s in (-1, 1):  # a rolled hem hides the cut, thread runs next to it
-        circle = lambda r: [(s * 0.088 + s * math.sin(a) * r, 1.405 + math.cos(a) * r) for a in [math.radians(-125 + 5 * i) for i in range(73)]]
-        hems += runs(circle(EYE * 1.1 + 0.002), lambda x, z: between(x, z) > 0.0)
-        for run in runs(circle(EYE * 1.1 + 0.013), lambda x, z: between(x, z) > 0.007):
-            pieces.append(stitches([on_mask.front(x, z, 0.0008) for x, z in run], thread, 0.009, 0.0085, 0.0024))
-    row = [i * 0.004 - 0.2 for i in range(101)]
-    hems += runs([(x, edge(x, low)) for x in row], lambda x, z: min(holes(x, -1, z), bare(x, on_face.front(x, z).y, z)) > 0) + runs([(x, edge(x, top)) for x in row], lambda x, z: holes(x, -1, z) > 0)
-    for run in hems:
-        pieces.append(strand([on_face.front(x, z, 0.007) for x, z in run[::2]], [0.0068] * 2, cloth_, 7, 1))
-    for dz in (-0.017, 0.017):
-        pieces.append(stitches([on_mask.out((0, 0.02, 1.464 + dz), (math.sin(a), -math.cos(a), 0), 0.0006) for a in [math.radians(80 + i * 10) for i in range(21)]], thread, 0.009, 0.0085, 0.0022))
-    knot = Vector((0, 0.24, 1.464))
-    pieces += [ball(knot, (0.03, 0.02, 0.026), cloth_), ball(knot + Vector((0.012, 0.012, 0.004)), (0.016, 0.012, 0.024), cloth_, (0, 24, 0))]
-    mask = part(name, pieces, (0, 0, 1.13), head)
+    """The oldest burglar mask there is: one soft black band with two round holes."""
+    cloth_ = material("Dark", (0.07, 0.07, 0.1), 0.75)
+    holes = lambda x, y, z: min(math.hypot(x - s * EYE_AT[1].x, z - EYE_AT[1].z) for s in (-1, 1)) - EYE * 0.84 if y < 0 else 1
+    front = lambda y: (lambda t: t * t * (3 - 2 * t))(min(1.0, max(0.0, (0.06 - y) / 0.2)))
+    high = lambda x, y: 1.428 + (0.064 - 0.02 * math.exp(-(x / 0.04) ** 2)) * front(y)
+    low = lambda x, y: 1.38 - (0.08 - 0.036 * math.exp(-(x / 0.045) ** 2)) * front(y)
+    mask = patch(face, cloth_, lambda x, y, z: min(high(x, y) - z, z - low(x, y), holes(x, y, z), 0.02 - y), 0.003, 0.011, 2)
+    strap_ = patch(face, cloth_, lambda x, y, z: min(1.43 - z, z - 1.392, y - 0.012), 0.001, 0.005, 1)  # thin, so it stays under the hair
+    knot = Vector((0, 0.25, 1.412))
+    mask = part(name, [mask, strap_, ball(knot, (0.036, 0.024, 0.032), cloth_)], (0, 0, 1.13), head)
     if name == "Face_mask":
-        part("MaskTails", [strand([knot, knot + Vector((s * 0.035, 0.035, -0.03)), knot + Vector((s * 0.05, 0.045, -0.09)), knot + Vector((s * 0.085, 0.06, -0.15 + s * 0.012))], [0.013, 0.021, 0.026, 0.022], cloth_, 10, 5, 0.25) for s in (-1, 1)], knot, mask)
+        part("MaskTails", [strand([knot, knot + Vector((s * 0.04, 0.035, -0.03)), knot + Vector((s * 0.058, 0.045, -0.09)), knot + Vector((s * 0.09, 0.06, -0.15 + s * 0.012))], [0.016, 0.026, 0.032, 0.028], cloth_, 10, 5, 0.3) for s in (-1, 1)], knot, mask)
     bpy.data.objects.remove(face)
 
 

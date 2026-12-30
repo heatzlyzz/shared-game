@@ -133,7 +133,7 @@ func _add_fence() -> void:
 
 func _add_plants() -> void:
 	for tree in [[Vector3(-6.6, 0, 11.8), 0.4, 1.0], [Vector3(12.4, 0, 12.6), 2.0, 1.15], [Vector3(-7.0, 0, -13.2), 1.2, 1.1], [Vector3(13.6, 0, -13.0), 3.0, 1.0]]:
-		if _is_afloat() and tree[0].z < Quay.LAND:
+		if _is_afloat() and tree[0].z < Quay.LAND or yard.tree_house and tree[0].is_equal_approx(TreeHouse.AT):
 			continue
 		var kinds := ["pine_snow"] if yard.is_snowy else ["tree", "tree_birch", "tree_blossom"]
 		yard.piece(kinds[absi(hash([yard.house_id, tree[1]])) % kinds.size()], tree[0], tree[1], tree[2])

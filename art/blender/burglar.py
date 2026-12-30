@@ -15,9 +15,9 @@ from mathutils import Matrix
 
 OUT, PICTURE = sys.argv[sys.argv.index("--") + 1:][:2]
 reset()
-shirt = cloth(material("Shirt", (0.13, 0.13, 0.17), 0.95), "knit", 0.8)
-stripe = cloth(material("Stripe", (0.94, 0.93, 0.9), 0.95), "knit", 0.8)
-pants = cloth(material("Pants", (0.16, 0.18, 0.27), 0.95), "weave", 0.35)
+shirt = cloth(material("Shirt", (0.13, 0.13, 0.17), 0.95), "knit", 0.4)
+stripe = cloth(material("Stripe", (0.94, 0.93, 0.9), 0.95), "knit", 0.4)
+pants = cloth(material("Pants", (0.16, 0.18, 0.27), 0.95), "weave", 0.15)
 glove = material("Glove", (0.96, 0.69, 0.13), 0.38)
 skin = material("Skin", (0.95, 0.72, 0.57), 0.5)
 fold = material("Fold", (0.8, 0.5, 0.4), 0.6)
@@ -60,22 +60,6 @@ under = lathe(band(0.166, 0.872, 0.935, 0.08), shirt, 112, ribs=28, depth=0.012,
 hem = lathe(band(0.247, 0.45, 0.515, 0.17), shirt, 168, ribs=42, depth=0.013, stretch=(1, 0.9, 1))
 hips = boxwrap(fuse([ball((0, 0.005, 0.46), (0.222, 0.195, 0.085)), ball((FOOT, 0, 0.42), 0.104), ball((-FOOT, 0, 0.42), 0.104)], pants, 0.012, 6, 900))
 body = [top, collar, under, hem, hips]
-# a pouch with a photo sticking out, and a ring of borrowed keys
-body += [boxwrap(ball((0.205, -0.135, 0.425), (0.05, 0.036, 0.054), leather, (0, 0, 52))), ball((0.21, -0.14, 0.452), (0.053, 0.038, 0.028), brown, (0, 0, 52)),
-         ball((0.235, -0.165, 0.44), 0.01, gold, detail=12)]
-body += [box((0.188, -0.118, 0.5), (0.06, 0.004, 0.075), white, (6, 14, 50)), box((0.191, -0.1215, 0.504), (0.047, 0.004, 0.05), teal, (6, 14, 50))]
-body.append(ring((-0.185, -0.17, 0.43), 0.026, 0.004, gold, (90, 0, -45)))
-for i, (dx, tilt) in enumerate(((-0.014, 14), (0.005, -4), (0.021, -20))):
-    x, y = -0.185 + dx, -0.176 - dx * 0.6
-    lean = math.sin(math.radians(tilt)) * 0.05
-    body += [strand([(x, y, 0.407), (x - lean, y - 0.004, 0.345)], [0.005] * 2, gold if i != 1 else teal, 6, 1),
-             ball((x, y, 0.405), (0.013, 0.005, 0.013), gold if i != 1 else teal, detail=10),
-             ball((x - lean + 0.008, y - 0.004, 0.352), (0.009, 0.004, 0.006), gold if i != 1 else teal, detail=8)]
-# a patch on the belly, badly sewn
-body.append(patch(top, denim, lambda x, y, z: min(0.044 - abs(x - 0.1), 0.04 - abs(z - 0.62 - (x - 0.1) * 0.2)) if y < 0 else -1, 0.002, 0.005))
-square = [(-0.036, 0.032), (0.036, 0.032), (0.036, -0.032), (-0.036, -0.032), (-0.036, 0.032)]
-for a, b in zip(square, square[1:]):
-    body.append(stitches([skin_of_top.front(0.1 + a[0] + (b[0] - a[0]) * t, 0.62 + a[1] + (b[1] - a[1]) * t + 0.2 * (a[0] + (b[0] - a[0]) * t), 0.0075) for t in (0, 0.5, 1)], thread, 0.011, 0.008, 0.003))
 body = part("Body", body)
 
 # --- head ---
@@ -87,17 +71,12 @@ for s, side in SIDES:
     knee, ankle = (x, -0.004, KNEE), (x, 0.004, ANKLE)
     c = Sculpt((x - 0.18, -0.19, 0.06), (x + 0.18, 0.19, 0.6), 0.0068)
     c.add(c.line([(s * 0.108, 0.004, 0.47), (x, -0.004, 0.37), knee, (x, 0.006, 0.19), (x, 0.004, 0.135)], [0.107, 0.106, 0.103, 0.106, 0.112]))
-    c.wrinkles((x, 0, 0.28), (x, 0, 0.12), 0.019, 2.4, 1.5, 5 + s)
-    c.wrinkles((x, 0, 0.38), (x, 0, 0.23), 0.011, 1.9, 1.9, 9 + s)
+    c.wrinkles((x, 0, 0.28), (x, 0, 0.12), 0.012, 1.6, 1.5, 5 + s)
+    c.wrinkles((x, 0, 0.38), (x, 0, 0.23), 0.004, 1.9, 1.9, 9 + s)
     trouser = c.mesh(pants, 1500)
     on_leg = Surface(trouser)
     leg = part("Leg" + side, [boxwrap(trouser)], (s * 0.1, 0, HIP))
     pieces = [boxwrap(lathe(band(0.13, 0.112, 0.176, 0.07), pants, 40, (x, 0.004, 0), turn=(0, s * 4, 0)))]
-    pieces += [stitches([on_leg.out((x, 0, z), (s, 0.1, 0), 0.0012) for z in (0.44, 0.38, 0.32, 0.26, 0.2)], thread, 0.012, 0.01, 0.0026)]
-    if s == 1:  # knee patch
-        pieces.append(patch(trouser, denim, lambda px, py, pz: min(0.05 - abs(px - x), 0.046 - abs(pz - 0.352 - (px - x) * 0.1)) if py < 0 else -1, 0.002, 0.005))
-        square = [(-0.041, -0.041), (0.041, -0.041), (0.041, 0.041), (-0.041, 0.041), (-0.041, -0.041)]
-        pieces += [stitches([on_leg.front(x + a[0] + (b[0] - a[0]) * t, 0.352 + 0.9 * a[1] + 0.9 * (b[1] - a[1]) * t, 0.0076) for t in (0, 0.5, 1)], thread, 0.011, 0.008, 0.003) for a, b in zip(square, square[1:])]
     shin = part("Shin" + side, pieces, knee, leg)
     # a felt shoe with a bulb of a toe, a striped sock and a bow
     toe = Vector((x + s * 0.014, -0.17, 0.0))
@@ -109,9 +88,6 @@ for s, side in SIDES:
     sole = c.mesh(white, 420)
     pieces = [upper, sole, lathe(band(0.088, 0.108, 0.142, 0.05), stripe, 40, (x, 0.012, 0)), lathe(band(0.084, 0.13, 0.16, 0.05), red, 40, (x, 0.012, 0))]
     top_of = lambda px, py, lift: on_shoe.out((px, py, 0.05), (0, -0.2, 1), lift)
-    seam = [on_shoe.out(toe + Vector((0, 0.02, 0.075)), (math.sin(a), 0.25, math.cos(a)), 0.002) for a in [math.radians(-100 + 20 * i) for i in range(11)]]
-    pieces.append(stitches(seam, white, 0.014, 0.012, 0.0036))
-    pieces.append(patch(upper, denim if s == 1 else yellow, lambda px, py, pz: 0.034 - math.hypot(px - toe.x + s * 0.03, py - toe.y + 0.03) if pz > 0.09 else -1, 0.001, 0.004))  # his big toe has been through here
     knot = top_of(x, -0.068, 0.008)
     pieces.append(ball(knot, 0.014, white, detail=12))
     for w in (-1, 1):
@@ -126,8 +102,8 @@ for s, side in SIDES:
     shoulder, elbow, wrist = (flip(p, s) for p in (SHOULDER, ELBOW, WRIST))
     c = Sculpt((s * 0.2 - 0.17, -0.15, 0.5), (s * 0.2 + 0.17, 0.13, 1.0), 0.0062)
     c.add(c.line([(s * 0.115, 0, 0.885), (s * 0.19, 0.002, 0.815), elbow, (s * 0.262, -0.015, 0.66), wrist], [0.076, 0.072, 0.068, 0.072, 0.064]))
-    c.wrinkles(elbow, wrist, 0.014, 2.0, 1.5, 3 + s)
-    c.wrinkles((s * 0.17, 0, 0.84), (s * 0.24, 0, 0.7), 0.01, 1.8, 1.9, 8 + s)
+    c.wrinkles(elbow, wrist, 0.007, 1.6, 1.5, 3 + s)
+    c.wrinkles((s * 0.17, 0, 0.84), (s * 0.24, 0, 0.7), 0.004, 1.8, 1.9, 8 + s)
     sleeve = c.mesh(shirt, 1300)
     stripes(sleeve, stripe, BAND * 0.8)
     wrap(sleeve, wrist, shoulder, 28)
@@ -144,8 +120,7 @@ for s, side in SIDES:
     on_hand = Surface(hand)
     # the flared rubber cuff with its rolled edge
     flare = lathe([(0.05, -0.052), (0.057, -0.05), (0.064, -0.025), (0.078, 0.012), (0.09, 0.036), (0.097, 0.04), (0.1, 0.05), (0.093, 0.058), (0.082, 0.052), (0.06, 0.02)], glove, 40, wrist, turn=(-14, s * -14, 0))
-    seams = [stitches([on_hand.out((palm.x, palm.y - 0.024 + i * 0.024, z), (s, 0, 0), 0.0015) for z in (0.53, 0.505, 0.48)], stripe, 0.03, 0.03, 0.0042) for i in range(3)]
-    part("Fore" + side, [flare, hand] + seams, elbow, arm)
+    part("Fore" + side, [flare, hand], elbow, arm)
 
 # --- hats ---
 def hat(name, pieces, parent=head):
@@ -406,7 +381,7 @@ for name in ("SackBag", "CapeCloth", "Teddy"):
     bpy.data.objects[name].location += BACK
 shrink([head] + list(head.children_recursive))
 
-settle({"Body": 6500, "Head": 5600, "Nose": 800, "Hair": 3000, "MouthSmile": 500, "MouthOh": 700, "MouthWorry": 400, "Hat_none": 2600, "EyeL": 900, "EyeR": 900, "LidL": 420, "LidR": 420, "BrowL": 420, "BrowR": 420,
+settle({"Body": 6500, "Head": 5600, "Nose": 800, "Hair": 3000, "MouthSmile": 500, "MouthOh": 700, "MouthWorry": 400, "Hat_none": 2600, "EyeL": 2200, "EyeR": 2200, "LidL": 900, "LidR": 900, "UnderL": 900, "UnderR": 900, "BrowL": 420, "BrowR": 420,
          "ArmL": 2900, "ArmR": 2900, "LegL": 1900, "LegR": 1900, "FootL": 1900, "FootR": 1900, "Bobble": 1300, "Streamers": 1400, "Propeller": 500, "HenHead": 1800, "MaskTails": 500, "SackBag": 5200, "CapeCloth": 5200, "Teddy": 6000, "Hat_beanie": 3200, "Hat_party": 5000, "Hat_propeller": 5000, "Hat_top": 6000, "Hat_crown": 7000,
         "Hat_chicken": 8000, "Face_mask": 3500, "Face_shades": 2800, "Face_stars": 3000, "Face_mustache": 3500, "Back_sack": 1500, "Back_cape": 1200, "Back_teddy": 900})
 shade_corners()

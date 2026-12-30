@@ -138,7 +138,12 @@ func _show_coach(words: String) -> void:
 func _give_tip() -> void:
 	var dog := job.extras.dog
 	var held := job.player.held_item
+	var door := job.tools.door
+	var is_shut := door != null and door.is_locked()
+	var is_in := HousePlan.is_indoors(job.house_id, job.player.global_position)
 	var tips := {
+		"door": [is_shut and not is_in and held != null, "Locked up tight! The tree house has a zipline into the house" if is_shut and door.has_tree_house else "The front door is locked! Climb in through a window"],
+		"key": [is_shut and is_in, "You are in! Unlock the front door from the inside: then everything fits through"],
 		"hide": [job.extras.homeowner.is_awake(), "Somebody is up! Go to a wardrobe, bed or desk: [E] hides you"],
 		"treat": [dog.state == Dog.State.GROWLING and job.extras.treats > 0, "Get close to the dog: [Q] gives a treat, and it loves you"],
 		"rooms": [held == null and _told.is_empty(), "%d rooms tonight. Which room does each thing belong in?" % job.rooms.size()],
@@ -159,6 +164,9 @@ func _next_step(inside: int) -> String:
 	_has_lifted = _has_lifted or held != null
 	if held:
 		if not HousePlan.is_indoors(job.house_id, job.player.global_position):
+			var door := job.tools.door
+			if door and door.is_locked():
+				return "Locked! Climb the tree and ride the zipline in" if door.has_tree_house else "Locked! Climb in through a window, then unlock the door"
 			return "Carry it into the house. Hold [Shift] to tiptoe"
 		return "Where was it in the photo? [Click] puts it down [Tab] shows the photo"
 	if inside == _rows.size():
@@ -173,7 +181,7 @@ func _next_spots(inside: int) -> Array[Vector3]:
 	var spots: Array[Vector3] = []
 	if job.player.held_item:
 		if not HousePlan.is_indoors(job.house_id, job.player.global_position):
-			spots.append(Vector3(HousePlan.DOOR.x, 2.15, HousePlan.DOOR.y))
+			spots.append(job.tools.way_in(job.player.global_position))
 	elif inside == _rows.size():
 		spots.append(job.yard.exit_point() + Vector3.UP * 1.5)
 	else:

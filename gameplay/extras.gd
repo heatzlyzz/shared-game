@@ -4,6 +4,10 @@ extends Node3D
 
 const MAX_NOISE := 100.0
 const NOISE_PER_LOUDNESS := 6.0
+## Falling down the stairs, and every bump on the way.
+const TUMBLE_NOISE := 10.0
+const BUMP_NOISE := 5.0
+const OUCHES := ["Ow. Ow. Ow. Ow.", "Who put stairs on these stairs?", "Rushing on the stairs? Sneaking is safer!", "Nailed it. With every step."]
 const WALK_STEP_NOISE := 2.4
 const SNEAK_STEP_NOISE := 0.3
 const BARK_NOISE := 30.0
@@ -135,6 +139,7 @@ func _on_started(items: Array) -> void:
 		if sneaking and is_active:
 			job.sounds.tiptoe()
 		_step.rpc_id(1, sneaking))
+	job.player.tumbled.connect(func(is_first): _tumble.rpc_id(1, is_first))
 	for item in items:
 		item.noise_made.connect(func(loudness, at): add_noise(loudness * NOISE_PER_LOUDNESS * (0.5 if Skills.knows(job.last_holder(item), "gentle") else 1.0) * (Burglars.SOFT_HANDS if Burglars.of(job.last_holder(item)) == "muscle" else 1.0), at))
 	# Navigation needs a couple of physics steps before paths can be found.
@@ -293,6 +298,16 @@ func _step(sneaking: bool) -> void:
 	var somebody := job.crew.find(Net.sender())
 	if somebody:
 		add_noise((SNEAK_STEP_NOISE if sneaking else WALK_STEP_NOISE) * (0.6 if Skills.knows(Net.sender(), "soles") else 1.0) * (Burglars.HEAVY_FEET if Burglars.of(Net.sender()) == "muscle" else 1.0) * (Burglars.SHUSH if Burglars.crew_has("dot") else 1.0), somebody.global_position)
+
+
+## Somebody rolls down the stairs.
+@rpc("any_peer", "call_local", "reliable")
+func _tumble(is_first: bool) -> void:
+	var somebody := job.crew.find(Net.sender())
+	if Net.is_host() and somebody and is_active:
+		add_noise(TUMBLE_NOISE if is_first else BUMP_NOISE, somebody.global_position)
+		if is_first:
+			_say.rpc(OUCHES.pick_random())
 
 
 @rpc("authority", "call_local", "unreliable")

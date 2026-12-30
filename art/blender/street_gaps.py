@@ -68,6 +68,47 @@ def tree_house():
     return out + [tube([(1.2, -0.3, 2.0), (1.22, -0.3, 1.25)], [0.018, 0.018], M("Rope"), 6), ring((1.22, -0.3, 0.9), 0.28, 0.1, M("Rubber"), (90, 0, 20))]
 
 
+def tree_lookout():
+    """The one in the townhouse garden that people can climb: a deck at 4.6 m, open to the front (-Y) where the zipline starts."""
+    z, w, d = 4.6, 1.25, 1.15
+    out = [tube([(0, 0.5, -0.1), (0.06, 0.48, 1.2), (-0.08, 0.54, 2.6), (0.04, 0.5, 3.9), (0, 0.55, 5.6), (0.05, 0.75, 6.9)], [0.52, 0.4, 0.36, 0.38, 0.27, 0.2], M("Bark"), 16)]
+    for part in roots(0.5, 8):
+        part.location.y += 0.5
+        out.append(part)
+    for a, b, c in (((0, 0.5, 3.3), (0.95, 0.6, 4.2), (1.75, 0.8, 5.5)), ((0, 0.5, 3.4), (-0.95, 0.8, 4.2), (-1.7, 1.0, 5.6)), ((0, 0.6, 3.5), (0.1, 1.5, 4.4), (0.2, 2.0, 5.6))):
+        out.append(tube([a, b, c], [0.22, 0.17, 0.1], M("Bark"), 9))
+    # leaves behind and above, never in front of the deck
+    out += crown((((1.95, 1.0, 6.2), 0.95), ((-1.95, 1.1, 6.3), 1.0), ((0.1, 2.0, 6.3), 1.1), ((0, 0.95, 7.9), 1.2), ((1.05, 0.9, 7.5), 0.95), ((-1.05, 1.0, 7.6), 0.95)), 3000, 0.21, ("Leaf", "LeafLight", "LeafDark"))
+    # the deck, on beams and braces
+    n = 11
+    out += [block((-w + (i + 0.5) * 2 * w / n, rng.uniform(-0.03, 0.03), z - 0.035), (2 * w / n - 0.014, 2 * d + 0.1, 0.07), rng.choice(("Wood", "WoodPale", "WoodPale")), 0.014, (0, 0, rng.uniform(-0.5, 0.5))) for i in range(n)]
+    out += [block((0, y, z - 0.13), (2 * w + 0.16, 0.13, 0.13), "Wood", 0.02) for y in (-0.85, 0.85)]
+    out += [tube([(s * 1.05, y, z - 0.18), (s * 0.12, 0.45, z - 1.75)], [0.055, 0.065], M("Wood"), 8) for s in (-1, 1) for y in (-0.8, 0.85)]
+    # rails: right side and back whole, a gap for the ladder on the left, open in front
+    posts = [(w, -d), (w, 0), (w, d), (-w, d), (-w, -d), (-w, -0.62), (-w, 0.45)]
+    out += [block((x, y, z + 0.47), (0.085, 0.085, 0.98), "Wood", 0.018, (rng.uniform(-1.5, 1.5), rng.uniform(-1.5, 1.5), 0)) for x, y in posts]
+    for h in (0.5, 0.9):
+        out += [block((w, 0, z + h), (0.05, 2 * d, 0.1), "WoodPale", 0.016, (rng.uniform(-0.8, 0.8), 0, 0)), block((0, d, z + h), (2 * w, 0.05, 0.1), "WoodPale", 0.016, (0, rng.uniform(-0.8, 0.8), 0)), block((-w, 0.8, z + h), (0.05, 0.7, 0.1), "WoodPale", 0.016), block((-w, -0.88, z + h), (0.05, 0.54, 0.1), "WoodPale", 0.016)]
+    # a crooked roof on tall poles, patched with whatever there was
+    top = z + 2.35
+    out += [tube([(s * w, y, z - 0.2), (s * w, y, top - (0.12 if y > 0 else 0.0))], [0.05, 0.045], M("Bark"), 9) for s in (-1, 1) for y in (-d, d)]
+    out += [block((0, y, top - (0.1 if y > 0 else -0.02)), (2 * w + 0.4, 0.09, 0.11), "Wood", 0.02) for y in (-d, d)]
+    mats = ("ClayRoofRed", "Teal", "WoodPale", "Zinc", "Mustard", "ClayRoofRed", "Teal")
+    out += [block((-w - 0.06 + i * 0.437, 0, top + 0.07 + rng.uniform(0, 0.02)), (0.45, 2 * d + 0.55, 0.04), mats[i], 0.012, (-2.6, rng.uniform(-2, 2), rng.uniform(-1.5, 1.5))) for i in range(7)]
+    # the start of the zipline: a strong beam with a wheel
+    out += [block((0, -d + 0.1, top + 0.12), (0.16, 0.7, 0.16), "Wood", 0.03), ring((0, -d - 0.18, 7.05), 0.09, 0.03, M("Iron"), (0, 90, 0)), drum((0, -d - 0.18, 7.02), 0.03, 0.05, "Iron", sides=10)]
+    # a crate to sit on, a jar of fireflies, a flag, and the house rules
+    out += [block((0.85, 0.72, z + 0.2), (0.5, 0.45, 0.4), "WoodPale", 0.03, (0, 0, 8)), lathe((0.85, 0.72, z + 0.4), [(0.075, 0), (0.09, 0.05), (0.09, 0.17), (0.06, 0.21)], "EyeGlow", 14), drum((0.85, 0.72, z + 0.61), 0.065, 0.03, "Iron", sides=12)]
+    out += [tube([(w, d, top), (w, d, top + 1.0)], [0.026, 0.02], M("Wood"), 7), solid([(w, d, top + 0.98), (w + 0.62, d - 0.08, top + 0.76), (w, d, top + 0.54)], [(0, 1, 2), (2, 1, 0)], "RedPaint", smooth=False)]
+    # the ladder up the left side
+    lx = -w - 0.16
+    for y in (-0.33, 0.13):
+        out.append(tube([(lx - 0.16, y, 0.0), (lx, y, z + 0.95)], [0.04, 0.036], M("Wood"), 8))
+    out += [tube([(lx - 0.16 + 0.16 * k / 16.0, -0.36, 0.28 + k * 0.29), (lx - 0.16 + 0.16 * k / 16.0, 0.16, 0.28 + k * 0.29 + rng.uniform(-0.02, 0.02))], [0.026, 0.026], M("WoodPale"), 7) for k in range(16)]
+    # a tire swing, because of course
+    return out + [tube([(1.15, 0.66, 4.3), (1.2, 0.6, 1.25)], [0.018, 0.018], M("Rope"), 6), ring((1.2, 0.6, 0.9), 0.28, 0.1, M("Rubber"), (90, 0, 20))]
+
+
 def tree_birch():
     """Two thin sisters that lean on each other's gossip."""
     out = []
@@ -218,4 +259,4 @@ def sauna():
     return out + [lathe((0.85, -1.6, 0), [(0.15, 0), (0.19, 0.3), (0.17, 0.3), (0.14, 0.04)], "Wood", 14), ring((0.85, -1.6, 0.2), 0.182, 0.016, M("Iron")), tube([(0.85, -1.6, 0.1), (1.0, -1.65, 0.62)], [0.02, 0.02], M("WoodPale"), 6)]
 
 
-PIECES = {f.__name__: f for f in (tree_house, tree_birch, tree_blossom, duck_pond, shed, sunflowers, pine_lights, snow_fort, sauna)}
+PIECES = {f.__name__: f for f in (tree_house, tree_lookout, tree_birch, tree_blossom, duck_pond, shed, sunflowers, pine_lights, snow_fort, sauna)}

@@ -9,6 +9,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from clay import *
 from people import *
+from burglar_faces import toy_eye, toy_head, toy_lid, toy_oh
 from mathutils import Matrix
 
 OUT, PICTURE = sys.argv[sys.argv.index("--") + 1:][:2]
@@ -133,12 +134,16 @@ part("Cord", cord, (0, 0, 0.74), body)  # a part of its own, or it would show th
 
 # --- head ---
 EYES = Vector((0, 0.0, 1.45))
-EYE = 0.073
-LOOK = {"jaw": 1.08, "chin": 0.72, "drop": 0.004, "cheeks": 1.28, "nose": [((0, -0.254, -0.056), 0.028), ((0, -0.276, -0.064), 0.038)], "wings": 0.02, "old": 0.7, "ears": 1.0} if GRANNY else \
-    {"jaw": 1.0, "chin": 1.05, "drop": 0.03, "cheeks": 1.05, "nose": [((0.003, -0.262, -0.045), 0.042), ((0.006, -0.298, -0.074), 0.056), ((0.004, -0.296, -0.092), 0.05)], "wings": 0.026, "old": 1.0, "ears": 1.45}
+EYE = 0.086
+LOOK = {"jaw": 1.14, "low": -0.004, "cheeks": 1.4, "ears": 0.95, "nose": [((0, -0.246, -0.078), 0.034)]} if GRANNY else \
+    {"jaw": 1.02, "low": 0.02, "cheeks": 1.0, "ears": 1.3, "nose": [((0, -0.262, -0.082), 0.058)]}
 
 s = Sculpt((-0.33, -0.38, 1.13), (0.33, 0.24, 1.68), 0.0053)
-cartoon_head(s, EYES, LOOK)
+toy_head(s, EYES, LOOK)
+nose_, r_ = LOOK["nose"][-1]
+tip_ = tuple(EYES[i] + nose_[i] for i in range(3))
+s.add(s.line([(0, tip_[1] + 0.1, tip_[2] + 0.004), tip_], [r_ * 0.85, r_]), 0.012)
+s.add(s.ellipse(tip_, (r_ * 1.2, r_, r_ * 0.95)), 0.014)
 face = s.mesh(skin, 6200)
 TIP = EYES.z + LOOK["nose"][-1][0][2]
 
@@ -153,23 +158,18 @@ on = Surface(face)
 head = [face]
 # fringe around the back of the head, sideburns and what grows out of old ears
 for way in (1, -1):
-    for i in range(13):
-        a, z = math.radians(100 + 6.3 * i), -0.02 - 0.02 * (i % 2)
+    for i in range(11):
+        a, z = math.radians(116 + 6.4 * i), -0.02 - 0.02 * (i % 2)
         at = on.out((0, 0, 1.45), (way * math.sin(a), -math.cos(a), z), 0.002)
         out = 0.75 - 0.045 * i
         head.append(tuft(at + Vector((0, 0, 0.03)), (way * math.sin(a) * out, -math.cos(a) * out, -0.35 - 0.04 * i + 0.15 * (i % 3)), 0.085, 0.029, gray if i % 3 == 0 else hair, (way * 0.008, 0.01, -0.02), 6))
-    for i in range(4):
-        head.append(tuft(on.out((0, 0, 1.47), (way, -0.38 + 0.09 * i, 0.0), 0.003), (0, -0.15, -1), 0.11 - 0.012 * i, 0.017, hair if i % 2 else gray, (way * 0.006, -0.004, 0), 6))
-    if not GRANNY:
-        ear = on.out((0, 0, 1.415), (way, 0.03, 0), -0.006)
-        head += [tuft(ear + Vector((0, -0.01, 0.012 * j - 0.01)), (way * 0.7, -0.75, 0.25 * j - 0.1), 0.045, 0.007, hair, (way * 0.006, 0, 0.008), 5) for j in range(4)]
 if GRANNY:
     cream_ = material("FaceCream", (0.6, 0.86, 0.66), 0.45)  # it has to stay on for eight hours
     edge = lambda x, y, z: 0.012 * math.sin(math.atan2(z - 1.42, abs(x) + 0.001) * 9 + 1.5 * (x > 0))
     def creamy(x, y, z):
         if y > -0.02:
             return -1
-        around_eyes = min(math.hypot(x - w * 0.088, z - 1.45) for w in (1, -1)) - EYE * 1.07
+        around_eyes = min(math.hypot(x - w * 0.083, z - 1.45) for w in (1, -1)) - EYE * 1.07
         around_mouth = math.hypot(x / 1.5, z - 1.292) - 0.042
         return min(around_eyes, around_mouth, 0.196 + edge(x, y, z) - abs(x) * 0.98, z - 1.235 - edge(x, y, z), -0.025 - y)
     head.append(patch(face, cream_, creamy, 0.002, 0.0075, 1))
@@ -184,7 +184,7 @@ mats = (mouth, teeth, fold, tongue, gold)
 paint = (lips, 0.008) if GRANNY else None
 LINE = 1.293 if GRANNY else 1.258
 MOUTHS = {"MouthSmile": mouth_of(on, mats, z=LINE, wide=0.06, opened=0.0, curve_=0.008 if GRANNY else -0.012, tilt=0.004, lips=paint),
-          "MouthOh": mouth_oh(on, mats, z=LINE - 0.004, x=0.004, size=1.0 if GRANNY else 0.92, lips=paint),
+          "MouthOh": mouth_oh(on, mats, z=LINE - 0.004, x=0.0, size=1.0 if GRANNY else 0.92, lips=paint),
           "MouthWorry": mouth_worry(on, mats, z=LINE, x=0.004, wide=0.056, lips=paint)}
 grit = lambda q: 0.024 * max(0.0, 1 - (q / 0.082) ** 4) ** 0.5
 bend = lambda q: LINE - 0.004 - 0.016 * (q / 0.082) ** 2
@@ -208,25 +208,23 @@ if not GRANNY:  # a moustache of thick locks, which flutters when he snores
     part("Moustache", locks, (0, -0.2, 1.335), head)
 shade_ = material("LidBlue", (0.5, 0.62, 0.9), 0.5) if GRANNY else skin
 for way, side in SIDES:
-    at = EYES + Vector((way * 0.086, -0.152, 0))
-    part("Eye" + side, [eye(at, EYE * (0.9 if UPPER > 0.5 else 1), eyes, iris, ink, shine, (0, 0))], at, head)
-    dome = [lid(at, EYE * 1.075, shade_, fold)]
+    at = EYES + Vector((way * 0.083, -0.142, -0.012))
+    part("Eye" + side, [toy_eye(at, eyes, iris, ink, shine, EYE)], at, head)
+    dome = [toy_lid(at, 1.115, shade_, EYE)]
     if GRANNY:
         for a in (30, 52, 72):
             out = Vector((way * math.sin(math.radians(a)), -math.cos(math.radians(a)), 0))
-            foot = at + out * EYE * 1.08
+            foot = at + out * EYE * 1.12
             dome.append(strand([foot, foot + out * 0.012 + Vector((0, 0, -0.002)), foot + out * 0.019 + Vector((way * 0.004, 0, 0.01))], [0.0042, 0.0034, 0.0008], ink, 6, 3))
-    dome, under = join(dome), lid(at, EYE * 1.065, skin, fold)
+    dome, under = join(dome), toy_lid(at, 1.08, skin, EYE)
     dome.data.transform(Matrix.Translation(at) @ Euler((UPPER, way * -0.14, 0)).to_matrix().to_4x4() @ Matrix.Translation(-at))
     under.data.transform(Matrix.Translation(at) @ Euler((math.pi + UNDER, 0, 0)).to_matrix().to_4x4() @ Matrix.Translation(-at))
     part("Lid" + side, [dome], at, head)
     part("Under" + side, [under], at, head)
     arch = (0.0, 0.026, 0.004) if GRANNY else (0.0, 0.02, -0.004)
     thick = 0.62 if GRANNY else 1.15
-    brow = [on.front(way * x, 1.523 + z + d, 0.022) for x, z, d in ((0.026, arch[0], INNER), (0.09, arch[1], (INNER + OUTER) / 2), (0.162, arch[2], OUTER))]
-    bushy = [strand(brow, [0.016 * thick, 0.022 * thick, 0.008], hair, 8, 5, 0.85)]
-    if not GRANNY:
-        bushy += [tuft(on.front(way * (0.035 + 0.02 * i), 1.524 + INNER + (OUTER - INNER) * i / 6 + 0.02 * math.sin(i * 0.55), 0.03), (way * (0.35 + 0.14 * i), -0.6, 0.42 - 0.1 * i), 0.058, 0.0145, gray if i % 3 == 1 else hair, (way * 0.01, 0, -0.014), 6) for i in range(7)]
+    brow = [on.front(way * x, 1.53 + z + d, 0.04) for x, z, d in ((0.03, arch[0], INNER), (0.09, arch[1], (INNER + OUTER) / 2), (0.152, arch[2], OUTER))]
+    bushy = [strand(brow, [0.018 * thick, 0.024 * thick, 0.017 * thick], hair, 8, 5, 0.85)]
     part("Brow" + side, bushy, brow[1], head)
 # small round glasses low on the nose
 rims = []
@@ -349,7 +347,7 @@ for i in range(10):
     torch.append(strand([(-0.25 + math.sin(a) * 0.0315, y, 1.045 + math.cos(a) * 0.0315) for y in (-0.29, -0.415)], [0.003] * 2, red, 5, 1))
 part("ArmR", [sleeve, inner, turned, hand] + torch, (-0.2, 0, 1.12))
 
-settle({"Body": 13500, "Head": 12000, "EyeL": 900, "EyeR": 900, "LidL": 420, "LidR": 420, "BrowL": 1500, "BrowR": 1500, "ArmL": 3400, "ArmR": 4200, "LegL": 2000, "LegR": 2000, "FootL": 3000, "FootR": 3000, "Glasses": 1500, "Cord": 1700, "MouthSmile": 500, "MouthOh": 700, "MouthWorry": 500, "MouthGrit": 1300} | ({} if GRANNY else {"Moustache": 1500}))
+settle({"Body": 13500, "Head": 12000, "EyeL": 2200, "EyeR": 2200, "LidL": 1100, "LidR": 1100, "UnderL": 900, "UnderR": 900, "BrowL": 1500, "BrowR": 1500, "ArmL": 3400, "ArmR": 4200, "LegL": 2000, "LegR": 2000, "FootL": 3000, "FootR": 3000, "Glasses": 1500, "Cord": 1700, "MouthSmile": 500, "MouthOh": 700, "MouthWorry": 500, "MouthGrit": 1300} | ({} if GRANNY else {"Moustache": 1500}))
 shade_corners(skip=("Lid", "Mouth"))
 for s, side in SIDES:
     split("Leg" + side, "Shin" + side, (s * 0.12, 0, 0.37), (0, 0, -1), 0.099, blue)

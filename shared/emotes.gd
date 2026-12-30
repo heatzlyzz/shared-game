@@ -14,6 +14,16 @@ const ALL := {
 	"him": {"name": "It was him!", "seconds": 3.4, "sound": "whoosh"},
 	"shush": {"name": "Shush", "seconds": 2.6, "sound": ""},
 }
+## Nobody chooses these: head over heels down the stairs, forwards or backwards.
+const FALLS := {
+	"tumble": {"seconds": 2.75, "sound": "whoosh", "every": 0.36, "tap": "bonk"},
+	"zip": {"seconds": 9.0, "sound": "whoosh", "every": 0.42, "tap": "squeak"},
+	"tumble_back": {"seconds": 2.75, "sound": "whoosh", "every": 0.36, "tap": "bonk"},
+}
+## When the rolling ends, when they start to get up, and when they stand.
+const ROLL_SECONDS := 1.45
+const DAZED_UNTIL := 2.05
+const UP_AGAIN := 2.6
 ## A dance makes this much noise with every tap of the feet.
 const DANCE_NOISE := 3.2
 ## Whoever wakes up needs longer to be sure about somebody who lies there like a rug.
@@ -42,9 +52,14 @@ var _time := 0.0
 var _arms := {"L": Vector4.ZERO, "R": Vector4.ZERO}
 
 
+## What there is to know about a move, also about a fall.
+static func about(id: String) -> Dictionary:
+	return ALL.get(id, FALLS.get(id, {}))
+
+
 ## Only moves that exist, for what friends send.
 static func clean(from: Variant) -> String:
-	return from if from is String and ALL.has(from) else ""
+	return from if from is String and (ALL.has(from) or FALLS.has(from)) else ""
 
 
 func update(delta: float) -> void:
@@ -81,6 +96,9 @@ func arm(side: String, usual: Vector4) -> Vector4:
 
 ## Falls over backwards, everything at once, around the heels.
 func lie_down(parts: Array) -> void:
+	if id.begins_with("tumble"):
+		_roll(parts)
+		return
 	if lying <= 0.0:
 		return
 	# Falls faster and faster, and bounces once.
@@ -91,10 +109,45 @@ func lie_down(parts: Array) -> void:
 		part.transform = tilt * part.transform
 
 
+## Two somersaults, flat on the back with stars before the eyes, and up again.
+func _roll(parts: Array) -> void:
+	var way := 1.0 if id == "tumble" else -1.0
+	var flat := way * TAU * 2.0 - PI / 2.0
+	var rolled := 1.0 - pow(1.0 - clampf(_time / ROLL_SECONDS, 0.0, 1.0), 1.5)
+	var up := smoothstep(DAZED_UNTIL, UP_AGAIN, _time)
+	var angle := lerpf(flat * rolled, way * TAU * 2.0, up)
+	# Rolls as a ball, with a hop for every bump.
+	var low := smoothstep(0.0, 0.25, _time) * (1.0 - up)
+	var hop := 0.13 * absf(sin(_time * 7.5)) * (1.0 - rolled)
+	var middle := Vector3(0, 0.62, 0)
+	var tilt := Transform3D(Basis(Vector3.RIGHT, angle), middle + Vector3(0, hop - 0.33 * low, 0)) * Transform3D(Basis.IDENTITY, -middle)
+	for part: Node3D in parts:
+		part.transform = tilt * part.transform
+
+
 func _pose(t: float) -> void:
 	var rest := Vector4(0.05, 0.12, -0.25, 0.0)
 	_arms = {"L": rest, "R": rest}
 	match id:
+		"tumble", "tumble_back":
+			var ball := 1.0 - smoothstep(ROLL_SECONDS - 0.3, ROLL_SECONDS, t)
+			var dazed := smoothstep(ROLL_SECONDS, ROLL_SECONDS + 0.2, t) * (1.0 - smoothstep(DAZED_UNTIL, UP_AGAIN, t))
+			for side in ["L", "R"]:
+				var flail := sin(t * 19.0 + (0.0 if side == "L" else 2.0))
+				_arms[side] = Vector4(-0.7, 1.3 + 0.5 * flail, -0.5, 0.2).lerp(Vector4(-0.05, 1.4, -0.15, 0.2), 1.0 - ball)
+			lean = Vector3(0.5 * ball, 0, 0)
+			feet = [Vector3(0, 0.16, 0.14) * ball, Vector3(0, 0.1, -0.06) * ball]
+			head = Vector3(0.2 * ball, 0.0, 0.3 * sin(t * 8.0) * dazed)
+			mood = "scared" if t < ROLL_SECONDS else "sleepy"
+		"zip":
+			# Hangs from the wheel by both hands, and kicks.
+			for side in ["L", "R"]:
+				_arms[side] = Vector4(-2.75, 0.12, -0.25, 0.1)
+			var kick := sin(t * 11.0)
+			lean = Vector3(-0.16 + 0.05 * sin(t * 5.0), 0, 0.09 * sin(t * 3.7))
+			feet = [Vector3(0, 0.16 + 0.1 * kick, 0.2 + 0.12 * kick), Vector3(0, 0.16 - 0.1 * kick, 0.2 - 0.12 * kick)]
+			head = Vector3(-0.1, 0.1 * sin(t * 3.0), 0)
+			mood = "scared"
 		"wave":
 			_arms["L"] = Vector4(-0.45, 1.8, -0.15, 0.3 + 0.55 * sin(t * 10.0))
 			lean.z = 0.08 + 0.05 * sin(t * 5.0)

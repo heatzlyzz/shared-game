@@ -878,6 +878,8 @@ func _show_job_card() -> void:
 	for i in range(photo_index, items.size(), rooms.size()):
 		names.append(items[i].item_name.capitalize())
 	var notes := []
+	if Houses.ALL[house_id].has("door"):
+		notes.append(["Locked up", "The door AND the windows. Use the tree house zipline!" if Houses.ALL[house_id]["door"] == "tree_house" else "The front door is locked. Find a window!"])
 	if Houses.ALL[house_id].has("quirk"):
 		notes.append([Houses.ALL[house_id]["name"], Houses.ALL[house_id]["quirk"]])
 	if not shift and Modes.now() != "classic":

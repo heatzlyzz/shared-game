@@ -10,7 +10,7 @@ from burglar_faces import *
 
 OUT, PICTURE = sys.argv[sys.argv.index("--") + 1:][:2]
 reset()
-SIZES = {"Head": 5600, "Nose": 800, "Hair": 3600, "MouthSmile": 700, "MouthOh": 700, "MouthWorry": 500, "LidL": 600, "LidR": 600, "BrowL": 420, "BrowR": 420, "Hat_none": 3000, "Face_mask": 3500}
+SIZES = {"Head": 5600, "Nose": 800, "Hair": 3600, "MouthSmile": 700, "MouthOh": 700, "MouthWorry": 500, "UnderL": 900, "UnderR": 900, "LidL": 1100, "LidR": 1100, "BrowL": 420, "BrowR": 420, "Hat_none": 3000, "Face_mask": 3500}
 others = [who for who in FACES if who != "rookie"]
 for who in others:
     head, _ = make_head(who)

@@ -19,6 +19,8 @@ const MOODS := {
 ## Small expressions: a mood, and which brow goes up (1 is the left one).
 const WHIMS := [["happy", 0.0], ["happy", 1.0], ["sly", 0.0], ["sly", -1.0], ["searching", 1.0], ["calm", 1.0], ["calm", -1.0]]
 const MOUTHS := ["MouthOh", "MouthWorry", "MouthGrit"]
+## How far the lower lid comes up to meet the upper one.
+const UNDER_ANGLE := 0.5
 const BLINK_SECONDS := 0.17
 const MOST_YAW := 1.05
 const MOST_PITCH := 0.55
@@ -54,7 +56,7 @@ var _raised := 0.0
 func _init(parts: Dictionary, shut_angle: float) -> void:
 	_shut_angle = shut_angle
 	head = parts["Head"]
-	for part_name in ["LidL", "LidR", "EyeL", "EyeR", "BrowL", "BrowR", "MouthSmile"] + MOUTHS:
+	for part_name in ["LidL", "LidR", "UnderL", "UnderR", "EyeL", "EyeR", "BrowL", "BrowR", "MouthSmile"] + MOUTHS:
 		if parts.has(part_name):
 			hang(parts[part_name], head)
 			_parts[part_name] = parts[part_name]
@@ -97,6 +99,9 @@ func update(delta: float) -> void:
 	for side in ["L", "R"]:
 		var way := 1.0 if side == "L" else -1.0
 		_parts["Lid" + side].rotation.x = lerpf(_shut * _shut_angle, _shut_angle, blink)
+		if _parts.has("Under" + side):
+			var cheer := 0.3 if feeling == MOODS["happy"] else 0.0
+			_parts["Under" + side].rotation.x = -UNDER_ANGLE * clampf(maxf(_parts["Lid" + side].rotation.x / _shut_angle, cheer), 0.0, 1.0)
 		if _parts.has("Eye" + side):
 			var eye: Node3D = _parts["Eye" + side]
 			eye.rotation = eye.rotation.lerp(Vector3(eyes.y, eyes.x, 0.0), minf(1.0, delta * 20.0))

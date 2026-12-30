@@ -4,10 +4,8 @@ extends RefCounted
 
 const PATTERNS := ["plain", "stripes", "wide", "dots", "checks", "stars"]
 const PRINT := preload("res://shared/pattern.gdshader")
-## Made of clay, with thumb marks. Everything else keeps the surface it was modeled with.
+## Made of soft vinyl, smooth like a toy. Everything else keeps the surface it was modeled with.
 const CLAY := ["Skin", "Fold", "Hair", "HairLight", "Honk", "Glove", "BeardBrown", "BeardLight"]
-
-static var _thumbs: NoiseTexture2D
 
 
 ## The color of every material that a look changes, by name: Skin, Hair, Iris, Shirt, Glove and so on.
@@ -46,8 +44,6 @@ static func dress(parts: Dictionary, look: Dictionary) -> void:
 	var colors := colors_of(look)
 	var pattern := pattern_of(look)
 	var painted := {}
-	# A coat hides the patch on the jumper under it.
-	var has_coat: bool = Wardrobe.ITEMS["outfit"][look["outfit"]].has("thick")
 	for part_name: String in parts:
 		var part: MeshInstance3D = parts[part_name]
 		var is_sleeve := part_name.begins_with("Arm") or part_name.begins_with("Fore")
@@ -58,12 +54,6 @@ static func dress(parts: Dictionary, look: Dictionary) -> void:
 			var key := paint_name
 			# Trimmings stay the color of the stripes, only what is knitted gets the pattern.
 			var is_print := is_printed and (paint_name == "Shirt" or (paint_name == "Stripe" and not part_name.begins_with("Outfit_")))
-			if has_coat and part_name == "Body" and paint_name in ["Denim", "Thread"]:
-				if not painted.has("patch"):
-					painted["patch"] = material.duplicate()
-					painted["patch"].albedo_color = colors["Shirt"]
-				part.set_surface_override_material(i, painted["patch"])
-				continue
 			if is_print:
 				key = ("sleeve" if part_name.begins_with("Arm") else "cuff") if is_sleeve else "body"
 			if not painted.has(key):
@@ -79,13 +69,8 @@ static func _paint(material: BaseMaterial3D, colors: Dictionary) -> Material:
 	var result: BaseMaterial3D = material.duplicate()
 	result.albedo_color = colors.get(paint_name, material.albedo_color)
 	if is_clay:
-		result.roughness = 0.88
-		result.metallic_specular = 0.3
-		result.normal_enabled = true
-		result.normal_texture = _thumb_marks()
-		result.normal_scale = 0.55
-		result.uv1_triplanar = true
-		result.uv1_scale = Vector3.ONE * 3.2
+		result.roughness = 0.62
+		result.metallic_specular = 0.35
 	return result
 
 
@@ -101,23 +86,3 @@ static func _print(material: BaseMaterial3D, colors: Dictionary, pattern: String
 		result.set_shader_parameter("knit", material.normal_texture)
 		result.set_shader_parameter("knit_depth", material.normal_scale)
 	return result
-
-
-## Soft dents, as if somebody had pressed the clay into shape with their thumbs.
-static func _thumb_marks() -> NoiseTexture2D:
-	if _thumbs == null:
-		var noise := FastNoiseLite.new()
-		noise.noise_type = FastNoiseLite.TYPE_CELLULAR
-		noise.cellular_return_type = FastNoiseLite.RETURN_DISTANCE
-		noise.frequency = 0.03
-		noise.fractal_octaves = 2
-		noise.domain_warp_enabled = true
-		noise.domain_warp_amplitude = 18.0
-		_thumbs = NoiseTexture2D.new()
-		_thumbs.width = 256
-		_thumbs.height = 256
-		_thumbs.seamless = true
-		_thumbs.as_normal_map = true
-		_thumbs.bump_strength = 5.0
-		_thumbs.noise = noise
-	return _thumbs

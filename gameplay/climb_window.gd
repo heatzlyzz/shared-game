@@ -24,6 +24,9 @@ var floor_y := 0.0
 ## Host only: the peer id of whoever put the ladder here.
 var ladder_owner := 0
 
+## Painted shut: it only opens from the inside.
+var is_stuck := false
+
 var _foot := Vector3.ZERO
 var _ladder: LadderProp
 var _tween: Tween
@@ -76,6 +79,8 @@ func find_landings(exclude: Array[RID], leads_out: Callable) -> bool:
 
 
 func prompt(player: Player) -> String:
+	if is_stuck and not is_open() and not _is_inside(player):
+		return "Painted shut. There must be another way in..."
 	if not is_upstairs():
 		if is_open():
 			return "[E] climb %s" % ("out" if _is_inside(player) else "in")
@@ -92,6 +97,8 @@ func prompt(player: Player) -> String:
 
 
 func can_use(player: Player) -> bool:
+	if is_stuck and not is_open() and not _is_inside(player):
+		return false
 	if not is_upstairs() or has_ladder():
 		return true
 	return not is_open() if _is_inside(player) else Gear.has("ladder")

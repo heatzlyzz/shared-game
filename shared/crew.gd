@@ -38,13 +38,14 @@ func _play_along(somebody: Node3D, delta: float) -> void:
 	_acts[somebody] = [somebody.emote, now]
 	if somebody.emote == "" or sounds == null:
 		return
-	var about: Dictionary = Emotes.ALL[somebody.emote]
+	var about: Dictionary = Emotes.about(somebody.emote)
 	var at := somebody.global_position + Vector3.UP * 0.8
 	if is_new and about["sound"] != "":
 		sounds.play_at(about["sound"], at, -8.0)
 	if about.has("late") and before < about["late"] and now >= about["late"]:
 		sounds.play_at(about["bump"], at, -9.0)
-	if about.has("every") and floori(before / about["every"]) != floori(now / about["every"]):
+	var is_rolling: bool = not somebody.emote.begins_with("tumble") or now < Emotes.ROLL_SECONDS
+	if is_rolling and about.has("every") and floori(before / about["every"]) != floori(now / about["every"]):
 		sounds.play_at(about["tap"], at, -16.0, 0.12)
 
 

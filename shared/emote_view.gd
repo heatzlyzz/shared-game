@@ -17,6 +17,7 @@ var _light := OmniLight3D.new()
 ## Only needed when nobody sees the player otherwise.
 var _avatar: Avatar
 var _out := 0.0
+var _wait := 0.0
 var _turn := 0.0
 var _height := 0.35
 var _left := 0.0
@@ -58,6 +59,22 @@ func start(id: String) -> void:
 	_camera.make_current()
 
 
+## Shows a fall, whatever the player wants.
+func fall(id: String) -> void:
+	# On the zipline from behind, or the house would get in between.
+	_turn = player.global_rotation.y + 0.35 if id == "zip" else _best_side()
+	_height = 0.5
+	player.emote = id
+	if not player.third_person and _avatar == null:
+		_avatar = Avatar.new()
+		_avatar.hide()
+		add_child(_avatar)
+	if _avatar:
+		_avatar.set_look(Career.look)
+	# The first bit of the ride is seen through the own eyes, or the camera would be in the tree.
+	_wait = 0.75 if id == "zip" else 0.0
+
+
 func stop() -> void:
 	player.emote = ""
 
@@ -75,6 +92,8 @@ func is_showing() -> bool:
 func _physics_process(delta: float) -> void:
 	if player.emote == "":
 		return
+	if Emotes.FALLS.has(player.emote):
+		return # player.gd decides when that is over
 	_left -= delta
 	var is_leaving := player.can_act and Input.get_vector("move_left", "move_right", "move_forward", "move_back") != Vector2.ZERO
 	if _left <= 0.0 or is_leaving or not player.can_act or player.is_hidden or player.is_climbing or player.held_item:
@@ -83,7 +102,10 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	var was_out := _out
-	_out = move_toward(_out, 1.0 if player.emote != "" else 0.0, delta / GLIDE_SECONDS)
+	_wait -= delta
+	_out = move_toward(_out, 1.0 if player.emote != "" and _wait <= 0.0 else 0.0, delta / GLIDE_SECONDS)
+	if was_out == 0.0 and _out > 0.0:
+		_camera.make_current()
 	if _out == 0.0:
 		if was_out > 0.0:
 			player.camera.make_current()

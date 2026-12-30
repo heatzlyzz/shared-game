@@ -12,7 +12,9 @@ const PEOPLE := preload("res://shared/models/burglar_people.glb")
 const STYLES := preload("res://shared/models/burglar_styles.glb")
 ## Which head part is chosen by which slot of the look.
 const STYLED := {"Hair": "hair", "Hat_none": "hair", "Nose": "nose", "BrowL": "brows", "BrowR": "brows"}
-const HEAD_PARTS := ["Head", "BrowL", "BrowR", "LidL", "LidR", "MouthSmile", "MouthOh", "MouthWorry", "Hat_none", "Face_mask", "Nose", "Hair"]
+## Hats that are hair themselves, and the only hair that fits under them.
+const HAIR_HATS := {"wild": "professor", "curlers": "granny"}
+const HEAD_PARTS := ["Head", "BrowL", "BrowR", "LidL", "LidR", "UnderL", "UnderR", "MouthSmile", "MouthOh", "MouthWorry", "Hat_none", "Face_mask", "Nose", "Hair"]
 ## Where an ankle is on the plain body.
 const ANKLE := Vector3(0.115, 0.1, -0.004)
 ## What hangs loose, and on what.
@@ -40,6 +42,8 @@ const FIDGETS := {
 	"baker": [-0.7, 0.25, -1.1, -0.9, -0.08],
 	"dot": [-1.0, 0.1, -2.05, -0.5, 0.05],
 }
+## How far the hips go down to sneak, for plain legs.
+const DUCK := 0.15
 const FIDGET_SECONDS := 1.9
 ## For the left side: how far the arm goes forward and out, and how far the elbow bends forward and in.
 const GESTURES := {
@@ -49,7 +53,7 @@ const GESTURES := {
 	"scared": [-1.15, 0.42, -1.55, -0.45],
 	"hands_up": [-0.45, 1.8, -0.35, 0.8],
 	"think": [-0.75, 0.0, -1.85, -0.75],
-	"tiptoe": [-0.85, 0.3, -1.25, 0.15],
+	"tiptoe": [-0.5, 0.34, -1.8, -0.12],
 	"hero": [0.15, 0.62, -0.75, -1.25],
 }
 
@@ -80,6 +84,9 @@ var _rest := {}
 var _thick := 0.0
 var _time := randf() * 10.0
 var _crouch := 0.0
+## The same, but with a spring: ducks a little too deep and comes back.
+var _sink := 0.0
+var _sink_speed := 0.0
 var _gait := Gait.new(PackedVector3Array([Vector3(ANKLE.x, 0, ANKLE.z), Vector3(-ANKLE.x, 0, ANKLE.z)]), PackedFloat32Array([0.0, 0.5]))
 var _walk: Dictionary = WALKS["rookie"]
 var _who := "rookie"
@@ -128,7 +135,7 @@ func _init() -> void:
 		_rest[part_name] = _parts[part_name].position
 	for part_name: String in LOOSE:
 		Face.hang(_parts[part_name], _parts[LOOSE[part_name]])
-	face = Face.new(_parts, 1.2)
+	face = Face.new(_parts, 1.5)
 	face.is_lively = true
 	for part_name: String in _parts:
 		if part_name.begins_with("Hat_") or part_name.begins_with("Face_") or part_name in ["Hair", "Nose"]:
@@ -151,12 +158,14 @@ func set_look(look: Dictionary) -> void:
 			_parts[part_name].visible = part_name.ends_with("_" + look["outfit"]) and look["face"] != "beard"
 		elif part_name.begins_with("Rear_"):
 			_parts[part_name].visible = part_name.ends_with("_" + look["outfit"]) and look["back"] != "cape"
-	# These hats sit on top of the hair, the others squash it.
-	_parts["Hat_none"].visible = look["hat"] in ["none", "party", "plume"]
+	# Any hat squashes the hair.
+	_parts["Hat_none"].visible = look["hat"] == "none"
 	_who = look.get("who", Burglars.ROOKIE)
 	_walk = WALKS.get(_who, WALKS["rookie"])
 	for part_name: String in HEAD_PARTS:
 		var chosen: String = look.get(STYLED.get(part_name, ""), Looks.OWN)
+		if part_name == "Hair":
+			chosen = HAIR_HATS.get(look["hat"], chosen)
 		_plain[part_name] = _heads.get(part_name + "_" + chosen, _heads[part_name + "_" + _who])
 	shape = BodyShape.of(_who, look.get("build", "own"))
 	_thick = Wardrobe.ITEMS["outfit"][look["outfit"]].get("thick", 0.0)
@@ -193,7 +202,7 @@ func _bend(part: MeshInstance3D, part_name: String, holder: String) -> void:
 		"Arm", "Fore":
 			part.mesh = shape.bend_arm(plain, part_name.begins_with("Fore"), way)
 			part.position = (shape.elbow() if part_name.begins_with("Fore") else shape.shoulder()) * mirrored
-		"Eye", "Lid":
+		"Eye", "Lid", "Under":
 			var size: float = shape.eyes[0 if way > 0.0 else 1]
 			part.mesh = plain
 			part.scale = Vector3.ONE * size * shape.head_size()
@@ -229,6 +238,9 @@ func animate(delta: float, speed: float, sneaking := false, holding := false) ->
 		global_rotation.y = seat_turn
 		speed = 0.0
 	_crouch = move_toward(_crouch, 1.0 if sneaking and not is_seated else 0.0, delta * 5.0)
+	var tick := minf(delta, 0.04)
+	_sink_speed += (((1.0 if sneaking and not is_seated else 0.0) - _sink) * 120.0 - _sink_speed * 16.0) * tick
+	_sink = clampf(_sink + _sink_speed * tick, -0.12, 1.15)
 	var went := Gait.moved(self, _last, speed, delta)
 	if is_inside_tree():
 		_last = global_transform
@@ -300,17 +312,19 @@ func _place_body(angle: float, amount: float) -> void:
 	var run := inverse_lerp(0.62, 0.36, _gait.duty) * (1.0 - _crouch)
 	var beat := fposmod(_gait.phase * 2.0, 1.0)
 	var idle := 1.0 - amount
-	var sway := cos(angle - PI * _gait.duty) * float(_walk["sway"]) * amount * (1.0 - 0.4 * run) + clampf(sin(_time * 0.55) * 1.6, -1.0, 1.0) * 0.016 * idle + emotes.hips.x * shape.reach
+	var sway := cos(angle - PI * _gait.duty) * float(_walk["sway"]) * amount * (1.0 - 0.4 * run) * (1.0 + 0.9 * _crouch) + clampf(sin(_time * 0.55) * 1.6, -1.0, 1.0) * 0.016 * idle + emotes.hips.x * shape.reach
 	var twist := cos(angle) * (0.14 + 0.08 * run) * amount
-	var height := lerpf(lerpf(shape.hip - 0.004, shape.hip - 0.028 * shape.reach, amount), shape.hip - 0.105 * shape.reach, _crouch)
-	height -= cos(TAU * (beat - lerpf(0.12, 0.38, run))) * float(_walk["bob"]) * shape.reach * amount * (1.0 - 0.4 * _crouch)
+	var height := lerpf(lerpf(shape.hip - 0.004, shape.hip - 0.028 * shape.reach, amount), shape.hip - DUCK * shape.reach, _sink)
+	# Low when a foot has just landed, high over the standing leg.
+	var bounce := -cos(TAU * (beat - lerpf(0.12, 0.38, run))) * amount
+	height += bounce * float(_walk["bob"]) * 1.3 * shape.reach * (1.0 - 0.2 * _crouch)
 	height += emotes.hips.y * shape.reach
 	height -= float(_walk["stomp"]) * shape.reach * 1.7 * minf(1.0, beat * 7.0) * exp(-beat * 6.0) * amount * (1.0 - _crouch)
 	var hips := {}
 	var i := 0
 	for side in ["L", "R"]:
 		var way := 1.0 if i == 0 else -1.0
-		var hip := Vector3(0.1 * shape.leg_apart * way + sway, 0.0, -0.1 * shape.leg_apart * way * sin(-twist * 0.7) - 0.05 * _crouch + emotes.hips.z * shape.reach)
+		var hip := Vector3(0.1 * shape.leg_apart * way + sway, 0.0, -0.1 * shape.leg_apart * way * sin(-twist * 0.7) - 0.1 * _sink * shape.reach + emotes.hips.z * shape.reach)
 		hips[side] = [hip, _gait.ankle_at(i) + emotes.feet[i] * shape.reach]
 		height = minf(height, Gait.highest_hip(hip, hips[side][1], 2.0 * shape.thigh - 0.01))
 		i += 1
@@ -333,10 +347,12 @@ func _place_body(angle: float, amount: float) -> void:
 		shin.quaternion = was.slerp(shin.quaternion, minf(1.0, 24.0 * _step / maxf(0.001, was.angle_to(shin.quaternion))))  # no knee snaps
 		i += 1
 	var breath := sin(_time * 1.8)
-	_upper.rotation = Vector3(0.34 * _crouch + (float(_walk["lean"]) + 0.1 * run) * amount + _lean.x, twist * 1.1, -sway * 1.6 + _lean.y) + emotes.lean
-	_upper.scale = Vector3(1.0, 1.0 + 0.006 * breath, 1.0)
+	_upper.rotation = Vector3(0.56 * _sink + (float(_walk["lean"]) + 0.16 * run) * amount + 0.035 * bounce * (1.0 - run) + _lean.x, twist * (1.25 - 0.5 * _crouch), -sway * 2.1 + _lean.y) + emotes.lean
+	# Soft like a toy: a little flatter when landing, a little longer when rising.
+	var soft := bounce * (0.03 + 0.022 * run) + 0.008 * breath - 0.03 * clampf(_sink_speed * 0.12, -1.0, 1.0) - 0.03 * _sink
+	_upper.scale = Vector3(1.0 - soft * 0.5, 1.0 + soft, 1.0 - soft * 0.5)
 	# Bends at the hips, not at the floor.
-	_upper.position = Vector3(sway, height, -0.05 * _crouch + emotes.hips.z * shape.reach) - _upper.basis * Vector3(0, shape.hip, 0)
+	_upper.position = Vector3(sway, height, -0.1 * _sink * shape.reach + emotes.hips.z * shape.reach) - _upper.basis * Vector3(0, shape.hip, 0)
 
 
 ## From 0 to 1 and back, now and then, while nothing happens.
@@ -351,8 +367,8 @@ func _move_arm(side: String, pose: String, angle: float, amount: float, bored: f
 	var way := 1.0 if side == "L" else -1.0
 	var run := inverse_lerp(0.62, 0.36, _gait.duty) * amount * (1.0 - _crouch)
 	# Opposite to the leg, with the lower arm a moment later.
-	var goal := Vector4(cos(angle) * way * (0.5 + 0.2 * run) * float(_walk["arms"]) * amount, 0.06 + 0.02 * sin(_time * 1.8) + 0.05 * run,
-			-0.18 - (0.3 + 0.75 * run) * amount + 0.3 * cos(angle - 0.9) * way * amount, 0.0)
+	var goal := Vector4(cos(angle) * way * (0.62 + 0.16 * run) * float(_walk["arms"]) * amount + 0.36 * run, 0.08 + 0.02 * sin(_time * 1.8) + 0.08 * run,
+			-0.18 - (0.34 + 0.95 * run) * amount + 0.38 * cos(angle - 0.9) * way * amount, -0.2 * run)
 	if pose != "":
 		var values: Array = GESTURES[pose]
 		goal = Vector4(values[0], values[1], values[2], values[3])
@@ -366,7 +382,10 @@ func _move_arm(side: String, pose: String, angle: float, amount: float, bored: f
 			"scared", "hands_up":
 				goal.x += 0.03 * sin(_time * 38.0 + way)
 			"tiptoe":
-				goal.x += 0.2 * cos(angle) * way * amount
+				# Paws in front of the chest: one reaches out while the other comes back.
+				goal.x += 0.34 * cos(angle) * way * amount + 0.03 * sin(_time * 2.2 + way)
+				goal.z += 0.36 * sin(angle) * way * amount + 0.05 * sin(_time * 2.2 + 1.0 + way)
+				goal.w += 0.12 * sin(angle) * amount
 	elif bored > 0.0 and side == "L":
 		var idea: Array = FIDGETS.get(_who, FIDGETS["rookie"])
 		goal = goal.lerp(Vector4(idea[0], idea[1], idea[2] + 0.12 * sin(_time * 10.0), idea[3]), bored)

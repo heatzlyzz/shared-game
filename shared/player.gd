@@ -8,6 +8,8 @@ signal placed(item: Grabbable)
 signal thrown(item: Grabbable)
 signal dropped(item: Grabbable)
 signal stepped(sneaking: bool)
+## Fell on the stairs (true), and every bump after that (false).
+signal tumbled(is_first: bool)
 ## Something too big for one pair of hands. HeavyLifting answers by setting "hauling".
 signal wants_to_haul(item: Grabbable)
 signal wants_to_let_go
@@ -57,6 +59,14 @@ const FOLLOW_DISTANCE := 3.4
 ## Closer than this, the camera would look through the burglar.
 const NEAREST := 1.0
 const SPEED_UP := 26.0
+## A floor steeper than this is a staircase. How likely each step on it goes wrong, and for how long after a fall everybody holds on tight.
+const STAIRS := 0.94
+const SLIP_DOWN := 0.06
+const SLIP_UP := 0.035
+const HANDS_FULL := 1.5
+const SURE_SECONDS := 14.0
+const TUMBLE_SPEED := 3.6
+const BUMP_SECONDS := 0.36
 
 ## Shows the burglar from behind, for walking around outside.
 @export var third_person := false
@@ -101,6 +111,11 @@ var hands: HandsView
 ## The funny move being done, or "", and who takes care of it.
 var emote := ""
 var emotes := EmoteView.new()
+## Seconds since the fall began, below 0 on two feet.
+var _tumbling := -1.0
+var _tumble_way := Vector3.ZERO
+var _next_bump := 0.0
+var _sure_feet := 0.0
 ## Only for whoever bought them.
 var goggles: NightGoggles
 
@@ -201,7 +216,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			# There is no room to turn around in here.
 			rotation.y = _hidden_yaw + clampf(angle_difference(_hidden_yaw, rotation.y), -HIDDEN_TURN, HIDDEN_TURN)
 			camera.rotation.x = clampf(camera.rotation.x, -HIDDEN_NOD, HIDDEN_NOD)
-	elif emote != "" and event is InputEventMouseButton:
+	elif emote != "" and not Emotes.FALLS.has(emote) and event is InputEventMouseButton:
 		emotes.stop()
 	elif event.is_action_pressed("grab"):
 		if hauling:
@@ -234,6 +249,10 @@ func _physics_process(delta: float) -> void:
 
 
 func _move(delta: float) -> void:
+	_sure_feet -= delta
+	if is_tumbling():
+		_tumble(delta)
+		return
 	if is_climbing or is_hidden:
 		velocity = Vector3.ZERO
 		is_sneaking = true
@@ -277,6 +296,57 @@ func _move(delta: float) -> void:
 	_count_steps(delta)
 	_carry_held_item()
 	_update_hint(delta)
+
+
+## Rushing on the stairs can go wrong, on the way down more than on the way up. Sneaking is always safe.
+func _maybe_slip() -> void:
+	var slope := get_floor_normal()
+	if third_person or is_sneaking or hauling or emote != "" or _sure_feet > 0.0 or slope.y > STAIRS or slope.y < 0.6:
+		return
+	var is_going_down := velocity.dot(Vector3(slope.x, 0, slope.z)) > 0.0
+	if randf() < (SLIP_DOWN if is_going_down else SLIP_UP) * (HANDS_FULL if held_item else 1.0):
+		tumble(is_going_down)
+
+
+## Head over heels down the slope under the feet.
+func tumble(is_going_down: bool) -> void:
+	var slope := get_floor_normal() * Vector3(1, 0, 1)
+	_tumble_way = slope.normalized() if slope.length() > 0.05 else -global_basis.z * (1.0 if is_going_down else -1.0)
+	_tumbling = 0.0
+	_next_bump = 0.0
+	_sure_feet = SURE_SECONDS
+	is_climbing = true
+	if held_item:
+		release()
+	# Rolls straight down the stairs, however they were running.
+	rotation.y = atan2(-_tumble_way.x, -_tumble_way.z) + (0.0 if is_going_down else PI)
+	emotes.fall("tumble" if is_going_down else "tumble_back")
+	tumbled.emit(true)
+
+
+func is_tumbling() -> bool:
+	return _tumbling >= 0.0
+
+
+func _tumble(delta: float) -> void:
+	_tumbling += delta
+	var pace_ := TUMBLE_SPEED * (1.0 - smoothstep(Emotes.ROLL_SECONDS * 0.75, Emotes.ROLL_SECONDS, _tumbling))
+	var is_steep := is_on_floor() and get_floor_normal().y < STAIRS
+	if not is_steep:
+		pace_ *= 0.45
+	velocity = Vector3(_tumble_way.x * pace_, velocity.y, _tumble_way.z * pace_)
+	if not is_on_floor():
+		velocity += get_gravity() * delta
+	move_and_slide()
+	_next_bump += delta
+	if _next_bump > BUMP_SECONDS and _tumbling < Emotes.ROLL_SECONDS:
+		_next_bump = 0.0
+		tumbled.emit(false)
+	if _tumbling > Emotes.FALLS["tumble"]["seconds"]:
+		_tumbling = -1.0
+		is_climbing = false
+		velocity = Vector3.ZERO
+		emotes.stop()
 
 
 func _haul_pace() -> float:
@@ -341,6 +411,18 @@ func climb(points: PackedVector3Array, seconds: float) -> void:
 	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	tween.tween_method(func(part: float): global_position = curve.sample_baked(part * curve.get_baked_length(), true), 0.0, 1.0, seconds).set_trans(Tween.TRANS_SINE)
 	tween.tween_callback(func(): is_climbing = false)
+
+
+## Hangs from a cable along these points, and lets go at the end.
+func zip(points: PackedVector3Array, seconds: float) -> void:
+	climb(points, seconds)
+	var way := points[points.size() - 4] - points[1]
+	rotation.y = atan2(-way.x, -way.z)
+	camera.rotation.x = 0.0
+	emotes.fall("zip")
+	create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).tween_callback(func():
+		if emote == "zip":
+			emotes.stop()).set_delay(seconds * 0.76)
 
 
 ## On a bench, facing its +Z. Only in the street.
@@ -550,6 +632,7 @@ func _count_steps(delta: float) -> void:
 	if _walked >= STEP_LENGTH:
 		_walked -= STEP_LENGTH
 		stepped.emit(is_sneaking)
+		_maybe_slip()
 
 
 func _update_height(delta: float) -> void:

@@ -38,6 +38,11 @@ For one player, or up to four on the same Wi-Fi. Godot 4.8 standard, not .NET (b
 - The owner comments on every wrong item on the results page (`main/owner_notes.gd`), and friends win silly awards (`gameplay/night_awards.gd`). `gameplay/night_log.gd` remembers what everybody did.
 - After each job there is a morning newspaper (`movies/morning_paper.gd`).
 
+## Ways in, and ways to fall
+- Rushing on the stairs can go wrong, up or down: a tumble, a lot of noise, and whatever you carry flies out of your hands. Sneaking never slips (`Player.tumble`).
+- Some houses lock the front door (`"door": "locked"` in `shared/houses.gd`): climb in through a window, then turn the key from the inside (`gameplay/front_door.gd`). Gary has a key.
+- At the townhouse the downstairs windows are painted shut as well. Climb the tree house and ride the zipline into the sewing room (`gameplay/tree_house.gd`).
+
 ## Streaming
 - `stream/stream_chat.gd` reads a public Twitch chat. No account, no password, and nothing is connected until somebody types a channel under Settings, Streaming.
 - `stream/chat_vote.gd` lets viewers vote with 1, 2 or 3. To add something that can happen: a line in `EVENTS`, and the work in `_happen` (host only) or `_close` (everybody). Any player in the crew may be the streamer.
@@ -107,6 +112,7 @@ For one player, or up to four on the same Wi-Fi. Godot 4.8 standard, not .NET (b
 | Second town with four houses, skill tree, house map on the computer, new intro, fancy graphics switch | A | Done |
 | Photos for every room, two-story Goose Manor, new burglars, slapstick, awards, newspaper, funny voices, stream chat votes | A | Done |
 | Hideout with looks and moves, eight reworked burglars, The Long Night, job of the day, replays, voice chat | A | Done |
+| Smooth new character models, eyelids and hair that never clip, new walk and crouch, stair falls, locked doors, tree house with zipline | A | Done |
 | Third town (harbor) with the houseboat | A | In progress |
 | Own rooms for every house, stairs, burglar shop, 30 skills, sleeping grandpa, hiding views, new menus and models, better walking | A | Done |
 
@@ -134,5 +140,5 @@ Controls: WASD move, Shift sneak, F flashlight, left click pick up or put down, 
 Models: our own Blender scripts are in `art/blender/`, and each one rebuilds its `.glb` files.
 
 ## Notes for the other side
-- Both players need the same version: `Net.VERSION` is 10, and older games cannot join. Raise it when a message between players changes.
+- Both players need the same version: `Net.VERSION` is 11, and older games cannot join. Raise it when a message between players changes.
 Write new signals, functions or scenes the other person needs here.

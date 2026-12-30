@@ -15,6 +15,8 @@ var boards: Array[CreakyBoard] = []
 var near: Usable
 ## What is special about this house, or null.
 var quirk: Quirk
+## The front door where it is locked at night, or null.
+var door: FrontDoor
 
 var _lights: Array[Light3D] = []
 var _held := 0.0
@@ -50,6 +52,7 @@ func _ready() -> void:
 	_add_goose(skip)
 	knocks.collect()
 	things.append_array(knocks.things)
+	_add_door()
 	if job.night.has("power_cut"):
 		for thing in things:
 			if thing is LightSwitch:
@@ -68,6 +71,57 @@ func _ready() -> void:
 		quirk.random.seed = hash([job.night_seed(), "quirk"])
 		add_child(quirk)
 		quirk.begin(skip)
+
+
+## The front door, and the zipline into the house that has one.
+func _add_door() -> void:
+	var kind: String = Houses.ALL[job.house_id].get("door", "")
+	if kind == "":
+		return
+	door = FrontDoor.new()
+	door.job = job
+	var tree := job.yard.tree_house
+	if tree:
+		tree.crew = job.crew
+		for thing in things:
+			if thing is ClimbWindow and thing.is_upstairs() and thing.global_position.distance_to(tree.window_at) < 0.8:
+				var ladder := TreeHouse.Ladder.new()
+				ladder.tree = tree
+				var line := TreeHouse.Line.new()
+				line.tree = tree
+				line.window = thing
+				for part: Usable in [ladder, line]:
+					add_child(part)
+					things.append(part)
+				door.has_tree_house = true
+				break
+	if door.has_tree_house:
+		for thing in things:
+			if thing is ClimbWindow and not thing.is_upstairs():
+				thing.is_stuck = true
+	add_child(door)
+	things.append(door)
+
+
+## Where somebody outside gets into the house from here.
+func way_in(from: Vector3) -> Vector3:
+	var front := Vector3(HousePlan.DOOR.x, 2.15, HousePlan.DOOR.y)
+	if door == null or not door.is_locked():
+		return front
+	var best := front
+	var nearest := INF
+	for thing in things:
+		var spot := Vector3.INF
+		if thing is TreeHouse.Line and from.y > TreeHouse.FLOOR - 1.0:
+			return thing.global_position + Vector3.UP * 0.5
+		if thing is TreeHouse.Ladder:
+			spot = thing.global_position + Vector3.UP * 1.3
+		elif thing is ClimbWindow and not thing.is_upstairs() and (thing.is_open() or not thing.is_stuck):
+			spot = thing.global_position + Vector3.UP * 0.75
+		if spot.is_finite() and from.distance_to(spot) < nearest:
+			nearest = from.distance_to(spot)
+			best = spot
+	return best
 
 
 ## Who left the game no longer hides anywhere.

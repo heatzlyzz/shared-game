@@ -6,6 +6,8 @@ const DOOR_X := HousePlan.DOOR.x
 const WALL_Z := HousePlan.DOOR.y
 const TRUCK_AT := Vector3(DOOR_X, 0, 12.6)
 const CARGO_FLOOR := 0.5
+## The bedroom window upstairs where the zipline of the townhouse ends.
+const ZIP_WINDOW := Vector3(-2.05, 4.65, 0.4)
 const SHELF_TOP := 1.052
 ## Render layer of the outside of the house. The moonlight that falls into the rooms skips it.
 const OUTSIDE_LAYER := 128
@@ -21,6 +23,8 @@ var truck_parts: Array[Node3D] = []
 
 var truck := Truck.new()
 var outside := HouseOutside.new()
+## Only at the house with the zipline, or null.
+var tree_house: TreeHouse
 
 var _solid := StaticBody3D.new()
 
@@ -101,6 +105,11 @@ func _add_truck() -> void:
 
 
 func _add_garden() -> void:
+	if Houses.ALL[house_id].get("door", "") == "tree_house":
+		tree_house = TreeHouse.new()
+		add_child(tree_house)
+		tree_house.aim(ZIP_WINDOW)
+		tree_house.build(self)
 	add_child(Garden.new(self))
 	box(Vector3(DOOR_X, -0.25, 34.1), Vector3(90, 0.5, 60))
 	box(Vector3(DOOR_X, -0.26, -26.0), Vector3(90, 0.5, 60.2))
