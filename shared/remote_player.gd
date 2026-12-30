@@ -99,7 +99,8 @@ func is_light_on() -> bool:
 
 
 func hold_position() -> Vector3:
-	return eye_position() + Basis.from_euler(Vector3(pitch, rotation.y, 0.0)) * HOLD_OFFSET
+	var at: Vector3 = eye_position() + Basis.from_euler(Vector3(pitch, rotation.y, 0.0)) * HOLD_OFFSET
+	return Vector3(at.x, maxf(at.y, global_position.y + Player.LOWEST_HOLD), at.z)
 
 
 func _eyes() -> float:

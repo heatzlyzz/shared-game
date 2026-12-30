@@ -17,6 +17,7 @@ const EVENTS := {
 	"geese": {"name": "Honk!", "is_nice": false, "line": "HONK! Nobody knows where that goose is."},
 	"balloons": {"name": "Balloon party", "is_nice": false, "line": "Surprise! Balloons. Do not run into them."},
 	"sleepwalk": {"name": "Take him for a walk", "is_nice": false, "line": "He is up... and fast asleep. Out of his way!"},
+	"gary": {"name": "Send Grabby Gary", "is_nice": false, "line": "Your viewers told Gary where you are."},
 	"earplugs": {"name": "Earplugs for the owner", "is_nice": true, "line": "Earplugs in. All that noise is forgotten."},
 	"thunder": {"name": "One big thunder", "is_nice": true, "line": "KABOOM! Nobody can hear you now, run!"},
 	"biscuits": {"name": "Two dog biscuits", "is_nice": true, "line": "Two biscuits fell out of the sky."},
@@ -115,6 +116,7 @@ func _can(id: String) -> bool:
 	match id:
 		"balloons": return not job.night.has_balloons()
 		"sleepwalk": return job.extras.homeowner.state == Homeowner.State.ASLEEP
+		"gary": return job.rival.state == Rival.State.AWAY
 		"fuse": return not job.night.has("power_cut")
 	return true
 
@@ -219,6 +221,8 @@ func _happen(id: String) -> void:
 			extras.treats += 2
 		"late":
 			job.time_left += 20.0
+		"gary":
+			job.rival.come()
 		"sleepwalk":
 			extras.homeowner.sleepwalk()
 

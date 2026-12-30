@@ -111,9 +111,10 @@ func is_photo_visible() -> bool:
 	return _photo.visible
 
 
-func show_results(results: Array, pay: int, lost: String, caught: bool, stars: Array[bool], before: Texture2D, after: Texture2D, xp := 0, is_insured := false, complaints := []) -> void:
+func show_results(results: Array, pay: int, lost: String, caught: bool, stars: Array[bool], before: Texture2D, after: Texture2D, xp := 0, is_insured := false, complaints := [], dare := 0) -> void:
 	var file := CaseFile.new()
 	show_page(file)
+	file.dare = dare
 	file.fill(results, pay, lost, caught, stars, before, after, xp, is_insured, complaints)
 	file.next_pressed.connect(func(): continue_pressed.emit())
 	file.menu_pressed.connect(func(): menu_pressed.emit())

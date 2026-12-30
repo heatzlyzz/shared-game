@@ -23,6 +23,7 @@ var is_dragged := false
 var home := Vector3.ZERO
 
 var _last_speed := 0.0
+var _last_at := Vector3.ZERO
 var _quiet_left := QUIET_TIME
 
 
@@ -54,6 +55,11 @@ func set_down(at: Vector3, yaw := 0.0) -> void:
 	reset_physics_interpolation()
 
 
+## Whatever it bumps into for a while, nobody hears it.
+func hush(seconds: float) -> void:
+	_quiet_left = maxf(_quiet_left, seconds)
+
+
 func half_length() -> float:
 	return ($Shape.shape as BoxShape3D).size.x / 2.0
 
@@ -71,7 +77,10 @@ func is_around(feet: Vector3, margin: float) -> bool:
 func _physics_process(delta: float) -> void:
 	_quiet_left -= delta
 	# Bumps are reported after the item has already bounced, so remember how fast it was going.
-	_last_speed = linear_velocity.length()
+	# Something held against the floor wants to move fast, but it does not.
+	var way := global_position - _last_at
+	_last_at = global_position
+	_last_speed = linear_velocity.length() if gravity_scale > 0.0 else minf(linear_velocity.length(), way.length() / delta)
 
 
 func _on_body_entered(_body: Node) -> void:

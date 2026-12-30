@@ -9,6 +9,9 @@ const ALL := {
 	"goose": {"name": "Goose chase", "info": "Pet a golden goose.", "pay": 20},
 	"hide": {"name": "Nobody in here", "info": "Hide while grandpa is up.", "pay": 20},
 	"perfect": {"name": "Never even here", "info": "Put everything back perfectly.", "pay": 30},
+	"gary": {"name": "Thief of thieves", "info": "Scare Grabby Gary so badly that he drops his money.", "pay": 30},
+	"naughty": {"name": "Babysitter", "info": "Bring ten naughty things home.", "pay": 75},
+	"dares": {"name": "Double dare", "info": "Do ten dares.", "pay": 75},
 	"storm": {"name": "Rolling thunder", "info": "Finish a stormy night without waking anybody.", "pay": 30},
 	"dark": {"name": "Night vision", "info": "Get everything back during a power cut.", "pay": 30},
 	"ghost": {"name": "Ghost", "info": "Earn three stars in one night.", "pay": 50},
@@ -38,6 +41,15 @@ static func check_night(stars: Array[bool], twist: String) -> void:
 	for town: Array in [["snooze", "stars"], ["mitten", "peak_stars"]]:
 		if Towns.stars(town[0]) >= Towns.houses(town[0]).size() * 3:
 			Settings.win_trophy(town[1])
+
+
+## Things that misbehaved, and still came home.
+static func count_naughty(more: int) -> void:
+	if more > 0:
+		Career.records["naughty"] = int(Career.records.get("naughty", 0)) + more
+		Career.save()
+	if int(Career.records.get("naughty", 0)) >= 10:
+		Settings.win_trophy("naughty")
 
 
 static func waiting() -> int:

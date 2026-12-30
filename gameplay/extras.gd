@@ -309,6 +309,8 @@ func _ask_whistle() -> void:
 	job.play_for_all("whistle", somebody.global_position + Vector3.UP * 1.4)
 	add_noise(WHISTLE_NOISE * (0.5 if Skills.knows(Net.sender(), "songbird") else 1.0), somebody.global_position, true)
 	dog.come(somebody.global_position)
+	job.rival.hear_whistle(somebody.global_position)
+	job.dares.was_whistled(somebody.global_position)
 
 
 @rpc("any_peer", "call_local", "reliable")

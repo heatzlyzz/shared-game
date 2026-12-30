@@ -4,8 +4,8 @@ extends VBoxContainer
 
 signal collected
 
-const COLUMNS := 6
-const CELL := Vector2(97, 140)
+const COLUMNS := 7
+const CELL := Vector2(83, 140)
 
 var _title := UiLook.ink_label("", 23, UiLook.INK)
 var _state := UiLook.ink_label("", 17, UiLook.RUST)
@@ -63,10 +63,11 @@ func _make_button(id: String) -> Button:
 		spot.grain = 0.0
 		button.add_theme_stylebox_override(state, spot)
 	var is_fresh: bool = Career.trophies.get(id, true) == false
-	var icon := TrophyIcon.new(Career.trophies.has(id), 88, is_fresh, id)
+	var icon := TrophyIcon.new(Career.trophies.has(id), 80, is_fresh, id)
 	button.add_child(icon)
 	icon.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	var title := UiLook.ink_label(Trophies.ALL[id]["name"], 14, UiLook.INK if Career.trophies.has(id) else UiLook.FADED, false)
+	title.add_theme_font_size_override("font_size", 13)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title.add_theme_constant_override("line_spacing", -4)
@@ -78,7 +79,7 @@ func _make_button(id: String) -> Button:
 	money.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	money.visible = is_fresh
 	button.add_child(money)
-	money.position = Vector2(60, 0)
+	money.position = Vector2(48, 0)
 	button.mouse_entered.connect(_describe.bind(id))
 	button.mouse_exited.connect(_show_count)
 	button.pressed.connect(func():

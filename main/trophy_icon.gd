@@ -11,6 +11,7 @@ const LOOKS := {
 	"geese": ["shield", Color("4fb389")], "houses": ["square", Color("f59a4c")], "stars": ["seal", Color("ff8fb0")],
 	"peak": ["six", Color("8ed3ea")], "clock": ["shield", Color("e0a05a")], "slide": ["seal", Color("6fc3ff")],
 	"peak_houses": ["six", Color("9fc96b")], "peak_stars": ["shield", Color("7d8fe8")], "skills": ["square", Color("f0c04a")],
+	"gary": ["shield", Color("e58ad0")], "naughty": ["seal", Color("8fd06a")], "dares": ["six", Color("ff9a5c")],
 }
 const WHITE := Color("fffdf6")
 const INK := UiLook.INK
@@ -181,6 +182,31 @@ func _picture() -> void:
 			StarRow.star(self, Vector2(0, 1), 23, INK)
 			StarRow.star(self, Vector2(0, 1), 19.8, GOLD)
 			_sleepy(Vector2(0, 0), 1.15)
+		"gary": # top hat, long nose, mustache
+			_ball(0, 4, 12.5, Color("efb795"))
+			_shape([-11, -22, 11, -22, 10, -7, -10, -7], Color("4a2470"))
+			_shape([-17, -8, 17, -8, 17, -4, -17, -4], Color("4a2470"))
+			_line([-9, -10.5, 9, -10.5], GOLD, 3.0)
+			for s: float in [-1.0, 1.0]:
+				_ball(s * 5, 0.5, 2.9, WHITE, 1.2)
+				draw_circle(Vector2(s * 5 + 1, 0.5), 1.4, INK)
+				_shape([0, 9, s * 7, 7, s * 15, 11, s * 8, 14], INK, 1.0)
+			_shape([-2, 1, 2, 1, 5, 8, 0, 10, -3, 8], Color("e89a7c"), 1.5)
+		"naughty": # a duck that is up to something
+			_shape([-17, 3, -8, 1, 5, 2, 15, -3, 17, 6, 9, 17, -9, 17, -16, 11], Color("a8683a"))
+			_ball(-6, -6, 9.5, Color("3f8f5e"))
+			_shape([-14, -5, -24, -2, -14, 1], GOLD, 1.6)
+			draw_circle(Vector2(-8, -8), 1.8, INK, true, -1.0, true)
+			for x: float in [6.0, 12.0, 18.0]:
+				_line([x, -16, x + 2, -20 + x * 0.2], INK, 1.8)
+		"dares": # two dice
+			_shape([-20, -8, -4, -14, 3, 2, -13, 9], WHITE)
+			_shape([0, 0, 17, -2, 19, 15, 2, 17], Color("d9503f"))
+			for at: Vector2 in [Vector2(-13, -5), Vector2(-8.5, -2.4), Vector2(-4, 0.2)]:
+				draw_circle(at, 1.9, INK, true, -1.0, true)
+			for at: Vector2 in [Vector2(5, 4), Vector2(13.4, 3), Vector2(6, 12.4), Vector2(14.6, 11.4)]:
+				draw_circle(at, 1.9, WHITE, true, -1.0, true)
+			StarRow.star(self, Vector2(11, -14), 5.0, GOLD)
 		"peak":
 			draw_circle(Vector2.ZERO, 19.5, INK, true, -1.0, true)
 			for i in 14:

@@ -23,6 +23,8 @@ const RUDE := "There was somebody in my house! With MY things!"
 ## Both photos, for the magnifying glass.
 var pictures: Array[TextureRect] = []
 var sounds := SoundBox.new()
+## What tonight's dare paid. It is part of the pay.
+var dare := 0
 
 var _stage := Control.new()
 var _front := Control.new()
@@ -156,6 +158,11 @@ func _add_list(results: Array, pay: int, lost: String, any_wrong: bool, is_insur
 	_total.text = "You earned $0"
 	lines.add_child(_total)
 	create_tween().tween_method(func(sum: float): _total.text = "You earned $%d" % roundi(sum), 0.0, float(pay), maxf(0.3, end - FIRST_STAMP)).set_delay(FIRST_STAMP)
+	if dare > 0:
+		var bold := UiLook.ink_label("With $%d for the dare!" % dare, 15, UiLook.PLUM)
+		bold.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lines.add_child(bold)
+		_appear(bold, end)
 	if any_wrong:
 		var bad := UiLook.ink_label("%s drops to level %d!" % [Career.UPGRADES[lost]["name"], Career.levels[lost]] if lost != "" else ("The un-insurance pays for your mistake!" if is_insured else "First job, so nothing of yours breaks." if Net.job_args.get("round", 1) == 1 else "No upgrades left to lose!"), 14, UiLook.BLOOD)
 		bad.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

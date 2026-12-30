@@ -40,6 +40,7 @@ const THROW_SPEED := 6.0
 const HOLD_STRENGTH := 14.0
 const MAX_HOLD_DISTANCE := 1.8
 ## Something that lags behind this long is stuck, and slips out of the hands. A quick turn does not count.
+const LOWEST_HOLD := 0.07
 const SLIP_AWAY_SECONDS := 0.3
 const WEDGED_SECONDS := 0.3
 const STEP_LENGTH := 1.3
@@ -478,7 +479,7 @@ func _carry_held_item() -> void:
 	if not is_instance_valid(held_item):
 		held_item = null
 		return
-	var offset := hold_point.global_position - held_item.global_position
+	var offset := hold_position() - held_item.global_position
 	if is_climbing and not held_item.freeze:
 		# Tucked under an arm: it does not get stuck behind the window sill.
 		held_item.global_position = hold_point.global_position
@@ -578,7 +579,9 @@ func is_light_on() -> bool:
 
 
 func hold_position() -> Vector3:
-	return hold_point.global_position
+	var at := hold_point.global_position
+	# Looking down while sneaking must not press it into the floor, that is loud.
+	return Vector3(at.x, maxf(at.y, global_position.y + LOWEST_HOLD), at.z)
 
 
 ## Keeps the camera over the shoulder, out of walls, and lets it drift back slowly after a tight spot.

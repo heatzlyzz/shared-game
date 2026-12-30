@@ -133,6 +133,8 @@ func _write_burglar(crew_at: int, somebody: Node3D) -> void:
 		_ids.append(id)
 		_people[id] = {"name": Net.players[id]["name"], "look": Net.players[id]["look"]}
 	var is_me := somebody == job.player
+	if not is_me and not Net.moves.has(id):
+		return # just left
 	var at := crew_at + slot * BURGLAR
 	var place := somebody.global_position
 	_tape[at] = place.x

@@ -9,6 +9,7 @@ const TWISTS := {
 	"snack": {"name": "Midnight snack", "short": "Somebody comes out for a snack.", "info": "%s skipped dinner. Somebody will come out for a snack, however quiet you are. Pays 30%% more.", "pay": 1.3},
 	"sleepwalk": {"name": "Sleepwalker", "short": "Do not bump into the sleeper!", "info": "%s walks around fast asleep and sees nothing. Do not bump into him! Pays 30%% more.", "pay": 1.3},
 	"party": {"name": "Birthday leftovers", "short": "Balloons! Never run.", "info": "Balloons everywhere. Sneak and they float away. Run, and BANG! Pays 25% more.", "pay": 1.25},
+	"rival": {"name": "Grabby Gary", "short": "The thief is back! Scare him.", "info": "The thief who stole all this comes back for more. Sneak up on him, whistle, or throw something! Pays 25% more.", "pay": 1.25},
 	"creaky": {"name": "Creaky old floor", "short": "Twice as many loose boards.", "info": "Twice as many loose floorboards. Watch your step. Pays 20% more.", "pay": 1.2},
 }
 const THUNDER_SECONDS := 4.0
@@ -37,7 +38,7 @@ static func pick(night_seed: int, round_number: int) -> String:
 		return "calm" # the first job is hard enough
 	var random := RandomNumberGenerator.new()
 	random.seed = hash([night_seed, round_number, "twist"])
-	return ["calm", "storm", "power_cut", "snack", "creaky", "sleepwalk", "party"][random.randi() % 7]
+	return ["calm", "storm", "power_cut", "snack", "creaky", "sleepwalk", "party", "rival"][random.randi() % 8]
 
 
 ## Is this going on tonight?

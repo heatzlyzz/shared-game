@@ -63,6 +63,10 @@ var shift: NightShift
 var tape: NightTape
 ## Pianos and couches.
 var heavy := HeavyLifting.new()
+## Things that misbehave, the thief who comes back, and tonight's dare.
+var mischief := Mischief.new()
+var rival := Rival.new()
+var dares := Dares.new()
 ## Seconds from the start of the work until sunrise.
 var night_length := 1.0
 ## Added to how far off still counts as perfect.
@@ -245,11 +249,13 @@ func finish(caught := false) -> void:
 		return
 	var distances := PackedFloat32Array()
 	heavy.drop_all()
+	rival.let_go()
 	for item in items:
 		distances.append(off_by(item))
 	if Net.is_online:
 		_send_items()
 	story.publish()
+	dares.close(caught, distances)
 	if shift:
 		shift.remember(caught)
 	tape.publish(caught)
@@ -291,6 +297,26 @@ func is_first() -> bool:
 ## Item number -> peer id of whoever carries it now. Only the host knows.
 func holders() -> Dictionary:
 	return _holders
+
+
+func round_number() -> int:
+	return _round
+
+
+## Host only. A thing jumps out of the hands of whoever carries it.
+func slip_from_hands(index: int, velocity: Vector3) -> void:
+	var id: int = _holders.get(index, 0)
+	if id == 0:
+		return
+	_holders.erase(index)
+	if id == Net.my_id():
+		player.release()
+	else:
+		_too_late.rpc_id(id, index)
+	items[index].gravity_scale = 1.0
+	await get_tree().physics_frame
+	items[index].hush(1.5)
+	items[index].linear_velocity = velocity
 
 
 func last_holder(item: Grabbable) -> int:
@@ -368,6 +394,14 @@ func _start_work() -> void:
 	heavy.name = "Heavy"
 	heavy.job = self
 	add_child(heavy)
+	for part: Node in [mischief, rival, dares]:
+		part.job = self
+	mischief.name = "Mischief"
+	rival.name = "Rival"
+	dares.name = "Dares"
+	add_child(mischief)
+	add_child(rival)
+	add_child(dares)
 	var saver := ShadowSaver.new()
 	saver.job = self
 	add_child(saver)
@@ -429,6 +463,8 @@ func _end(distances: PackedFloat32Array, caught: bool, was_quiet: bool) -> void:
 	else:
 		if caught:
 			pay = floori(pay * (0.9 if Skills.has("lawyer") else 0.5))
+		if not caught:
+			pay += dares.pay()
 		if Skills.has("tips"):
 			pay = roundi(pay * 1.2)
 		if Burglars.crew_has("baker"):
@@ -443,6 +479,7 @@ func _end(distances: PackedFloat32Array, caught: bool, was_quiet: bool) -> void:
 			Career.round_number += 1
 		Career.save()
 		Trophies.check_night(stars, night.id)
+		Trophies.count_naughty(mischief.count_home())
 	finished.emit(results, pay)
 	var after := await _take_photo(rooms[shown_room])
 	var movie := NightEnd.new()
@@ -466,7 +503,7 @@ func _end(distances: PackedFloat32Array, caught: bool, was_quiet: bool) -> void:
 	if shift:
 		shift.show_page(results, photos[shown_room], after)
 		return
-	hud.show_results(results, pay, lost, caught, stars, photos[shown_room], after, xp, is_insured, story.complaints(results))
+	hud.show_results(results, pay, lost, caught, stars, photos[shown_room], after, xp, is_insured, story.complaints(results), 0 if caught else dares.pay())
 
 
 @rpc("any_peer", "call_local", "reliable")
@@ -531,6 +568,8 @@ func _ask_let_go(index: int, place: bool, value: Vector3, yaw: float) -> void:
 	if not Net.is_host() or _holders.get(index, 0) != id:
 		return
 	_holders.erase(index)
+	if not place and value.length() > 3.0:
+		dares.was_thrown(index)
 	var is_magic: bool = place and Skills.knows(id, "magnet") and value.distance_to(items[index].home) < MAGNET_DISTANCE
 	if id == Net.my_id():
 		if is_magic:
@@ -556,6 +595,8 @@ func _carry_for_friends() -> void:
 			if player.held_item != items[index]:
 				_holders.erase(index)
 			continue
+		if _holders[index] == Rival.ID:
+			continue # he carries it himself
 		var friend := crew.find(_holders[index])
 		if friend == null:
 			items[index].gravity_scale = 1.0
@@ -842,6 +883,9 @@ func _show_job_card() -> void:
 	if not shift and Modes.now() != "classic":
 		notes.push_front([Modes.ALL[Modes.now()]["name"], Modes.ALL[Modes.now()]["about"], Modes.ALL[Modes.now()]["short"]])
 	notes.append_array(night.notes())
+	var dare := Dares.pick(night_seed(), _round)
+	if dare != "":
+		notes.append(["Dare: +$%d" % roundi(Dares.ALL[dare]["pay"] * Houses.ALL[house_id]["pay"]), Dares.words(dare, house_id) + ".", Dares.words(dare, house_id) + "."])
 	hud.show_job_card(shift.title() if shift else "Job %d" % _round, where_is(rooms[photo_index]), names, notes)
 
 

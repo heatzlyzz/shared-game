@@ -26,7 +26,12 @@ For one player, or up to four on the same Wi-Fi. Godot 4.8 standard, not .NET (b
 - From job 2 on there can be a couch or a piano (`is_big` in `shared/item_kinds.gd`). It waits beside the ramp and pays three times as much. One person can only drag an end (loud, unless sneaking), two people lift it (`gameplay/heavy_lifting.gd`). On stairs it slides down.
 - Where they can stand is in `shared/big_spots.gd`. Run `art/rooms/big_spots.gd` again after moving furniture.
 - The door of a house opens the mode selector (`nights/mode_screen.gd`): Classic, Moving Day, Eyewitness, Rush Hour, Chaos Night, Sweet Dreams, The Long Night, Job of the Day. Rules and pay are in `nights/modes.gd`. `Net.go_to_job(house, mode)` starts one.
-- Network version is 9: both players need the same new copy.
+
+## Surprises
+- Naughty things (`gameplay/mischief.gd`): from job 3 on, one or two small things wake up when they are picked up. Some sing, some ring when left alone, some hop away when nobody looks, some slip out of the hands. They calm down at home. They have no eyes on purpose. To make another kind naughty, add it to `TRICKS`.
+- Grabby Gary (`gameplay/rival.gd`): on his nights he comes in through the front door and steals things back. Get close, whistle or throw something, and he drops it and $15. If he gets away, the thing lies in the front garden.
+- Dares (`gameplay/dares.gd`): one bonus goal a night from job 2 on, never in the Long Night, the job of the day or Sweet Dreams.
+- `Job.slip_from_hands(index, velocity)` (host) takes something out of anybody's hands. `Grabbable.hush(seconds)` makes its bumps silent.
 
 ## Slapstick
 - Running into loose furniture makes it wobble and then fall (`gameplay/wobbly.gd`, `gameplay/knocks.gd`). Something tall in your hands bonks on doorways. E sets things upright.
@@ -129,5 +134,5 @@ Controls: WASD move, Shift sneak, F flashlight, left click pick up or put down, 
 Models: our own Blender scripts are in `art/blender/`, and each one rebuilds its `.glb` files.
 
 ## Notes for the other side
-- Both players need the same version: `Net.VERSION` is 8, and older games cannot join. Raise it when a message between players changes.
+- Both players need the same version: `Net.VERSION` is 10, and older games cannot join. Raise it when a message between players changes.
 Write new signals, functions or scenes the other person needs here.
