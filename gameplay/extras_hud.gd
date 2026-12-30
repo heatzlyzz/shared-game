@@ -17,6 +17,7 @@ const PORTRAITS := {
 const DOG_MOODS := {
 	Dog.State.NAPPING: "Napping", Dog.State.WANDERING: "Sniffing",
 	Dog.State.GROWLING: "Back off!", Dog.State.HAPPY: "Loves you!",
+	Dog.State.FETCHING: "Up to something", Dog.State.PLAYING: "Catch me!",
 }
 const CALM := UiLook.MINT
 const WORRIED := UiLook.SUN
@@ -156,17 +157,17 @@ func update(noise: float, warning_level: float, homeowner: Homeowner, dog: Dog, 
 		color = WORRIED.lerp(DANGER, (noise - warning_level) / (100.0 - warning_level))
 	_grandpa.face = PORTRAITS[who + "_" + face]
 	_grandpa.color = color
-	_dog.face = PORTRAITS[dog.state]
+	_dog.face = PORTRAITS[{Dog.State.FETCHING: Dog.State.WANDERING, Dog.State.PLAYING: Dog.State.HAPPY}.get(dog.state, dog.state)]
 	_dog.mood = DOG_MOODS[dog.state]
-	_dog.color = {Dog.State.GROWLING: DANGER, Dog.State.HAPPY: UiLook.PINK}.get(dog.state, CALM)
+	_dog.color = {Dog.State.GROWLING: DANGER, Dog.State.HAPPY: UiLook.PINK, Dog.State.PLAYING: UiLook.SUN}.get(dog.state, CALM)
 	_dog.is_alarmed = dog.state == Dog.State.GROWLING
 	_dog.bones = treats
-	_dog.words = {Dog.State.GROWLING: "Q: biscuit, now!" if treats > 0 else "Back away slowly", Dog.State.HAPPY: "Best friends"}.get(dog.state, "Q: give a biscuit")
+	_dog.words = {Dog.State.GROWLING: "Q: biscuit, now!" if treats > 0 else "Back away slowly", Dog.State.HAPPY: "Best friends", Dog.State.PLAYING: "Q: swap for a biscuit" if treats > 0 else "V: whistle"}.get(dog.state, "Q: give a biscuit")
 	if dog.state != _dog_state:
 		_dog_state = dog.state
 		_news = 3.0
 	_grandpa.is_open = _hello > 0.0 or noise > QUIET or homeowner.state != Homeowner.State.ASLEEP
-	_dog.is_open = _hello > 0.0 or dog.state == Dog.State.GROWLING or _news > 0.0 and dog.state == Dog.State.HAPPY
+	_dog.is_open = _hello > 0.0 or dog.state in [Dog.State.GROWLING, Dog.State.PLAYING] or _news > 0.0 and dog.state == Dog.State.HAPPY
 	_alarm.material.set_shader_parameter("amount", 0.45 if homeowner.state == Homeowner.State.CHASING else clampf(homeowner.suspicion * 1.2, 0.0, 0.9))
 
 

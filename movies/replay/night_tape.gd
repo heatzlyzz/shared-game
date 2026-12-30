@@ -62,6 +62,7 @@ func _ready() -> void:
 	_tape.resize(LOOKS * STRIDE)
 	if not Net.is_host():
 		return
+	job.extras.dog.stole.connect(func(item: Grabbable): mark("steal", _closest(item.global_position), item.global_position, Houses.ALL[job.house_id]["dog"], 5.0))
 	job.extras.dog.barked.connect(func(at): mark("bark", _closest(at), at, Houses.ALL[job.house_id]["dog"], 2.0))
 	for item in job.items:
 		item.noise_made.connect(_on_bump.bind(item))

@@ -155,6 +155,9 @@ func _on_started(items: Array) -> void:
 			await get_tree().physics_frame
 	if job.phase == Job.Phase.WORK:
 		is_active = true
+		if Net.is_host():
+			dog.plan_mischief()
+		job.player.snatch = dog.loot_near.bind(job.player)
 		hud.show()
 
 
@@ -341,6 +344,12 @@ func _ask_treat() -> void:
 		_say.rpc("%s loves %s now." % [Houses.ALL[job.house_id]["dog"], Net.players[id]["name"]])
 	else:
 		_say.rpc_id(id, "Get closer to the dog to give a treat.")
+
+
+## They pulled something out of the dog's mouth.
+@rpc("authority", "call_local", "reliable")
+func won_back() -> void:
+	Settings.win_trophy("fetch")
 
 
 @rpc("authority", "call_local", "reliable")

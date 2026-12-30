@@ -13,8 +13,8 @@ const AFTER := 1.2
 const ASIDE := 1.7
 const WIDEST := 66.0
 const CLOSEST := 34.0
-const SOUNDS := {"bonk": "bonk", "fall": "bump_hard", "wake": "alert", "sleepwalker": "alert", "seen": "alert", "caught": "alert", "hit": "bonk", "throw": "bump_hard", "drop": "bump_hard", "bark": "dog_bark", "close": "slipper_step"}
-const SHOUTS := {"bonk": "BONK!", "fall": "CRASH!", "hit": "OOF!", "bark": "WOOF!", "wake": "HUH?", "sleepwalker": "HUH?!", "caught": "GOTCHA!", "throw": "WHEEE!", "seen": "!!", "drop": "OOPS!", "close": "shhh"}
+const SOUNDS := {"bonk": "bonk", "fall": "bump_hard", "wake": "alert", "sleepwalker": "alert", "seen": "alert", "caught": "alert", "hit": "bonk", "throw": "bump_hard", "drop": "bump_hard", "bark": "dog_bark", "steal": "dog_happy", "close": "slipper_step"}
+const SHOUTS := {"bonk": "BONK!", "fall": "CRASH!", "hit": "OOF!", "bark": "WOOF!", "steal": "MINE!", "wake": "HUH?", "sleepwalker": "HUH?!", "caught": "GOTCHA!", "throw": "WHEEE!", "seen": "!!", "drop": "OOPS!", "close": "shhh"}
 ## How far a head turns, and the height of a head from the floor.
 const NECK := 1.2
 const HEAD := 1.24
@@ -226,9 +226,9 @@ func _show_dog(info: Dictionary, passed: float) -> void:
 	_dog.global_position = info["place"]
 	_dog.rotation.y = info["turn"]
 	var state: int = info["state"]
-	_dog.face.mood = {Dog.State.NAPPING: "asleep", Dog.State.GROWLING: "angry", Dog.State.HAPPY: "happy"}.get(state, "calm")
+	_dog.face.mood = {Dog.State.NAPPING: "asleep", Dog.State.GROWLING: "angry", Dog.State.HAPPY: "happy", Dog.State.PLAYING: "happy"}.get(state, "calm")
 	if passed > 0.0:
-		_dog.animate(passed, _walked.y, true, state == Dog.State.NAPPING, 16.0 if state == Dog.State.HAPPY else 0.0, state == Dog.State.GROWLING)
+		_dog.animate(passed, _walked.y, true, state == Dog.State.NAPPING, 16.0 if state in [Dog.State.HAPPY, Dog.State.PLAYING] else 0.0, state == Dog.State.GROWLING)
 
 
 ## On the tape things float in front of somebody's eyes. Here they lie in the hands.
@@ -358,7 +358,7 @@ func _target() -> Vector3:
 		return _pick["place"].lerp(job.extras._sleeper.bed.global_transform * SITS, up)
 	if kind == "close":
 		return _pick["place"] + Vector3.UP * 0.6
-	if kind == "bark":
+	if kind in ["bark", "steal"]:
 		return _dog.global_position + Vector3.UP * 0.35
 	if kind == "sleepwalker":
 		return _owner.global_position + Vector3.UP * 1.4

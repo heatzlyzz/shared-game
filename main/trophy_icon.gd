@@ -12,7 +12,7 @@ const LOOKS := {
 	"peak": ["six", Color("8ed3ea")], "clock": ["shield", Color("e0a05a")], "slide": ["seal", Color("6fc3ff")],
 	"peak_houses": ["six", Color("9fc96b")], "peak_stars": ["shield", Color("7d8fe8")], "skills": ["square", Color("f0c04a")],
 	"gary": ["shield", Color("e58ad0")], "naughty": ["seal", Color("8fd06a")], "dares": ["six", Color("ff9a5c")],
-	"excuse": ["square", Color("f08a7a")], "catch": ["seal", Color("5fc0b5")], "weave": ["six", Color("e8c05a")], "beaned": ["shield", Color("b58be8")], "jailbreak": ["square", Color("7fb2f0")],
+	"excuse": ["square", Color("f08a7a")], "catch": ["seal", Color("5fc0b5")], "weave": ["six", Color("e8c05a")], "beaned": ["shield", Color("b58be8")], "jailbreak": ["square", Color("7fb2f0")], "fetch": ["seal", Color("f2a65e")],
 }
 const WHITE := Color("fffdf6")
 const INK := UiLook.INK
@@ -210,6 +210,10 @@ func _picture() -> void:
 			_shape([-9, 6, 9, -17, 16, -19, 19, -16, 17, -9, -6, 9], Color("d9a05b"))
 			for at: Vector2 in [Vector2(-17, -5), Vector2(-12, -13), Vector2(8, 14), Vector2(15, 7)]:
 				_line([at.x, at.y, at.x + 5, at.y - 6], INK, 2.6)
+		"fetch": # a big paw print
+			for at: Array in [[-14, -4, 5.0], [-5, -13, 5.6], [6, -13, 5.6], [15, -4, 5.0]]:
+				_ball(at[0], at[1], at[2], Color("8a5636"))
+			_shape([0, -3, 8, 2, 13, 10, 10, 17, 3, 15, -3, 15, -10, 17, -13, 10, -8, 2], Color("8a5636"))
 		"jailbreak": # an open padlock
 			for wide: float in [8.0, 4.4]:
 				_line([-8, 0, -8, -11, -4, -17, 3, -17, 7, -12, 7, -9], INK if wide > 5.0 else Color("aab2bf"), wide)

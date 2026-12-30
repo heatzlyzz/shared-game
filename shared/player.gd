@@ -103,6 +103,8 @@ var pace := 1.0
 var _held_for := 0.0
 ## In a wardrobe, or under a bed.
 var is_hidden := false
+## Something close that a click takes without looking right at it. Returns a Grabbable or null.
+var snatch: Callable
 var _hidden_yaw := 0.0
 ## 0 to 1 while slipping in or out, and where the camera came from.
 var slip := 1.0
@@ -598,6 +600,8 @@ func grab() -> void:
 	if is_hidden:
 		return
 	var target := ray.get_collider() as Grabbable
+	if target == null and snatch.is_valid():
+		target = snatch.call()
 	if target == null:
 		return
 	if target.is_big:

@@ -87,7 +87,7 @@ func _physics_process(delta: float) -> void:
 		if chatter.mood == Mood.HOME:
 			_feel.rpc(index, Mood.AWAKE)
 			_timers[index] = 0.0
-		if holder == Rival.ID:
+		if holder == Rival.ID or holder == Dog.ID:
 			continue
 		if holder != 0:
 			_face(item, job.crew.find(holder))

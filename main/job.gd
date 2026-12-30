@@ -269,6 +269,7 @@ func finish(caught := false) -> void:
 	var distances := PackedFloat32Array()
 	heavy.drop_all()
 	rival.let_go()
+	extras.dog.drop()
 	for item in items:
 		distances.append(off_by(item))
 	if Net.is_online:
@@ -590,6 +591,8 @@ func _ask_grab(index: int) -> void:
 	if not Net.is_host() or index < 0 or index >= items.size():
 		return
 	var id := Net.sender()
+	if _holders.get(index, 0) == Dog.ID:
+		extras.dog.lose(id)
 	if not _holders.has(index):
 		_holders[index] = id
 		_last_holders[index] = id
@@ -644,8 +647,8 @@ func _carry_for_friends() -> void:
 			if player.held_item != items[index]:
 				_holders.erase(index)
 			continue
-		if _holders[index] == Rival.ID:
-			continue # he carries it himself
+		if _holders[index] == Rival.ID or _holders[index] == Dog.ID:
+			continue # they carry it themselves
 		var friend := crew.find(_holders[index])
 		if friend == null:
 			items[index].gravity_scale = 1.0

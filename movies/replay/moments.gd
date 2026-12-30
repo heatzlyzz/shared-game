@@ -25,6 +25,7 @@ const CAPTIONS := {
 	"hit": ["Sorry, %2!", "%1 returned it to %2. Quickly.", "Special delivery for %2."],
 	"throw": ["Express delivery by %1.", "The %2 can fly!", "%1 does not read \"fragile\"."],
 	"drop": ["The %2 slipped.", "%1 has butter fingers.", "Gravity works. We checked."],
+	"steal": ["Finders keepers.", "%2: 1. Burglars: 0.", "Who is the thief now?", "%2 wanted one too."],
 	"bark": ["%2 would like a word.", "%1 made a friend. Almost.", "%2 is on duty."],
 }
 ## For when several things went wrong at once.
