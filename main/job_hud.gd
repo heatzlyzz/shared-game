@@ -20,6 +20,9 @@ const SHOW_MS := 6000
 ## Hot or cold, for who has that skill.
 var heat := HeatMeter.new()
 
+## The model of the house, before the photos and with [M].
+var plan := NightPlan.new()
+
 var _photo := PhotoDesk.new()
 var _clock := AlarmClock.new("until sunrise")
 var _money := MoneyTag.new()
@@ -49,6 +52,7 @@ func _ready() -> void:
 	_results.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_magnifier)
 	add_child(heat)
+	add_child(plan)
 	heat.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	heat.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	heat.offset_top = 40
@@ -108,7 +112,7 @@ func hide_photo() -> void:
 
 
 func is_photo_visible() -> bool:
-	return _photo.visible
+	return _photo.visible or plan.is_open
 
 
 func show_results(results: Array, pay: int, lost: String, caught: bool, stars: Array[bool], before: Texture2D, after: Texture2D, xp := 0, is_insured := false, complaints := [], dare := 0) -> void:

@@ -38,6 +38,9 @@ For one player, or up to four on the same Wi-Fi. Godot 4.8 standard, not .NET (b
 - The owner comments on every wrong item on the results page (`main/owner_notes.gd`), and friends win silly awards (`gameplay/night_awards.gd`). `gameplay/night_log.gd` remembers what everybody did.
 - After each job there is a morning newspaper (`movies/morning_paper.gd`).
 
+## The plan of the house
+Every night starts with a cardboard model of the house on the desk (`main/night_plan.gd`, built by `main/house_model.gd` from the real rooms). It is seen from the front, shows both floors, the way in, who sleeps where, and a red cross for each thing a room is missing. M opens it again, also during the work: then it shows where you are, and the night goes on.
+
 ## Ways in, and ways to fall
 - Rushing on the stairs can go wrong, up or down: a tumble, a lot of noise, and whatever you carry flies out of your hands. Sneaking never slips (`Player.tumble`).
 - Some houses lock the front door (`"door": "locked"` in `shared/houses.gd`): climb in through a window, then turn the key from the inside (`gameplay/front_door.gd`). Gary has a key.
@@ -113,6 +116,7 @@ For one player, or up to four on the same Wi-Fi. Godot 4.8 standard, not .NET (b
 | Photos for every room, two-story Goose Manor, new burglars, slapstick, awards, newspaper, funny voices, stream chat votes | A | Done |
 | Hideout with looks and moves, eight reworked burglars, The Long Night, job of the day, replays, voice chat | A | Done |
 | Smooth new character models, eyelids and hair that never clip, new walk and crouch, stair falls, locked doors, tree house with zipline | A | Done |
+| 3D plan of the house before every night | A | Done |
 | Third town (harbor) with the houseboat | A | In progress |
 | Own rooms for every house, stairs, burglar shop, 30 skills, sleeping grandpa, hiding views, new menus and models, better walking | A | Done |
 
@@ -132,7 +136,7 @@ For one player, or up to four on the same Wi-Fi. Godot 4.8 standard, not .NET (b
 - Anything with `@rpc` functions needs a fixed `name` before it is added, or messages between players get lost.
 - Move physics items only right after `await get_tree().physics_frame`, or the move is undone.
 
-Controls: WASD move, Shift sneak, F flashlight, left click pick up or put down, right click throw, Tab peek, Q give the dog a treat, V whistle, B talk (voice chat, off until turned on), G funny moves, E doors, windows, light switches, hiding, computer and driving off, Esc menu.
+Controls: WASD move, Shift sneak, F flashlight, left click pick up or put down, right click throw, Tab peek, M house plan, Q give the dog a treat, V whistle, B talk (voice chat, off until turned on), G funny moves, E doors, windows, light switches, hiding, computer and driving off, Esc menu.
 
 ## Multiplayer
 `main/net.gd` (autoload `Net`) connects players and changes scenes for everybody. The host decides everything in a round: items (`main/job.gd`), grandpa and dog (`gameplay/extras.gd`). Guests ask the host with functions marked `@rpc` and copy what it sends. Alone, you are simply a host without guests, so write new things once, the online way. It uses port 24565 and works on the same Wi-Fi.

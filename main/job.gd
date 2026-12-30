@@ -154,7 +154,7 @@ func _ready() -> void:
 	_move_items_to_truck()
 	add_child(pc)
 	pc.setup(self)
-	time_left = maxf(STUDY_SECONDS, Net.job_args.get("photo_seconds", Career.photo_seconds())) * rooms.size()
+	time_left = maxf(STUDY_SECONDS, Net.job_args.get("photo_seconds", Career.photo_seconds())) * rooms.size() + NightPlan.MORE_SECONDS
 	_photos_ready = true
 	sounds.play("camera_shutter")
 	sounds.start_loop("night_ambience", -16.0)
@@ -172,6 +172,9 @@ func _ready() -> void:
 			close_peek())
 	hud.show_photo(0, true)
 	_show_job_card()
+	hud.plan.closed.connect(_on_plan_closed)
+	hud.plan.open(self)
+	sounds.play("rustle")
 	Net.say_ready()
 
 
@@ -219,6 +222,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		if _peek:
 			close_peek()
+		elif hud.plan.is_open and phase == Phase.WORK:
+			hud.plan.close()
 		elif phase == Phase.RESULTS:
 			if not shift: # those pages have a button for it
 				Net.quit_to_menu()
@@ -226,6 +231,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			pause.toggle()
 	elif pause.is_open:
 		return
+	elif hud.plan.is_open:
+		if event.is_action_pressed("house_plan") or event.is_action_pressed("ui_accept"):
+			hud.plan.close()
+			get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("house_plan") and _photos_ready and not _peek and not pc.is_open and (phase == Phase.PHOTO or phase == Phase.WORK and player.can_act):
+		_open_plan()
 	elif _peek or phase == Phase.PHOTO and _photos_ready:
 		if event.is_action_pressed("ui_accept") and phase == Phase.PHOTO:
 			_press_ready()
@@ -367,6 +378,7 @@ func _on_resumed() -> void:
 func _start_work() -> void:
 	if phase != Phase.PHOTO:
 		return
+	hud.plan.close()
 	phase = Phase.WORK
 	time_left = _round_seconds + WALK_SECONDS + EXTRA_ROOM_SECONDS * (rooms.size() - 1) + STAIRS_SECONDS * (HousePlan.stories(house_id) - 1) + (FIRST_JOB_SECONDS if is_first() else 0.0)
 	if Net.job_args.has("seconds"):
@@ -414,6 +426,7 @@ func close_up() -> void:
 	if pause.is_open:
 		pause.close()
 	close_peek()
+	hud.plan.close()
 	phase = Phase.RESULTS
 	player.can_act = false
 	if player.held_item:
@@ -799,7 +812,7 @@ func _photo_phase(delta: float) -> void:
 		button = "Friends are coming"
 	elif _done.has(Net.my_id()):
 		button = "Waiting for %d more" % missing
-	var help := "[A][D] %d of %d seen" % [hud.rooms_seen(), rooms.size()] if rooms.size() > 1 else "[Enter] when ready"
+	var help := "[A][D] %d of %d [M] map" % [hud.rooms_seen(), rooms.size()] if rooms.size() > 1 else "[Enter] ready [M] map"
 	if is_blind():
 		help = "No peeking!"
 	hud.set_look(-1.0 if is_alone else time_left, null, button, is_loading or _done.has(Net.my_id()), help)
@@ -849,6 +862,22 @@ func _open_peek() -> void:
 	player.can_act = false
 	Pointer.borrow(hud)
 	pick_photo(_nearest_room_index())
+
+
+## The model of the house again. During the work nobody walks meanwhile, and the night goes on.
+func _open_plan() -> void:
+	sounds.play("rustle")
+	if phase == Phase.WORK:
+		player.can_act = false
+		Pointer.borrow(hud.plan)
+	hud.plan.open(self)
+
+
+func _on_plan_closed() -> void:
+	sounds.play("rustle")
+	if phase == Phase.WORK:
+		Pointer.give_back(hud.plan)
+		player.can_act = not pause.is_open
 
 
 func _run_peek(delta: float) -> void:
