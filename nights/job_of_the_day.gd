@@ -4,7 +4,6 @@ extends RefCounted
 ## The first try of the day counts, and is over once it has begun. After that it is for practice.
 
 const PERFECT := 100
-const CLOSE := 50
 const QUIET := 150
 const PER_SECOND := 2
 const MOST_SPEED := 200
@@ -64,7 +63,8 @@ static func job_args(day: String) -> Dictionary:
 ## The lines on the bill, as pairs of words and points. "seconds" is what was left of the night.
 static func points(results: Array, caught: bool, was_quiet: bool, seconds: float) -> Array:
 	var count := func(grade: String) -> int: return results.filter(func(result): return result["grade"] == grade).size()
-	var lines := [["%d x perfect" % count.call("PERFECT"), count.call("PERFECT") * PERFECT], ["%d x close" % count.call("CLOSE"), count.call("CLOSE") * CLOSE]]
+	var close: float = results.reduce(func(total, result): return total + (result["share"] if result["grade"] == "CLOSE" else 0.0), 0.0)
+	var lines := [["%d x perfect" % count.call("PERFECT"), count.call("PERFECT") * PERFECT], ["%d x a little off" % count.call("CLOSE"), roundi(close * PERFECT)]]
 	lines.append(["Nobody woke up", QUIET if was_quiet and not caught else 0])
 	var is_all_back: bool = count.call("WRONG") == 0 and not caught
 	lines.append(["%d seconds to spare" % roundi(maxf(0.0, seconds)) if is_all_back else "No points for speed", mini(MOST_SPEED, roundi(maxf(0.0, seconds)) * PER_SECOND) if is_all_back else 0])

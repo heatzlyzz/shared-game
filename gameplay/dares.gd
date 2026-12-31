@@ -103,7 +103,7 @@ func _judge(delta: float) -> void:
 				if job.holders().has(index):
 					_flying.erase(index)
 				elif item.linear_velocity.length() < 0.1:
-					if item.global_position.distance_to(_flying[index]) > FLIGHT and job.off_by(item) <= Job.CLOSE_DISTANCE:
+					if item.global_position.distance_to(_flying[index]) > FLIGHT and job.counted_off(item) <= Job.HOME_DISTANCE:
 						_settle.rpc(State.DONE)
 					_flying.erase(index)
 

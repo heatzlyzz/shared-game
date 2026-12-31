@@ -6,7 +6,6 @@ signal menu_pressed
 
 const STAGE := Vector2(1152, 648)
 const FOLDER := Color("dcb273")
-const STAMPS := {"PERFECT": UiLook.LEAF, "CLOSE": Color("c8641a"), "WRONG": UiLook.BLOOD}
 
 ## Photos for the magnifying glass.
 var pictures: Array[TextureRect] = []
@@ -112,7 +111,7 @@ func _add_results(results: Array, at: Rect2, row: float, first: float, each: flo
 		var thing := _words(str(results[i]["name"]).capitalize(), 16, Rect2(at.position.x, y, at.size.x - 116.0, row), UiLook.INK, false)
 		thing.add_theme_font_override("font", UiLook.handwriting())
 		thing.clip_text = true
-		var stamp := InkStamp.new(results[i]["grade"], STAMPS[results[i]["grade"]], 14, 0.05 * sin(i * 2.3 + 0.8))
+		var stamp := InkStamp.grade(results[i], i)
 		stamp.position = Vector2(at.end.x - 58.0 + 5.0 * sin(i * 1.7), y + row / 2.0) - stamp.size / 2.0
 		_stage.add_child(stamp)
 		_slam(stamp, first + i * each, -7.0)

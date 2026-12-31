@@ -31,7 +31,7 @@ func fill(day: String, results: Array, lines: Array, is_scored: bool, before: Te
 	_sheet(Rect2(748, 60, 372, 306), bill)
 	_words("Points", 24, Rect2(772, 72, 324, 34), UiLook.RUST)
 	for i in lines.size():
-		var y := 112.0 + i * 31.0
+		var y := 118.0 + i * 31.0
 		var is_bad: bool = lines[i][1] < 0
 		var parts := [_words(lines[i][0], 17, Rect2(772, y, 240, 30), UiLook.BLOOD if is_bad else UiLook.INK, false),
 			_words(str(lines[i][1]), 19, Rect2(1000, y, 96, 30), UiLook.BLOOD if is_bad else (UiLook.LEAF if lines[i][1] > 0 else UiLook.FADED), true, HORIZONTAL_ALIGNMENT_RIGHT)]

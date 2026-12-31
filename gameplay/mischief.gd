@@ -101,7 +101,7 @@ func _physics_process(delta: float) -> void:
 ## It has to rest there for a moment.
 func _is_home(index: int, delta: float) -> bool:
 	var item := job.items[index]
-	var is_there := job.off_by(item) <= Job.CLOSE_DISTANCE and item.linear_velocity.length() < 0.3
+	var is_there := job.is_back(item) and item.linear_velocity.length() < 0.3
 	_home_for[index] = _home_for.get(index, 0.0) + delta if is_there else 0.0
 	return _home_for[index] > HOME_SECONDS
 

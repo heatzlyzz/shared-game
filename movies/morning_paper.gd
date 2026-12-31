@@ -8,7 +8,7 @@ static func write(house: Dictionary, results: Array, stars: Array[bool], caught:
 	var who: String = house["grandpa"]
 	var dog: String = house["dog"]
 	var wrong := results.filter(func(result): return result["grade"] == "WRONG").map(func(result): return String(result["name"]))
-	var close := results.filter(func(result): return result["grade"] == "CLOSE").map(func(result): return String(result["name"]))
+	var close := results.filter(func(result): return result["grade"] == "CLOSE")
 	if caught:
 		return _page([
 			["BURGLAR CAUGHT TIDYING UP", "%s woke up to a stranger in a mask holding a duster.\n\n\"I shouted: put that... back?\" says %s. \"And they DID.\"\n\nPolice are looking for somebody very polite." % [who, who], "Run!"],
@@ -31,9 +31,10 @@ static func write(house: Dictionary, results: Array, stars: Array[bool], caught:
 			["\"I HEARD SOMETHING,\" SAYS %s" % who.to_upper(), "\"It was the wind,\" says the wind expert.\n\n\"The wind does not say oops,\" says %s." % who, "Shhh!"],
 			["NOISY NIGHT, NOTHING MISSING", "%s searched the whole house in slippers and found only more of the things that were gone.\n\n%s slept through all of it." % [who, dog], "Tiptoe next time!"],
 		])
-	var almost: String = close.pick_random() if not close.is_empty() else "clock"
+	var moved: Dictionary = close.pick_random() if not close.is_empty() else {"name": "clock", "off": 0.02}
+	var almost: String = moved["name"]
 	return _page([
-		["%s MOVED BY THE WIDTH OF A THUMB" % almost.to_upper(), "\"I measured it,\" says %s. \"Twice.\"\n\nNeighbors have asked %s to find a hobby." % [who, who], "So close!"],
+		["%s MOVED BY %d CENTIMETERS" % [almost.to_upper(), roundi(moved["off"] * 100.0)], "\"I measured it,\" says %s. \"Twice.\"\n\nNeighbors have asked %s to find a hobby." % [who, who], "So close!"],
 		["STOLEN THINGS RETURN, NOBODY SAID THANKS", "Everything is back at %s's, more or less.\n\nWhoever did it: the %s goes a bit more to the left." % [who, almost.to_lower()], "Almost!"],
 	])
 

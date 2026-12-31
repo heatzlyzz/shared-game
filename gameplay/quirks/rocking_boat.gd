@@ -162,7 +162,7 @@ func _physics_process(delta: float) -> void:
 
 
 ## What lies on bare planks slides with the boat. Rugs hold on to things, and so does the furniture. Whatever is
-## as good as home stays there, so nobody loses what they put down well.
+## close to home stays there, so nobody loses what they put down well.
 func _slide_things(delta: float) -> void:
 	if absf(lean) < ROCK * 0.35:
 		return
@@ -170,7 +170,7 @@ func _slide_things(delta: float) -> void:
 	for i in job.items.size():
 		var item := job.items[i]
 		var at := item.global_position
-		if holders.has(i) or at.y > FLOOR or absf(item.linear_velocity.y) > 0.3 or at.distance_to(item.home) <= Job.CLOSE_DISTANCE or not HousePlan.is_indoors(job.house_id, at) or is_on_rug(at):
+		if holders.has(i) or at.y > FLOOR or absf(item.linear_velocity.y) > 0.3 or job.is_back(item) or not HousePlan.is_indoors(job.house_id, at) or is_on_rug(at):
 			continue
 		item.sleeping = false
 		item.linear_velocity.z = move_toward(item.linear_velocity.z, clampf(lean / ROCK * SLIDE, -FASTEST, FASTEST), 12.0 * delta)
