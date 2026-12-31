@@ -35,6 +35,7 @@ For one player, or up to four on the same Wi-Fi. Godot 4.8 standard, not .NET (b
 
 ## Slapstick
 - Running into loose furniture makes it wobble and then fall (`gameplay/wobbly.gd`, `gameplay/knocks.gd`). Something tall in your hands bonks on doorways. E sets things upright.
+- House things to mess with (`gameplay/gadget.gd`): flush toilets, start the washer (its rumble hides footsteps), wind the grandfather clock back once for 20 more seconds, eat cold pizza to be fast (then burp), play a whole tune on the piano for a tip, strum the harp, and switch on the television, which grandpa stops to watch.
 - The owner comments on every wrong item on the results page (`main/owner_notes.gd`), and friends win silly awards (`gameplay/night_awards.gd`). `gameplay/night_log.gd` remembers what everybody did.
 - After each job there is a morning newspaper (`movies/morning_paper.gd`).
 
@@ -166,6 +167,8 @@ Models: our own Blender scripts are in `art/blender/`, and each one rebuilds its
 - Second bonk with friends: locked up in a wardrobe (`HidingSpot.is_locked`), a friend holds E to pick the lock, and after `LOCK_HOLDS` seconds it breaks. Caught only when nobody is left to help. Alone, you pick the lock from the inside (`rattle()`, three times in the green), once a night.
 - The dog steals (`gameplay/dog.gd`, states FETCHING and PLAYING, holder `Dog.ID`): on some nights, once, something small and low. `lose()` when a burglar pulls it out (`player.snatch` makes that easier), a biscuit or `drop()` lets go, a whistle brings it.
 - Prank calls (`gameplay/prank_call.gd`): the computer in the truck rings the phone in the room on the screen, twice a night. The owner goes there (ANSWERING, sees burglars), then talks (ON_PHONE, sees nobody). A noise of `LOUD` or bumping into him ends it. New talks: `TALKS`.
+- Gadgets (`gameplay/gadget.gd`) are found by the name of the furniture scene, like hiding spots. `KINDS` says how loud each is. The host counts uses in `state`; odd means running for the washer and the television. A new one needs a line in `KINDS`, a prompt and a case in `set_state`. Their sounds come from `art/sounds/toys.gd`.
+- Television, armour and cooker hood are Blender models from `art/blender/furniture/grand.py`. Surface pictures are painted by `art/textures/make.py`.
 - `gameplay/catches.gd`: a thrown thing is caught by a friend who faces it with empty hands. Throwing while looking at a friend aims by itself (`player.pass_to`). `job.hand_over(index, id)` puts a thing into somebody's hands (host only).
 - Both players need the same version: `Net.VERSION` is 19, and older games cannot join. Raise it when a message between players changes.
 Write new signals, functions or scenes the other person needs here.
