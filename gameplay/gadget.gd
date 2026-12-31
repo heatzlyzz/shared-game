@@ -6,7 +6,7 @@ extends Usable
 ## Kind -> model file, how loud it is, seconds before it works again, and whether one in a house is enough.
 const KINDS := {
 	"toilet": {"noise": 20.0, "rest": 6.0},
-	"washer": {"noise": 6.0, "rest": 1.5},
+	"washer": {"noise": 6.0, "rest": 0.5},
 	"grandfather_clock": {"noise": 18.0, "rest": 0.0, "is_only": true},
 	"fridge": {"noise": 2.0, "rest": 1.0, "is_only": true},
 	"piano": {"noise": 8.0, "rest": 0.14, "is_only": true},
