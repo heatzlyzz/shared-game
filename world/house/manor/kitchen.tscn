@@ -97,7 +97,7 @@ transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -2.3, 1.75, -1)
 script = ExtResource("12")
 
 [node name="TowelRail3" type="Node3D" parent="Decor"]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 2.3, 1.4, -1.5)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 2.3, 1.8, -1.5)
 script = ExtResource("13")
 towel = Color(0.3098, 0.4784, 0.2902, 1)
 width = 0.6

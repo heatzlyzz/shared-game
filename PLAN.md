@@ -167,5 +167,5 @@ Models: our own Blender scripts are in `art/blender/`, and each one rebuilds its
 - The dog steals (`gameplay/dog.gd`, states FETCHING and PLAYING, holder `Dog.ID`): on some nights, once, something small and low. `lose()` when a burglar pulls it out (`player.snatch` makes that easier), a biscuit or `drop()` lets go, a whistle brings it.
 - Prank calls (`gameplay/prank_call.gd`): the computer in the truck rings the phone in the room on the screen, twice a night. The owner goes there (ANSWERING, sees burglars), then talks (ON_PHONE, sees nobody). A noise of `LOUD` or bumping into him ends it. New talks: `TALKS`.
 - `gameplay/catches.gd`: a thrown thing is caught by a friend who faces it with empty hands. Throwing while looking at a friend aims by itself (`player.pass_to`). `job.hand_over(index, id)` puts a thing into somebody's hands (host only).
-- Both players need the same version: `Net.VERSION` is 14, and older games cannot join. Raise it when a message between players changes.
+- Both players need the same version: `Net.VERSION` is 19, and older games cannot join. Raise it when a message between players changes.
 Write new signals, functions or scenes the other person needs here.

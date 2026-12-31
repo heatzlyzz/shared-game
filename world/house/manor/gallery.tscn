@@ -84,7 +84,7 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 2.4, 1.75, -1.55)
 script = ExtResource("7")
 
 [node name="Picture4" type="Node3D" parent="Decor"]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -2.4, 1.7, -2.3)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -2.4, 1.7, -2.28)
 script = ExtResource("4")
 painting = 0
 size = Vector2(0.8, 0.9)

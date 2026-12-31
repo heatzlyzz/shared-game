@@ -6,7 +6,7 @@ signal roster_changed
 signal joined
 signal failed(reason: String)
 
-const VERSION := 18
+const VERSION := 19
 const PORT := 24565
 const MAX_PLAYERS := 4
 const JOIN_SECONDS := 8.0

@@ -47,7 +47,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0, -1.555)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.3, 0, -1.575)
 
 [node name="HalfCabinet" parent="Furniture" instance=ExtResource("7")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.8, 0, 1.691)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.8, 0, 1.591)
 
 [node name="Nightstand" parent="Furniture" instance=ExtResource("10")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 1.855, 0, -1)
@@ -198,11 +198,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.3, 0.86, -1.575)
 gizmo_extents = 0.15
 
 [node name="HalfCabinetA" type="Marker3D" parent="Spots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 0.95, 1.691)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 0.95, 1.591)
 gizmo_extents = 0.15
 
 [node name="HalfCabinetB" type="Marker3D" parent="Spots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 0.95, 1.691)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 0.95, 1.591)
 gizmo_extents = 0.15
 
 [node name="NightstandA" type="Marker3D" parent="Spots"]

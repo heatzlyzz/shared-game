@@ -302,7 +302,7 @@ def skis():
 
 def cocoa_stand():
     """A stall that sells hot chocolate, in a mug as big as a bathtub."""
-    out = [block((0, 0, 0.5), (2.1, 1.0, 1.0), "WoodPale", 0.03), block((0, -0.05, 1.03), (2.3, 1.2, 0.08), "WoodLog", 0.02)] + [block((s * 1.0, y, 1.3), (0.1, 0.1, 2.6), "WoodLog", 0.02) for s in (-1, 1) for y in (-0.45, 0.45)]
+    out = [block((0, 0, 0.5), (2.1, 1.0, 1.0), "WoodPale", 0.03), block((0, -0.05, 1.03), (2.3, 1.2, 0.08), "WoodLog", 0.02)] + [block((s * 1.0, y, 1.82), (0.1, 0.1, 1.56), "WoodLog", 0.02) for s in (-1, 1) for y in (-0.45, 0.45)]
     out += [block((-0.96 + i * 0.32, -0.12, 2.55), (0.32, 1.6, 0.06), "TrimCandy" if i % 2 else "TrimWhite", 0.012, (14, 0, 0)) for i in range(7)] + [block((-0.8 + i * 0.32, -0.53, 0.52), (0.28, 0.04, 0.85), "TrimGreen" if i % 2 else "TrimCandy", 0.012) for i in range(6)]
     out += [blanket(lambda u, v: ((u - 0.5) * 2.2, 0.62 - 1.4 * v, 2.38 + 0.35 * (1 - v)), 9, 7, 0.13)]
     out += [lathe((0, 0.05, 2.75), [(0.3, 0), (0.42, 0.06), (0.46, 0.62), (0.42, 0.62), (0.4, 0.5), (0, 0.5)], "RedPaint", 28), ring((0.52, 0.05, 3.05), 0.17, 0.05, M("RedPaint"), (90, 0, 0)), drum((0, 0.05, 3.2), 0.41, 0.06, "Cocoa")]

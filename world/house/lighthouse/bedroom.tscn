@@ -95,7 +95,7 @@ painting = 3
 size = Vector2(0.7, 0.5)
 
 [node name="LifeRing6" type="Node3D" parent="Decor"]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -1.9, 1.75, 1.4)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -1.9, 1.75, 1.5)
 script = ExtResource("10")
 
 [node name="ShipWheel7" type="Node3D" parent="Decor"]

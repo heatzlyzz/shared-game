@@ -37,10 +37,10 @@ beams = true
 [node name="Furniture" type="Node3D" parent="."]
 
 [node name="Bookshelf" parent="Furniture" instance=ExtResource("1")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.97, 0, -3.74)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.97, 0, -3.58)
 
 [node name="Bookshelf2" parent="Furniture" instance=ExtResource("1")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.9, 0, -3.74)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.02, 0, -3.72)
 
 [node name="Bookshelf3" parent="Furniture" instance=ExtResource("1")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -2.69, 0, -2)
@@ -246,19 +246,19 @@ omni_attenuation = 1.2
 [node name="Spots" type="Node3D" parent="."]
 
 [node name="BookshelfA" type="Marker3D" parent="Spots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.67, 0.5, -3.7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.67, 0.5, -3.54)
 gizmo_extents = 0.15
 
 [node name="BookshelfB" type="Marker3D" parent="Spots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.27, 1.05, -3.7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.27, 1.05, -3.54)
 gizmo_extents = 0.15
 
 [node name="Bookshelf2A" type="Marker3D" parent="Spots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 0.5, -3.7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.32, 0.5, -3.68)
 gizmo_extents = 0.15
 
 [node name="Bookshelf2B" type="Marker3D" parent="Spots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 1.05, -3.7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.72, 1.05, -3.68)
 gizmo_extents = 0.15
 
 [node name="Bookshelf3A" type="Marker3D" parent="Spots"]

@@ -87,11 +87,11 @@ transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 2.7, 1.75, 1.9)
 script = ExtResource("8")
 
 [node name="Lamp3" type="Node3D" parent="Decor"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 1.75, -1.9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.44, 1.75, -1.9)
 script = ExtResource("9")
 
 [node name="Lamp4" type="Node3D" parent="Decor"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1.75, -1.9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.44, 1.75, -1.9)
 script = ExtResource("9")
 
 [node name="Lamp5" type="Node3D" parent="Decor"]
@@ -139,7 +139,7 @@ interior = true
 cull_mask = 128
 
 [node name="Lamp3Light" type="OmniLight3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 1.86, -1.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.44, 1.86, -1.6)
 light_color = Color(0.86, 0.92, 1, 1)
 light_energy = 1.15
 shadow_enabled = true
@@ -153,7 +153,7 @@ omni_range = 4.6
 omni_attenuation = 1.2
 
 [node name="Lamp4Light" type="OmniLight3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1.86, -1.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.44, 1.86, -1.6)
 light_color = Color(0.86, 0.92, 1, 1)
 light_energy = 1.15
 shadow_enabled = true

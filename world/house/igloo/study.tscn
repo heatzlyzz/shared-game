@@ -48,10 +48,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0.75, -0.35)
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 1.991, 0, -1.5)
 
 [node name="LowBookcase2" parent="Furniture" instance=ExtResource("1")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -1.985, 0, 1.7)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -1.985, 0, 1.72)
 
 [node name="Globe" parent="Furniture" instance=ExtResource("8")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, -2.27)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.06, 0, -2.27)
 
 [node name="FilingCabinet" parent="Furniture" instance=ExtResource("9")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0.5, 0, 2.2802)
@@ -107,7 +107,7 @@ painting = 2
 size = Vector2(0.6, 0.5)
 
 [node name="Lamp8" type="Node3D" parent="Decor"]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -2.2, 1.75, 0.95)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -2.2, 1.75, 1.25)
 script = ExtResource("10")
 
 [node name="Window" type="Node3D" parent="Decor"]
@@ -196,7 +196,7 @@ omni_range = 4.6
 omni_attenuation = 1.2
 
 [node name="Lamp8Light" type="OmniLight3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9, 1.86, 0.95)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9, 1.86, 1.25)
 light_color = Color(1, 0.7, 0.4, 1)
 light_energy = 1.15
 light_specular = 0.0
@@ -278,7 +278,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.991, 0.95, -1.1)
 gizmo_extents = 0.15
 
 [node name="LowBookcase2A" type="Marker3D" parent="Spots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.985, 0.95, 1.7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.985, 0.95, 1.72)
 gizmo_extents = 0.15
 
 [node name="FilingCabinetA" type="Marker3D" parent="Spots"]

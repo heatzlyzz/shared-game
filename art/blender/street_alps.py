@@ -349,7 +349,7 @@ def alp_snow():
                     out.append(block((s * (w / 2 - 0.08), min(y, 2.62), (j + 0.5) * tall), (0.32, 0.83, tall - 0.035), rng.choice(("Snow", "Snow", "Ice")), 0.05, (rng.uniform(-1, 1), 0, rng.uniform(-1, 1))))
             for i in range(8):
                 x = -w / 2 + 0.42 + i * 0.85 - (0.42 if j % 2 else 0)
-                if abs(x) < w / 2 - 0.1:
+                if abs(x) < w / 2 - 0.1 and s > 0:  # front and back only once
                     out.append(block((x, 2.92, (j + 0.5) * tall), (0.81, 0.32, tall - 0.035), rng.choice(("Snow", "Snow", "Ice")), 0.05))
                     if j > 6:
                         out.append(block((x, -2.92, (j + 0.5) * tall), (0.81, 0.32, tall - 0.035), rng.choice(("Snow", "Snow", "Ice")), 0.05))

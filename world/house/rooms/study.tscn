@@ -33,7 +33,7 @@ ceiling_color = Color(0.65882355, 0.6039216, 0.5019608, 1)
 [node name="Furniture" type="Node3D" parent="." unique_id=168288201]
 
 [node name="Bookshelf" parent="Furniture" unique_id=630026645 instance=ExtResource("3_8eqr7")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.7, 0, -1.86)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.7, 0, -2.2)
 
 [node name="Bookshelf2" parent="Furniture" unique_id=553260033 instance=ExtResource("3_8eqr7")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.22, 0, -1.86)
@@ -60,7 +60,7 @@ transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 2.5,
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.78)
 
 [node name="PlantLarge" parent="Furniture" unique_id=1486974844 instance=ExtResource("11_i2553")]
-transform = Transform3D(0.64278764, 0, 0.76604444, 0, 1, 0, -0.76604444, 0, 0.64278764, -2.45, 0, 0.95)
+transform = Transform3D(0.642788, 0, 0.766044, 0, 1, 0, -0.766044, 0, 0.642788, -2.29, 0, 0.95)
 
 [node name="Decor" type="Node3D" parent="." unique_id=254640260]
 

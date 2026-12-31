@@ -120,7 +120,7 @@ painting = 0
 size = Vector2(1.0, 0.6)
 
 [node name="TowelRail5" type="Node3D" parent="Decor"]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 2, 1.4, 2.3)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 2, 1.4, 2.48)
 script = ExtResource("13")
 towel = Color(0.4784, 0.2902, 0.6039, 1)
 width = 0.8

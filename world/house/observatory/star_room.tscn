@@ -48,10 +48,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 0, -2.685)
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 2.205, 0, 1.7)
 
 [node name="ChartTable" parent="Furniture" instance=ExtResource("5")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -2.16, 0, 1.8)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -1.98, 0, 1.68)
 
 [node name="HalfCabinet" parent="Furniture" instance=ExtResource("8")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 2.391, 0, -1.8)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 2.391, 0, -1.92)
 
 [node name="LowBookcase3" parent="Furniture" instance=ExtResource("2")]
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -1.15, 0, 2.685)
@@ -276,19 +276,19 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 0.95, -2.685)
 gizmo_extents = 0.15
 
 [node name="ChartTableA" type="Marker3D" parent="Spots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.06, 0.872, 2.35)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.88, 0.872, 2.23)
 gizmo_extents = 0.15
 
 [node name="ChartTableB" type="Marker3D" parent="Spots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.06, 0.872, 1.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.88, 0.872, 1.48)
 gizmo_extents = 0.15
 
 [node name="HalfCabinetA" type="Marker3D" parent="Spots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.391, 0.95, -2.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.391, 0.95, -2.32)
 gizmo_extents = 0.15
 
 [node name="HalfCabinetB" type="Marker3D" parent="Spots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.391, 0.95, -1.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.391, 0.95, -1.52)
 gizmo_extents = 0.15
 
 [node name="LowBookcase3A" type="Marker3D" parent="Spots"]

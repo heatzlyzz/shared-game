@@ -98,7 +98,7 @@ painting = 1
 size = Vector2(0.6, 0.6)
 
 [node name="Lamp3" type="Node3D" parent="Decor"]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -2.2, 1.75, 1.6)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -2.2, 1.75, 1.76)
 script = ExtResource("11")
 
 [node name="Rug" type="Node3D" parent="Decor"]
@@ -168,7 +168,7 @@ omni_range = 4.5
 omni_attenuation = 1.2
 
 [node name="Lamp3Light" type="OmniLight3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9, 1.86, 1.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9, 1.86, 1.76)
 light_color = Color(1, 0.7, 0.4, 1)
 light_energy = 1.15
 shadow_enabled = true

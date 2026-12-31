@@ -113,7 +113,7 @@ script = ExtResource("8")
 drop = 0.6
 
 [node name="FoodBowl5" type="Node3D" parent="Decor"]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3.6, 0, 1.5)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3.46, 0, 1.42)
 script = ExtResource("14")
 
 [node name="Window" type="Node3D" parent="Decor"]

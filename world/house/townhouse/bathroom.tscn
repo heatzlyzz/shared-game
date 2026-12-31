@@ -50,10 +50,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.75, 0, -2.455)
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 1.755, 0, -1.1)
 
 [node name="Washer" parent="Furniture" instance=ExtResource("7")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 1.775, 0, 1.6)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 1.775, 0, 1.62)
 
 [node name="HalfCabinet" parent="Furniture" instance=ExtResource("8")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -1.35, 0, 2.491)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -1.45, 0, 2.391)
 
 [node name="BathStool" parent="Furniture" instance=ExtResource("10")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -1.9, 0, 0.7)
@@ -62,7 +62,7 @@ transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -1.9, 0, 0.7)
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -1.885, 0, 1.6)
 
 [node name="PlantLarge" parent="Furniture" instance=ExtResource("14")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 1.75, 0, 2.5)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 1.75, 0, 2.42)
 
 [node name="Decor" type="Node3D" parent="."]
 
@@ -194,15 +194,15 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.605, 0.43, -1.1)
 gizmo_extents = 0.15
 
 [node name="WasherA" type="Marker3D" parent="Spots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.775, 0.86, 1.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.775, 0.86, 1.62)
 gizmo_extents = 0.15
 
 [node name="HalfCabinetA" type="Marker3D" parent="Spots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.95, 0.95, 2.491)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.05, 0.95, 2.391)
 gizmo_extents = 0.15
 
 [node name="HalfCabinetB" type="Marker3D" parent="Spots"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.75, 0.95, 2.491)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.85, 0.95, 2.391)
 gizmo_extents = 0.15
 
 [node name="BathStoolA" type="Marker3D" parent="Spots"]

@@ -54,7 +54,7 @@ transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -0.9, 0, 3.454)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, -3.485)
 
 [node name="SnowballStash" parent="Furniture" instance=ExtResource("11")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 1.25, 0, 1.95)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 1.15, 0, 1.95)
 
 [node name="Decor" type="Node3D" parent="."]
 

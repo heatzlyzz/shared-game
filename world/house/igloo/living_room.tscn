@@ -69,7 +69,7 @@ transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -3.391, 0, -1.4)
 transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -1.6, 0, 2.785)
 
 [node name="FloorLamp" parent="Furniture" instance=ExtResource("14")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.9, 0, -2.86)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.9, 0, -2.78)
 
 [node name="SideTable" parent="Furniture" instance=ExtResource("16")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -3.28, 0, 1.5)
@@ -204,7 +204,7 @@ omni_range = 4.6
 omni_attenuation = 1.2
 
 [node name="FloorLampLight" type="OmniLight3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.9, 1.5, -2.86)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.9, 1.5, -2.78)
 light_color = Color(1, 0.72, 0.42, 1)
 light_energy = 1.7
 light_specular = 0.0

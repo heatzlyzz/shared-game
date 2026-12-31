@@ -65,10 +65,10 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 2.73, 0, -1.6)
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -2.34, 0, -2.3)
 
 [node name="FloorLamp" parent="Furniture" instance=ExtResource("10")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, -3.06)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, -2.98)
 
 [node name="HalfCabinet" parent="Furniture" instance=ExtResource("11")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -2.741, 0, 1.7)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -2.741, 0, 1.92)
 
 [node name="LowBookcase" parent="Furniture" instance=ExtResource("13")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 2.735, 0, 2.3)
@@ -109,7 +109,7 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 2.95, 1.75, -0.8)
 script = ExtResource("15")
 
 [node name="Lamp5" type="Node3D" parent="Decor"]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -2.95, 1.75, -1.25)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -2.95, 1.75, -1.35)
 script = ExtResource("15")
 
 [node name="Rug2" type="Node3D" parent="Decor"]
@@ -155,7 +155,7 @@ omni_range = 5
 omni_attenuation = 1.2
 
 [node name="FloorLampLight" type="OmniLight3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.5, -3.06)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.5, -2.98)
 light_color = Color(1, 0.7, 0.4, 1)
 light_energy = 1.7
 shadow_enabled = true
@@ -184,7 +184,7 @@ omni_range = 4.6
 omni_attenuation = 1.2
 
 [node name="Lamp5Light" type="OmniLight3D" parent="Lights"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.65, 1.86, -1.25)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.65, 1.86, -1.35)
 light_color = Color(1, 0.7, 0.4, 1)
 light_energy = 1.15
 light_specular = 0.0
