@@ -3,6 +3,7 @@ extends "res://world/street/street_life.gd"
 ## and a gull that borrows the captain's hair.
 
 const Harbor := preload("res://world/street/harbor_decor.gd")
+const MeshKit := preload("res://world/lib/mesh_kit.gd")
 const SEA := Harbor.SEA
 ## Model -> where it lies, its turn, where one stands before its door, and how much it rocks.
 const HOMES := {
@@ -40,6 +41,8 @@ func _ready() -> void:
 		if _set.order().has(model):
 			_set.doors[model] = home[2]
 		_warm(home[2] + Vector3.UP * 2.3, 1.7, 6.5)
+		if not _set.order().has(model):
+			_gone_fishing(home[2])
 	_set.piece("dry_dock", HOMES["submarine"][0], HOMES["submarine"][1])
 	for boat: Array in BOATS:
 		var node := _set.piece(boat[0], boat[1] + Vector3.UP * SEA, boat[2])
@@ -68,6 +71,30 @@ func _process(delta: float) -> void:
 		gull.rotation = Vector3(0, -turned + PI, -0.35)
 		_flap(gull, 0.18 + 0.3 * maxf(0.0, sin(_time * 0.9 + i * 2.0)), 9.0)
 	_jump()
+
+
+## Nobody home: a board on a post beside the door, and nothing to break into.
+func _gone_fishing(door: Vector3) -> void:
+	var board := Node3D.new()
+	board.position = door + Vector3(1.25, 0, -0.1)
+	board.rotation = Vector3(0, -0.2, 0.04)
+	add_child(board)
+	var kit := MeshKit.new(3)
+	kit.box("wood", Vector3(0.1, 1.5, 0.1), Vector3(0, 0.75, 0), Color("8a5f3c"), 0.02)
+	kit.box("wood", Vector3(1.06, 0.62, 0.06), Vector3(0, 1.42, 0.05), Color("a8703f"), 0.03)
+	kit.box("paint", Vector3(0.96, 0.52, 0.02), Vector3(0, 1.42, 0.085), Color("f4ead2"), 0.02)
+	kit.rod("wood", Vector3(0.42, 0.0, 0.12), Vector3(0.62, 2.1, -0.05), 0.018, Color("c98f58"), 8, 0.008) # his spare rod
+	kit.rod("fabric", Vector3(0.62, 2.1, -0.05), Vector3(0.68, 0.95, 0.1), 0.004, Color("f4ead2"), 4)
+	kit.ball("paint", 0.045, Vector3(0.68, 0.93, 0.1), Color("c94f3f"), Vector3.ONE, 10)
+	kit.commit(board)
+	var words := Label3D.new()
+	words.text = "GONE FISHING\nback: never, maybe"
+	words.font_size = 64
+	words.pixel_size = 0.0017
+	words.outline_size = 0
+	words.modulate = Color("23425c")
+	words.position = Vector3(0, 1.42, 0.1)
+	board.add_child(words)
 
 
 ## For the movie: the gull takes off right now.

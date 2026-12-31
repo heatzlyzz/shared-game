@@ -21,5 +21,5 @@ func _build() -> void:
 	# a neighbor
 	group(Vector3(0.155, -0.05, -0.02), Vector3(6, 208, -8), 0.8, func():
 		kit.ball("gloss", 0.085, Vector3(0, 0.02, 0), Color("8fb2c4"), Vector3(0.62, 1.5, 0.75), 18)
-		eyes(Vector3(0, 0.085, 0.04), 0.034, 0.024)
-		kit.box("gloss", Vector3(0.05, 0.012, 0.02), Vector3(0, 0.035, 0.06), Color("a85a5a"), 0.005, Vector3(0, 0, -6)))
+		for side: float in [-1.0, 1.0]: # its tail
+			kit.ball("gloss", 0.05, Vector3(side * 0.034, 0.17, 0), Color("a9c6d4"), Vector3(0.45, 1.05, 0.16), 12))

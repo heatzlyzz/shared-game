@@ -63,6 +63,8 @@ Every night starts with a cardboard model of the house on the desk (`main/night_
 ## Towns
 - `shared/towns.gd` lists the towns and the order of their houses; `shared/houses.gd` describes every house. The box truck on the street drives to the next town (E beside it, host only).
 - Snooze Circle: five houses. Mitten Peak opens at 4 stars: four houses with a layout of their own (`world/house/mountain/`), snow, and better pay.
+- Soggy Bottom, the harbor, opens at 8 stars: Gulliver's Houseboat (free) and the S.S. Gherkin, a submarine that looks like a pickle ($3400, `world/house/submarine/`). It has its own music and arrival movie.
+- Challenges in Soggy Bottom: the rocking boat, and a sonar (`gameplay/quirks/sonar.gd`). A green ring runs through the submarine every half minute; whoever moves when it passes sets off the horn. Tea in the console keeps it quiet for 50 seconds, once a night. The periscope says which room Grandpa is in.
 - Challenges on Mitten Peak: a cuckoo clock that hides all noise while it strikes, toy soldiers that see what is in front of them, ice to slip on, and moon lamps that light up when something moves.
 
 ## Houses
@@ -80,7 +82,7 @@ Every night starts with a cardboard model of the house on the desk (`main/night_
 - Ask `Skills.has("id")` for the player here, `Skills.knows(peer_id, "id")` for anybody, and `Skills.crew_knows("id")` when one person's skill helps everybody.
 
 ## Burglar shop
-- "The Crooked Crowbar" stands beside the entrance of both towns, and the menu has a Shop button. Both open `main/shop_screen.gd`.
+- "The Crooked Crowbar" stands beside the entrance of every town, and the menu has a Shop button. Both open `main/shop_screen.gd`.
 - Gear (`shared/gear.gd`) is bought once and kept. Ask `Gear.has("id")` for the player here, `Gear.knows(peer_id, "id")` for anybody, and `Gear.crew_knows("id")` when one person's thing helps everybody.
 - Burglars (`shared/burglars.gd`) are who you are: a body, a perk and mostly a drawback. Who somebody is travels in their look as `look["who"]`. Everybody keeps their own clothes in `Career.looks`.
 - Olga brings her own ladder, so `Gear.has("ladder")` is true for her too. `LadderProp` (`gameplay/ladder_prop.gd`) is the ladder: 3.6 m, its foot at the origin, with `lean(foot, top)`.
@@ -95,7 +97,7 @@ Every night starts with a cardboard model of the house on the desk (`main/night_
 
 ## The Long Night and the job of the day
 - The board on the street starts both. `nights/` keeps their own books: a job has `job.shift` (null in a normal job), and the career does not change.
-- Use `Houses.open()` for houses people can visit. `Houses.ALL` also holds the houseboat, which stands in no town yet.
+- Use `Houses.open()` for houses people can visit.
 - After a job, `movies/replay/` shows the funniest moment as a security camera saw it. `job.tape` records it.
 - The first job is kinder: ask `job.is_first()`.
 
@@ -130,7 +132,7 @@ Every night starts with a cardboard model of the house on the desk (`main/night_
 | Shorter nights, quieter sounds, new cars, photo cards for the modes | A | Done |
 | Ghost, small scares and Fright Night | A | Done |
 | Zoom on the plan, things spread over up to 6 rooms, sounds for each item, rebuilt item, furniture and town models | A | Done |
-| Third town (harbor) with the houseboat | A | In progress |
+| Third town (harbor) with the houseboat and the submarine | A | Done |
 | Own rooms for every house, stairs, burglar shop, 30 skills, sleeping grandpa, hiding views, new menus and models, better walking | A | Done |
 
 ## How B's part plugs in

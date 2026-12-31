@@ -199,7 +199,7 @@ class Room(Scene):
         else:
             wide, y, half, low, high, extra = {"mirror": (0, 1.7, .32, 1.3, 2.1, {}), "coat_rail": (1.5, 1.75, .8, 1.2, 1.9, {}), "towel_rail": (.8, 1.4, .45, 1.0, 1.5, {"towel": color(self.look["curtain"])}), "food_bowl": (0, 0, .2, 0, .1, {}),
                 "ship_wheel": (0, 1.75, .48, 1.3, 2.2, {}), "life_ring": (0, 1.75, .4, 1.4, 2.1, {}), "chalkboard": (1.6, 1.6, .85, 1.1, 2.1, {}), "bunting": (2.4, 2.45, 0, 2.3, 2.5, {}), "shield": (0, 1.8, .35, 1.4, 2.2, {}),
-                "pegboard": (1.6, 1.55, .85, 1.1, 2.0, {}), "star_chart": (1.5, 1.65, .8, 1.15, 2.15, {}), "cuckoo": (0, 1.8, .2, 1.4, 2.1, {}), "net": (1.6, 1.8, .85, 1.2, 2.3, {}), "porthole": (0, 1.65, .36, 1.3, 2.0, {}), "ship_bell": (0, 1.95, .16, 1.55, 2.15, {})}[kind]
+                "pegboard": (1.6, 1.55, .85, 1.1, 2.0, {}), "star_chart": (1.5, 1.65, .8, 1.15, 2.15, {}), "cuckoo": (0, 1.8, .2, 1.4, 2.1, {}), "net": (1.6, 1.8, .85, 1.2, 2.3, {}), "porthole": (0, 1.65, .36, 1.3, 2.0, {}), "pipes": (2.4, 2.52, 1.2, 2.3, 2.75, {}), "gauges": (0, 1.75, .55, 1.5, 2.0, {}), "ship_bell": (0, 1.95, .16, 1.55, 2.15, {})}[kind]
             if wide:
                 wide = plain[1] if len(plain) > 1 else wide
                 half = 0 if kind == "bunting" else wide / 2 + .05
@@ -390,7 +390,7 @@ class House:
                     if s.name != "FrontDoor" and s.low < 2 and s.hits(zone):
                         say(r, "%s is in the doorway %s" % (s.name, WALLS[wall]))
                 for w, lo, hi, _, _, what in r.wallspace:
-                    if w == WALLS[wall] and lo < middle + wide / 2 + .1 and hi > middle - wide / 2 - .1 and what != "bunting":
+                    if w == WALLS[wall] and lo < middle + wide / 2 + .1 and hi > middle - wide / 2 - .1 and what not in ("bunting", "pipes"):
                         say(r, "%s hangs in the doorway %s" % (what, w))
             for wall, middle, wide in r.windows:
                 for w, lo, hi, _, top, what in r.wallspace:
@@ -475,7 +475,7 @@ class House:
         for story in range(self.stories):
             if sum(r.climb for r in self.rooms.values() if r.story == story and hasattr(r, "climb")) < 2:
                 wrong.append("%s: fewer than two windows to climb through on story %d" % (self.id, story))
-            if not any(n.startswith(("Wardrobe", "Bed", "Desk", "HerringBarrel")) for r in self.rooms.values() if r.story == story for n, _ in r.nodes["Furniture"]):
+            if not any(n.startswith(("Wardrobe", "Bed", "Desk", "HerringBarrel", "TorpedoTube")) for r in self.rooms.values() if r.story == story for n, _ in r.nodes["Furniture"]):
                 wrong.append("%s: nowhere to hide on story %d" % (self.id, story))
         for name in ("HallDoor", "DogBed", "PlayerSpawn", "Exit"):
             room, x, z = self.places[name]
@@ -536,9 +536,9 @@ def floors(planks, tiles):
         open("world/materials/planks_%s.tres" % name, "w", newline="\n").write(text)
     for name, (one, two, size, checker, shift) in tiles.items():
         size = size if isinstance(size, tuple) else (size, size)
-        grout = {"pine": "6e4526", "iceblocks": "8fbfd6", "icefloor": "e8f6fc", "star": "c9a55a"}.get(name, "a89f90")
-        rough = {"pine": .75, "iceblocks": .3, "icefloor": .12, "slate": .6}.get(name, .22)
-        open("world/materials/tiles_%s.tres" % name, "w", newline="\n").write(TILE % (flat(one), flat(two), flat(grout), num(size[0]), num(size[1]), checker, num(shift), num(rough)))
+        grout = {"pine": "6e4526", "iceblocks": "8fbfd6", "icefloor": "e8f6fc", "star": "c9a55a", "plates": "4a6048", "rustplates": "7a4a34", "blueplates": "3e5a68", "grating": "2f3436"}.get(name, "a89f90")
+        rough = {"pine": .75, "iceblocks": .3, "icefloor": .12, "slate": .6, "plates": .42, "rustplates": .5, "blueplates": .42, "grating": .5}.get(name, .22)
+        open("world/materials/tiles_%s.tres" % name, "w", newline="\n").write(TILE % (flat(one), flat(two), flat(grout), num(size[0]), num(size[1]), checker, num(shift), num(rough)) + ("shader_parameter/rivets = 0.17\n" if name.endswith("plates") else ""))
 
 
 TILE = """[gd_resource type="ShaderMaterial" load_steps=3 format=3]

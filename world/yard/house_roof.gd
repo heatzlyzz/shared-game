@@ -39,9 +39,10 @@ func build() -> void:
 		"igloo": _ice_dome(rects)
 		"observatory": _observatory(rects, shape)
 		"houseboat": _upper_deck(rects)
+		"submarine": _tower_top(shape)
 		_:
 			_gables(rects)
-	if o.shapes.size() > 1:
+	if o.shapes.size() > 1 and o.house_id != "submarine":
 		_terrace(o.shapes[0].below(shape))
 	for corner in o.turrets():
 		if o.house_id == "lighthouse":
@@ -403,6 +404,103 @@ func _round_picture(is_goose: bool, where := Vector3.INF) -> void:
 
 
 ## A flat roof with a railing over rooms that have nothing upstairs.
+## The back of a pickle: soft green humps over the hull, warts, a fin, a screw behind and a cork in front. On the tower
+## there is a small garden, the periscope in its woolly sleeve, and an aerial.
+func _tower_top(tower: HouseShape) -> void:
+	var red := Color("c94f3f")
+	var cream := Color("f4ead2")
+	var hull: HouseShape = o.shapes[0]
+	for rect in hull.below(tower).pieces():
+		_hump(rect.grow(0.2), HouseOutside.TOP - 0.04, 0.95 if rect.position.y < -2.0 else 0.75)
+	for rect in tower.pieces():
+		_hump(rect.grow(0.24), _base - 0.04, 0.34)
+	var bounds := hull.bounds
+	# the fin and the screw at the stern
+	var stern := Vector3(bounds.position.x, HouseOutside.TOP + 0.3, -2.9)
+	var fin := func(u: float, v: float) -> Vector3:
+		return stern + Vector3(0.15 + u * lerpf(2.1, 0.9, v) - 0.25 * v, v * 1.9, 0)
+	for side: float in [-0.07, 0.07]:
+		var turned := side
+		_kit.sheet("paint", 6, 8, func(u: float, v: float) -> Vector3: return fin.call(u if turned > 0.0 else 1.0 - u, v) + Vector3(0, 0, turned), red)
+	_kit.rod("paint", fin.call(0.0, 0.0), fin.call(0.0, 1.0), 0.08, red, 10)
+	_kit.rod("paint", fin.call(0.0, 1.0), fin.call(1.0, 1.0), 0.08, red, 10)
+	_kit.rod("paint", fin.call(1.0, 1.0), fin.call(1.0, 0.0), 0.08, red, 10)
+	var screw := Vector3(bounds.position.x - 0.42, 2.55, -2.9)
+	_kit.rod("metal", screw + Vector3(0.4, 0, 0), screw, 0.07, GOLD, 12)
+	_kit.ball("metal", 0.16, screw, GOLD, Vector3(1.3, 1, 1), 16)
+	for i in 3:
+		var a := TAU * i / 3.0 + 0.4
+		_kit.ball("metal", 0.3, screw + Vector3(0, sin(a) * 0.36, cos(a) * 0.36), GOLD, Vector3(0.16, 0.5 + 0.7 * absf(sin(a)), 0.5 + 0.7 * absf(cos(a))), 16)
+	_kit.lathe_at("wood", PackedVector2Array([Vector2(0.42, 0), Vector2(0.36, 0.34), Vector2(0.33, 0.38), Vector2(0, 0.38)]), Transform3D(Basis(Vector3.FORWARD, PI / 2), Vector3(bounds.end.x + 0.14, 2.45, -2.9)), Color("d8b07a"), 26)
+	# railing on the tower
+	var deck := tower.bounds.grow(-0.1)
+	var y := _base + 0.18
+	var corners: Array[Vector2] = [deck.position, Vector2(deck.end.x, deck.position.y), deck.end, Vector2(deck.position.x, deck.end.y)]
+	for i in 4:
+		var from := corners[i]
+		var to := corners[(i + 1) % 4]
+		var count := roundi(from.distance_to(to) / 0.95)
+		for k in count:
+			var at := from.lerp(to, float(k) / count)
+			_kit.rod("paint", Vector3(at.x, y - 0.2, at.y), Vector3(at.x, y + 0.72, at.y), 0.035, cream, 8)
+			_kit.ball("paint", 0.055, Vector3(at.x, y + 0.76, at.y), red, Vector3.ONE, 10)
+		for high: float in [0.36, 0.7]:
+			_kit.rod("paint", Vector3(from.x, y + high, from.y), Vector3(to.x, y + high, to.y), 0.026, cream, 8)
+	# a life ring on the front, and a bed of flowers up there
+	var middle := deck.get_center()
+	for x: float in [deck.position.x + 0.9, deck.end.x - 0.9]:
+		var at := Vector3(x, y + 0.4, deck.end.y + 0.07)
+		for k in 20:
+			var turned := k * TAU / 20.0
+			_kit.ball("paint", 0.085, at + Vector3(cos(turned) * 0.27, sin(turned) * 0.27, 0), red if k % 5 < 3 else cream, Vector3(1, 1, 0.8), 8)
+	_kit.box("wood", Vector3(2.6, 0.34, 0.8), Vector3(middle.x - 1.4, y + 0.28, middle.y + 1.7), Color("a8703f"), 0.03)
+	for k in 26:
+		var spot := Vector3(middle.x - 2.55 + (k % 13) * 0.19, y + 0.5 + 0.07 * sin(k * 2.3), middle.y + 1.5 + 0.38 * (k / 13))
+		_kit.ball("leaf", 0.13, spot, Color("4f9a48").lightened(0.06 * (k % 3)), Vector3(1, 0.9, 0.9), 8)
+		if k % 2:
+			_kit.ball("paint", 0.05, spot + Vector3(0, 0.12, 0.05), [red, Color("ffd257"), cream][k % 3], Vector3.ONE, 8)
+	# the periscope
+	var pipe := Vector3(middle.x + 1.3, y, middle.y - 0.2)
+	_kit.cylinder("metal", 0.17, 0.17, 2.7, pipe, Color("a9b3ae"), 20)
+	for i in 12:
+		_kit.lathe("fabric", PackedVector2Array([Vector2(0.17, 0), Vector2(0.23, 0.02), Vector2(0.24, 0.07), Vector2(0.23, 0.12), Vector2(0.17, 0.14)]), pipe + Vector3(0.01 * sin(i * 2.0), 0.35 + i * 0.13, 0), [red, cream, Color("3f8f8a")][i % 3], 22)
+	_kit.ball("metal", 0.21, pipe + Vector3(0, 2.72, 0), Color("a9b3ae"), Vector3.ONE, 18)
+	_kit.rod("metal", pipe + Vector3(0, 2.72, 0), pipe + Vector3(-0.05, 2.76, 0.5), 0.19, Color("a9b3ae"), 20)
+	_kit.rod("metal", pipe + Vector3(-0.045, 2.755, 0.44), pipe + Vector3(-0.055, 2.765, 0.53), 0.215, GOLD, 20)
+	_kit.ball("glow", 0.16, pipe + Vector3(-0.055, 2.765, 0.52), Color(0.75, 1.0, 0.85), Vector3(1, 1, 0.3), 16)
+	# the aerial, and laundry from there to the fin
+	var pole := Vector3(deck.position.x + 0.7, y, middle.y - 1.4)
+	_kit.rod("metal", pole, pole + Vector3.UP * 2.5, 0.035, Color("5b636c"), 8)
+	for bar: Array in [[1.9, 0.62], [2.12, 0.46], [2.34, 0.3]]:
+		_kit.rod("metal", pole + Vector3(0, bar[0], -bar[1]), pole + Vector3(0, bar[0], bar[1]), 0.018, Color("5b636c"), 6)
+	var top: Vector3 = fin.call(0.6, 1.0)
+	var last := pole + Vector3.UP * 1.6
+	for i in 10:
+		var part := (i + 1) / 10.0
+		var next := (pole + Vector3.UP * 1.6).lerp(top, part) + Vector3.DOWN * 1.3 * part * (1.0 - part)
+		_kit.rod("fabric", last, next, 0.014, Color("e2cf9f"), 5)
+		if i in [1, 2, 4, 5, 6, 8]:
+			var color: Color = [cream, red, Color("3f8f8a"), Color("ffd257")][i % 4]
+			_kit.box("fabric", Vector3(0.34, 0.42 + 0.12 * (i % 2), 0.03), next + Vector3(-0.1, -0.26, 0), color, 0.02, Vector3(4 * sin(i), 0, 3 * cos(i)))
+		last = next
+
+
+## A soft green cushion with stripes and warts over a rectangle.
+func _hump(area: Rect2, y: float, high: float) -> void:
+	var place := func(u: float, v: float, lift := 0.0) -> Vector3:
+		var round_off := pow(maxf(0.0, 1.0 - pow(absf(u * 2.0 - 1.0), 6.0)) * maxf(0.0, 1.0 - pow(absf(v * 2.0 - 1.0), 4.0)), 0.5)
+		return Vector3(area.position.x + u * area.size.x, y + high * round_off + lift, area.end.y - v * area.size.y)
+	_kit.sheet("gloss", maxi(12, roundi(area.size.x * 4.0)), maxi(10, roundi(area.size.y * 4.0)), func(u: float, v: float) -> Vector3: return place.call(u, v), o.roof_color)
+	for i in maxi(1, int(area.size.x / 1.1)):
+		var middle := (i + 0.5) / maxi(1, int(area.size.x / 1.1))
+		var wide := 0.11 / area.size.x
+		_kit.sheet("gloss", 2, 18, func(u: float, v: float) -> Vector3: return place.call(middle + (u - 0.5) * 2.0 * wide, v, 0.008), o.roof_color.darkened(0.16))
+	var random := RandomNumberGenerator.new()
+	random.seed = hash(area)
+	for i in int(area.get_area() * 1.6):
+		_kit.ball("gloss", random.randf_range(0.04, 0.09), place.call(random.randf_range(0.05, 0.95), random.randf_range(0.06, 0.94)), o.roof_color.lightened(0.14), Vector3(1, 0.7, 1), 8)
+
+
 func _terrace(open: HouseShape) -> void:
 	var y := HouseOutside.TOP
 	for rect in open.pieces():

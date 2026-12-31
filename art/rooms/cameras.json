@@ -159,6 +159,105 @@
 			]
 		}
 	},
+	"houseboat": {
+		"Bathroom": {
+			"camera": [
+				-1.56,
+				2.5,
+				-0.68
+			],
+			"hidden": [],
+			"target": [
+				1.472,
+				0.305,
+				1.225
+			]
+		},
+		"Bedroom": {
+			"camera": [
+				-0.639,
+				2.45,
+				1.05
+			],
+			"hidden": [],
+			"target": [
+				0.431,
+				0.751,
+				-1.506
+			]
+		},
+		"EngineRoom": {
+			"camera": [
+				0.922,
+				2.5,
+				-1.36
+			],
+			"hidden": [],
+			"target": [
+				-0.365,
+				0.671,
+				1.332
+			]
+		},
+		"Hallway": {
+			"camera": [
+				-6.46,
+				2.25,
+				-0.152
+			],
+			"hidden": [
+				"SideTableA"
+			],
+			"target": [
+				-2.188,
+				0.313,
+				0.597
+			]
+		},
+		"Kitchen": {
+			"camera": [
+				-0.78,
+				2.25,
+				1.56
+			],
+			"hidden": [
+				"KitchenCounter2A"
+			],
+			"target": [
+				1.376,
+				0.578,
+				-1.501
+			]
+		},
+		"LivingRoom": {
+			"camera": [
+				2.05,
+				2.45,
+				2.75
+			],
+			"hidden": [],
+			"target": [
+				-0.434,
+				0.307,
+				0.291
+			]
+		},
+		"Wheelhouse": {
+			"camera": [
+				1.05,
+				2.45,
+				-3.25
+			],
+			"hidden": [
+				"LowBookcaseA"
+			],
+			"target": [
+				-1.502,
+				0.88,
+				-0.832
+			]
+		}
+	},
 	"igloo": {
 		"Bathroom": {
 			"camera": [
@@ -857,6 +956,134 @@
 			]
 		}
 	},
+	"submarine": {
+		"Bathroom": {
+			"camera": [
+				-1.17,
+				2.25,
+				-1.16
+			],
+			"hidden": [],
+			"target": [
+				0.56,
+				0.473,
+				1.165
+			]
+		},
+		"Bedroom": {
+			"camera": [
+				0.787,
+				2.45,
+				-2.15
+			],
+			"hidden": [
+				"NightstandA"
+			],
+			"target": [
+				-1.331,
+				0.307,
+				0.63
+			]
+		},
+		"EngineRoom": {
+			"camera": [
+				2.15,
+				2.45,
+				-1.65
+			],
+			"hidden": [],
+			"target": [
+				-1.174,
+				0.309,
+				1.804
+			]
+		},
+		"Hallway": {
+			"camera": [
+				-8.36,
+				2.25,
+				0.0
+			],
+			"hidden": [
+				"SideTableA"
+			],
+			"target": [
+				-5.241,
+				0.316,
+				-0.471
+			]
+		},
+		"Kitchen": {
+			"camera": [
+				2.16,
+				2.25,
+				0.829
+			],
+			"hidden": [
+				"HalfCabinetA",
+				"HalfCabinetB"
+			],
+			"target": [
+				-0.388,
+				0.802,
+				-1.175
+			]
+		},
+		"LivingRoom": {
+			"camera": [
+				-1.562,
+				2.45,
+				-2.15
+			],
+			"hidden": [],
+			"target": [
+				1.597,
+				0.307,
+				-0.653
+			]
+		},
+		"Lookout": {
+			"camera": [
+				-0.39,
+				2.5,
+				-2.66
+			],
+			"hidden": [],
+			"target": [
+				1.153,
+				0.305,
+				0.571
+			]
+		},
+		"PickleRoom": {
+			"camera": [
+				1.17,
+				2.5,
+				1.16
+			],
+			"hidden": [
+				"SideTableA"
+			],
+			"target": [
+				-0.56,
+				0.723,
+				-1.165
+			]
+		},
+		"TorpedoRoom": {
+			"camera": [
+				0.0,
+				2.25,
+				2.16
+			],
+			"hidden": [],
+			"target": [
+				-1.51,
+				0.843,
+				-0.605
+			]
+		}
+	},
 	"townhouse": {
 		"Bathroom": {
 			"camera": [
@@ -1091,105 +1318,6 @@
 				0.083,
 				0.313,
 				0.064
-			]
-		}
-	},
-	"houseboat": {
-		"Bathroom": {
-			"camera": [
-				-1.56,
-				2.5,
-				-0.68
-			],
-			"hidden": [],
-			"target": [
-				1.472,
-				0.305,
-				1.225
-			]
-		},
-		"Bedroom": {
-			"camera": [
-				-0.639,
-				2.45,
-				1.05
-			],
-			"hidden": [],
-			"target": [
-				0.431,
-				0.751,
-				-1.506
-			]
-		},
-		"EngineRoom": {
-			"camera": [
-				0.922,
-				2.5,
-				-1.36
-			],
-			"hidden": [],
-			"target": [
-				-0.365,
-				0.671,
-				1.332
-			]
-		},
-		"Hallway": {
-			"camera": [
-				-6.46,
-				2.25,
-				-0.152
-			],
-			"hidden": [
-				"SideTableA"
-			],
-			"target": [
-				-2.188,
-				0.313,
-				0.597
-			]
-		},
-		"Kitchen": {
-			"camera": [
-				-0.78,
-				2.25,
-				1.56
-			],
-			"hidden": [
-				"KitchenCounter2A"
-			],
-			"target": [
-				1.376,
-				0.578,
-				-1.501
-			]
-		},
-		"LivingRoom": {
-			"camera": [
-				2.05,
-				2.45,
-				2.75
-			],
-			"hidden": [],
-			"target": [
-				-0.434,
-				0.307,
-				0.291
-			]
-		},
-		"Wheelhouse": {
-			"camera": [
-				1.05,
-				2.45,
-				-3.25
-			],
-			"hidden": [
-				"LowBookcaseA"
-			],
-			"target": [
-				-1.502,
-				0.88,
-				-0.832
 			]
 		}
 	}

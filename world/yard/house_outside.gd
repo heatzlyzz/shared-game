@@ -20,9 +20,10 @@ const LOOKS := {
 	"igloo": {"wall": Color("cfe8f6"), "roof": Color("cfe8f6"), "accent": Color("3b62b0"), "door": "arch", "boards": "ice"},
 	"observatory": {"wall": Color("5a62ae"), "roof": Color("e9ddc6"), "accent": Color("d9a742"), "door": "star", "quoins": Color("f1e6d2")},
 	"houseboat": {"wall": Color("f6ead0"), "roof": Color("2f5f7f"), "accent": Color("3f8f8a"), "door": "awning", "band": Color("d0503f"), "hull": Color("2f5f7f")},
+	"submarine": {"wall": Color("7ba04e"), "roof": Color("6a9043"), "accent": Color("c94f3f"), "trim": Color("e0aa3c"), "door": "brick", "boards": "pickle", "band": Color("5c8440"), "hull": Color("4f7436")},
 }
 ## The board over the porch.
-const SIGNS := {"cottage": "GUS & PICKLES", "manor": "GOOSE MANOR", "lighthouse": "THE BRIGHT SIDE", "mansion": "ALL MINE", "chalet": "CUCKOO INN", "houseboat": "THE SLEEPY SOLE"}
+const SIGNS := {"cottage": "GUS & PICKLES", "manor": "GOOSE MANOR", "lighthouse": "THE BRIGHT SIDE", "mansion": "ALL MINE", "chalet": "CUCKOO INN", "houseboat": "THE SLEEPY SOLE", "submarine": "S.S. GHERKIN"}
 ## Mitten Peak is always white: snow on the roof, the sills and the porch.
 const SNOW := Color("eef5ff")
 const STONE := Color("a9a7b5")
@@ -188,11 +189,34 @@ func _add_wall(wall: Dictionary, story: int) -> void:
 				var wide := 0.42 if i % 2 == 0 else 0.26
 				var y := low + 0.34 + i * 0.27
 				_piece("paint", from, along, out, minf(end[0] - THICK * end[2], end[0] + wide * end[2]), maxf(end[0] - THICK * end[2], end[0] + wide * end[2]), y, y + 0.245, 0.05, look["quoins"], 0.025)
+		elif look.get("boards", "") == "pickle": # no corners on a pickle
+			if end[2] > 0.0:
+				var bend: Vector2 = from + along * (end[0] - THICK * 0.5) + Vector2(out.x, out.z) * THICK * 0.5
+				kit.cylinder("gloss", 0.17, 0.17, high - low, Vector3(bend.x, low, bend.y), wall_color, 20)
 		elif look.get("boards", "") != "logs":
 			_piece("paint", from, along, out, end[0] - 0.13, end[0] + 0.1, low + 0.3, high, 0.05, trim, 0.025)
+	if look.get("boards", "") == "pickle":
+		_iron_bands(from, along, out, length, low, high, gaps)
 	if story == 0 and look.has("timber"):
 		_timbers(from, along, out, length, gaps)
 	_add_curtained(wall, gaps, story, along, out, length)
+
+
+## Rusty hoops round the hull, with rivets, wherever no window is in the way.
+func _iron_bands(from: Vector2, along: Vector2, out: Vector3, length: float, low: float, high: float, gaps: Array) -> void:
+	var count := floori(length / 4.2)
+	for i in count:
+		var x := length * (i + 1) / (count + 1)
+		for gap in gaps:
+			if x > gap[0] - 0.5 and x < gap[1] + 0.5:
+				x = gap[1] + 0.55
+		if x > length - 0.3:
+			continue
+		var box := _span(from, along, out, x - 0.11, x + 0.11, low, high, THICK - 0.02, THICK + 0.07)
+		kit.box("paint", box.size, box.get_center(), Color("8a4a34"), 0.03)
+		for k in 9:
+			var at := from + along * x
+			kit.ball("metal", 0.035, Vector3(at.x, low + 0.25 + k * 0.32, at.y) + out * (THICK + 0.075), Color("a9b3ae"), Vector3.ONE, 8)
 
 
 ## Dark beams between the windows.
@@ -256,6 +280,16 @@ func _board(from: Vector2, along: Vector2, out: Vector3, u0: float, u1: float, y
 					var right := minf(u1, u0 + (k + 1) * wide - shift)
 					var block := _span(from, along, out, left + 0.012, right - 0.012, y0 + i * high + 0.012, y0 + (i + 1) * high - 0.012, 0.1, THICK + 0.045)
 					kit.box("paint", block.size, block.get_center(), [Color("d9eef9"), Color("bfe0f3"), Color("eaf6fd"), Color("a9d3ee")][hash([k, i, roundi(from.x * 10)]) % 4], 0.03)
+		"pickle": # smooth, with darker stripes and warts
+			kit.box("gloss", box.size, box.get_center(), wall_color, 0.0)
+			for i in int((u1 - u0) / 0.62):
+				var u := u0 + 0.31 + i * 0.62
+				var stripe := _span(from, along, out, u - 0.07, u + 0.07, y0, y1, 0.1, THICK + 0.02)
+				kit.box("gloss", stripe.size, stripe.get_center(), wall_color.darkened(0.16), 0.02)
+			for i in int((u1 - u0) * (y1 - y0) * 2.2):
+				var dice := hash([i, roundi(from.x * 10), roundi(from.y * 10), roundi(u0 * 10), roundi(y0 * 10)])
+				var at := from + along * lerpf(u0 + 0.08, maxf(u0 + 0.08, u1 - 0.08), (dice % 997) / 997.0)
+				kit.ball("gloss", 0.03 + 0.03 * ((dice / 7) % 10) / 10.0, Vector3(at.x, lerpf(y0 + 0.08, maxf(y0 + 0.08, y1 - 0.08), ((dice / 997) % 991) / 991.0), at.y) + out * THICK, wall_color.lightened(0.14), Vector3.ONE, 8)
 		_:
 			kit.box("siding", box.size, box.get_center(), wall_color, 0.0)
 
@@ -280,7 +314,7 @@ func _window_trim(from: Vector2, along: Vector2, out: Vector3, gap: Array, story
 		_piece("paint", from, along, out, side[0], side[1], low - 0.02, low + 1.32, 0.07, trim, 0.025)
 	_piece("paint", from, along, out, a - 0.2, b + 0.2, low + 1.3, low + 1.46, 0.1, trim, 0.03)
 	_piece("paint", from, along, out, a - 0.22, b + 0.22, low - 0.12, low, 0.2, trim, 0.03)
-	for side in [[a - 0.62, a - 0.16], [b + 0.16, b + 0.62]]:
+	for side in [[a - 0.62, a - 0.16], [b + 0.16, b + 0.62]] if look.get("boards", "") != "pickle" else []:
 		_piece("paint", from, along, out, side[0], side[1], low, low + 1.3, 0.05, accent, 0.02)
 		for i in 9:
 			_piece("paint", from, along, out, side[0] + 0.06, side[1] - 0.06, low + 0.1 + i * 0.125, low + 0.18 + i * 0.125, 0.075, accent.lightened(0.08), 0.012)
@@ -291,6 +325,9 @@ func _window_trim(from: Vector2, along: Vector2, out: Vector3, gap: Array, story
 
 ## A window with drawn curtains, a flower box and shutters.
 func _closed_window(where: Vector3, out: Vector3) -> void:
+	if look.get("boards", "") == "pickle":
+		_porthole(where, out)
+		return
 	var yaw := atan2(out.x, out.z)
 	var on: MeshKit = _facing.get_or_add(yaw, MeshKit.new(6))
 	var at := where.rotated(Vector3.UP, -yaw) + Vector3(0, 0, 0.1 if look.has("boards") else 0.0)
@@ -316,6 +353,28 @@ func _closed_window(where: Vector3, out: Vector3) -> void:
 		on.box("paint", Vector3(1.86, 0.1, 0.2), at + Vector3(0, 0.92, 0.09), SNOW, 0.045)
 	else:
 		_flowers(on, at + Vector3(0, -0.77, 0.2), 1.45, 9)
+
+
+## A big brass porthole with curtains and a box of flowers.
+func _porthole(where: Vector3, out: Vector3) -> void:
+	var yaw := atan2(out.x, out.z)
+	var on: MeshKit = _facing.get_or_add(yaw, MeshKit.new(6))
+	var at := where.rotated(Vector3.UP, -yaw)
+	var ahead := Transform3D(Basis(Vector3.RIGHT, PI / 2), at)
+	add_pane((at + Vector3(0, 0, 0.03)).rotated(Vector3.UP, yaw), Vector2(0.86, 0.86), yaw)
+	on.lathe_at("metal", PackedVector2Array([Vector2(0.44, 0.02), Vector2(0.46, 0.09), Vector2(0.55, 0.12), Vector2(0.64, 0.09), Vector2(0.68, 0.0)]), ahead, trim, 40)
+	for i in 10:
+		var a := TAU * (i + 0.5) / 10.0
+		on.ball("metal", 0.034, at + Vector3(cos(a) * 0.57, sin(a) * 0.57, 0.105), trim.lightened(0.2), Vector3(1, 1, 0.6), 8)
+	for side: float in [-1.0, 1.0]:
+		on.sheet("fabric", 10, 6, func(u: float, v: float) -> Vector3:
+			var down := lerpf(0.43, -0.3, v)
+			var edge := sqrt(maxf(0.0, 0.2 - down * down))
+			var x := lerpf(edge, maxf(0.0, edge - 0.1 - 0.18 * v), u)
+			return at + Vector3(side * x, down, 0.045 + 0.008 * sin(u * 22.0)), accent)
+	on.box("metal", Vector3(0.035, 0.88, 0.03), at + Vector3(0, 0, 0.055), trim, 0.01)
+	on.box("wood", Vector3(1.2, 0.22, 0.26), at + Vector3(0, -0.84, 0.15), Color("f4ead2"), 0.02)
+	_flowers(on, at + Vector3(0, -0.74, 0.17), 1.05, 7)
 
 
 func _flowers(on: MeshKit, at: Vector3, wide: float, count: int) -> void:
@@ -428,6 +487,28 @@ func _add_porch() -> void:
 				kit.box("paint", Vector3(2.72, 0.14, 0.62), Vector3(x, 2.88, z + 0.34), SNOW, 0.07, Vector3(9, 0, 0))
 		"arch":
 			_ice_tunnel(x, z)
+		"brick": # the front of a house that was not using it
+			var paints: Array[Color] = [Color("b5533c"), Color("a24532"), Color("c56a4d"), Color("ad4c38")]
+			for row in 19:
+				for side: float in [-1.0, 1.0]:
+					var wide := 0.3 if row % 2 else 0.24
+					kit.box("stone", Vector3(wide, 0.125, 0.3), Vector3(x + side * (0.98 - (0.3 - wide) / 2.0), 0.07 + row * 0.14, z + 0.9), paints[(row * 3 + int(side)) % 4], 0.02)
+					for k in 2:
+						kit.box("stone", Vector3(0.18, 0.125, 0.35), Vector3(x + side * 1.03, 0.07 + row * 0.14, z + 0.2 + k * 0.37 + (0.05 if row % 2 else 0.0)), paints[(row + k * 2) % 4], 0.02)
+			for side: float in [-1.0, 1.0]:
+				_add_box(Vector3(x + side * 1.0, 1.3, z + 0.52), Vector3(0.28, 2.6, 1.04))
+				kit.lathe("paint", PackedVector2Array([Vector2(0, 0), Vector2(0.17, 0), Vector2(0.23, 0.36), Vector2(0.26, 0.4), Vector2(0, 0.38)]), Vector3(x + side * 1.5, 0, z + 1.0), Color("f4ead2"), 22)
+				for k in 9:
+					kit.ball("leaf", 0.15, Vector3(x + side * 1.5 + 0.13 * sin(k * 2.4), 0.5 + k * 0.05, z + 1.0 + 0.13 * cos(k * 2.4)), Color("4f9a48").lightened(0.05 * (k % 3)), Vector3.ONE, 8)
+			for k in 7: # bricks over the door
+				kit.box("stone", Vector3(0.25, 0.26, 0.3), Vector3(x - 0.81 + k * 0.27, 2.62, z + 0.9), paints[k % 4], 0.02)
+			var old := roof_color
+			roof_color = Color("b8432f")
+			_small_roof(x, z - 0.15, 1.56, accent)
+			roof_color = old
+			kit.rod("metal", Vector3(x + 0.72, 2.45, z + 1.05), Vector3(x + 0.78, 2.5, z + 1.45), 0.02, Color("3a3540"), 8)
+			kit.lathe("paint", PackedVector2Array([Vector2(0.2, 0), Vector2(0.17, 0.06), Vector2(0.05, 0.13), Vector2(0, 0.13)]), Vector3(x + 0.78, 2.33, z + 1.45), Color("2f8f7c"), 20)
+			kit.ball("glow", 0.07, Vector3(x + 0.78, 2.32, z + 1.45), Color(1, 0.8, 0.5), Vector3.ONE, 12)
 		"star":
 			for i in 13:
 				var turned := PI * i / 12.0

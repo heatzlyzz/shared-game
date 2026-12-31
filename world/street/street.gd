@@ -52,7 +52,7 @@ func _ready() -> void:
 	add_child(sounds)
 	var is_snowy := street.is_snowy()
 	sounds.start_loop("mountain_wind" if is_snowy else "night_ambience", -14.0)
-	sounds.start_loop("mitten_music" if is_snowy else "street_music", -16.0)
+	sounds.start_loop("mitten_music" if is_snowy else ("harbor_music" if street.is_harbor() else "street_music"), -16.0)
 	# Friends start next to each other.
 	player.global_position += Vector3(-1.2 * Net.players.keys().find(Net.my_id()), 0, 0)
 	player.stepped.connect(func(sneaking): sounds.play("snow_step" if is_snowy else "footstep_%d" % randi_range(1, 4), -24.0 if sneaking else -14.0, 0.08))

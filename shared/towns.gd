@@ -8,6 +8,8 @@ const ALL := {
 		"order": ["cottage", "lighthouse", "mansion", "manor", "townhouse"]},
 	"mitten": {"name": "Mitten Peak", "info": "Snow, northern lights, and four new houses that pay more.", "stars": 4, "is_snowy": true,
 		"order": ["chalet", "toyworks", "", "igloo", "observatory"]},
+	"soggy": {"name": "Soggy Bottom", "info": "A crooked harbor. The houses float, dive and smell of fish.", "stars": 8, "is_snowy": false, "is_harbor": true,
+		"order": ["houseboat", "submarine"]},
 }
 
 

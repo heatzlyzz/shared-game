@@ -23,6 +23,7 @@ PAPERS = {
 PLANKS = {"honey": (.86, .58, .32), "cherry": (.56, .24, .15), "ash": (.78, .72, .62), "deck": (.48, .62, .66), "walnut": (.36, .22, .15), "snow": (.82, .88, .92), "violet": (.42, .32, .5)}
 TILES = {"marble": ("f0ebe2", "2b2a33", .6, 1, 0), "rose": ("f1dcd2", "b9606a", .33, 1, 0), "lake": ("dfe9e4", "3f7f8c", .25, 1, 0), "lemon": ("f3ead0", "e0b13e", .33, 1, 0), "moss": ("e6e2cc", "5a7d4f", .33, 1, 0), "royal": ("efe6da", "6a4a9a", .45, 1, 0), "toy": ("f0dfb4", "d2563f", .4, 1, 0),
          "icefloor": ("cfe6f0", "9fcbe0", .5, 1, 0), "star": ("26305c", "3d4a86", .5, 1, 0), "slate": ("5b636c", "6d767f", .45, 1, 0),
+         "plates": ("8fae86", "9bb891", (1.7, 1.02), 0, .5), "rustplates": ("c08a62", "b57e58", (1.7, 1.02), 0, .5), "blueplates": ("7fa0b0", "8babba", (1.7, 1.02), 0, .5), "grating": ("565d5f", "646c6e", .3, 1, 0),
          "iceblocks": ("d6ecf5", "c2e0ee", (.8, .42), 0, .5), "subway": ("f0ebdd", "f0ebdd", (.24, .12), 0, .5), "pinkwall": ("e8a9ae", "e8a9ae", (.2, .1), 0, .5), "bluewall": ("5f9fb8", "5f9fb8", (.2, .1), 0, .5), "goldwall": ("e2bd62", "e2bd62", (.2, .1), 0, .5), "pine": ("d8a669", "c8935a", (2.4, .14), 0, .37), "nightwall": ("3a4a8c", "3a4a8c", (.2, .1), 0, .5)}
 WARM, ROSY, COOL = "Color(1, 0.72, 0.42, 1)", "Color(1, 0.68, 0.5, 1)", "Color(0.86, 0.92, 1, 1)"
 BATH = dict(lower=2, valance=False)
@@ -111,7 +112,19 @@ LOOKS = {
         "bathroom": look("foam", "tiles_lake", "f6f2e6", "e8a04a", "2f6a80 f2e6c8 e08a5a", tiles="tiles_bluewall", **BATH),
         "wheel": look("sea", "planks_deck", "f2ead6", "d0503f", "23425c d0503f f2ede0", "23425c e8d8b0 3f8f8a"),
     },
+    "submarine": {
+        "control": look("=tiles_plates", "planks_walnut", "e6dcb8", "c94f3f", "2f5b3c f0e6c4 c94f3f", "23425c f0e2c0 d9a23f", lower=0, ceiling="c3ccb4"),
+        "tube": look("=tiles_plates", "tiles_grating", "d9cfa8", "c94f3f", "c94f3f f2e8d0 2f5b3c", "2f5b3c f0e6c4 d9a23f", lower=0, ceiling="b7c2aa"),
+        "engine": look("=tiles_rustplates", "tiles_grating", "d8c08a", "3f7d62", "2f4f46 b99a5a c9483c", lower=0, ceiling="b9a88c"),
+        "torpedo": look("=tiles_blueplates", "tiles_grating", "e4e0cc", "d9a23f", "23425c e8d8b0 c94f3f", lower=0, ceiling="b4c2c6"),
+        "galley": look("sprout", "tiles_moss", "f4eed8", "c94f3f", "3f7d4a f2e6c8 d9a23f"),
+        "pickles": look("=tiles_plates", "tiles_moss", "e6dcb8", "5a8a4a", "3f7d4a f2e6c8 c94f3f", lower=0),
+        "bathroom": look("foam", "tiles_lake", "f4f0e0", "e8a04a", "2f6a80 f2e6c8 8fb060", tiles="tiles_subway", **BATH),
+        "lookout": look("deep", "planks_walnut", "d8c49a", "c94f3f", "2f5b3c e6c98a c94f3f", ceiling="aebbaa"),
+        "cabin": look("moss", "planks_walnut", "e6d8ac", "c9803f", "7a2f2a e6c98a 2f5b3c", ceiling="b8c0a0", beams=True),
+    },
 }
+
 
 TEXT = {
     "townhouse": {
@@ -555,6 +568,46 @@ TEXT = {
             "@ ship_helm 1.0 -1.9 a-90; E chart_table 1.4; W bookshelf -2.7; W desk 1.1; @ office_chair -.75 1.1 a-100; W:star_chart 1.15 1.2; "
             "S half_cabinet -.9; S:ship_wheel -.9; S globe .9; N low_bookcase 0; W:ship_bell .25; W:lamp 2.15; N:lamp -1.2; lantern .1 -1.9; lantern .1 1.7; "
             "rug .1 -1.6 2.2x2.2; rug .2 1.7 2.0x1.8; S:porthole .7; E:life_ring 3.2; "
+        ),
+    },
+    "submarine": {
+        "LivingRoom": (
+            "E sonar_console -1.1; N chart_table 2.75; N:gauges -.25; N filing_cabinet -.25; @ periscope .75 -.55; "
+            "@ ship_helm -1.05 -.1 a180; S blanket_chest 2.3; @ coffee_table 1.9 1.3; rug 1.6 1.2 2.6x1.9; rug .75 -.55 1.7x1.7; "
+            "E half_cabinet 2.2; E:porthole 2.2; E:lamp -.03; lantern .3 .9; lantern 1.9 -1.3; N:pipes .1 1.9; "
+        ),
+        "Hallway": (
+            "N:pipes -4.7 2.6; N:pipes -.3 2.8; S:pipes 4.7 2.6; N console_table -4.7; N:mirror -4.7; S settle -3.4; S:porthole -4.0; S:porthole -2.8; "
+            "N herring_barrel 7.9; N low_bookcase 3.7; N:picture1 3.7 .9x.55; S blanket_chest 4.4; S:life_ring 4.4; S filing_cabinet 8.1; W side_table .3; "
+            "N:lamp -5.6; N:lamp .9; N:lamp 4.75; S:lamp -5.3; rug -3.4 .15 3.0x1.0; rug 3.9 .1 2.4x1.0; washing -1.9 0 1.6; "
+        ),
+        "EngineRoom": (
+            "E ship_engine -.6; N ship_engine 1.2; S workbench 1.75; S:pegboard 1.75 1.4; W half_cabinet -1.55; W:gauges -1.55; W herring_barrel 1.6; "
+            "S washer -1.6; lantern -.9 0; lantern 1.2 .7; washing -.9 1.1 2.2; rug -1.0 -.1 1.8x1.4; @ stool .55 .75; N:pipes 1.3 2.6; E:lamp 1.0; S:lamp -1.1; "
+        ),
+        "TorpedoRoom": (
+            "E torpedo_tube -1.1; S torpedo_rack .45; W half_cabinet -1.2; W:gauges -1.2; N nightstand -1.2; N low_bookcase 1.15; N:life_ring 1.15; "
+            "lantern -.1 -.4; rug -.2 -.2 1.5x2.0; S:pipes .3 2.4; N:lamp -1.45; S:lamp -1.4; "
+        ),
+        "Kitchen": (
+            "N kitchen_counter -1.9; N stove -1.0; N hood -1.0 y1.5; N kitchen_counter -.1; N fridge .85; N kitchen_counter 1.85; S half_cabinet 1.35; S:picture3 1.35 .9x.55; "
+            "S side_table -1.6; S:pipes 1.4 1.7; lantern .2 .1; rug .2 .1 1.9x1.2; W:lamp .9; S:lamp -1.1; "
+        ),
+        "PickleRoom": (
+            "N pickle_vat -1.2; N pickle_vat -.1; N:lamp .75; W half_cabinet .3; W:gauges .3; E nightstand -1.0; S side_table 1.1; "
+            "lantern -.1 .1; rug 0 .35 1.3x1.0; N:pipes 0 2.8; "
+        ),
+        "Bathroom": (
+            "N bathtub -.85; E bathroom_sink .45; E:mirror .45; E toilet -.75; S nightstand 1.25; S:towel_rail 1.2 .8; W bath_stool 1.0; S:lamp -1.2; lantern .1 .1; "
+            "rug 0 .25 1.4x.9; W:porthole -1.0; "
+        ),
+        "Lookout": (
+            "E half_cabinet -1.75; E:ship_wheel -1.75; S desk .95; S:star_chart .95 1.2; S globe -1.15; "
+            "rug .7 -.1 1.3x2.2; lantern .6 -.9; lantern .8 1.2; E:lamp -.6; N:lamp -.9; E nightstand .3; "
+        ),
+        "Bedroom": (
+            "N bed -.75; N nightstand .55; N:porthole -.75; E wardrobe -2.2; S dresser -.95; S:mirror -.95; W low_bookcase .1; W:picture2 .1 .8x.55; "
+            "rug .3 .9 1.7x2.0; lantern .5 .9; W:lamp -.75; E blanket_chest 1.6; E:life_ring 1.6; N:lamp .35; "
         ),
     },
 }

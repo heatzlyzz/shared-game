@@ -1,6 +1,6 @@
 @tool
 extends "res://world/lib/joke.gd"
-## A barrel big enough to hide in, if you do not mind the smell. One herring is not amused.
+## A barrel big enough to hide in, if you do not mind the smell. Two tails stick out of it.
 
 
 func _build() -> void:
@@ -18,9 +18,9 @@ func _build() -> void:
 	# the lid, pushed to one side
 	kit.lathe("wood", PackedVector2Array([Vector2(0, 0), Vector2(0.325, 0), Vector2(0.33, 0.02), Vector2(0.32, 0.04), Vector2(0, 0.042)]), Vector3(-0.05, 0.955, -0.045), OAK, 28)
 	kit.box("wood", Vector3(0.5, 0.03, 0.07), Vector3(-0.05, 1.008, -0.045), WALNUT, 0.008, Vector3(0, 20, 0))
-	group(Vector3(0.19, 0.985, 0.19), Vector3(-28, 40, 0), 1.0, func():
-		kit.ball("gloss", 0.085, Vector3(0, 0.02, 0), Color("8fb2c4"), Vector3(0.62, 1.5, 0.75), 18)
-		kit.ball("gloss", 0.07, Vector3(0, 0.0, 0.026), Color("e4ecec"), Vector3(0.6, 1.5, 0.75), 16)
-		eyes(Vector3(0, 0.085, 0.04), 0.034, 0.024)
-		kit.box("gloss", Vector3(0.05, 0.012, 0.02), Vector3(0, 0.035, 0.077), Color("a85a5a"), 0.005, Vector3(0, 0, 6)))
+	for i in 2:
+		group([Vector3(0.21, 0.95, 0.15), Vector3(0.09, 0.95, 0.24)][i], Vector3(-24 + i * 10, 60 - i * 75, 8 - i * 20), 1.0, func():
+			kit.lathe("gloss", PackedVector2Array([Vector2(0.05, 0), Vector2(0.042, 0.06), Vector2(0.018, 0.13), Vector2(0, 0.135)]), Vector3.ZERO, Color("8fb2c4"), 16)
+			for side: float in [-1.0, 1.0]:
+				kit.ball("gloss", 0.05, Vector3(side * 0.034, 0.165, 0), Color("a9c6d4"), Vector3(0.45, 1.05, 0.16), 12))
 	sign_board("HERRING\nand nobody else", Vector3(0, 0.47, 0.405), Vector2(0.38, 0.19), 0.055, Vector3(0, 0, 3))

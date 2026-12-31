@@ -323,11 +323,9 @@ def fishhouse():
                 names += [names[-1]] * 2
     out.append(solid(verts, faces, names, smooth=False))
     nose = -long / 2 - 0.2
-    for s in (-1, 1):  # gill, eye, lips, fins
+    for s in (-1, 1):  # gill, lips, fins
         gill = [skin(0.285 + 0.03 * math.sin(k / 8 * math.pi), (0.12 + 1.15 * k / 8) if s < 0 else math.pi - (0.12 + 1.15 * k / 8), 0.06) for k in range(9)]
-        eye = skin(0.15, 0.75 if s < 0 else math.pi - 0.75, -0.1)
-        out += [tube(gill, [0.05, 0.1, 0.13, 0.14, 0.14, 0.14, 0.13, 0.1, 0.05], M("FishFin"), 8), ball(eye, 0.62, M("Feather"), detail=26), ball(eye + Vector((-0.1, s * 0.4, 0.05)), 0.33, M("Rubber"), detail=18), ball(eye + Vector((-0.2, s * 0.68, 0.18)), 0.08, M("Feather"), detail=8)]
-        out += [tube([eye + Vector((-0.55, s * 0.42, 0.42)), eye + Vector((0, s * 0.45, 0.68)), eye + Vector((0.6, s * 0.4, 0.52))], [0.07, 0.11, 0.07], M("FishDeep"), 8)]
+        out += [tube(gill, [0.05, 0.1, 0.13, 0.14, 0.14, 0.14, 0.13, 0.1, 0.05], M("FishFin"), 8)]
         fin = [(0, 0), (0.5, 0.35), (1.5, 0.55), (1.75, 0.2), (1.45, -0.05), (1.6, -0.4), (1.15, -0.4), (0.9, -0.65), (0.2, -0.35)]
         out += [plate(tuple(skin(0.36, 0.35 if s < 0 else math.pi - 0.35, 0.12)), fin, 0.09, "FishFin", (s * -22, 12, s * 14))]
     out += [ring((nose + 0.12, 0, z0 + 0.42), 0.5, 0.17, M("FishFin"), (0, 78, 0), (0.75, 1.0, 1.0)), ball((nose + 0.2, 0, z0 + 0.42), (0.15, 0.42, 0.32), M("Rubber"), detail=16)]

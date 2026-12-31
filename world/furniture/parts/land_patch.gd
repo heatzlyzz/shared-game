@@ -39,7 +39,6 @@ func _build() -> void:
 		kit.ball("gloss", 0.062, last + Vector3(0, 0.02, 0.03), PINK, Vector3(0.9, 0.9, 1.15), 16)
 		kit.rod("gloss", last + Vector3(0, 0.015, 0.08), last + Vector3(0, -0.055, 0.15), 0.028, CREAM, 10, 0.02)
 		kit.rod("gloss", last + Vector3(0, -0.05, 0.145), last + Vector3(0, -0.085, 0.15), 0.02, IRON, 10, 0.008)
-		eyes(last + Vector3(0, 0.045, 0.06), 0.036, 0.017)
 		kit.lathe_at("cloth", PackedVector2Array([Vector2(0.115, -0.07), Vector2(0.135, -0.06), Vector2(0.135, 0.06), Vector2(0.115, 0.07)]), Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, 0.53, 0.02)), Color("ef7d2c"), 24)
 		kit.lathe_at("metal", PackedVector2Array([Vector2(0.137, -0.012), Vector2(0.1385, 0.012)]), Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, 0.53, 0.02)), CREAM, 24))
 	# a deck chair for one

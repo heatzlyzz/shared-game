@@ -206,6 +206,30 @@ def houseboat():
     return h
 
 
+@plan
+def submarine():
+    """A long tube from stern to bow with rooms on both sides, the control room behind the front door, and the tower on top of it."""
+    h = start("submarine")
+    h.room("LivingRoom", .6, -1.8, 8.0, 4.0, "control")
+    h.room("Hallway", -5.4, -3.8, 11.8, -2.0, "tube")
+    h.room("EngineRoom", -5.4, -1.8, .4, 3.0, "engine")
+    h.room("TorpedoRoom", 8.2, -1.8, 11.8, 3.0, "torpedo")
+    h.room("PickleRoom", -5.4, -6.8, -1.8, -4.0, "pickles")
+    h.room("Kitchen", -1.6, -6.8, 3.2, -4.0, "galley")
+    h.room("Bathroom", 3.4, -6.8, 7.0, -4.0, "bathroom")
+    h.room("Lookout", .6, -1.8, 4.2, 4.0, "lookout", 1)
+    h.room("Bedroom", 4.4, -1.8, 8.0, 4.0, "cabin", 1)
+    for link in (("Hallway", "LivingRoom", 2.8), ("Hallway", "LivingRoom", 5.4, 1.3), ("Hallway", "EngineRoom", -3.6), ("Hallway", "TorpedoRoom", 10.0), ("Hallway", "PickleRoom", -3.6),
+                 ("Hallway", "Kitchen", .6), ("Hallway", "Bathroom", 5.2), ("LivingRoom", "TorpedoRoom", 1.9), ("PickleRoom", "Kitchen", -5.4, 1.0), ("Kitchen", "Bathroom", -5.4, 1.0), ("Lookout", "Bedroom", 2.6)):
+        h.door(*link)
+    h.stair("LivingRoom", "Lookout", .6, -.85, 1.85, 3.2, "N", "E")
+    for w in (("LivingRoom", "S", 6.6, 1.4), ("EngineRoom", "W", .6, 1.3), ("EngineRoom", "S", -2.6, 1.3), ("TorpedoRoom", "E", 1.5, 1.2), ("Hallway", "N", 9.4, 1.3), ("Hallway", "E", -2.9, 1.0),
+              ("Bathroom", "N", 6.3, 1.0), ("Lookout", "N", 3.1, 1.2), ("Bedroom", "S", 6.9, 1.3), ("Bedroom", "E", .75, 1.4)):
+        h.window(*w)
+    h.markers(HallDoor=("Bedroom", -1.1, 1.5), DogBed=("Hallway", 5.6, .4), PlayerSpawn=("LivingRoom", -.35, 1.3), Exit=("LivingRoom", -.35, 2.0))
+    return h
+
+
 if __name__ == "__main__":
     papers(PAPERS)
     floors(PLANKS, TILES)

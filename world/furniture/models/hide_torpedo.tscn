@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/furniture/parts/torpedo_inside.gd" id="1"]
+
+[node name="HideTorpedo" type="Node3D"]
+
+[node name="Tube" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0.12)
+script = ExtResource("1")

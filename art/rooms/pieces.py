@@ -63,6 +63,12 @@ MADE = {
     "bottle_boat": [(1.24, .61, .5, 0, 0, 0), (1.1, .46, .37, .03, .61, 0)],
     "land_patch": [(1.22, .4, .88, 0, 0, 0), (.4, .85, .45, -.3, .4, -.1), (.45, .45, .5, .28, .4, -.1)],
     "herring_barrel": [(.76, 1.0, .76, 0, 0, 0)],
+    # Soggy Bottom: the submarine
+    "sonar_console": [(1.5, .82, .68, 0, 0, 0), (1.44, .7, .26, 0, .82, -.17)],
+    "periscope": [(.42, 2.8, .42, 0, 0, 0)],
+    "torpedo_tube": [(1.3, 1.95, .74, 0, 0, -.03)],
+    "torpedo_rack": [(2.3, .88, .78, 0, 0, 0)],
+    "pickle_vat": [(.92, 1.28, .92, 0, 0, 0)],
 }
 # models from the street, indoors: size, where the model goes, boxes
 STREET = {

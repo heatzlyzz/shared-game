@@ -35,6 +35,9 @@ const ALL := {
 	"slide": {"name": "Triple axel", "info": "Slide over three ice puddles in one night without waking anybody.", "pay": 40},
 	"peak_houses": {"name": "Mountain goat", "info": "Unlock every house on Mitten Peak.", "pay": 400},
 	"peak_stars": {"name": "Northern star", "info": "Earn all 12 stars on Mitten Peak.", "pay": 500},
+	"harbor": {"name": "Sea legs", "info": "Drive the truck to Soggy Bottom.", "pay": 100},
+	"sonar": {"name": "Just a fish", "info": "Let the sonar pass five times in one night without a blip.", "pay": 80},
+	"harbor_stars": {"name": "Admiral of the bathtub", "info": "Earn all 6 stars in Soggy Bottom.", "pay": 600},
 	"skills": {"name": "Black belt burglar", "info": "Fill a whole branch of the skill tree.", "pay": 150},
 	"nosy": {"name": "Nosy parker", "info": "Find three secrets. Knock on things. Look up. Look behind.", "pay": 60},
 	"secrets": {"name": "Too hot to handle", "info": "Find every secret. Our lips are sealed.", "pay": 200},
@@ -54,7 +57,7 @@ static func check_night(stars: Array[bool], twist: String) -> void:
 		Settings.win_trophy("fright")
 	if stars.count(true) == 3:
 		Settings.win_trophy("ghost")
-	for town: Array in [["snooze", "stars"], ["mitten", "peak_stars"]]:
+	for town: Array in [["snooze", "stars"], ["mitten", "peak_stars"], ["soggy", "harbor_stars"]]:
 		if Towns.stars(town[0]) >= Towns.houses(town[0]).size() * 3:
 			Settings.win_trophy(town[1])
 

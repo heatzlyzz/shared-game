@@ -13,6 +13,8 @@ const KINDS := {
 	"harp": {"noise": 12.0, "rest": 1.5},
 	"tv": {"noise": 8.0, "rest": 0.6},
 	"jack_box": {"noise": 13.0, "rest": 1.5},
+	"periscope": {"noise": 3.0, "rest": 2.5, "is_only": true},
+	"sonar_console": {"noise": 3.0, "rest": 0.0, "is_only": true},
 }
 ## An old lullaby that everybody knows, as steps up from C.
 const TUNE := [0, 0, 7, 7, 9, 9, 7, 5, 5, 4, 4, 2, 2, 0]
@@ -84,7 +86,7 @@ func is_on() -> bool:
 
 ## Not while it is still busy, and some things only once a night.
 func is_ready() -> bool:
-	return _rest <= 0.0 and not (kind == "grandfather_clock" and state > 0)
+	return _rest <= 0.0 and not (kind in ["grandfather_clock", "sonar_console"] and state > 0)
 
 
 func prompt(_player: Player) -> String:
@@ -106,6 +108,10 @@ func prompt(_player: Player) -> String:
 			return "[E] TV %s" % ("off" if is_on() else "on")
 		"jack_box":
 			return "[E] turn the crank"
+		"periscope":
+			return "[E] look for Grandpa" if is_ready() else ""
+		"sonar_console":
+			return "[E] pour tea into the sonar (it stays quiet for %d seconds)" % Sonar.TEA_SECONDS if state == 0 else "That was good tea."
 	return ""
 
 
@@ -130,6 +136,8 @@ func used_by(player: Player) -> void:
 		_am_full = true
 		player.sugar = PIZZA_SECONDS
 		job.extras.hud.say(PIZZA_LINES.pick_random())
+	elif kind == "periscope":
+		job.extras.hud.say(_sighting())
 
 
 ## Host only, right after somebody used it.
@@ -175,10 +183,25 @@ func set_state(value: int) -> void:
 		"jack_box":
 			_play("boing", 2.0)
 			_pop()
+		"periscope":
+			_play("creak", -6.0, 1.4)
+		"sonar_console":
+			_play("flush", -8.0, 1.6)
+			(job.tools.quirk as Sonar).pour_tea()
+			job.extras.hud.say("Glug. The sonar sees only tea now.")
 		"tv":
 			_play("switch")
 			if is_on() != was_on:
 				_switch_tv()
+
+
+## What the periscope shows: which room he is in. It has a few mirrors too many, so it sees through walls.
+func _sighting() -> String:
+	var owner_now: Homeowner = job.extras.homeowner
+	var room := HousePlan.room_at(job.house_id, owner_now.global_position).capitalize()
+	if room == "":
+		return "Periscope: a gull. Only a gull."
+	return "Periscope: Grandpa! %s, %s." % [room, "wide awake" if owner_now.is_awake() else "fast asleep"]
 
 
 ## The whole lullaby, and nobody complained: there is a tip under the lid.

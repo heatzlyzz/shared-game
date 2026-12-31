@@ -11,6 +11,7 @@ const LOOKS := {
 	"geese": ["shield", Color("4fb389")], "houses": ["square", Color("f59a4c")], "stars": ["seal", Color("ff8fb0")],
 	"peak": ["six", Color("8ed3ea")], "clock": ["shield", Color("e0a05a")], "slide": ["seal", Color("6fc3ff")],
 	"peak_houses": ["six", Color("9fc96b")], "peak_stars": ["shield", Color("7d8fe8")], "skills": ["square", Color("f0c04a")],
+	"harbor": ["six", Color("5fa8c8")], "sonar": ["seal", Color("4fb38a")], "harbor_stars": ["shield", Color("e8935a")],
 	"nosy": ["square", Color("8f7fd8")], "secrets": ["shield", Color("3a2466")],
 	"gary": ["shield", Color("e58ad0")], "naughty": ["seal", Color("8fd06a")], "dares": ["six", Color("ff9a5c")],
 	"excuse": ["square", Color("f08a7a")], "catch": ["seal", Color("5fc0b5")], "weave": ["six", Color("e8c05a")], "beaned": ["shield", Color("b58be8")], "jailbreak": ["square", Color("7fb2f0")], "fetch": ["seal", Color("f2a65e")], "prank": ["six", Color("7fd0c4")], "concert": ["square", Color("8fa6f0")],
@@ -336,6 +337,29 @@ func _picture() -> void:
 			_shape([6, -10, 13.5, 1.4, 9, 0, 6, 4, 2, 0, -1.4, 0.2], WHITE, 1.5)
 			StarRow.star(self, Vector2(-8, -14), 10.5, INK)
 			StarRow.star(self, Vector2(-8, -14), 8.0, GOLD)
+		"harbor": # an anchor
+			_line([0, -10, 0, 17], INK, 7.0)
+			_line([-9, -6, 9, -6], INK, 7.0)
+			_line([-16, 6, -13, 14, 0, 19, 13, 14, 16, 6], INK, 7.6)
+			_ball(0, -15, 5.6, WHITE)
+			_ball(0, -15, 2.4, Color("5fa8c8"), 1.4)
+			_line([0, -9, 0, 17], WHITE, 3.4)
+			_line([-8.6, -6, 8.6, -6], WHITE, 3.4)
+			_line([-16, 6, -13, 14, 0, 19, 13, 14, 16, 6], WHITE, 3.8)
+			_line([3, -13, 9, -4, 3, 4, -5, 9, 2, 15], Color("c98a4a"), 2.4)
+		"sonar": # the screen, and one dot that is certainly a fish
+			_ball(0, 0, 20.5, GOLD)
+			_ball(0, 0, 16.5, Color("16463c"), 1.6)
+			for wide: float in [5.5, 11.0]:
+				draw_arc(Vector2.ZERO, wide, 0.0, TAU, 40, Color("5fd6a4"), 1.4, true)
+			_shape([0, 0, 15.4, -4, 11.6, -11], Color("5fd6a4"), 0.0)
+			_shape([-12, 6, -7.6, 2.6, -3, 5, 0, 2.6, 0, 10, -3, 7.6, -7.6, 10], WHITE, 1.2)
+		"harbor_stars": # a captain's cap
+			_shape([-20, 2, -18, -9, -8, -15, 8, -15, 18, -9, 20, 2, 12, 5, -12, 5], WHITE)
+			_shape([-14, 1, 14, 1, 15, 9, -15, 9], Color("2f4a78"))
+			_shape([-15, 9, 15, 9, 11, 16, 0, 18.4, -11, 16], INK)
+			StarRow.star(self, Vector2(0, -3.4), 7.4, INK)
+			StarRow.star(self, Vector2(0, -3.4), 5.4, GOLD)
 		"nosy": # a magnifying glass over a keyhole
 			_line([8, 8, 19, 19], INK, 9.0)
 			_line([9, 9, 18, 18], Color("a8683a"), 5.0)

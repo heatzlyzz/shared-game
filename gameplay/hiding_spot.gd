@@ -9,6 +9,7 @@ const PLACES := {
 	"bed": [0.24, "under the bed", preload("res://world/furniture/models/hide_bed.glb")],
 	"desk": [0.42, "under the desk", preload("res://world/furniture/models/hide_desk.glb")],
 	"herring_barrel": [0.62, "in the herring barrel", preload("res://world/furniture/models/hide_herring.tscn")],
+	"torpedo_tube": [0.55, "in the torpedo tube", preload("res://world/furniture/models/hide_torpedo.tscn")],
 }
 
 ## Closer than this, a wall fills the whole view.

@@ -4,7 +4,7 @@ extends MeshInstance3D
 ## The hand holds it at the origin, the far end points along +Z. They all reach equally far.
 
 ## House -> what hangs next to the bed there. The others have the bat.
-const HOUSES := {"manor": "umbrella", "lighthouse": "oar", "mansion": "gold", "chalet": "pan", "toyworks": "mallet", "igloo": "pin", "observatory": "telescope", "houseboat": "oar"}
+const HOUSES := {"manor": "umbrella", "lighthouse": "oar", "mansion": "gold", "chalet": "pan", "toyworks": "mallet", "igloo": "pin", "observatory": "telescope", "houseboat": "oar", "submarine": "gherkin"}
 const KINDS := {
 	"bat": {"name": "a bat", "it": "the bat", "cries": ["Batter up!", "I was champion in 1961!"]},
 	"gold": {"name": "a golden bat", "it": "the golden bat", "cries": ["Solid gold, you rascal!", "Only the best for burglars!"]},
@@ -13,6 +13,7 @@ const KINDS := {
 	"pan": {"name": "a frying pan", "it": "the frying pan", "cries": ["Who ordered pancakes?", "Breakfast is served!"]},
 	"mallet": {"name": "a giant toy mallet", "it": "the mallet", "cries": ["Some assembly required!", "Playtime is over!"]},
 	"pin": {"name": "a rolling pin", "it": "the rolling pin", "cries": ["I will flatten you like a cookie!", "Out of my kitchen!"]},
+	"gherkin": {"name": "a giant gherkin", "it": "the gherkin", "cries": ["You are in a pickle now!", "Dive! Dive! Dive!"]},
 	"telescope": {"name": "a telescope", "it": "the telescope", "cries": ["I will show you some stars!", "I saw you coming for miles!"]},
 }
 const SIDES := 28
@@ -57,6 +58,7 @@ func become(which: String) -> void:
 		"pin": _pin(tool)
 		"telescope": _telescope(tool)
 		"umbrella": _umbrella(tool)
+		"gherkin": _gherkin(tool)
 		_: _bat(tool)
 	tool.generate_normals()
 	mesh = tool.commit()
@@ -124,6 +126,20 @@ func _telescope(tool: SurfaceTool) -> void:
 			if along > 0.7455 and along < 0.7525:
 				return Color("a9dcf0")
 			return Color("5a3d7a") if (along > 0.166 and along < 0.351) or (along > 0.379 and along < 0.601) else BRASS)
+
+
+func _gherkin(tool: SurfaceTool) -> void:
+	# A fork to hold it by, and the pride of the year 1987.
+	_turned(tool, [[-0.125, 0.0], [-0.122, 0.022], [-0.11, 0.028], [-0.09, 0.024], [-0.08, 0.018], [0.14, 0.02], [0.142, 0.03], [0.16, 0.03], [0.162, 0.0]],
+		func(along: float, _angle: float) -> Color: return Color("c94f3f") if along < 0.141 else BRASS)
+	var rings := []
+	for i in 27:
+		var part := i / 26.0
+		var along := lerpf(0.155, 0.79, part)
+		var wide := 0.083 * pow(sin(PI * clampf(part * 0.985 + 0.0075, 0.0, 1.0)), 0.42) * (1.0 + 0.045 * sin(i * 2.4)) if i > 0 and i < 26 else 0.0
+		rings.append([Transform3D(Basis.IDENTITY, Vector3(0.022 * sin(part * PI), 0, along)), Vector2.ONE * wide, along])
+	_rings(tool, rings, 0.05, func(along: float, angle: float) -> Color:
+		return Color("6f9f45").lightened(0.16 * maxf(0.0, sin(angle * 7.0))).darkened(0.12 * maxf(0.0, sin(along * 60.0 + angle * 3.0))))
 
 
 func _umbrella(tool: SurfaceTool) -> void:

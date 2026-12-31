@@ -133,9 +133,23 @@ const HOUSEBOAT := {
 		"Wheelhouse": [Rect2(8.2, -4, 3.6, 8), 0]},
 	"stairs": [],
 }
+const SUBMARINE := {
+	"scene": "res://world/house/submarine/house.tscn",
+	"rooms": {
+		"LivingRoom": [Rect2(0.6, -1.8, 7.4, 5.8), 0],
+		"Hallway": [Rect2(-5.4, -3.8, 17.2, 1.8), 0],
+		"EngineRoom": [Rect2(-5.4, -1.8, 5.8, 4.8), 0],
+		"TorpedoRoom": [Rect2(8.2, -1.8, 3.6, 4.8), 0],
+		"PickleRoom": [Rect2(-5.4, -6.8, 3.6, 2.8), 0],
+		"Kitchen": [Rect2(-1.6, -6.8, 4.8, 2.8), 0],
+		"Bathroom": [Rect2(3.4, -6.8, 3.6, 2.8), 0],
+		"Lookout": [Rect2(0.6, -1.8, 3.6, 5.8), 1],
+		"Bedroom": [Rect2(4.4, -1.8, 3.6, 5.8), 1]},
+	"stairs": [{"rect": Rect2(0.6, -0.85, 1.25, 4.05), "bottom": Vector3(1.225, 0, 3.2), "top": Vector3(1.225, 3, -0.85)}],
+}
 # --- up to here ---
 ## House -> its plan.
-const ALL := {"cottage": COTTAGE, "chalet": CHALET, "townhouse": TOWNHOUSE, "manor": MANOR, "lighthouse": LIGHTHOUSE, "mansion": MANSION, "toyworks": TOYWORKS, "igloo": IGLOO, "observatory": OBSERVATORY, "houseboat": HOUSEBOAT}
+const ALL := {"cottage": COTTAGE, "chalet": CHALET, "townhouse": TOWNHOUSE, "manor": MANOR, "lighthouse": LIGHTHOUSE, "mansion": MANSION, "toyworks": TOYWORKS, "igloo": IGLOO, "observatory": OBSERVATORY, "houseboat": HOUSEBOAT, "submarine": SUBMARINE}
 
 
 static func of(house: String) -> Dictionary:

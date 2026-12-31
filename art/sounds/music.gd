@@ -1,5 +1,5 @@
 extends "res://art/sounds/gen.gd"
-## The music: five loops for a very small and rather nosy orchestra. All tunes are our own.
+## The music: six loops for a very small and rather nosy orchestra. All tunes are our own.
 ## A tune is a list of bars, and a bar is a list of notes: [beat, note, beats long]. .67 is a swung eighth.
 ## SOUND_REPORT=1 prints how loud each instrument is and which notes do not fit their chord.
 
@@ -7,7 +7,7 @@ var B := 0.5 # seconds in a beat
 var _kept := {}
 
 func names() -> Array:
-	return ["sneaky_music", "tension_music", "menu_music", "street_music", "mitten_music"]
+	return ["sneaky_music", "tension_music", "menu_music", "street_music", "mitten_music", "harbor_music"]
 
 # ---- the orchestra ----
 ## Dry and nosy: the strongest tones sit around 480 and 1150 Hz, whatever the note.
@@ -274,3 +274,47 @@ func mk_mitten_music() -> void: # a music box waltz for people in thick socks
 		if b % 4 == 3: mix(block(1.1), (b * 3 + 2) * B, 0.22, -0.4)
 	layer("sleigh bells")
 	room(0.26, 0.7); save("mitten_music", -20)
+
+## A squeezebox: two reeds that do not quite agree, and a hand that leans on the bellows.
+func squeezebox(f: float, d: float) -> PackedFloat32Array:
+	var n := int(d * SR); var g := PackedFloat32Array(); g.resize(n); var one := 0.0; var two := 0.0
+	for i in n:
+		var s := float(i) / SR
+		one += TAU * f * 0.9975 / SR; two += TAU * f * 1.0035 / SR
+		var v := 0.0
+		for h: Array in [[1, 0.5], [2, 0.42], [3, 0.3], [4, 0.16], [5, 0.12], [7, 0.05]]: v += h[1] * (sin(one * h[0]) + sin(two * h[0] + 0.6))
+		g[i] = v * minf(1.0, s / 0.03) * minf(1.0, (d - s) / 0.05) * (0.42 + 0.1 * sin(PI * s / d))
+	return g
+func mk_harbor_music() -> void: # a shanty that has been to sea and did not like it
+	begin_loop(96 * 11600); B = 11600.0 / 32000.0
+	var Dm := [2, 5, 9]; var C := [0, 4, 7]; var F := [5, 9, 0]; var Gm := [7, 10, 2]; var A7 := [9, 1, 4, 7]; var Bb := [10, 2, 5]
+	var pcs := [Dm, Dm, C, C, Dm, F, A7, Dm, Dm, Dm, C, C, Bb, A7, Dm, Dm, F, F, C, C, Gm, Dm, A7, A7, F, C, Bb, F, Gm, A7, Dm, Dm]
+	var root := [38, 45, 36, 43, 38, 41, 45, 38, 38, 45, 36, 43, 34, 33, 38, 38, 41, 48, 36, 43, 43, 38, 45, 33, 41, 36, 34, 41, 43, 33, 38, 38]
+	for b in 32:
+		mix(tuba(hz(root[b]), 0.36), b * 3 * B, 0.27, -0.1); mix(string_pluck(hz(root[b]), 0.9, 0.35, 5.0), b * 3 * B, 0.5, -0.1)
+		if b == 31: continue
+		var hand := []
+		for pitch: int in range(57, 69):
+			if pitch % 12 in pcs[b]: hand.append(pitch)
+		for i in mini(2, hand.size()): mix(squeezebox(hz(hand[i]), 0.2), (b * 3 + 2) * B + i * 0.006, 0.13, 0.35)
+	layer("oompah")
+	var tune := [[[0,69,1.8],[2,74,.8]], [[0,74,1.8],[2,77,.8]], [[0,76,.9],[1,74,.9],[2,72,.8]], [[0,67,2.4]], [[0,69,1.8],[2,74,.8]], [[0,77,.9],[1,81,.9],[2,77,.8]], [[0,76,.9],[1,73,.9],[2,76,.8]], [[0,74,2.4]],
+		[[0,81,1.8],[2,81,.8]], [[0,77,.9],[1,81,.9],[2,77,.8]], [[0,79,1.8],[2,76,.8]], [[0,72,2.4]], [[0,74,.9],[1,77,.9],[2,82,.8]], [[0,81,.9],[1,79,.9],[2,76,.8]], [[0,74,2.6]], [[1,69,.7],[2,74,.8]]]
+	fit("harbor tune", tune, pcs)
+	play(tune, 3, 0.15, 0.1, squeezebox)
+	layer("squeezebox")
+	var home := []; home.resize(16); home.fill([])
+	home.append_array([[[0,72,1.8],[2,77,.8]], [[0,81,2.4]], [[0,79,1.8],[2,76,.8]], [[0,72,2.4]], [[0,74,.9],[1,79,.9],[2,82,.8]], [[0,81,.9],[1,77,.9],[2,74,.8]], [[0,73,1.8],[2,76,.8]], [[0,69,1.6],[2,69,.8]],
+		[[0,77,1.8],[2,81,.8]], [[0,79,.9],[1,76,.9],[2,72,.8]], [[0,74,1.8],[2,70,.8]], [[0,72,2.4]], [[0,82,.9],[1,79,.9],[2,74,.8]], [[0,76,.9],[1,73,.9],[2,69,.8]], [[0,74,2.6]], []])
+	fit("harbor answer", home, pcs)
+	play(home, 3, 0.12, -0.12, func(f, d): return toot(d, [[0, f * 0.95], [0.07, f], [d, f]], [[0, 0], [0.05, 1], [maxf(0.06, d - 0.09), 0.8], [d, 0]], 5.5, 0.008))
+	play(home, 3, 0.16, 0.1, clarinet)
+	layer("whistle")
+	play([[], [], [], [[1,55,.35],[2,48,.35]], [], [], [], [[1,57,.35],[2,50,.35]], [], [], [], [[1,55,.35],[2,48,.35]], [], [], [[2,50,.35]], [], [], [[1,53,.35],[2,57,.35]], [], [[1,52,.35],[2,55,.35]], [], [], [], [[1,57,.3],[2,45,.5]], [], [], [], [[1,53,.35],[2,57,.35]], [], [], [[2,45,.3]], [[0,50,.4],[1,45,.4],[2,38,.6]]], 3, 0.22, -0.3, bassoon)
+	layer("bassoon")
+	for b in 32: # boots on a deck
+		mix(block(0.55), b * 3 * B, 0.3, -0.35)
+		if b >= 8: mix(hiss(0.07, 3000, 1900, 0.8, 1, 0.002, 45), (b * 3 + 2) * B, 0.4, 0.4)
+	for t in [45.0, 46.0]: mix(bell(hz(81), 1.4, 3.0), t * B, 0.16, 0.6) # somebody's ship bell
+	layer("deck")
+	room(0.3, 0.7); save("harbor_music", -21)

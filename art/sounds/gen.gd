@@ -208,7 +208,7 @@ func save(nm: String, target_db: float, fin := 0.001, fout := 0.03) -> void:
 	print("%s %.2fs%s  [%d ms]" % [nm, float(frames) / SR, " PEAK-LIMITED %.1f dB under target" % (target_db - linear_to_db(ld * gain)) if capped else "", Time.get_ticks_msec()])
 
 func names() -> Array: # funny.gd and music.gd have their own
-	return ["camera_shutter", "pick_up", "put_down", "bump_soft", "bump_hard", "whoosh", "footsteps", "tick", "door", "perfect", "close", "wrong", "downgrade", "upgrade", "sunrise", "button", "night_ambience", "snore", "mumble", "alert", "caught", "slipper_step", "dog_growl", "dog_bark", "dog_happy", "treat_crunch", "hover", "unlock", "locked", "cash", "computer", "camera_switch", "truck_start", "window", "switch", "rustle", "creak", "whistle", "honk", "squeak", "alarm", "rain", "thunder", "cuckoo", "toy_drum", "slide", "thud", "snow_step", "mountain_wind", "level_up", "music_box", "town_bell", "ball_bounce", "ship_bell", "boat_wave"]
+	return ["camera_shutter", "pick_up", "put_down", "bump_soft", "bump_hard", "whoosh", "footsteps", "tick", "door", "perfect", "close", "wrong", "downgrade", "upgrade", "sunrise", "button", "night_ambience", "snore", "mumble", "alert", "caught", "slipper_step", "dog_growl", "dog_bark", "dog_happy", "treat_crunch", "hover", "unlock", "locked", "cash", "computer", "camera_switch", "truck_start", "window", "switch", "rustle", "creak", "whistle", "honk", "squeak", "alarm", "rain", "thunder", "cuckoo", "toy_drum", "slide", "thud", "snow_step", "mountain_wind", "level_up", "music_box", "town_bell", "ball_bounce", "ship_bell", "boat_wave", "sonar_ping"]
 
 func _init() -> void:
 	var only := OS.get_cmdline_user_args()
@@ -676,6 +676,11 @@ func mk_boat_wave() -> void: # a swell against the hull, spray, and timbers that
 	for i in 26: mix(hiss(0.03, rng.randf_range(1800, 4600), 1500, 1.8, 1, 0.001, 110), 0.7 + rng.randf() * 1.7, rng.randf_range(0.1, 0.35))
 	mix(tone(0.7, 190, 150, [0.6, 0.5, 0.5, 0.4, 0.3], 0.08, 2.5, 31.0, 0.05), 0.9, 0.16)
 	save("boat_wave", -18, 0.02, 0.4)
+func mk_sonar_ping() -> void: # one round tone that hangs in the water, and its echo from far away
+	begin(2.8)
+	for k: Array in [[0.0, 1.0], [0.62, 0.32], [1.2, 0.13]]:
+		mix(tone(1.5, 1180, 1140, [1.0, 0.12, 0.05], 0.012, 2.9, 5.0, 0.003), k[0], k[1]); mix(tone(1.2, 590, 570, [0.5, 0.1], 0.02, 3.6), k[0], k[1] * 0.6)
+	room(0.3, 0.9); save("sonar_ping", -19, 0.002, 0.5)
 func mk_level_up() -> void: # a rising run and a sparkle
 	begin(1.5)
 	for i in 5: mix(bell(hz([67, 72, 76, 79, 84][i]), 0.9, 5.0), i * 0.085, 0.6)

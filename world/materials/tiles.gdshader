@@ -8,6 +8,7 @@ uniform vec2 tile = vec2(0.3, 0.3);
 uniform float checker = 1.0; // 1 = chessboard, 0 = colour A with a little variation
 uniform float brick_offset = 0.0; // 0.5 staggers every other row
 uniform float roughness = 0.22;
+uniform float rivets = 0.0; // meters between rivets along the edges, 0 for none
 varying vec3 world;
 varying vec3 world_n;
 
@@ -34,5 +35,13 @@ void fragment() {
 	ALBEDO = mix(grout, col, face);
 	ROUGHNESS = mix(0.9, roughness + 0.2 * cloudy, face);
 	float rounded = smoothstep(0.0, 0.012, d);
-	NORMAL = bump(NORMAL, VERTEX, (rounded * 0.0016 + cloudy * 0.0006) * near_fade(VERTEX, 7.0));
+	float stud = 0.0;
+	if (rivets > 0.0) {
+		vec2 along = (fract(f / (tile / floor(tile / rivets + 0.5))) - 0.5) * (tile / floor(tile / rivets + 0.5));
+		float off = min(length(vec2(along.x, e.y - 0.045)), length(vec2(e.x - 0.045, along.y)));
+		stud = smoothstep(0.017 + aa, 0.011, off);
+		ALBEDO = mix(ALBEDO * (1.0 - 0.35 * smoothstep(0.03, 0.014, off)), col * 1.22, stud);
+		ROUGHNESS -= 0.1 * stud;
+	}
+	NORMAL = bump(NORMAL, VERTEX, (rounded * 0.0016 + cloudy * 0.0006 + stud * 0.004) * near_fade(VERTEX, 7.0));
 }

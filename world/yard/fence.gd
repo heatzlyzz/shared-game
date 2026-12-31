@@ -17,6 +17,7 @@ const STYLES := {
 	"toyworks": {"low": "crayon", "paint": [Color("d8453e"), Color("e9b44c"), Color("3f8f8c"), Color("6b8fd6"), Color("9a6bc0")], "tall": [Color("d8453e"), Color("e9b44c"), Color("3f8f8c"), Color("6b8fd6"), Color("9a6bc0")], "top": "point", "sign": "SOME ASSEMBLY\nWAS REQUIRED"},
 	"igloo": {"low": "ice", "paint": [Color("bfe0f2"), Color("e6f3fb")], "tall": [Color("8fb4cc"), Color("a5c6da"), Color("7ea5c0")], "top": "round", "sign": "KEEP FROZEN"},
 	"houseboat": {"low": "rope", "paint": [Color("f3ead2"), Color("3f8f8c")], "tall": [Color("3f7f86"), Color("4b8d92"), Color("eee6d3")], "top": "round", "sign": "NO PARKING\n(boats only)"},
+	"submarine": {"low": "rope", "paint": [Color("f3ead2"), Color("5a8a4a")], "tall": [Color("55794f"), Color("64895b"), Color("eee6d3")], "top": "round", "sign": "PERISCOPE UP\nneighbors down"},
 	"observatory": {"low": "picket", "paint": [Color("39457a"), Color("4a5890")], "tall": [Color("39457a"), Color("323d6c"), Color("435189")], "top": "point", "sign": "STARS: UP\ngrandpa: also up"},
 }
 

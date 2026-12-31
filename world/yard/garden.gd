@@ -21,6 +21,7 @@ const LAWN := {
 	"toyworks": [["nutcracker", Vector2(9.6, 9.8), -30, 0.7], ["parcels", Vector2(-4.6, 9.6), 25, 0.9], ["pine_lights", Vector2(-4.0, 13.2), 0, 1.6]],
 	"igloo": [["snow_fort", Vector2(-4.8, 11.6), 40, 2.6], ["lobster_pot", Vector2(9.6, 11.2), 15, 0.7]],
 	"houseboat": [["boat", Vector2(-5.4, 11.0), 60, 1.8], ["anchor", Vector2(9.4, 8.4), -20, 0.6], ["lobster_pot", Vector2(10.8, 9.2), 15, 0.7], ["flamingo", Vector2(-3.2, 9.4), 30, 0.4]],
+	"submarine": [["anchor", Vector2(9.6, 8.6), -20, 0.6], ["lobster_pot", Vector2(-3.4, 9.0), 25, 0.7], ["boat", Vector2(-5.6, 11.4), 60, 1.8], ["golden_toilet", Vector2(11.0, 10.4), -40, 0.7]],
 	"observatory": [["bust", Vector2(9.8, 10.6), -25, 0.8], ["snow_fort", Vector2(-5.0, 11.8), 30, 2.6]],
 }
 
@@ -64,7 +65,7 @@ func _ready() -> void:
 
 ## Is there water behind the house instead of a lawn? See Quay.
 func _is_afloat() -> bool:
-	return yard.house_id == "houseboat"
+	return yard.house_id in ["houseboat", "submarine"]
 
 
 func _add_ground() -> void:

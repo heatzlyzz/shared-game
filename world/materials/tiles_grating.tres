@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://world/materials/tiles.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://world/materials/noise.tres" id="2"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/noise_tex = ExtResource("2")
+shader_parameter/color_a = Color(0.337, 0.365, 0.373, 1)
+shader_parameter/color_b = Color(0.392, 0.424, 0.431, 1)
+shader_parameter/grout = Color(0.184, 0.204, 0.212, 1)
+shader_parameter/tile = Vector2(0.3, 0.3)
+shader_parameter/checker = 1
+shader_parameter/brick_offset = 0
+shader_parameter/roughness = 0.5
