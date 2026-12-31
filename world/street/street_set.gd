@@ -36,6 +36,10 @@ var lighthouse_beam := SpotLight3D.new()
 var truck := Truck.new()
 ## Cars, stands, lanes and lights close to the players.
 var corner := Corner.new()
+## Only in the snow, or null.
+var tree: XmasTree
+## Keeps people off the ice. Snowballs fly over it.
+var pond := StaticBody3D.new()
 
 static var _gathered := {}
 static var _living := {}
@@ -52,6 +56,7 @@ func _ready() -> void:
 	add_child(_solid)
 	_thin.collision_layer = 2
 	add_child(_thin)
+	add_child(pond)
 	_add_sky()
 	if is_harbor():
 		_add_harbor()
@@ -61,8 +66,11 @@ func _ready() -> void:
 	for i in houses.size():
 		if houses[i] != "":
 			_add_house(houses[i], TAU / 6.0 * (i + 1))
-	piece("rink" if is_snowy() else "fountain", Vector3.ZERO, 0.0)
-	wall_cylinder(Vector3.ZERO, 4.0 if is_snowy() else 2.5, 1.2)
+	if is_snowy():
+		_add_pond()
+	else:
+		piece("fountain", Vector3.ZERO, 0.0)
+		wall_cylinder(Vector3.ZERO, 2.5, 1.2)
 	truck.position = Vector3(4.7, 0, 18.5)
 	add_child(truck)
 	wall_box(truck.position + Vector3(0, 1.4, 0.15), Vector3(2.5, 2.8, 8.2), 0.0)
@@ -85,6 +93,19 @@ func order() -> Array:
 
 func is_harbor() -> bool:
 	return Towns.ALL[town].get("is_harbor", false)
+
+
+## The frozen pond with the Christmas tree on its island.
+func _add_pond() -> void:
+	piece("rink", Vector3.ZERO, 0.0)
+	var bank := CylinderShape3D.new()
+	bank.radius = 4.0
+	bank.height = 1.2
+	_add_shape(bank, Vector3.UP * 0.6, 0.0, pond)
+	tree = XmasTree.new()
+	add_child(tree)
+	wall_cylinder(Vector3.ZERO, 1.6, 0.9)
+	_add_shape(XmasTree.shape(), Vector3.ZERO, 0.0, _thin)
 
 
 ## The harbor has no roundabout: its houses lie at the piers. What makes each one float or stand is in HarborLife.

@@ -10,6 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from street_kit import *
 import street_props
 import snow_town
+import snow_tree
 import street_shops
 import street_gaps
 import street_alps
@@ -605,8 +606,8 @@ street_alps.use(globals())
 street_harbor.use(globals())
 street_corner.use(globals())
 PIECES = dict(cottage=cottage, townhouse=townhouse, manor=manor, lighthouse=lighthouse, mansion=mansion, lamp_post=lamp_post, tree=tree, pine=pine, hedge=hedge,
-              mailbox=mailbox, fountain=fountain, padlock=padlock, far_house=far_house, church=church, **street_props.PIECES, **snow_town.PIECES, **street_shops.PIECES, **street_gaps.PIECES, **street_alps.PIECES, **street_harbor.PIECES, **street_corner.PIECES)
-GATHERED = {**street_shops.PIECES, **street_gaps.PIECES, **street_alps.PIECES, **street_harbor.PIECES, **street_corner.PIECES}
+              mailbox=mailbox, fountain=fountain, padlock=padlock, far_house=far_house, church=church, **street_props.PIECES, **snow_town.PIECES, ice_goose=snow_tree.ice_goose, **snow_tree.PIECES, **street_shops.PIECES, **street_gaps.PIECES, **street_alps.PIECES, **street_harbor.PIECES, **street_corner.PIECES)
+GATHERED = {**snow_tree.PIECES, **street_shops.PIECES, **street_gaps.PIECES, **street_alps.PIECES, **street_harbor.PIECES, **street_corner.PIECES}
 GATHERED.pop("washing")  # moves in the wind, so its cloth keeps its names
 folder, only = os.path.dirname(OUT), os.path.splitext(os.path.basename(OUT))[0]
 names = list(PIECES) if only == "all" else only.split("+")
@@ -616,6 +617,8 @@ for name in names:
     model = join(PIECES[name](), name.title().replace("_", ""))
     if name in GATHERED:
         gather(model)
+        if name in snow_tree.PIECES:
+            snow_tree.shade(model)
         for spare in [o for o in bpy.data.objects if o != model]: # shapes that only lent their form
             bpy.data.objects.remove(spare)
         select(model)

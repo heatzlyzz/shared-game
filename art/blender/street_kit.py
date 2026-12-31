@@ -43,7 +43,7 @@ def M(name):
 SURFACES = [("cream", "siding"), ("pink", "siding"), ("mint", "siding"), ("lilac", "siding"), ("white", "siding"), ("teal", "painted"), ("mustard", "painted"), ("red", "painted"), ("sky", "painted"),
             ("snow", "plaster"), ("roof", "shingles"), ("brick", "brick"), ("wood", "wood"), ("bark", "bark"), ("door", "wood"), ("stone", "concrete"), ("soil", "soil"), ("clay", "plaster"),
             ("iron", "steel"), ("gold", "steel"), ("steel", "steel"), ("trim", "painted")]
-ALIVE = ("Window", "Leaf", "Pine", "Ice", "Lamp", "Eye", "Curtain", "Shadowy", "Glass", "Water")
+ALIVE = ("Bulb", "Window", "Leaf", "Pine", "Ice", "Lamp", "Eye", "Curtain", "Shadowy", "Glass", "Water")
 
 
 def gather(obj):

@@ -303,7 +303,10 @@ func _fly(number: int, delta: float) -> void:
 		if hit["position"].distance_to(street.corner.car_spot() + Vector3.UP * 0.8) < 1.9:
 			street.corner.wake(3.0)
 			sounds.play_at("honk", street.corner.car_spot(), -8.0)
-		_burst(number, hit["position"], normal, true)
+		var on_tree := street.tree != null and XmasTree.holds(hit["position"])
+		if on_tree:
+			street.tree.knock(hit["position"], sounds)
+		_burst(number, hit["position"], normal, not on_tree)
 	elif to.y < 0.0:
 		_burst(number, Vector3(to.x, 0.01, to.z), Vector3.UP, true)
 	elif ball["age"] > LIFE:
@@ -369,7 +372,7 @@ func _raise_arm(id: int, is_up: bool) -> void:
 
 
 func _touch(from: Vector3, to: Vector3) -> Dictionary:
-	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 3, [player.get_rid()]))
+	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 3, [player.get_rid(), street.pond.get_rid()]))
 
 
 ## Friends and snowmen are not solid: finds the nearest one the dot is on, or a little beside it.

@@ -277,12 +277,11 @@ def snowman_spy():
 
 
 def rink():
-    """A frozen pond with a snowy bank and a goose made of ice."""
+    """A frozen pond with a snowy bank. The tree of snow_tree.py stands in the middle."""
     out = [drum((0, 0, 0.0), 3.55, 0.1, "Ice", sides=64)]
     for i in range(40):
         a = math.tau * i / 40
         out += heap((math.cos(a) * 3.65, math.sin(a) * 3.65, 0.04), rng.uniform(0.36, 0.6))
-    out += [lathe((0, 0, 0.08), [(0.75, 0), (0.75, 0.3), (0.62, 0.36), (0.6, 0.72), (0.7, 0.8), (0, 0.8)], "IceDark", 8)] + goose((0, 0.1, 0.86), 1.5, "Ice", brows=False)
     return out
 
 
