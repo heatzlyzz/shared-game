@@ -35,6 +35,8 @@ static func price(drop: float) -> int:
 
 ## The nights with books of their own have no doctor on duty.
 func _on_landed(drop: float, is_tough: bool) -> void:
+	if job.phase != Job.Phase.WORK:
+		return
 	var cost := 0 if is_tough or job.shift else mini(price(drop), MOST - bill)
 	bill += cost
 	job.sounds.play("thud", -9.0 if is_tough else -3.0, 0.08)
