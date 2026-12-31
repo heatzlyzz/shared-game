@@ -21,7 +21,7 @@ SIDES = ((1, "L"), (-1, "R"))
 CROWN = Vector((0, 0.01, 1.42))
 UNDER_HAT = 1.448  # above this everybody may wear a hat
 # Everybody has one clear shape: "jaw" is how wide the lower half is, "low" how far it hangs, "square" how boxy, "cheeks" how much they puff,
-# "chin" how far the chin comes forward, how wide it is and how far down, "bones" are cheekbones, "old" presses in smile lines and crow's feet.
+# "chin" how far the chin comes forward, how wide it is and how far down, "bones" are cheekbones, "line" is a sharp jaw, "old" presses in smile lines and crow's feet.
 FACES = {
     "rookie": {"jaw": 1.02, "low": 0.008, "cheeks": 1.1, "ears": 1.2, "chin": (0.022, 0.062, 0.0), "nose": [((0, -0.216, -0.046), 0.028), ((0, -0.244, -0.072), 0.041)], "flat": (1.2, 0.95, 0.88)},
     "cat": {"jaw": 0.66, "low": 0.02, "cheeks": 0.5, "ears": 0.85, "chin": (0.012, 0.036, 0.004), "bones": 0.7, "nose": [((0, -0.205, -0.045), 0.013), ((0, -0.236, -0.072), 0.02)], "flat": (1.1, 0.95, 0.75)},
@@ -31,7 +31,7 @@ FACES = {
     "granny": {"jaw": 1.1, "low": 0.0, "cheeks": 1.4, "ears": 0.95, "chin": (0.026, 0.045, -0.006), "old": 1.0, "nose": [((0, -0.216, -0.05), 0.024), ((0, -0.25, -0.082), 0.038)], "flat": (1.15, 1.0, 0.9)},
     "baker": {"jaw": 1.2, "low": 0.014, "cheeks": 1.6, "ears": 0.75, "chin": (0.03, 0.055, -0.024), "double": 1.0, "nose": [((0, -0.24, -0.068), 0.036)], "flat": (1.15, 0.95, 0.9)},
     "dot": {"jaw": 0.86, "low": 0.0, "cheeks": 1.0, "ears": 1.05, "chin": (0.018, 0.035, 0.0), "old": 0.8, "nose": [((0, -0.212, -0.045), 0.016), ((0, -0.24, -0.074), 0.028)], "flat": (1.15, 0.95, 0.85)},
-    "heat": {"jaw": 0.9, "low": 0.024, "square": 0.7, "cheeks": 0.15, "ears": 0.9, "chin": (0.026, 0.06, 0.002), "bones": 1.0, "nose": [((0, -0.214, -0.034), 0.02), ((0, -0.244, -0.072), 0.031)], "flat": (1.15, 0.9, 0.82)},
+    "heat": {"jaw": 0.85, "low": 0.016, "cheeks": 0.45, "ears": 0.9, "chin": (0.022, 0.06, 0.0), "bones": 0.5, "line": 1.0, "nose": [((0, -0.214, -0.034), 0.02), ((0, -0.244, -0.072), 0.031)], "flat": (1.15, 0.9, 0.82)},
 }
 # Noses, brows and hair anybody can choose, by their names in shared/looks.gd.
 NOSES = {
@@ -46,7 +46,7 @@ HAIRS = ("messy", "curly", "bun", "pony", "bob", "mohawk", "braids", "afro")
 # How far the upper lids hang open (nearer to 0 is sleepier), and how they slant.
 LIDS = {"rookie": (-0.74, -0.03), "cat": (-0.5, 0.16), "muscle": (-0.4, 0.05), "professor": (-0.98, -0.08), "acrobat": (-0.56, 0.12), "granny": (-0.62, -0.18), "baker": (-0.84, -0.08), "dot": (-0.66, -0.1), "heat": (-0.5, 0.1)}
 BROWS = {"rookie": (1.25, 0.016, 0, 0, 0), "cat": (0.7, 0.0, 0, -0.022, -0.006), "muscle": (1.75, 0.0, 0, -0.008, 0), "professor": (1.35, 0.022, 0, 0, 0), "acrobat": (0.7, 0.03, 0, 0, 0), "granny": (0.7, 0.02, 0, 0, 0),
-         "baker": (0.95, 0.026, 0, 0, 0), "dot": (0.8, 0.014, 0, 0.006, 0), "heat": (1.3, 0.006, 0, -0.016, 0.012),
+         "baker": (0.95, 0.026, 0, 0, 0), "dot": (0.8, 0.014, 0, 0.006, 0), "heat": (1.1, 0.012, 0, -0.012, 0.012),
          "thin": (0.5, 0.036, 0, 0.018, 0.012), "thick": (2.0, 0.012, 0, 0, 0), "angry": (1.35, 0.0, 0, -0.026, 0.026), "one": (1.35, 0.004, 0, -0.004, 0)}
 
 
@@ -65,6 +65,9 @@ def toy_head(s, at, look, ears=True):
     if look.get("chin"):
         out, wide, drop = look["chin"]
         s.add(s.ellipse(p(0, -0.096 - out, -0.182 - low * 0.8 - drop), (wide * 1.1, 0.05, 0.042)), 0.085)
+    if look.get("line"):  # from below the ear, around the corner of the jaw, to the chin
+        s.add(s.line([p(0.142, 0.03, -0.08), p(0.13, 0.0, -0.17), p(0.098, -0.078, -0.194 - low * 0.5), p(0.05, -0.128, -0.204 - low * 0.5)], [0.03, 0.03, 0.027, 0.026], True), 0.06)
+        s.add(s.block(p(0, -0.13, -0.196 - low * 0.5), (0.058, 0.034, 0.028), 0.022), 0.06)
     if look.get("double"):
         s.add(s.ellipse(p(0, -0.09, -0.232 - low), (0.125, 0.085, 0.04)), 0.02)
     # a brow over sockets, so the eyes lie in the face and not on it
@@ -194,6 +197,7 @@ def hair_of(kind, bald, hair, light):
             "curly": lambda x, y, z: min(z - (1.5 - max(0.0, y + 0.05) * 2.0), z - 1.25),
             "mohawk": lambda x, y, z: min(z - (1.5 - max(0.0, y + 0.04) * 1.7), z - 1.3),
             "afro": lambda x, y, z: min(z - (1.5 - max(0.0, y + 0.05) * 2.0), z - 1.25),
+            "heat": lambda x, y, z: min(z - (1.525 - max(0.0, y + 0.05) * 2.6), z - 1.27),
             "baker": lambda x, y, z: min(z - 1.33, y - 0.0, 1.45 + 0.1 * y - z)}.get(kind, lambda x, y, z: min(z - (1.49 - max(0.0, y + 0.05) * 1.9), z - 1.27))
     low.append(patch(bald, hair, line, 0.002, 0.007 if kind in ("muscle", "mohawk") else 0.012))
     if kind == "rookie":
@@ -242,30 +246,54 @@ def hair_of(kind, bald, hair, light):
             c = lambda q, r: bun + Vector((math.sin(q) * r, math.cos(q) * r * 0.75, math.cos(q) * r * 0.65))
             high.append(strand([c(t, 0.02) + Vector((0, 0.03, 0.036)), c(t + 0.7, 0.045) + Vector((0, 0.018, 0.02)), c(t + 1.3, 0.052) - Vector((0, 0.008, 0.012))], [0.01, 0.02, 0.006], light if i % 3 == 0 else hair, 7, 3))
         high.append(ring(spot(180, 68, 0.028), 0.034, 0.0095, material("BandanaRed", (0.78, 0.1, 0.1), 0.9), (-24, 0, 0)))
-    elif kind == "heat":  # long black spikes in every direction, some of them purple
-        for i in range(11):  # long ones down the neck, ends flicking out
-            a = 92 + 176 * i / 10
-            way = 1 if a < 180 else -1
-            low.append(lock([(a, 38, 0.0), (a, 14, 0.022), (a + 3 * way, -14, 0.03), (a + 6 * way, -36 - 8 * (i % 2), 0.075 + 0.02 * (i % 2))], [0.032, 0.054, 0.044, 0.002], light if i in (3, 8) else hair, 0.55, 10, 5))
-        for w in (1, -1):
-            low.append(lock([(w * 80, 26, 0.002), (w * 76, 8, 0.012), (w * 70, -8, 0.011), (w * 62, -21, 0.008)], [0.024, 0.034, 0.025, 0.003], hair, 0.5, 9, 5))
-        high.append(ball(CROWN + Vector((0, 0.028, 0.045)), (0.219, 0.202, 0.19), hair, detail=28))
-        # the fringe: thick at the root, over the hairline from temple to temple, all blown to one side
-        for i, (a, tip) in enumerate(((66, 8), (52, 17), (39, 12), (26, 20), (13, 11), (0, 18), (-13, 9), (-27, 17), (-41, 12), (-55, 19), (-68, 7))):
-            high.append(lock([(a + 13, 62, 0.02), (a + 9, 48, 0.066), (a + 3, 33, 0.066), (a - 5, tip + 6, 0.05), (a - 11, tip, 0.042)], [0.032, 0.056, 0.05, 0.026, 0.002], light if i in (3, 7) else hair, 0.5, 12, 5))
-        # first the big ones that make the shape, blown back and a little to one side: from, to, how long
-        big = ((12, 56, 26, 80, 0.29, 0), (-24, 54, -34, 74, 0.26, 1), (50, 50, 66, 63, 0.26, 1), (-60, 48, -82, 60, 0.25, 0), (92, 47, 112, 50, 0.25, 0),
-               (-98, 46, -120, 47, 0.24, 0), (140, 46, 150, 42, 0.27, 1), (-140, 46, -146, 40, 0.26, 0), (180, 50, 180, 44, 0.3, 0), (80, 74, 120, 78, 0.31, 0),
-               (-90, 76, -150, 76, 0.29, 1), (170, 74, 176, 64, 0.33, 0))
-        for a, e, a2, e2, long_, bright in big:
-            high.append(lock([(a, e, 0.0), (a + (a2 - a) * 0.25, e + (e2 - e) * 0.2, long_ * 0.36), (a + (a2 - a) * 0.6, e + (e2 - e) * 0.55, long_ * 0.74), (a2, e2, long_)], [0.066, 0.078, 0.044, 0.002], light if bright else hair, 0.72, 12, 7))
-        for i in range(8):  # then those in between
-            a = 92 + 176 * i / 7
-            back_ = math.cos(math.radians(a)) * -1.4 * (1 if a < 180 else -1) + (0.6 if a < 180 else -0.6)
-            k = 0.115 + 0.025 * (i % 3) if 0 < i < 7 else 0.085
-            high.append(lock([(a, 34, 0.005), (a + 4 * back_, 24, k * 0.45), (a + 10 * back_, 11, k * 0.75), (a + 16 * back_, 0 - 5 * (i % 2), k)], [0.045, 0.058, 0.036, 0.002], light if i in (2, 5) else hair, 0.62, 10, 6))
-        for a, e, k in ((30, 66, 0.15), (-5, 68, 0.17), (72, 60, 0.15), (-45, 64, 0.14), (118, 60, 0.16), (-118, 62, 0.15), (160, 60, 0.17), (-160, 58, 0.16)):  # and a few small ones
-            high.append(lock([(a, e, 0.01), (a + 3, e + 5, k * 0.6), (a + 8, e + 12, k)], [0.034, 0.034, 0.002], hair, 0.7, 9, 5))
+    elif kind == "heat":  # longer black hair, combed down, with bangs
+        polar = lambda a, e: Vector((math.sin(math.radians(a)) * math.cos(math.radians(e)), -math.cos(math.radians(a)) * math.cos(math.radians(e)), math.sin(math.radians(e))))
+
+        def swept(ways, wide, mat, lifts, flat=0.36, sides=9):
+            """A lock over these directions: lies flat on the head, with a soft ridge in the middle and a round end."""
+            points = []
+            for way, lift in zip(ways, lifts):
+                way = Vector(way).normalized()
+                points.append(under_hair.tree.ray_cast(CROWN + way * 2, -way)[0] + way * lift)
+            line = curve(points, 6)
+            verts, faces, count = [], [], len(line)
+            for i, at in enumerate(line):
+                along = (line[min(i + 1, count - 1)] - line[max(i - 1, 0)]).normalized()
+                out = at - CROWN
+                out = (out - along * out.dot(along)).normalized()
+                side, t = along.cross(out), i / (count - 1)
+                r = wide * (0.7 + 0.3 * math.sin(min(1.0, t / 0.3) * math.pi / 2)) * math.sqrt(max(0.0, 1 - max(0.0, (t - 0.45) / 0.55) ** 2.4)) + 0.001
+                for j in range(sides):
+                    turn = math.tau * j / sides + math.pi / 2
+                    verts.append(at + side * math.cos(turn) * r + out * math.sin(turn) * r * flat * (1.2 if j == 0 else 1.0))
+                if i:
+                    p, q = (i - 1) * sides, i * sides
+                    faces += [(p + j, p + (j + 1) % sides, q + (j + 1) % sides, q + j) for j in range(sides)]
+            verts += [line[0], line[-1]]
+            for j in range(sides):
+                faces += [(len(verts) - 2, (j + 1) % sides, j), (len(verts) - 1, (count - 1) * sides + j, (count - 1) * sides + (j + 1) % sides)]
+            return shape(verts, faces, mat)
+
+        for i in range(11):  # down to the collar, tucked in at the end
+            a = 96 + 168 * i / 10
+            low.append(swept([polar(a, 34), polar(a, 14), polar(a, -8), polar(a, -26), polar(a + (180 - a) * 0.05, -43 - 3 * (i % 2))], 0.047, light if i % 3 == 1 else hair, (0.0, 0.012, 0.022, 0.026, 0.02), 0.42))
+        for w in (1, -1):  # in front of the ears
+            low.append(swept([polar(w * 86, 28), polar(w * 80, 12), polar(w * 75, -4), polar(w * 71, -18), polar(w * 68, -30)], 0.03, hair, (0.0, 0.008, 0.012, 0.012, 0.01), 0.42))
+        high.append(ball(CROWN + Vector((0, 0.026, 0.036)), (0.216, 0.2, 0.184), hair, detail=28))
+        front, back = Vector((-0.1, -0.5, 1.0)), Vector((-0.06, 0.62, 0.95))
+        for w, count in ((1, 8), (-1, 7)):
+            for i in range(count):  # from the crown down, on both sides, the front ones last so they lie on top
+                u = 1 - i / (count - 1)
+                root, a = front.lerp(back, u), math.radians(66 + 106 * u)
+                side, up = Vector((w * math.sin(a), -math.cos(a), 0)), 0.005 * (i % 2)
+                ways = [root, root.normalized() * 0.62 + side * 0.55 + Vector((0, 0, 0.12)), side + Vector((0, 0, 0.42)), side, side + Vector((0, 0, -0.42 - 0.22 * u))]
+                high.append(swept(ways, 0.066 if 0 < i < count - 1 else 0.056, light if i % 3 == 1 else hair, (0.02, 0.034 + up, 0.037 + up, 0.034 + up, 0.022 + up)))
+        for i in (0, 10, 1, 9, 2, 8, 4, 6, 3, 7, 5):  # the bangs stop at the eyebrows, and get longer towards the temples
+            a = -68 + 136 * i / 10
+            end = 15.5 - 26 * max(0.0, (abs(a) - 32) / 36) ** 1.3 + (1.6, -1.2, 0.6)[i % 3]
+            up = 0.005 * (i % 3)
+            high.append(swept([polar(a * 0.7 + 12, 72), polar(a * 0.92 + 7, 54), polar(a + 3, 40), polar(a - 1, (40 + end) / 2), polar(a - 5, end)], 0.047 if abs(a) < 60 else 0.042, light if i % 3 == 1 else hair,
+                              (0.022 + up, 0.044 + up, 0.052 + up, 0.05 + up, 0.04 + up)))
     elif kind == "professor":
         for i in range(26):  # bald on top, a storm at the sides
             a = 74 + 212 * i / 25
@@ -507,7 +535,7 @@ def make_head(who, body=None):
     line_ = material("LidLine", (0.2, 0.1, 0.08), 0.6)
     # height, middle, width, how far open, how far the corners go up, and how much one corner goes up more
     smile = {"rookie": (1.292, 0.012, 0.092, 0.062, 0.022, 0.01), "cat": (1.272, 0.008, 0.056, 0.0, 0.02, 0.008), "muscle": (1.272, 0.0, 0.082, 0.034, 0.008, 0.0), "professor": (1.272, 0.0, 0.052, 0.032, 0.012, -0.004),
-             "acrobat": (1.275, 0.0, 0.088, 0.062, 0.022, 0.0), "granny": (1.268, 0.0, 0.06, 0.0, 0.022, 0.0), "baker": (1.288, 0.0, 0.074, 0.046, 0.022, 0.0), "dot": (1.276, 0.006, 0.036, 0.0, 0.012, 0.006), "heat": (1.27, 0.014, 0.074, 0.03, 0.014, 0.016)}[who]
+             "acrobat": (1.275, 0.0, 0.088, 0.062, 0.022, 0.0), "granny": (1.268, 0.0, 0.06, 0.0, 0.022, 0.0), "baker": (1.288, 0.0, 0.074, 0.046, 0.022, 0.0), "dot": (1.276, 0.006, 0.036, 0.0, 0.012, 0.006), "heat": (1.266, 0.014, 0.06, 0.024, 0.012, 0.014)}[who]
     at = (0.0, -0.2, 1.262)
     part(name("MouthSmile"), toy_smile(on, *smile, inside, white, red, gold if who == "muscle" else None, lipstick), at, head)
     part(name("MouthOh"), toy_oh(on, inside, red, lipstick), at, head)

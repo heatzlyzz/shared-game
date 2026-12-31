@@ -15,7 +15,7 @@ others = [who for who in FACES if who != "rookie"]
 for who in others:
     head, _ = make_head(who)
     shrink([head] + list(head.children_recursive))
-settle({"%s_%s" % (name, who): most for who in others for name, most in {**SIZES, **({"Hat_none": 9500, "Hair": 4500} if who == "heat" else {})}.items()})
+settle({"%s_%s" % (name, who): most for who in others for name, most in {**SIZES, **({"Hat_none": 19000, "Hair": 7500} if who == "heat" else {})}.items()})
 for who in others:  # one at a time, or they shade each other
     away = [o for o in bpy.data.objects if o.type == "MESH" and not o.name.endswith("_" + who)]
     mine = [o.name for o in bpy.data.objects if o.type == "MESH" and o.name.endswith("_" + who)]

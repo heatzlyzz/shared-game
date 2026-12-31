@@ -396,7 +396,7 @@ robe += [strand([knot_, knot_ + Vector((w * 0.05, -0.02, -0.06)), knot_ + Vector
 wear("Outfit_bathrobe", robe, BODY)
 for half, start, end in HALVES:
     wear(half + "bathrobe", [collar_roll(start, end, 0.19, 0.895, 0.05, stripe_)], BODY)
-# --- HEAT_CAUTION: a beanie with a little skull, half a skull for a mask, crossed bones and a vest full of pockets ---
+# --- HEAT_CAUTION: a headset, crossed bones and a vest full of pockets ---
 bone = material("Bone", (0.93, 0.89, 0.97), 0.55)
 violet, deep_violet = material("HeatViolet", (0.36, 0.13, 0.82), 0.7), material("HeatDark", (0.075, 0.045, 0.15), 0.8)
 glow = material("HeatGlow", (0.62, 0.42, 1.0), 0.5, emission=0.35)
@@ -429,47 +429,54 @@ def small_skull(at, size, out):
     return pieces
 
 
-# a knitted ski mask over the whole head, with a jaw printed on it, and a headset on top
-wool, wool_violet = cloth(material("SkiBlack", (0.028, 0.02, 0.05), 0.95), "knit", 0.8), cloth(material("SkiViolet", (0.34, 0.09, 0.78), 0.9), "knit", 0.7)
-rubber, print_ = material("BootRubber", (0.055, 0.05, 0.07), 0.6), material("SkiPrint", (0.93, 0.89, 0.97), 0.8)
-under = skull("heat", None, 5200, True, False)
-hole = lambda dx, dz, rx, rz: (math.hypot(dx / rx, dz / rz) - 1) * min(rx, rz)
-sees = lambda x, z: min(hole(abs(x) - EYE_AT[1].x, z - 1.405, 0.104, 0.099), max(abs(z - 1.425) - 0.05, abs(x) - 0.05))
-talks = lambda x, z: hole(x - 0.006, z - 1.259, 0.092, 0.053)
-front_ = lambda y, d: d if y < 0.03 else 1.0
-knitted_ = patch(under, wool, lambda x, y, z: front_(y, min(sees(x, z), talks(x, z))), 0.003, 0.01, 1)
-slim(knitted_, 9000)
-hot = [boxwrap(knitted_)]
-rim = lambda d, at, wide: min(d - at, at + wide - d)
-hot += [patch(under, wool_violet, lambda x, y, z: front_(y, 1) * 0 + (rim(sees(x, z), -0.004, 0.02) if y < 0.03 and talks(x, z) > 0.004 else -1), 0.009, 0.009, 3),
-        patch(under, wool_violet, lambda x, y, z: rim(talks(x, z), -0.004, 0.017) if y < 0.03 and sees(x, z) > 0.006 else -1, 0.009, 0.009, 3)]
-hot += [patch(under, print_, lambda x, y, z: min(rim(talks(x, z), 0.021, 0.028), 0.0098 - abs((x + 0.006) % 0.026 - 0.013), 0.095 - abs(x), 1.245 - z) if y < 0.0 else -1, 0.0125, 0.003, 4)]
-hot += [patch(under, wool_violet, lambda x, y, z: min(z - 1.532, 1.556 - z), 0.0115, 0.004, 3), patch(under, wool_violet, lambda x, y, z: min(z - 1.568, 1.578 - z), 0.0115, 0.004, 3)]
-hot += small_skull(tuple(Surface(under).front(0, 1.538, 0.034)), 0.045, (0, -1, 0.55))
+# a big gaming headset that sits on the hair: thick pads, square cups, two rods on each side and a wide padded band
+rubber, pad_ = material("BootRubber", (0.055, 0.05, 0.07), 0.6), cloth(material("HeadsetPad", (0.05, 0.04, 0.075), 0.95), "knit", 0.5)
+shell_, steel_ = material("HeadsetShell", (0.03, 0.026, 0.042), 0.32), material("HeadsetSteel", (0.42, 0.2, 0.85), 0.28, 0.6)
+
+
+def slab(at, size, round_, mat, tilt=0.0, triangles=700):
+    """A box with round edges."""
+    s = Sculpt(tuple(-q * 1.25 - 0.006 for q in size), tuple(q * 1.25 + 0.006 for q in size), 0.0042)
+    s.add(s.block((0, 0, 0), size, round_))
+    made = s.mesh(mat, triangles)
+    made.data.transform(Matrix.Translation(at) @ Matrix.Rotation(math.radians(tilt), 4, "X"))
+    return made
+
+
+def over_head(rx, rz, wide, thick, mat, start, end, mid=1.46, y=0.014):
+    """Over the head from side to side, with a flat round-edged section."""
+    verts, faces, steps, sides = [], [], 36, 14
+    for i in range(steps + 1):
+        t = i / steps
+        a = math.radians(start + (end - start) * t)
+        out = Vector((math.cos(a) / rx, 0, math.sin(a) / rz)).normalized()
+        at = Vector((math.cos(a) * rx, y, mid + math.sin(a) * rz))
+        k = min(1.0, 0.55 + 3.0 * min(t, 1 - t))
+        for j in range(sides):
+            q = math.tau * j / sides
+            c, d = math.cos(q), math.sin(q)
+            verts.append(at + Vector((0, 1, 0)) * math.copysign(abs(c) ** 0.6, c) * wide * k + out * math.copysign(abs(d) ** 0.7, d) * thick)
+        if i:
+            faces += [((i - 1) * sides + j, (i - 1) * sides + (j + 1) % sides, i * sides + (j + 1) % sides, i * sides + j) for j in range(sides)]
+    faces += [tuple(range(sides - 1, -1, -1)), tuple(steps * sides + j for j in range(sides))]
+    return shape(verts, faces, mat)
+
+
+hot = [over_head(0.284, 0.202, 0.036, 0.013, pad_, 26, 154), over_head(0.296, 0.216, 0.03, 0.008, shell_, 14, 166), over_head(0.303, 0.2235, 0.008, 0.004, steel_, 34, 146)]
 for w in (1, -1):
-    cup = Vector((w * 0.258, 0.014, 1.378))
-    hot += [ball(cup, (0.03, 0.06, 0.068), rubber, detail=24), ball(cup + Vector((w * 0.02, 0, 0)), (0.022, 0.05, 0.057), violet, detail=24), ball(cup + Vector((w * 0.036, 0, 0)), (0.012, 0.028, 0.032), rubber, detail=18)]
-    hot += [strand([cup + Vector((w * 0.014, 0, 0.04)), cup + Vector((w * 0.018, 0, 0.1)), cup + Vector((w * 0.008, 0, 0.14))], [0.0125, 0.0125, 0.0125], rubber, 10, 4)]
-bow_ = [Vector((math.cos(a) * 0.266, 0.014, 1.46 + math.sin(a) * 0.17)) for a in arc(0, math.pi, 24)]
-hot += [strand(bow_, [0.017, 0.021, 0.021, 0.017], rubber, 14, 1, 1.0), strand([p + (p - Vector((0, 0.014, 1.46))).normalized() * 0.009 for p in bow_[4:-4]], [0.0135] * 2, violet, 12, 1)]
-cup = Vector((-0.258, 0.014, 1.378))
-hot += [strand([cup + Vector((-0.024, -0.03, -0.04)), Vector((-0.275, -0.12, 1.275)), Vector((-0.2, -0.235, 1.216)), Vector((-0.128, -0.282, 1.208))], [0.008, 0.007, 0.007, 0.007], rubber, 8, 6), ball((-0.122, -0.284, 1.208), (0.025, 0.018, 0.018), rubber, detail=14), ball((-0.142, -0.276, 1.208), (0.009, 0.0195, 0.0195), violet, detail=14)]
-bpy.data.objects.remove(under)
+    cup = Vector((w * 0.262, 0.016, 1.372))
+    hot += [slab(cup, (0.028, 0.076, 0.09), 0.027, pad_, 6, 900), slab(cup + Vector((w * 0.034, 0.002, 0)), (0.024, 0.07, 0.084), 0.022, shell_, 6, 900),
+            slab(cup + Vector((w * 0.056, 0.002, 0)), (0.01, 0.052, 0.065), 0.009, steel_, 6, 600), slab(cup + Vector((w * 0.064, 0.002, 0)), (0.008, 0.04, 0.052), 0.007, shell_, 6, 500)]
+    hot += [slab(cup + Vector((w * 0.072, 0.002 - 0.003 * i, 0.026 * i)), (0.003, 0.026, 0.0052), 0.002, glow, 6, 120) for i in (-1, 0, 1)]
+    for y in (-0.024, 0.032):  # the rods it slides on
+        hot.append(strand([cup + Vector((w * 0.034, y, 0.07)), cup + Vector((w * 0.034, y * 0.95, 0.125)), Vector((w * 0.284, 0.014 + y * 0.7, 1.535))], [0.0075] * 3, steel_, 10, 5))
+        hot.append(slab(cup + Vector((w * 0.036, y, 0.084)), (0.013, 0.013, 0.012), 0.005, shell_, 0, 160))
+cup = Vector((-0.262, 0.016, 1.372))  # the microphone, on an arm that turns
+hot += [ball(cup + Vector((-0.052, -0.05, -0.052)), (0.017, 0.021, 0.021), shell_, detail=16), ball(cup + Vector((-0.064, -0.05, -0.052)), (0.009, 0.013, 0.013), steel_, detail=14),
+        strand([cup + Vector((-0.05, -0.055, -0.058)), Vector((-0.302, -0.13, 1.268)), Vector((-0.222, -0.245, 1.216)), Vector((-0.142, -0.292, 1.21))], [0.013, 0.0105, 0.01, 0.01], shell_, 10, 7),
+        ball((-0.128, -0.296, 1.21), (0.034, 0.024, 0.024), pad_, detail=18), ring((-0.156, -0.286, 1.21), 0.0155, 0.0045, steel_, (0, 90, -20))]
 wear("Hat_heat", hot)
 
-faced = skull("heat", None, 5200, True, False)
-round_hole = lambda x, y, z, r: min(math.hypot(x - s * EYE_AT[1].x, z - EYE_AT[1].z) for s in (-1, 1)) - EYE * r
-# cheekbones, with a row of broken teeth below them, and a crack over one eye
-edge = lambda x: 1.31 + 0.045 * math.exp(-(x / 0.045) ** 2) + 0.075 * max(0.0, abs(x) - 0.15) + 0.011 * (1 if abs(x) * 38 % 1.0 < 0.2 and abs(x) > 0.1 else 0)
-socket = lambda x, z: math.hypot((abs(x) - EYE_AT[1].x - 0.002) / 1.1, (z - EYE_AT[1].z + 0.004) - 0.22 * (abs(x) - EYE_AT[1].x)) - EYE * 1.27  # slanted: it looks cross
-zig = lambda z: 0.012 * abs((z * 34) % 2.0 - 1.0)
-crack = lambda x, z: max(abs(x + 0.118 - zig(z) - 0.3 * (z - 1.5)) - 0.0045 * min(1.0, max(-0.5, (z - 1.455) / 0.03)), 1.474 - z if x < -0.4 else -1)
-inside = lambda x, y, z, grow: min(1.507 + grow - z, z - edge(x) + grow, -0.075 + grow - y)
-half = [patch(faced, deep_violet, lambda x, y, z: min(inside(x, y, z, 0.006), round_hole(x, y, z, 0.88) if y < 0 else 1), 0.002, 0.009, 2),
-        patch(faced, bone, lambda x, y, z: min(inside(x, y, z, 0.0), socket(x, z) if y < 0 else 1, crack(x, z)), 0.009, 0.008, 3),
-        patch(faced, deep_violet, lambda x, y, z: min(1.43 - z, z - 1.392, y + 0.08), 0.001, 0.005, 1)]
-wear("Face_skull", half)
-bpy.data.objects.remove(faced)
 
 crossed = [a_bone((w * 0.26, 0.29 + 0.03 * w, 0.5), (-w * 0.3, 0.25 + 0.03 * w, 1.13), 0.043) for w in (1, -1)]
 crossed += [strand([(-0.06, 0.25, 0.75), (0.0, 0.33, 0.84), (0.06, 0.25, 0.9)], [0.02] * 3, violet, 10, 4, 0.6), strand([(0.06, 0.25, 0.75), (0.0, 0.345, 0.82), (-0.06, 0.25, 0.9)], [0.02] * 3, violet, 10, 4, 0.6)]
@@ -621,7 +628,7 @@ for obj in HEAD + BODY:
     obj.data.transform((smaller if obj in HEAD else Matrix()) @ obj.matrix_world)
     obj.matrix_world = Matrix()
     most = 7000 if obj in HEAD or obj.name.startswith("Back_") else 3600
-    most = 26000 if obj.name == "Hat_heat" else 9500 if obj.name in ("Face_skull", "Outfit_heat") else most
+    most = 9000 if obj.name == "Hat_heat" else 9500 if obj.name in ("Outfit_heat",) else most
     if len(obj.data.polygons) > most * 0.8:
         slim(obj, most)
 for obj in KIT:

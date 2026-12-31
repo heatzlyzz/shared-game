@@ -22,7 +22,7 @@ const ITEMS := {
 		"plume": {"name": "Circus plume", "cost": 0, "from": "acrobat"},
 		"curlers": {"name": "Hair curlers", "cost": 0, "from": "granny"},
 		"chef": {"name": "Risen dough hat", "cost": 0, "from": "baker"},
-		"heat": {"name": "Ski mask and headset", "cost": 0, "from": "heat"},
+		"heat": {"name": "Headset", "cost": 0, "from": "heat"},
 	},
 	"face": {
 		"none": {"name": "Just a face", "cost": 0},
@@ -33,7 +33,6 @@ const ITEMS := {
 		"beard": {"name": "Mighty beard", "cost": 0, "from": "muscle"},
 		"specs": {"name": "Reading glasses", "cost": 0, "from": "professor"},
 		"jars": {"name": "Jam jar glasses", "cost": 0, "from": "dot"},
-		"skull": {"name": "Half a skull", "cost": 0, "from": "heat"},
 	},
 	"outfit": {
 		"classic": {"name": "Classic stripes", "cost": 0, "Shirt": Color("21212b"), "Stripe": Color("f0ede6"), "Pants": Color("292e45"), "Glove": Color("f2ac1e"), "Shoe": Color("d1332a")},

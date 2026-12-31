@@ -13,7 +13,7 @@ const STYLES := preload("res://shared/models/burglar_styles.glb")
 ## Which head part is chosen by which slot of the look.
 const STYLED := {"Hair": "hair", "Hat_none": "hair", "Nose": "nose", "BrowL": "brows", "BrowR": "brows"}
 ## Hats that are hair themselves, and the only hair that fits under them.
-const HAIR_HATS := {"heat": "bald", "wild": "professor", "curlers": "granny"}
+const HAIR_HATS := {"wild": "professor", "curlers": "granny"}
 const KIT := "Kit_"
 const HEAD_PARTS := ["Head", "BrowL", "BrowR", "LidL", "LidR", "UnderL", "UnderR", "MouthSmile", "MouthOh", "MouthWorry", "Hat_none", "Face_mask", "Nose", "Hair"]
 ## Where an ankle is on the plain body.
@@ -163,10 +163,6 @@ func set_look(look: Dictionary) -> void:
 		var split := part_name.split("_")
 		if split.size() == 2:
 			_parts[part_name].visible = look.get(split[0].to_lower(), "") == split[1]
-	if look["hat"] == "heat":  # a ski mask covers the whole face
-		for part_name: String in _parts:
-			if part_name.begins_with("Face_"):
-				_parts[part_name].hide()
 	# A beard and a cape cover what somebody wears round the neck.
 	for part_name: String in _parts:
 		if part_name.begins_with("Front_"):
@@ -179,8 +175,8 @@ func set_look(look: Dictionary) -> void:
 		if not _plain.has("Own" + foot):
 			_plain["Own" + foot] = _plain[foot]
 		_plain[foot] = _plain.get("%s%s_%s" % [KIT, look["outfit"], foot], _plain["Own" + foot])
-	# Any hat squashes the hair.
-	_parts["Hat_none"].visible = look["hat"] == "none"
+	# Any hat squashes the hair, but not a headset.
+	_parts["Hat_none"].visible = look["hat"] in ["none", "heat"]
 	_who = look.get("who", Burglars.ROOKIE)
 	_walk = WALKS.get(_who, WALKS["rookie"])
 	for part_name: String in HEAD_PARTS:
