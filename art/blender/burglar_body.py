@@ -12,12 +12,12 @@ BACK = Vector((0, 0.045, -0.14))
 
 
 def jumper(mat, triangles):
-    """A pear with narrow shoulders and a proud belly."""
+    """Real shoulders over a soft belly."""
     s = Sculpt((-0.33, -0.31, 0.42), (0.33, 0.31, 1.0), 0.0075)
-    s.add(s.ellipse((0, 0.005, 0.8), (0.165, 0.142, 0.17)))
-    s.add(s.line([(0, 0.006, 0.88), (0.12, 0.004, 0.872)], [0.074, 0.078], True), 0.05)
-    s.add(s.ellipse((0, -0.012, 0.605), (0.236, 0.2, 0.165)), 0.12)
-    s.add(s.ellipse((0, -0.07, 0.6), (0.17, 0.165, 0.12)), 0.06)
+    s.add(s.ellipse((0, 0.005, 0.79), (0.176, 0.145, 0.175)))
+    s.add(s.line([(0, 0.006, 0.89), (0.128, 0.004, 0.872)], [0.082, 0.083], True), 0.05)
+    s.add(s.ellipse((0, -0.012, 0.605), (0.222, 0.19, 0.165)), 0.12)
+    s.add(s.ellipse((0, -0.06, 0.585), (0.165, 0.155, 0.12)), 0.06)
     return s.mesh(mat, triangles)
 
 

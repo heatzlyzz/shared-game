@@ -35,7 +35,7 @@ void fragment() {
 	if (is_sleeve) {
 		// Along the arm, and around it.
 		vec3 p = vec3(abs(at.x), at.yz);
-		vec3 along = normalize(vec3(0.095, -0.145, 0.0));
+		vec3 along = normalize(start > 0.0 ? vec3(0.037, -0.135, 0.039) : vec3(0.095, -0.145, 0.0));
 		vec3 side = p - along * dot(p, along);
 		spot = vec2(atan(side.z, dot(side, vec3(0.836, 0.548, 0.0))) * 0.0713, dot(p, along) + start);
 	} else {
@@ -45,7 +45,7 @@ void fragment() {
 	}
 	float on = 0.0;
 	if (kind == 1) {
-		on = bands(spot.y - 0.044, 0.176);
+		on = bands(spot.y - (is_sleeve ? 0.016 : 0.044), 0.176);  // no edge right on the elbow
 	} else if (kind == 2) {
 		on = bands(spot.y, 0.3);
 	} else if (kind == 3 || kind == 5) {
@@ -57,7 +57,7 @@ void fragment() {
 	} else if (kind == 4) {
 		on = mod(floor(spot.x / 0.063) + floor(spot.y / 0.06), 2.0);
 	}
-	if (!is_sleeve && (at.y > 0.905 || at.y < 0.512 && at.y > 0.44)) {  // collar and hem
+	if (!is_sleeve && (at.y > 0.905 || at.y < 0.535 && at.y > 0.44)) {  // collar and hem
 		on = 0.0;
 	}
 	if (is_sleeve && spot.y > 0.36) {  // the seams on the glove

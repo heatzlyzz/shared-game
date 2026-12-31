@@ -15,22 +15,22 @@ from burglar_body import BIG
 from people import *
 
 EYES = (0, 0, 1.405)
-EYE = 0.086
-EYE_AT = {s: Vector((s * 0.083, -0.142, 1.392)) for s in (1, -1)}
+EYE = 0.073
+EYE_AT = {s: Vector((s * 0.081, -0.143, 1.394)) for s in (1, -1)}
 SIDES = ((1, "L"), (-1, "R"))
 CROWN = Vector((0, 0.01, 1.42))
 UNDER_HAT = 1.448  # above this everybody may wear a hat
-# Smooth toy heads. Everybody has one clear shape: "jaw" and "top" are how wide the lower and the upper half are, "low" how far the chin hangs,
-# "square" how boxy the jaw is, "cheeks" how much they puff. The nose is one simple form.
+# Everybody has one clear shape: "jaw" is how wide the lower half is, "low" how far it hangs, "square" how boxy, "cheeks" how much they puff,
+# "chin" how far the chin comes forward, how wide it is and how far down, "bones" are cheekbones, "old" presses in smile lines and crow's feet.
 FACES = {
-    "rookie": {"jaw": 1.0, "cheeks": 1.0, "ears": 1.1, "nose": [((0, -0.235, -0.078), 0.036)], "flat": (1.15, 0.9, 0.86)},
-    "cat": {"jaw": 0.76, "low": 0.012, "cheeks": 0.6, "ears": 0.85, "nose": [((0, -0.222, -0.076), 0.02)], "flat": (1.2, 0.8, 0.8)},
-    "muscle": {"jaw": 1.16, "low": 0.022, "square": 1.0, "cheeks": 0.3, "ears": 0.8, "nose": [((0, -0.24, -0.07), 0.052)], "flat": (1.25, 0.85, 0.85)},
-    "professor": {"jaw": 0.78, "low": 0.02, "cheeks": 0.3, "ears": 1.2, "nose": [((0, -0.235, -0.055), 0.026), ((0, -0.272, -0.1), 0.034)]},
-    "acrobat": {"jaw": 0.9, "low": 0.034, "cheeks": 0.5, "ears": 0.85, "nose": [((0, -0.23, -0.05), 0.02), ((0, -0.248, -0.086), 0.027)]},
-    "granny": {"jaw": 1.12, "low": -0.012, "cheeks": 1.4, "ears": 0.95, "nose": [((0, -0.24, -0.078), 0.032)], "flat": (1.1, 1.0, 0.9)},
-    "baker": {"jaw": 1.22, "low": 0.0, "cheeks": 1.5, "ears": 0.75, "nose": [((0, -0.235, -0.07), 0.028)], "flat": (1.1, 0.9, 0.9)},
-    "dot": {"jaw": 0.9, "low": -0.006, "cheeks": 1.0, "ears": 0.95, "nose": [((0, -0.225, -0.076), 0.021)]},
+    "rookie": {"jaw": 1.02, "low": 0.008, "cheeks": 1.1, "ears": 1.2, "chin": (0.022, 0.062, 0.0), "nose": [((0, -0.216, -0.046), 0.028), ((0, -0.244, -0.072), 0.041)], "flat": (1.2, 0.95, 0.88)},
+    "cat": {"jaw": 0.66, "low": 0.02, "cheeks": 0.5, "ears": 0.85, "chin": (0.012, 0.036, 0.004), "bones": 0.7, "nose": [((0, -0.205, -0.045), 0.013), ((0, -0.236, -0.072), 0.02)], "flat": (1.1, 0.95, 0.75)},
+    "muscle": {"jaw": 1.2, "low": 0.03, "square": 1.0, "cheeks": 0.2, "ears": 0.8, "chin": (0.034, 0.085, 0.004), "nose": [((0.006, -0.222, -0.03), 0.034), ((-0.004, -0.25, -0.072), 0.056)], "flat": (1.3, 0.85, 0.8)},
+    "professor": {"jaw": 0.68, "low": 0.046, "cheeks": 0.15, "ears": 1.3, "chin": (0.022, 0.05, 0.004), "bones": 1.0, "old": 0.8, "nose": [((0, -0.222, -0.028), 0.022), ((0, -0.272, -0.066), 0.03), ((0, -0.282, -0.106), 0.033)]},
+    "acrobat": {"jaw": 0.8, "low": 0.036, "cheeks": 0.3, "ears": 0.85, "chin": (0.016, 0.052, 0.002), "bones": 1.0, "nose": [((0, -0.214, -0.028), 0.018), ((0, -0.246, -0.078), 0.032)], "flat": (1.2, 0.85, 0.8)},
+    "granny": {"jaw": 1.1, "low": 0.0, "cheeks": 1.4, "ears": 0.95, "chin": (0.026, 0.045, -0.006), "old": 1.0, "nose": [((0, -0.216, -0.05), 0.024), ((0, -0.25, -0.082), 0.038)], "flat": (1.15, 1.0, 0.9)},
+    "baker": {"jaw": 1.2, "low": 0.014, "cheeks": 1.6, "ears": 0.75, "chin": (0.03, 0.055, -0.024), "double": 1.0, "nose": [((0, -0.24, -0.068), 0.036)], "flat": (1.15, 0.95, 0.9)},
+    "dot": {"jaw": 0.86, "low": 0.0, "cheeks": 1.0, "ears": 1.05, "chin": (0.018, 0.035, 0.0), "old": 0.8, "nose": [((0, -0.212, -0.045), 0.016), ((0, -0.24, -0.074), 0.028)], "flat": (1.15, 0.95, 0.85)},
 }
 # Noses, brows and hair anybody can choose, by their names in shared/looks.gd.
 NOSES = {
@@ -42,13 +42,15 @@ NOSES = {
 }
 HAIRS = ("messy", "curly", "bun", "pony", "bob", "mohawk", "braids", "afro")
 # How thick, how arched, how many loose hairs, and how much higher the inner and the outer end are.
-BROWS = {"rookie": (1.25, 0.016, 0, 0, 0), "cat": (0.7, 0.024, 0, 0, 0.012), "muscle": (1.75, 0.0, 0, -0.008, 0), "professor": (1.35, 0.022, 0, 0, 0), "acrobat": (0.7, 0.03, 0, 0, 0), "granny": (0.7, 0.02, 0, 0, 0),
+# How far the upper lids hang open (nearer to 0 is sleepier), and how they slant.
+LIDS = {"rookie": (-0.74, -0.03), "cat": (-0.5, 0.16), "muscle": (-0.4, 0.05), "professor": (-0.98, -0.08), "acrobat": (-0.56, 0.12), "granny": (-0.62, -0.18), "baker": (-0.84, -0.08), "dot": (-0.66, -0.1)}
+BROWS = {"rookie": (1.25, 0.016, 0, 0, 0), "cat": (0.7, 0.0, 0, -0.022, -0.006), "muscle": (1.75, 0.0, 0, -0.008, 0), "professor": (1.35, 0.022, 0, 0, 0), "acrobat": (0.7, 0.03, 0, 0, 0), "granny": (0.7, 0.02, 0, 0, 0),
          "baker": (0.95, 0.026, 0, 0, 0), "dot": (0.8, 0.014, 0, 0.006, 0),
          "thin": (0.5, 0.036, 0, 0.018, 0.012), "thick": (2.0, 0.012, 0, 0, 0), "angry": (1.35, 0.0, 0, -0.026, 0.026), "one": (1.35, 0.004, 0, -0.004, 0)}
 
 
 def toy_head(s, at, look, ears=True):
-    """One smooth form, wide at the cheeks, without any creases. "at" is between the eyes."""
+    """A skull with a brow, eye sockets, cheeks, a jaw and a chin. "at" is between the eyes. Above the brow all heads are the same, for the hats."""
     p = lambda x, y, z: (at[0] + x, at[1] + y, at[2] + z)
     jaw, low, square, cheeks = look.get("jaw", 1.0), look.get("low", 0.0), look.get("square", 0.0), look.get("cheeks", 1.0)
     s.add(s.ellipse(p(0, 0.012, 0.02), (0.214, 0.204, 0.182)))
@@ -57,7 +59,24 @@ def toy_head(s, at, look, ears=True):
         s.add(s.block(p(0, -0.01, -0.115 - low), (0.2 * jaw, 0.172, 0.108), 0.085), 0.09 - 0.03 * square)
     if cheeks:
         s.add(s.ellipse(p(0.12 * jaw, -0.09, -0.105), (0.095, 0.088, 0.07 + 0.012 * cheeks), True), 0.05 + 0.03 * cheeks)
-    s.add(s.line([p(0, 0.02, -0.1), p(0, 0.012, -0.29)], [0.08, 0.085]), 0.03)
+    if look.get("bones"):
+        s.add(s.ellipse(p(0.142, -0.1, -0.066), (0.052, 0.042, 0.024), True, (0, -24, 0)), 0.05 * look["bones"])
+    if look.get("chin"):
+        out, wide, drop = look["chin"]
+        s.add(s.ellipse(p(0, -0.096 - out, -0.182 - low * 0.8 - drop), (wide * 1.1, 0.05, 0.042)), 0.085)
+    if look.get("double"):
+        s.add(s.ellipse(p(0, -0.09, -0.232 - low), (0.125, 0.085, 0.04)), 0.02)
+    # a brow over sockets, so the eyes lie in the face and not on it
+    s.add(s.line([p(0.02, -0.178, 0.058), p(0.09, -0.178, 0.074), p(0.152, -0.132, 0.056)], [0.02, 0.027, 0.018], True), 0.045)
+    for w in (1, -1):
+        spot = EYE_AT[w] - Vector(EYES)
+        s.cut(s.ellipse(p(spot.x, spot.y - 0.012, spot.z), (EYE * 1.08, EYE * 1.08, EYE * 1.08)), 0.014)
+    if look.get("old"):
+        k = look["old"]
+        s.fold([p(0.058, -0.21, -0.085), p(0.098 * min(1, jaw + 0.05), -0.186, -0.122), p(0.104 * min(1, jaw + 0.05), -0.168, -0.162)], -0.0085 * k, 0.0075, True)
+        for turn in (0.012, -0.008, -0.028):
+            s.fold([p(0.162, -0.112, turn - 0.004), p(0.192, -0.07, turn * 1.9)], -0.005 * k, 0.006, True)
+    s.add(s.line([p(0, 0.02, -0.1), p(0, 0.012, -0.29)], [0.08, 0.095]), 0.03)
     if ears:
         e = look.get("ears", 1.0)
         s.add(s.ellipse(p(0.228, 0.02, -0.035), (0.03 * e, 0.032 * e, 0.052 * e), True, (0, 10, -22)), 0.014)
@@ -90,11 +109,12 @@ def nose_of(kind, triangles=900):
     return made
 
 
-def over_eye(x, z):
-    """Just in front of the open lids, where eyebrows show under every hat."""
+def over_eye(x, z, on=None):
+    """Just in front of the open lids and of the mask, where eyebrows show under every hat."""
     middle = EYE_AT[1]
-    deep = (EYE * 1.12) ** 2 - (z - middle.z) ** 2 - (abs(x) - middle.x) ** 2 * 0.6
-    return Vector((x, middle.y - math.sqrt(max(deep, 0.0009)) - 0.008, z))
+    deep = (EYE * 1.26) ** 2 - (z - middle.z) ** 2 - (abs(x) - middle.x) ** 2 * 0.6
+    y = middle.y - math.sqrt(max(deep, 0.0009)) - 0.008
+    return Vector((x, min(y, on.front(x, z).y - 0.017) if on else y, z))
 
 
 def brows_of(kind, on, hair, light, name, head=None):
@@ -102,7 +122,7 @@ def brows_of(kind, on, hair, light, name, head=None):
     for s, side in SIDES:
         lift = 0.02 + (0.01 if s == 1 else 0.0)  # one a little higher than the other
         start = 0.004 if kind == "one" else 0.024
-        brow = [over_eye(s * x, z + lift * (0.4 if kind == "one" else 1) - 0.026) for x, z in ((start + 0.012, 1.474 + inner), (0.085, 1.474 + arch + (inner + outer) / 2), (0.142, 1.47 + outer))]
+        brow = [over_eye(s * x, z + lift * (0.4 if kind == "one" else 1) - 0.026, on) for x, z in ((start + 0.012, 1.474 + inner), (0.085, 1.474 + arch + (inner + outer) / 2), (0.142, 1.47 + outer))]
         hairs = [strand(brow, [0.012 * thick, 0.0155 * thick, 0.012 * thick], hair, 10, 6, 0.9)]
         for i in range(bushy):
             t = (i + 1) / (bushy + 1)
@@ -341,7 +361,7 @@ def hair_of(kind, bald, hair, light):
 def toy_lid(at, size, mat, eye_=EYE):
     """Half a shell around the very middle of the eye. Nothing of it ever comes nearer than 1.05 eyes, so it cannot cut into the eye."""
     size *= eye_
-    dome = lathe([(eye_ * 1.052, 0.0)] + [(max(math.cos(a) * size, 0.0004), math.sin(a) * size) for a in [math.pi / 2 * i / 9 for i in range(10)]], mat, 36, at)
+    dome = lathe([(eye_ * 1.07, 0.0)] + [(max(math.cos(a) * size, 0.0004), math.sin(a) * size) for a in [math.pi / 2 * i / 9 for i in range(10)]], mat, 36, at)
     bm = bmesh.new()
     bm.from_mesh(dome.data)
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if len(f.verts) > 4], context="FACES_ONLY")  # the flat bottom would lie inside the eye
@@ -351,9 +371,9 @@ def toy_lid(at, size, mat, eye_=EYE):
 
 
 def toy_eye(at, white, iris, ink, shine, eye_=EYE):
-    """A big clean eye: mostly pupil, a thin ring of color and one bright spot."""
+    """A clean eye: a ring of ink, a wide iris, a small pupil and two bright spots."""
     pieces = [ball(at, eye_, white, detail=32)]
-    for r, lift, mat, x, z in ((0.56, 1.012, iris, 0, 0), (0.45, 1.024, ink, 0, 0), (0.155, 1.036, shine, 0.17, 0.2)):
+    for r, lift, mat, x, z in ((0.64, 1.008, ink, 0, 0), (0.585, 1.017, iris, 0, 0), (0.36, 1.027, ink, 0, 0), (0.15, 1.037, shine, 0.2, 0.22), (0.07, 1.037, shine, -0.2, -0.2)):
         spots = [Vector((x, 0, z))]
         rows = 5
         for i in range(1, rows + 1):
@@ -436,10 +456,30 @@ def make_head(who, body=None):
     if who == "granny":
         for s in (1, -1):
             head.append(ball(on.out((0, 0, 1.335), (s, 0.1, 0), 0.0) + Vector((s * 0.004, -0.008, -0.01)), 0.02, pearl, detail=14))
+    freckle = material("Freckle", (0.72, 0.4, 0.27), 0.7)
+    plaster, pad = material("Plaster", (0.93, 0.78, 0.6), 0.8), material("PlasterPad", (0.98, 0.92, 0.82), 0.85)
+
+    def bandage(x, z, tilt, long=0.036, wide=0.0125):
+        """A sticking plaster, for a bump of last night."""
+        c, d = math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
+        u = lambda px, pz: ((px - x) * c + (pz - z) * d, -(px - x) * d + (pz - z) * c)
+        over = lambda a, b: (lambda px, py, pz: min(wide - abs(u(px, pz)[1]), a - max(0.0, abs(u(px, pz)[0]) - 0.0) - 6 * max(0.0, abs(u(px, pz)[1]) - b) ** 2 / wide) if py < 0 else -1)
+        return [patch(face, plaster, over(long, wide * 0.4), 0.001, 0.0035, 3), patch(face, pad, over(wide * 0.95, wide), 0.0035, 0.002, 3)]
+
+    if who == "rookie":
+        for s in (1, -1):
+            for x, z, r in ((0.112, 1.318, 0.0058), (0.136, 1.326, 0.005), (0.127, 1.304, 0.0052), (0.153, 1.309, 0.0045)):
+                head.append(ball(on.front(s * x, z, 0.0004), (r, 0.0022, r), freckle, (0, 0, s * 38), 10))
+        head += bandage(-0.142, 1.262, -32)
+    if who == "cat":
+        head.append(ball(on.front(0.082, 1.262, 0.001), 0.0055, ink, detail=10))
+    if who == "muscle":
+        head += bandage(0.012, 1.306 + 0.112, 12, 0.044, 0.014)
     name = lambda part_: part_ if who == "rookie" else part_ + "_" + who
     head = part(name("Head"), head, (0, 0, 1.13), body)
 
     lips = lipstick or fold
+    line_ = material("LidLine", (0.2, 0.1, 0.08), 0.6)
     # height, middle, width, how far open, how far the corners go up, and how much one corner goes up more
     smile = {"rookie": (1.292, 0.012, 0.092, 0.062, 0.022, 0.01), "cat": (1.272, 0.008, 0.056, 0.0, 0.02, 0.008), "muscle": (1.272, 0.0, 0.082, 0.034, 0.008, 0.0), "professor": (1.272, 0.0, 0.052, 0.032, 0.012, -0.004),
              "acrobat": (1.275, 0.0, 0.088, 0.062, 0.022, 0.0), "granny": (1.268, 0.0, 0.06, 0.0, 0.022, 0.0), "baker": (1.288, 0.0, 0.074, 0.046, 0.022, 0.0), "dot": (1.276, 0.006, 0.036, 0.0, 0.012, 0.006)}[who]
@@ -453,7 +493,7 @@ def make_head(who, body=None):
         at = EYE_AT[s]
         if who == "rookie":
             part("Eye" + side, [toy_eye(at, eyes, iris, ink, shine)], at, head)
-        dome = [toy_lid(at, 1.115, shadow)]
+        dome = [toy_lid(at, 1.135, shadow)]
         if shadow != skin:  # lashes
             for i in range(5 if who != "granny" else 3):
                 a = s * math.radians((26, 44, 60, 74, 87)[i])
@@ -461,10 +501,13 @@ def make_head(who, body=None):
                 foot = at + out * EYE * 1.08
                 long = (0.012 + 0.0055 * i) * (1 if who != "granny" else 0.8)
                 dome.append(strand([foot, foot + out * long * 0.7 + Vector((s * 0.002, 0, -0.002)), foot + out * long + Vector((s * 0.006, 0, 0.012))], [0.0042, 0.0034, 0.0008], ink, 6, 3))
+        # the edge of the lid, drawn with a brush
+        edge = [at + Vector((math.sin(a), -math.cos(a), 0)) * EYE * 1.147 for a in [math.radians(-98 + 196 * i / 18) for i in range(19)]]
+        dome.append(strand(edge, [0.0025, 0.0056, 0.0062, 0.0056, 0.0025], ink if shadow != skin else line_, 7, 1))
         dome = join(dome)
-        dome.data.transform(Matrix.Translation(at) @ Euler(({"muscle": -0.42, "cat": -0.6, "granny": -0.75}.get(who, -0.95), s * {"cat": 0.12, "granny": -0.16}.get(who, 0.0), 0)).to_matrix().to_4x4() @ Matrix.Translation(-at))
+        dome.data.transform(Matrix.Translation(at) @ Euler((LIDS[who][0], s * LIDS[who][1], 0)).to_matrix().to_4x4() @ Matrix.Translation(-at))
         part(name("Lid" + side), [dome], at, head)
-        under = toy_lid(at, 1.08, skin)
+        under = toy_lid(at, 1.1, skin)
         under.data.transform(Matrix.Translation(at) @ Euler((math.pi + 0.98, 0, 0)).to_matrix().to_4x4() @ Matrix.Translation(-at))
         part(name("Under" + side), [under], at, head)
     brows_of(who, on, hair, light, name, head)
@@ -479,17 +522,27 @@ def make_head(who, body=None):
 def make_mask(name, face, head):
     """The oldest burglar mask there is: one soft black band with two round holes."""
     cloth_ = material("Dark", (0.07, 0.07, 0.1), 0.75)
-    holes = lambda x, y, z: min(math.hypot(x - s * EYE_AT[1].x, z - EYE_AT[1].z) for s in (-1, 1)) - EYE * 0.84 if y < 0 else 1
-    front = lambda y: (lambda t: t * t * (3 - 2 * t))(min(1.0, max(0.0, (0.06 - y) / 0.2)))
+    holes = lambda x, y, z: min(math.hypot(x - s * EYE_AT[1].x, z - EYE_AT[1].z) for s in (-1, 1)) - EYE * 0.88 if y < 0 else 1
+    front = lambda y: (lambda t: t * t * (3 - 2 * t))(min(1.0, max(0.0, (-0.08 - y) / 0.09)))
     high = lambda x, y: 1.428 + (0.064 - 0.02 * math.exp(-(x / 0.04) ** 2)) * front(y)
     low = lambda x, y: 1.38 - (0.08 - 0.036 * math.exp(-(x / 0.045) ** 2)) * front(y)
-    mask = patch(face, cloth_, lambda x, y, z: min(high(x, y) - z, z - low(x, y), holes(x, y, z), 0.02 - y), 0.003, 0.011, 2)
-    strap_ = patch(face, cloth_, lambda x, y, z: min(1.43 - z, z - 1.392, y - 0.012), 0.001, 0.005, 1)  # thin, so it stays under the hair
+    mask = patch(face, cloth_, lambda x, y, z: min(high(x, y) - z, z - low(x, y), holes(x, y, z), -0.092 - y), 0.003, 0.011, 2)
+    strap_ = patch(face, cloth_, lambda x, y, z: min(1.43 - z, z - 1.392, y + 0.1), 0.001, 0.005, 1)  # thin, so it stays under the hair
     knot = Vector((0, 0.25, 1.412))
     mask = part(name, [mask, strap_, ball(knot, (0.036, 0.024, 0.032), cloth_)], (0, 0, 1.13), head)
     if name == "Face_mask":
         part("MaskTails", [strand([knot, knot + Vector((s * 0.04, 0.035, -0.03)), knot + Vector((s * 0.058, 0.045, -0.09)), knot + Vector((s * 0.09, 0.06, -0.15 + s * 0.012))], [0.016, 0.026, 0.032, 0.028], cloth_, 10, 5, 0.3) for s in (-1, 1)], knot, mask)
     bpy.data.objects.remove(face)
+
+
+def soften_sockets(name="Head"):
+    """Takes most of the shade out of the eye sockets, or everybody looks tired."""
+    head = bpy.data.objects[name]
+    for v, c in zip(head.data.vertices, head.data.color_attributes["Col"].data):
+        at = BIG.inverted() @ head.matrix_world @ v.co
+        near = min((at - EYE_AT[s]).length for s in (1, -1)) / EYE
+        k = 0.75 * min(1.0, max(0.0, (1.75 - near) / 0.5))
+        c.color = tuple(q + (1 - q) * k for q in c.color[:3]) + (1.0,)
 
 
 def shrink(objects):
