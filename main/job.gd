@@ -84,6 +84,9 @@ var catches := Catches.new()
 var fight := BatFight.new()
 ## Sore feet, and what the doctor takes for them.
 var falls := Falls.new()
+## Somebody in a bedsheet, and other things that go bump.
+var haunting := Haunting.new()
+var scares := Scares.new()
 ## Seconds from the start of the work until sunrise.
 var night_length := 1.0
 ## Added to how far off still counts as perfect.
@@ -440,7 +443,7 @@ func _start_work() -> void:
 		pause.close()
 	else:
 		_on_resumed()
-	sounds.start_loop("sneaky_music", -18.0)
+	sounds.start_loop(quiet_music(), -18.0)
 	night_length = time_left
 	_guide.job = self
 	add_child(_guide)
@@ -456,7 +459,7 @@ func _start_work() -> void:
 	heavy.name = "Heavy"
 	heavy.job = self
 	add_child(heavy)
-	for part: Node in [mischief, rival, dares, excuse, catches, fight, prank, falls]:
+	for part: Node in [mischief, rival, dares, excuse, catches, fight, prank, falls, haunting, scares]:
 		part.job = self
 	mischief.name = "Mischief"
 	rival.name = "Rival"
@@ -474,10 +477,19 @@ func _start_work() -> void:
 	add_child(fight)
 	add_child(prank)
 	add_child(falls)
+	haunting.name = "Haunting"
+	scares.name = "Scares"
+	add_child(haunting)
+	add_child(scares)
 	var saver := ShadowSaver.new()
 	saver.job = self
 	add_child(saver)
 	started.emit(items)
+
+
+## What plays while grandpa sleeps.
+func quiet_music() -> String:
+	return "spooky_music" if night.has("haunted") else "sneaky_music"
 
 
 ## Nobody works any more. Everything that was open closes.
@@ -495,7 +507,7 @@ func close_up() -> void:
 		player.release()
 	player.hauling = null
 	hud.hide_photo()
-	for loop: String in ["sneaky_music", "rain", "mountain_wind"]:
+	for loop: String in ["sneaky_music", "spooky_music", "rain", "mountain_wind"]:
 		sounds.stop_loop(loop)
 
 
@@ -892,6 +904,9 @@ func _show_night_sky() -> void:
 	settings.volumetric_fog_density = 0.012
 	settings.volumetric_fog_albedo = Color(0.85, 0.88, 1.0)
 	settings.volumetric_fog_ambient_inject = 0.0
+	if Haunting.is_fright():
+		settings.volumetric_fog_density = 0.022
+		settings.volumetric_fog_albedo = Color(0.72, 0.95, 0.9)
 	settings.volumetric_fog_length = 32.0
 	settings.volumetric_fog_sky_affect = 0.0
 	settings.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED

@@ -3,7 +3,7 @@ extends SceneTree
 ## Run (needs a window): godot --path . --script res://art/pictures/modes.gd -- [classic moving ...]
 
 const SIZE := Vector2i(696, 354)
-const MODES := ["classic", "moving", "witness", "rush", "chaos", "relaxed", "long", "daily"]
+const MODES := ["classic", "moving", "witness", "rush", "chaos", "fright", "relaxed", "long", "daily"]
 
 var view: SubViewport
 var stage: Node3D
@@ -440,6 +440,24 @@ func _chaos() -> void:
 	_lamp(Vector3(-1.6, 1.8, 1.1), Color("9fb6ff"), 1.8, 4.5)
 	_spot(Vector3(1.2, 3.2, 5.2), Vector3(0.1, 0.8, 1.2), Color("ffe0c0"), 6.0, 32)
 	_look(Vector3(0.0, 1.3, 5.5), Vector3(0.0, 1.1, 0.8), 25.5, -0.06)
+
+
+func _fright() -> void:
+	_room(Color("2e3a63"), Color("354372"), Color("4a3a55"))
+	env.ambient_light_energy = 0.28
+	_window(Vector3(1.75, 1.75, 0.0), Vector2(0.95, 1.3))
+	var ghost: Node3D = load("res://gameplay/ghost_model.gd").new()
+	stage.add_child(ghost)
+	ghost.position = Vector3(0.62, 0.12, 0.75)
+	ghost.rotation.y = -0.3
+	ghost.arms = 1.0
+	ghost.mouth = 1.0
+	for i in 90:
+		ghost.animate(1.0 / 60.0)
+	_guy("rookie", Vector3(-0.85, 0, 1.75), 0.35, "scared", "scared")
+	_lamp(Vector3(0.6, 1.2, 1.7), Color("9fc4ff"), 2.4, 3.2)
+	_spot(Vector3(-2.6, 2.6, 5.0), Vector3(-0.7, 0.9, 1.5), Color("ffdca8"), 7.0, 19)
+	_look(Vector3(-0.1, 1.15, 5.4), Vector3(-0.02, 1.08, 0.8), 25.0, 0.05)
 
 
 func _relaxed() -> void:

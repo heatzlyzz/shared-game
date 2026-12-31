@@ -14,6 +14,8 @@ const ALL := {
 		"about": "The night is almost over. Everything you put in the right spot gives you 20 more seconds. Pays 30% more."},
 	"chaos": {"name": "Chaos Night", "short": "Three strange things at once.", "color": Color("c3a5e6"), "pay": 1.0,
 		"about": "Thunder, balloons, sleepwalkers... three strange things in one night. Every one of them pays extra."},
+	"fright": {"name": "Fright Night", "short": "A ghost, and no lights on.", "color": Color("3d3470"), "pay": 1.5, "is_dark": true,
+		"about": "All lamps are off, and somebody in a bedsheet floats through the walls. Your flashlight scares him, but it wakes suspicion. Pays 50% more."},
 	"relaxed": {"name": "Sweet Dreams", "short": "Nobody wakes up. No hurry.", "color": Color("a8dcb5"), "pay": 0.5,
 		"about": "Everybody took a sleeping pill. Make all the noise you want, and take your time. Pays half."},
 	"long": {"name": "The Long Night", "short": "8 houses. 3 strikes.", "color": Color("5a66b0"), "is_dark": true,
@@ -84,6 +86,8 @@ static func job_args(house: String, mode: String) -> Dictionary:
 				picked.append(twists.pop_at(random.randi() % twists.size()))
 			args["twist"] = picked[0]
 			args["also"] = picked.slice(1)
+		"fright":
+			args["twist"] = "haunted"
 		"relaxed":
 			args["twist"] = "calm"
 			args["seconds"] = RELAXED_SECONDS

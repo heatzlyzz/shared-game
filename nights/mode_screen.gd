@@ -5,9 +5,9 @@ extends CanvasLayer
 signal closed
 
 const STAGE := Vector2(1152, 648)
-const COLUMNS := 4
-const FIRST := Vector2(30, 78)
-const STEP := Vector2(276, 240)
+const COLUMNS := 5
+const FIRST := Vector2(24, 78)
+const STEP := Vector2(222, 240)
 
 var house_id := "cottage"
 
@@ -38,7 +38,10 @@ func _init(house := "cottage") -> void:
 	for id: String in Modes.ALL:
 		var i := _cards.size()
 		var card := ModeCard.new(id, not Modes.can_play(id, crew))
-		card.position = FIRST + STEP * Vector2(i % COLUMNS, floori(i / float(COLUMNS)))
+		var row := floori(i / float(COLUMNS))
+		# The last row is shorter, and hangs in the middle.
+		var missing := maxi(0, COLUMNS * (row + 1) - Modes.ALL.size())
+		card.position = FIRST + STEP * Vector2(i % COLUMNS + missing / 2.0, row)
 		card.rotation = 0.012 * sin(i * 2.3 + 0.7)
 		card.pressed.connect(func():
 			if _picked == i and not card.is_locked:
@@ -82,7 +85,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	else:
 		return
 	if step != 0:
-		pick(posmod(_picked + step, _cards.size()))
+		var goal := _picked + step
+		if step == COLUMNS: # up and down go to the other row, right below
+			goal = mini(_picked + COLUMNS, _cards.size() - 1) if _picked < COLUMNS else _picked - COLUMNS
+		pick(posmod(goal, _cards.size()))
 	if is_inside_tree():
 		get_viewport().set_input_as_handled()
 

@@ -27,6 +27,14 @@ func _init(space := 7) -> void:
 		Settings.set_fancy(is_on)
 		fancy.text = "Fancy" if is_on else "Fast"
 		Career.save())
+	var scares := _switch(row, "ghost", Career.has_scares)
+	scares.name = "Scares"
+	scares.text = "Scares" if Career.has_scares else "No scares"
+	scares.tooltip_text = "Without scares nothing jumps at you, and nobody whispers in the dark."
+	scares.toggled.connect(func(is_on):
+		Career.has_scares = is_on
+		scares.text = "Scares" if is_on else "No scares"
+		Career.save())
 	var pages := HBoxContainer.new()
 	pages.add_theme_constant_override("separation", 8)
 	add_child(pages)

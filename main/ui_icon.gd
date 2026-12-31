@@ -118,6 +118,16 @@ func _draw() -> void:
 			draw_line(Vector2(8, 15.4), Vector2(24, 15.4), color, 2.2, true)
 			draw_line(Vector2(16, 7), Vector2(16, 15), color, 2.2, true)
 			draw_line(Vector2(16, 10), Vector2(16, 12.4), color, 4.0, true)
+		"ghost":
+			var sheet := []
+			for i in 13:
+				sheet.append(Vector2(16, 13) + Vector2(cos(PI + PI * i / 12.0), sin(PI + PI * i / 12.0)) * 10.0)
+			for point: Vector2 in [Vector2(27, 29), Vector2(21.5, 25), Vector2(16, 29), Vector2(10.5, 25), Vector2(5, 29)]:
+				sheet.append(point)
+			_shape(sheet)
+			for s: float in [-1.0, 1.0]:
+				draw_circle(Vector2(16 + s * 3.8, 12.6), 2.2, color, true, -1.0, true)
+			draw_circle(Vector2(16, 19), 2.4, color, true, -1.0, true)
 		"screen":
 			_shape([Vector2(3, 5), Vector2(29, 5), Vector2(29, 22), Vector2(3, 22)])
 			_shape([Vector2(13, 22), Vector2(19, 22), Vector2(22, 28.5), Vector2(10, 28.5)])

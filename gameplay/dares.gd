@@ -40,7 +40,7 @@ var _climbed_with := false
 static func pick(night_seed: int, round_number: int) -> String:
 	if round_number < 2 or Net.job_args.has("run") or Net.job_args.has("daily") or Modes.now() == "relaxed":
 		return ""
-	var able := ALL.keys().filter(func(dare): return dare != "early" or Modes.now() != "rush")
+	var able := ALL.keys().filter(func(dare): return (dare != "early" or Modes.now() != "rush") and (dare != "dark" or Modes.now() != "fright"))
 	return able[posmod(hash([night_seed, "dare"]), able.size())]
 
 

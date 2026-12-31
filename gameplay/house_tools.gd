@@ -65,6 +65,10 @@ func _ready() -> void:
 			if thing is LightSwitch:
 				thing.is_dead = true
 				thing.set_state(1)
+	if Haunting.is_fright():
+		for thing in things:
+			if thing is LightSwitch:
+				thing.set_state(1)
 	for i in things.size():
 		things[i].index = i
 	for light in job.house.find_children("*", "Light3D", true, false) + job.yard.find_children("*", "Light3D", true, false):

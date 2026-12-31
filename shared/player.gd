@@ -16,6 +16,8 @@ signal tumbled(is_first: bool)
 signal landed(drop: float, is_tough: bool)
 ## In through the window on the zipline. Perfect is without ever leaning too far.
 signal rode_in(is_perfect: bool)
+## Something gave them a fright: 1 is a scream, less is a shiver.
+signal startled(strength: float)
 ## Something too big for one pair of hands. HeavyLifting answers by setting "hauling".
 signal wants_to_haul(item: Grabbable)
 signal wants_to_let_go
@@ -921,6 +923,11 @@ func _show_puff(item: Grabbable) -> void:
 	create_tween().tween_callback(func():
 		if is_instance_valid(item):
 			Effects.puff(get_parent(), item.global_position, size.x)).set_delay(0.09)
+
+
+## Jumps out of their skin. Nobody walks any faster or slower for it.
+func startle(strength: float) -> void:
+	startled.emit(strength)
 
 
 func eye_position() -> Vector3:

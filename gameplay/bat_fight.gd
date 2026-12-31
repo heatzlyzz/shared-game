@@ -188,6 +188,11 @@ func begin(who: Node3D) -> void:
 	job.tape.mark("seen", job.crew.id_of(who), who.global_position, owner_.info["grandpa"], 4.0)
 
 
+## The bat is on its way.
+func is_swinging() -> bool:
+	return _wind >= 0.0
+
+
 ## What he swings in this house.
 func weapon() -> Dictionary:
 	return Bat.KINDS[Bat.of_house(job.house_id)]

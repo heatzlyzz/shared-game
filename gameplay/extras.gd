@@ -374,12 +374,12 @@ func _change_music(is_tense: bool) -> void:
 		return
 	_is_tense = is_tense
 	if is_tense:
-		job.sounds.stop_loop("sneaky_music")
+		job.sounds.stop_loop(job.quiet_music())
 		job.sounds.start_loop("tension_music", -13.0)
 	else:
 		job.sounds.stop_loop("tension_music")
 		if job.phase == Job.Phase.WORK:
-			job.sounds.start_loop("sneaky_music", -18.0)
+			job.sounds.start_loop(job.quiet_music(), -18.0)
 
 
 func _marker(marker_name: String, fallback: Vector3) -> Vector3:

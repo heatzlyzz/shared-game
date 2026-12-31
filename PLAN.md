@@ -25,7 +25,7 @@ For one player, or up to four on the same Wi-Fi. Godot 4.8 standard, not .NET (b
 ## Heavy things and modes
 - From job 2 on there can be a couch or a piano (`is_big` in `shared/item_kinds.gd`). It waits beside the ramp and pays three times as much. One person can only drag an end (loud, unless sneaking), two people lift it (`gameplay/heavy_lifting.gd`). On stairs it slides down.
 - Where they can stand is in `shared/big_spots.gd`. Run `art/rooms/big_spots.gd` again after moving furniture.
-- The door of a house opens the mode selector (`nights/mode_screen.gd`): Classic, Moving Day, Eyewitness, Rush Hour, Chaos Night, Sweet Dreams, The Long Night, Job of the Day. Rules and pay are in `nights/modes.gd`. `Net.go_to_job(house, mode)` starts one.
+- The door of a house opens the mode selector (`nights/mode_screen.gd`): Classic, Moving Day, Eyewitness, Rush Hour, Chaos Night, Fright Night, Sweet Dreams, The Long Night, Job of the Day. Rules and pay are in `nights/modes.gd`. `Net.go_to_job(house, mode)` starts one.
 
 ## Surprises
 - Naughty things (`gameplay/mischief.gd`): from job 3 on, one or two small things wake up when they are picked up. Some sing, some ring when left alone, some hop away when nobody looks, some slip out of the hands. They calm down at home. They have no eyes on purpose. To make another kind naughty, add it to `TRICKS`.
@@ -49,6 +49,8 @@ Every night starts with a cardboard model of the house on the desk (`main/night_
 - The ride takes about 5 seconds and tips to one side: hold A or D against it. All the way over means one hand, and three quick presses to get the other one back. In the green all the way is a perfect ride, which nobody hears (`gameplay/zip_ride.gd`, `zip_balance.gd`).
 - Falling hurts from 1.6 m: a sore foot. From 2.8 m head over heels, noise, and a doctor's bill off tonight's pay: $5 to $40, never more than the pay, and none in the nights with shared books. HEAT_CAUTION lands like a hero for free. One can fall off the zipline and jump out of an open window upstairs (`Player.landed`, `gameplay/falls.gd`).
 - A thing put back a little off only costs money, see `Job._judge`. Only what is further than 1.5 m away is wrong.
+- The ghost: on haunted nights and all through Fright Night, Great-Uncle Mortimer comes through the walls in a bedsheet. Shine your flashlight at him and he is gone, or he shouts BOO, and you scream and drop what you carry. If he meets an owner who is up, the owner goes straight back to bed.
+- Normal nights from the third job on have one or two small scares: a lamp, a knock from the wardrobe, a whisper, a shape behind the window, a piano, a mop. "No scares" in the settings turns off what jumps at the camera and the noises.
 - Little secrets are listed in `shared/secrets.gd`. Two of them are for HEAT_CAUTION: a road sign and the fireplaces.
 - Developer mode (`main/dev_mode.gd`): put a file named `dev mode.txt` next to the game, or set `UNBURGLARS_DEV=1`. F1 opens the menu, F2 flies.
 - Burglars are built from `art/blender/burglar_people.py`, `burglar_faces.py` and `burglar_more.py`; their shapes and colors are in `shared/body_shape.gd` and `shared/burglars.gd`. HEAT_CAUTION walks slower and never gets hurt by a fall.
@@ -126,6 +128,7 @@ Every night starts with a cardboard model of the house on the desk (`main/night_
 | 3D plan of the house before every night | A | Done |
 | Snowball fights in the snow town, rolled by hand | A | Done |
 | Shorter nights, quieter sounds, new cars, photo cards for the modes | A | Done |
+| Ghost, small scares and Fright Night | A | Done |
 | Zoom on the plan, things spread over up to 6 rooms, sounds for each item, rebuilt item, furniture and town models | A | Done |
 | Third town (harbor) with the houseboat | A | In progress |
 | Own rooms for every house, stairs, burglar shop, 30 skills, sleeping grandpa, hiding views, new menus and models, better walking | A | Done |
@@ -169,6 +172,7 @@ Models: our own Blender scripts are in `art/blender/`, and each one rebuilds its
 - Prank calls (`gameplay/prank_call.gd`): the computer in the truck rings the phone in the room on the screen, twice a night. The owner goes there (ANSWERING, sees burglars), then talks (ON_PHONE, sees nobody). A noise of `LOUD` or bumping into him ends it. New talks: `TALKS`.
 - Gadgets (`gameplay/gadget.gd`) are found by the name of the furniture scene, like hiding spots. `KINDS` says how loud each is. The host counts uses in `state`; odd means running for the washer and the television. A new one needs a line in `KINDS`, a prompt and a case in `set_state`. Their sounds come from `art/sounds/toys.gd`.
 - Television, armour and cooker hood are Blender models from `art/blender/furniture/grand.py`. Surface pictures are painted by `art/textures/make.py`.
+- The ghost is `gameplay/haunting.gd` (the host moves him, `come()` calls him), and he is drawn by `gameplay/ghost_model.gd` with `bedsheet.gdshader`. Small scares are in `gameplay/scares.gd`: a new one needs a name in `KINDS` and a branch in `_begin()`. `player.startle(strength)` shakes the camera. Ask `Career.has_scares` before anything jumps at somebody. Their sounds come from `art/sounds/spooky.gd`.
 - `gameplay/catches.gd`: a thrown thing is caught by a friend who faces it with empty hands. Throwing while looking at a friend aims by itself (`player.pass_to`). `job.hand_over(index, id)` puts a thing into somebody's hands (host only).
-- Both players need the same version: `Net.VERSION` is 19, and older games cannot join. Raise it when a message between players changes.
+- Both players need the same version: `Net.VERSION` is 20, and older games cannot join. Raise it when a message between players changes.
 Write new signals, functions or scenes the other person needs here.

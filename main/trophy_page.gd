@@ -4,8 +4,8 @@ extends VBoxContainer
 
 signal collected
 
-const COLUMNS := 8
-const CELL := Vector2(73, 112)
+const COLUMNS := 9
+const CELL := Vector2(64.5, 112)
 
 var _title := UiLook.ink_label("", 23, UiLook.INK)
 var _state := UiLook.ink_label("", 17, UiLook.RUST)

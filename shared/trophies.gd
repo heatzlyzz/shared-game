@@ -19,6 +19,10 @@ const ALL := {
 	"catch": {"name": "Safe hands", "info": "Catch something a friend throws to you.", "pay": 30},
 	"prank": {"name": "Wrong number", "info": "Make an owner answer a prank call from the truck.", "pay": 30},
 	"concert": {"name": "Night music", "info": "Play the whole tune on a piano, and nobody wakes up.", "pay": 40},
+	"shoo": {"name": "Lights out, ghost", "info": "Chase the ghost away with your flashlight.", "pay": 30},
+	"family": {"name": "Family reunion", "info": "Let the ghost and an owner who is up run into each other.", "pay": 40},
+	"mop": {"name": "Just a mop", "info": "Get attacked by cleaning equipment.", "pay": 20},
+	"fright": {"name": "Nerves of steel", "info": "Finish a Fright Night with everything back.", "pay": 50},
 	"fetch": {"name": "Drop it!", "info": "Pull something out of the dog's mouth.", "pay": 30},
 	"storm": {"name": "Rolling thunder", "info": "Finish a stormy night without waking anybody.", "pay": 30},
 	"dark": {"name": "Night vision", "info": "Get everything back during a power cut.", "pay": 30},
@@ -46,6 +50,8 @@ static func check_night(stars: Array[bool], twist: String) -> void:
 		Settings.win_trophy("storm")
 	if stars[0] and twist == "power_cut":
 		Settings.win_trophy("dark")
+	if stars[0] and Modes.now() == "fright":
+		Settings.win_trophy("fright")
 	if stars.count(true) == 3:
 		Settings.win_trophy("ghost")
 	for town: Array in [["snooze", "stars"], ["mitten", "peak_stars"]]:

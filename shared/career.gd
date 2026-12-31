@@ -30,6 +30,8 @@ static var mouse_speed := 1.0
 static var is_fullscreen := false
 ## Reflections, mist in the light and soft bounce light. Turned off by itself on slow computers.
 static var is_fancy := true
+## Things that jump at the camera, and noises in the dark. For whoever likes that.
+static var has_scares := true
 ## Trophy id -> whether its money has been collected.
 static var trophies := {}
 static var geese := 0
@@ -79,7 +81,7 @@ static func reset() -> void:
 
 static func save() -> void:
 	var file := ConfigFile.new()
-	for key in ["money", "round_number", "levels", "houses", "stars", "owned", "look", "player_name", "volumes", "voice_mode", "mic_gain", "voice_wakes", "mouse_speed", "is_fullscreen", "is_fancy", "trophies", "geese", "seen_intro", "last_address", "town", "xp", "skills", "gear", "burglars", "looks", "outfits", "records", "stream_channel", "hides_address"]:
+	for key in ["money", "round_number", "levels", "houses", "stars", "owned", "look", "player_name", "volumes", "voice_mode", "mic_gain", "voice_wakes", "mouse_speed", "is_fullscreen", "is_fancy", "has_scares", "trophies", "geese", "seen_intro", "last_address", "town", "xp", "skills", "gear", "burglars", "looks", "outfits", "records", "stream_channel", "hides_address"]:
 		file.set_value(SECTION, key, _values()[key])
 	# First next to the old save, so a crash halfway never costs anything. The one before stays as a spare.
 	var path := _path()
@@ -107,6 +109,7 @@ static func load_save() -> void:
 	voice_wakes = bool(_read(file, "voice_wakes", true))
 	is_fullscreen = bool(_read(file, "is_fullscreen", false))
 	is_fancy = bool(_read(file, "is_fancy", true))
+	has_scares = bool(_read(file, "has_scares", true))
 	seen_intro = bool(_read(file, "seen_intro", false))
 	geese = maxi(0, int(_read(file, "geese", 0)))
 	records = _clean_records(_read(file, "records", {}))
@@ -310,7 +313,7 @@ static func downgrade() -> String:
 static func _values() -> Dictionary:
 	return {"money": money, "round_number": round_number, "levels": levels, "houses": houses, "stars": stars, "owned": owned,
 		"look": look, "player_name": player_name, "volumes": volumes, "voice_mode": voice_mode, "mic_gain": mic_gain, "voice_wakes": voice_wakes,
-		"mouse_speed": mouse_speed, "is_fullscreen": is_fullscreen, "is_fancy": is_fancy, "trophies": trophies, "geese": geese, "seen_intro": seen_intro, "last_address": last_address, "town": town, "xp": xp, "skills": skills, "gear": gear, "burglars": burglars, "looks": looks, "outfits": outfits, "records": records,
+		"mouse_speed": mouse_speed, "is_fullscreen": is_fullscreen, "is_fancy": is_fancy, "has_scares": has_scares, "trophies": trophies, "geese": geese, "seen_intro": seen_intro, "last_address": last_address, "town": town, "xp": xp, "skills": skills, "gear": gear, "burglars": burglars, "looks": looks, "outfits": outfits, "records": records,
 		"stream_channel": stream_channel, "hides_address": hides_address}
 
 

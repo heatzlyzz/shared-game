@@ -14,6 +14,7 @@ const LOOKS := {
 	"nosy": ["square", Color("8f7fd8")], "secrets": ["shield", Color("3a2466")],
 	"gary": ["shield", Color("e58ad0")], "naughty": ["seal", Color("8fd06a")], "dares": ["six", Color("ff9a5c")],
 	"excuse": ["square", Color("f08a7a")], "catch": ["seal", Color("5fc0b5")], "weave": ["six", Color("e8c05a")], "beaned": ["shield", Color("b58be8")], "jailbreak": ["square", Color("7fb2f0")], "fetch": ["seal", Color("f2a65e")], "prank": ["six", Color("7fd0c4")], "concert": ["square", Color("8fa6f0")],
+	"shoo": ["seal", Color("5a62c8")], "family": ["shield", Color("9a86e0")], "mop": ["square", Color("7cc9b8")], "fright": ["six", Color("4a3f8f")],
 }
 const WHITE := Color("fffdf6")
 const INK := UiLook.INK
@@ -157,6 +158,34 @@ func _picture() -> void:
 			_line([-13, -4, -9, -4], INK, 4.5)
 			StarRow.star(self, Vector2(-9, -15), 4.5, WHITE)
 			StarRow.star(self, Vector2(-15, 14), 3.4, WHITE)
+		"shoo": # caught in the beam
+			_shape([-9, 6, 22, -20, 22, 14, -7, 13], Color(1, 0.93, 0.6, 0.9), 0.0)
+			_shape([-22, 11, -13, 3, -5, 11, -14, 20], Color("d9503f"))
+			_line([-18, 11, -14, 7], WHITE, 2.4)
+			_bedsheet(Vector2(8, -2), 0.72)
+		"family": # Mortimer and a slipper in full flight
+			_bedsheet(Vector2(-8, -3), 0.86)
+			_shape([4, 9, 12, 6, 21, 10, 21, 16, 4, 16], Color("7fa8e8"))
+			_shape([4, 9, 5, 3, 12, 3, 12, 8], WHITE)
+			for y: float in [-9.0, -3.0, 3.0]:
+				_line([13, y, 21, y - 2], INK, 2.4)
+		"mop":
+			_line([-16, -18, 6, 6], INK, 6.5)
+			_line([-16, -18, 6, 6], Color("b98352"), 3.2)
+			for i in 6:
+				var tip := Vector2(2 + i * 3.4, 21 - i * 3.3)
+				_line([6, 6, tip.x, tip.y], INK, 6.6)
+			for i in 6:
+				var tip := Vector2(2 + i * 3.4, 21 - i * 3.3)
+				_line([6, 6, tip.x, tip.y], WHITE, 3.6)
+			_shape([0, 4, 5, -1, 11, 5, 6, 10], Color("d9503f"))
+		"fright": # one house, no lamps on
+			_ball(12, -13, 7.0, Color("ffe9a8"), 0.0)
+			_shape([-16, -2, 10, -2, 10, 18, -16, 18], Color("6b5bb0"))
+			_shape([-20, 0, -3, -17, 14, 0], Color("2b2355"))
+			_shape([-11, 4, -5, 4, -5, 11, -11, 11], Color("1c1838"))
+			_shape([0, 5, 6, 5, 6, 18, 0, 18], Color("1c1838"))
+			_bedsheet(Vector2(13, 9), 0.5)
 		"ghost":
 			var sheet := [-13, 18]
 			for i in 13:
@@ -367,6 +396,18 @@ func _ball(x: float, y: float, radius: float, color: Color, edge := 2.0) -> void
 	if edge > 0.0:
 		draw_circle(Vector2(x, y), radius + edge, INK, true, -1.0, true)
 	draw_circle(Vector2(x, y), radius, color, true, -1.0, true)
+
+
+func _bedsheet(at: Vector2, grow: float) -> void:
+	var sheet := []
+	for i in 13:
+		sheet.append_array([at.x + cos(PI + PI * i / 12.0) * 13.0 * grow, at.y + (-5 + sin(PI + PI * i / 12.0) * 13.0) * grow])
+	for point: Array in [[13, 18], [8, 13], [4, 19], [0, 14], [-4, 19], [-8, 13], [-13, 18]]:
+		sheet.append_array([at.x + point[0] * grow, at.y + point[1] * grow])
+	_shape(sheet, WHITE)
+	for s: float in [-1.0, 1.0]:
+		draw_colored_polygon(_oval(at + Vector2(s * 4.6, -5) * grow, Vector2(2.4, 3.6) * grow), INK)
+	draw_colored_polygon(_oval(at + Vector2(0, 4) * grow, Vector2(3.0, 4.2) * grow), INK)
 
 
 func _oval(at: Vector2, half: Vector2) -> PackedVector2Array:
