@@ -326,6 +326,10 @@ static func _clean_records(from: Variant) -> Dictionary:
 				for key: String in found[kind]:
 					if typeof(from[kind].get(key)) == typeof(found[kind][key]):
 						found[kind][key] = from[kind][key]
+		# plain counters, on the way to a trophy
+		for kind: String in ["naughty", "dares"]:
+			if from.get(kind) is int and from[kind] > 0:
+				found[kind] = from[kind]
 	return found
 
 
