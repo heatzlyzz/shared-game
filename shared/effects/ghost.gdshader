@@ -11,7 +11,7 @@ void vertex() {
 }
 
 void fragment() {
-	float rim = pow(1.0 - abs(dot(NORMAL, VIEW)), 1.6);
+	float rim = pow(clamp(1.0 - abs(dot(NORMAL, VIEW)), 0.001, 1.0), 1.6);
 	float up = NORMAL.y * 0.5 + 0.5;
 	float scan = smoothstep(0.08, 0.0, abs(fract(spot.y * 1.6 - TIME * 0.3) - 0.5));
 	ALBEDO = tint * (0.55 + 0.45 * up + scan * 0.3);

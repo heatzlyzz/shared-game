@@ -37,6 +37,7 @@ const RUN_SPEED := 5.0
 ## What the skills "tiptoe" and "quick" do.
 const TIPTOE := 1.35
 const QUICK := 1.15
+const SUGAR_PACE := 1.35
 ## What "arms" does to how far the hands reach.
 const LONG_ARMS := 1.35
 ## The grabby arm from the shop reaches this much further.
@@ -133,6 +134,8 @@ var _highest := 0.0
 var _is_safe := true
 ## Seconds left of walking with a sore foot.
 var limp := 0.0
+## Seconds of cold pizza left in the legs.
+var sugar := 0.0
 ## Seconds left of a hero's landing. Nobody walks meanwhile.
 var _posing := 0.0
 ## While riding the zipline, and how far they tip over: 1 is all the way to the right, more is by one hand.
@@ -404,7 +407,8 @@ func _move(delta: float) -> void:
 		speed = SNEAK_SPEED * (TIPTOE if Skills.has("tiptoe") else 1.0) * {"cat": Burglars.SNEAK, "baker": Burglars.ROUND_TIPTOE}.get(Burglars.mine(), 1.0)
 	elif not third_person:
 		speed = WALK_SPEED * (QUICK if Skills.has("quick") else 1.0) * Burglars.WALK.get(Burglars.mine(), 1.0)
-	speed *= pace * _haul_pace() * (LIMP_PACE if limp > 0.0 and not is_sneaking else 1.0)
+	sugar = maxf(0.0, sugar - delta)
+	speed *= pace * (SUGAR_PACE if sugar > 0.0 else 1.0) * _haul_pace() * (LIMP_PACE if limp > 0.0 and not is_sneaking else 1.0)
 	var flat := Vector2(velocity.x, velocity.z)
 	# On ice it is easy to get going, and hard to stop or turn.
 	var hold := maxf(grip, 0.35) if input != Vector2.ZERO and flat.length() < 1.8 else grip

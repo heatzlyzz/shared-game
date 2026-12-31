@@ -14,3 +14,8 @@ func _build() -> void:
 			Vector3(0, -drop, 0), Color("f0c890"), 36)
 	kit.lathe("metal", PackedVector2Array([Vector2(0.209, -0.175), Vector2(0.215, -0.17), Vector2(0.209, -0.165)]), Vector3(0, -drop, 0), BRASS, 36)
 	kit.ball("glow", 0.04, Vector3(0, -drop - 0.1, 0), Color(1.0, 0.78, 0.48))
+
+
+## The light hangs inside the shade: its shadow would be a hard dark stripe around the whole room.
+func _finish(mesh: MeshInstance3D) -> void:
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

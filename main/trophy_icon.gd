@@ -13,7 +13,7 @@ const LOOKS := {
 	"peak_houses": ["six", Color("9fc96b")], "peak_stars": ["shield", Color("7d8fe8")], "skills": ["square", Color("f0c04a")],
 	"nosy": ["square", Color("8f7fd8")], "secrets": ["shield", Color("3a2466")],
 	"gary": ["shield", Color("e58ad0")], "naughty": ["seal", Color("8fd06a")], "dares": ["six", Color("ff9a5c")],
-	"excuse": ["square", Color("f08a7a")], "catch": ["seal", Color("5fc0b5")], "weave": ["six", Color("e8c05a")], "beaned": ["shield", Color("b58be8")], "jailbreak": ["square", Color("7fb2f0")], "fetch": ["seal", Color("f2a65e")], "prank": ["six", Color("7fd0c4")],
+	"excuse": ["square", Color("f08a7a")], "catch": ["seal", Color("5fc0b5")], "weave": ["six", Color("e8c05a")], "beaned": ["shield", Color("b58be8")], "jailbreak": ["square", Color("7fb2f0")], "fetch": ["seal", Color("f2a65e")], "prank": ["six", Color("7fd0c4")], "concert": ["square", Color("8fa6f0")],
 }
 const WHITE := Color("fffdf6")
 const INK := UiLook.INK
@@ -219,6 +219,14 @@ func _picture() -> void:
 				_ball(-3.0 + i % 3 * 3.6, 3.0 + floorf(i / 3.0) * 5.0, 1.3, INK, 0.0)
 			for s: float in [-1.0, 1.0]:
 				_line([s * 13, -8, s * 16, 0, s * 13, 8], INK, 2.6)
+		"concert": # piano keys and a note
+			_shape([-18, 2, 18, 2, 18, 18, -18, 18], WHITE)
+			for i in 4:
+				_line([-10.8 + i * 7.2, 3, -10.8 + i * 7.2, 17], INK, 1.8)
+				if i != 1:
+					_line([-10.8 + i * 7.2, 3, -10.8 + i * 7.2, 10], INK, 4.6)
+			_line([2, -5, 2, -20, 11, -17], INK, 3.0)
+			_ball(-1.5, -5, 4.2, INK, 0.0)
 		"fetch": # a big paw print
 			for at: Array in [[-14, -4, 5.0], [-5, -13, 5.6], [6, -13, 5.6], [15, -4, 5.0]]:
 				_ball(at[0], at[1], at[2], Color("8a5636"))

@@ -10,7 +10,7 @@ void vertex() {
 }
 
 void fragment() {
-	float side = pow(abs(dot(normalize(NORMAL), normalize(VIEW))), 1.8);
+	float side = pow(clamp(abs(dot(normalize(NORMAL), normalize(VIEW))), 0.001, 1.0), 1.8); // never 0: that drew black dots
 	ALBEDO = tint;
-	ALPHA = strength * 0.34 * side * pow(1.0 - along, 1.4) * smoothstep(0.0, 0.04, along);
+	ALPHA = strength * 0.34 * side * pow(max(1.0 - along, 0.001), 1.4) * smoothstep(0.0, 0.04, along);
 }

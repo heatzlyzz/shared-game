@@ -55,7 +55,7 @@ func play(sound: String, volume_db := 0.0, pitch_spread := 0.0) -> void:
 
 
 ## Play a sound at a place in the house, given as a global position.
-func play_at(sound: String, at: Vector3, volume_db := 0.0, pitch_spread := 0.05) -> void:
+func play_at(sound: String, at: Vector3, volume_db := 0.0, pitch_spread := 0.05, pitch := 1.0) -> void:
 	var stream := _find(variant(sound), false)
 	if stream == null:
 		return
@@ -63,7 +63,7 @@ func play_at(sound: String, at: Vector3, volume_db := 0.0, pitch_spread := 0.05)
 	player.stream = stream
 	player.bus = &"Sounds"
 	player.volume_db = volume_db
-	player.pitch_scale = _random_pitch(pitch_spread)
+	player.pitch_scale = _random_pitch(pitch_spread) * pitch
 	player.unit_size = 4.0
 	player.max_distance = 40.0
 	player.top_level = true

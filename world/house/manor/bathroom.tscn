@@ -58,7 +58,7 @@ transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 1.091, 0, 1.5)
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -1.2, 0, 1.5)
 
 [node name="PlantLarge" parent="Furniture" instance=ExtResource("13")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.26, 0, -2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.1, 0, -1.9)
 
 [node name="Decor" type="Node3D" parent="."]
 

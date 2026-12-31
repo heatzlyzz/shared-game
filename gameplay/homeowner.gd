@@ -44,6 +44,9 @@ var _noise_at := Vector3.ZERO
 var _last_step := 0.0
 var _speech: Label3D
 var _excused := 0.0
+## A washer or a television that somebody left on, and he is on his way to it.
+var _chore: Gadget
+var _is_watching_tv := false
 ## In the movie he only stands there and scolds.
 var _scolds_at := Vector3.INF
 ## Peer ids of who has used up their excuse tonight.
@@ -310,6 +313,8 @@ func stumble() -> void:
 func investigate(at: Vector3) -> void:
 	if state != State.SEARCHING or suspicion > 0.0:
 		return
+	_chore = null
+	_is_watching_tv = false
 	_speech.text = "What was that?!"
 	job.play_for_all(voice("huh"), global_position, -2.0)
 	_timer = LOOK_SECONDS
@@ -324,6 +329,9 @@ func _search(delta: float) -> void:
 	if is_moving:
 		_follow_path(delta)
 		return
+	if _chore:
+		_do_chore(delta)
+		return
 	# Stand still and sweep the flashlight around.
 	_timer -= delta
 	rotation.y += sin(_timer * 2.6) * 1.3 * delta
@@ -331,6 +339,13 @@ func _search(delta: float) -> void:
 		return
 	_timer = LOOK_SECONDS
 	_stops_left -= 1
+	_chore = job.tools.running()
+	if _chore:
+		_stops_left = maxi(_stops_left, 1)
+		_timer = 1.6
+		_speech.text = "Did I leave the TV on?" if _chore.kind == "tv" else "What is that rumbling?"
+		walk_to(_chore.stand)
+		return
 	if _stops_left > 0:
 		_speech.text = ["Hello?", "Must be the wind...", "%s? Is that you?" % info["dog"], "I heard that!", "I have a slipper and I will use it!", "If you are a ghost, wipe your feet!", "Barbara?... No. Barbara has a key.", "My knees make less noise than that!"].pick_random()
 		job.play_for_all(voice(["huh", "angry"].pick_random()), global_position, -4.0)
@@ -340,6 +355,33 @@ func _search(delta: float) -> void:
 		job.play_for_all(voice("sleepy"), global_position, -2.0)
 		state = State.LEAVING
 		walk_to(bedroom)
+
+
+## The washer gets switched off. The television gets watched first, and then nobody behind him matters.
+func _do_chore(delta: float) -> void:
+	if not is_instance_valid(_chore) or not _chore.is_on():
+		_chore = null
+		_is_watching_tv = false
+		return
+	turn_toward(_chore.furniture.global_position, delta, 4.0)
+	if _chore.kind == "tv" and not _is_watching_tv:
+		_is_watching_tv = true
+		_timer = Gadget.SHOW_SECONDS
+		_talk = Gadget.SHOW_LINES.duplicate()
+	if _is_watching_tv:
+		_excused = 0.6
+		suspicion = 0.0
+		if not _talk.is_empty() and _timer < Gadget.SHOW_SECONDS * _talk.size() / Gadget.SHOW_LINES.size():
+			_speech.text = _talk.pop_front()
+			job.play_for_all(voice(["huh", "sleepy"].pick_random()), global_position + Vector3.UP * 1.4, -4.0)
+	_timer -= delta
+	if _timer > 0.0:
+		return
+	_speech.text = "Well. That is enough fish." if _is_watching_tv else Gadget.WASH_LINES.pick_random()
+	job.tools.switch_off(_chore)
+	_is_watching_tv = false
+	_chore = null
+	_timer = LOOK_SECONDS
 
 
 func _look_for_player(delta: float) -> void:

@@ -13,8 +13,8 @@ void vertex() {
 
 void fragment() {
 	float along = UV.y; // 0 at the lens
-	float edge = pow(abs(dot(normalize(NORMAL), VIEW)), 1.6);
-	float fade = smoothstep(0.0, 0.04, along) * pow(1.0 - along, 1.8);
+	float edge = pow(clamp(abs(dot(normalize(NORMAL), VIEW)), 0.001, 1.0), 1.6);
+	float fade = smoothstep(0.0, 0.04, along) * pow(max(1.0 - along, 0.001), 1.8);
 	float drift = 0.8 + 0.2 * sin(world.x * 5.0 + TIME * 0.4) * sin(world.y * 7.0 - TIME * 0.3 + world.z * 4.0);
 	vec4 behind = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_texture, SCREEN_UV).r, 1.0);
 	float room = clamp((VERTEX.z - behind.z / behind.w) / 0.35, 0.0, 1.0);

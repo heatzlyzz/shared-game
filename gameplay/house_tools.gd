@@ -11,6 +11,8 @@ const FIRE_SHARE := 0.35
 var job: Job
 var things: Array[Usable] = []
 var boards: Array[CreakyBoard] = []
+## What there is to mess with: washers, a television, the piano...
+var gadgets: Array[Gadget] = []
 ## What E would work on now, or null.
 var near: Usable
 ## What is special about this house, or null.
@@ -51,6 +53,8 @@ func _ready() -> void:
 				_add_switch(room, node)
 			elif HidingSpot.PLACES.has(node.scene_file_path.get_file().get_basename()) and node is StaticBody3D:
 				_add_hiding_spot(node, skip)
+			elif Gadget.kind_of(node) != "":
+				_add_gadget(node)
 	_add_boards(skip)
 	_add_goose(skip)
 	knocks.collect()
@@ -257,19 +261,25 @@ func _ask(index: int, is_sneaking: bool) -> void:
 	var thing := things[index]
 	if thing.distance_to(somebody) > Usable.REACH + 2.5:
 		return
+	if thing is Gadget and not thing.is_ready():
+		return
 	var wanted := thing.wanted_state(id)
 	if thing is HidingSpot and wanted == id and job.extras.is_watching(somebody):
 		job.extras.tell(id, "You are being watched! No hiding now.")
 		return
 	var is_soft := thing is ClimbWindow and Skills.knows(id, "windows")
 	var is_secret := thing is LightSwitch and Skills.knows(id, "fuse")
-	if not is_secret:
+	if thing is Gadget: # makes its own sounds
+		_make_noise(thing.noise(is_sneaking), thing.global_position)
+	elif not is_secret:
 		job.play_for_all(thing.sound(), thing.global_position, -14.0 if is_sneaking or is_soft else -2.0)
 		_make_noise(thing.noise(is_sneaking) * (0.2 if is_soft else 1.0), thing.global_position)
 	if wanted >= 0:
 		if thing is ClimbWindow and wanted & ClimbWindow.LADDER and not thing.has_ladder():
 			_move_ladder(id, thing)
 		_change.rpc(index, wanted)
+	if thing is Gadget:
+		thing.was_used(id)
 	if thing is LightSwitch and not is_secret:
 		job.extras.lights_changed(thing.global_position)
 
@@ -351,6 +361,36 @@ func _add_hiding_spot(furniture: Node3D, skip: Array[RID]) -> void:
 		things.append(spot)
 	else:
 		spot.queue_free()
+
+
+func _add_gadget(node: Node3D) -> void:
+	var kind := Gadget.kind_of(node)
+	if Gadget.KINDS[kind].has("is_only") and gadgets.any(func(other): return other.kind == kind):
+		return
+	var gadget := Gadget.new()
+	add_child(gadget)
+	gadget.setup(node, job)
+	gadgets.append(gadget)
+	things.append(gadget)
+
+
+## Host only. Something that runs and that the owner can hear, or null.
+func running() -> Gadget:
+	for gadget in gadgets:
+		if gadget.is_on():
+			return gadget
+	return null
+
+
+## Host only.
+func switch_off(gadget: Gadget) -> void:
+	if gadget.is_on():
+		_change.rpc(gadget.index, gadget.state + 1)
+
+
+## How much of somebody's footsteps can be heard next to a running washer.
+func cover(at: Vector3) -> float:
+	return Gadget.COVER if gadgets.any(func(gadget): return gadget.kind == "washer" and gadget.is_on() and gadget.global_position.distance_to(at) < Gadget.COVER_DISTANCE) else 1.0
 
 
 ## In the same places on every computer, on free floor.
