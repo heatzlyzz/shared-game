@@ -11,6 +11,7 @@ from street_kit import *
 import street_props
 import snow_town
 import snow_tree
+import street_secrets
 import street_shops
 import street_gaps
 import street_alps
@@ -606,8 +607,8 @@ street_alps.use(globals())
 street_harbor.use(globals())
 street_corner.use(globals())
 PIECES = dict(cottage=cottage, townhouse=townhouse, manor=manor, lighthouse=lighthouse, mansion=mansion, lamp_post=lamp_post, tree=tree, pine=pine, hedge=hedge,
-              mailbox=mailbox, fountain=fountain, padlock=padlock, far_house=far_house, church=church, **street_props.PIECES, **snow_town.PIECES, ice_goose=snow_tree.ice_goose, **snow_tree.PIECES, **street_shops.PIECES, **street_gaps.PIECES, **street_alps.PIECES, **street_harbor.PIECES, **street_corner.PIECES)
-GATHERED = {**snow_tree.PIECES, **street_shops.PIECES, **street_gaps.PIECES, **street_alps.PIECES, **street_harbor.PIECES, **street_corner.PIECES}
+              mailbox=mailbox, fountain=fountain, padlock=padlock, far_house=far_house, church=church, **street_props.PIECES, **snow_town.PIECES, ice_goose=snow_tree.ice_goose, **street_secrets.PIECES, **snow_tree.PIECES, **street_shops.PIECES, **street_gaps.PIECES, **street_alps.PIECES, **street_harbor.PIECES, **street_corner.PIECES)
+GATHERED = {**street_secrets.PIECES, **snow_tree.PIECES, **street_shops.PIECES, **street_gaps.PIECES, **street_alps.PIECES, **street_harbor.PIECES, **street_corner.PIECES}
 GATHERED.pop("washing")  # moves in the wind, so its cloth keeps its names
 folder, only = os.path.dirname(OUT), os.path.splitext(os.path.basename(OUT))[0]
 names = list(PIECES) if only == "all" else only.split("+")
@@ -624,5 +625,5 @@ for name in names:
         select(model)
     pivot(model, (0, 0, 0))
     export(os.path.join(folder, name + ".glb"))
-    if name in ("cottage", "townhouse", "manor", "lighthouse", "mansion", *snow_town.HOUSES, *street_shops.PIECES, *street_alps.PIECES, *street_harbor.HOMES, *street_harbor.SHOPS) or len(names) == 1:
+    if name in ("cottage", "townhouse", "manor", "lighthouse", "mansion", *snow_town.HOUSES, *street_shops.PIECES, *street_alps.PIECES, *street_harbor.HOMES, *street_harbor.SHOPS) or name in street_secrets.PIECES or len(names) == 1:
         preview(PICTURE.replace(".png", "_" + name + ".png"), (0, 0, float(os.environ.get("AT", 3.6))), {"cottage": 24, "townhouse": 24}.get(name, float(os.environ.get("FAR", 32))), VIEW, 2.5)

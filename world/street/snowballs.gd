@@ -297,6 +297,10 @@ func _fly(number: int, delta: float) -> void:
 				street.corner.wake(3.0)
 			_burst(number, to, Vector3.UP, false)
 			return
+	if toys.secrets.is_sign_hit(from, to):
+		toys.secrets.hit_sign(ball["thrower"])
+		_burst(number, to, -speed.normalized(), false)
+		return
 	var hit := _touch(from, to)
 	if hit:
 		var normal: Vector3 = hit["normal"]

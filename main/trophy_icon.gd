@@ -11,6 +11,7 @@ const LOOKS := {
 	"geese": ["shield", Color("4fb389")], "houses": ["square", Color("f59a4c")], "stars": ["seal", Color("ff8fb0")],
 	"peak": ["six", Color("8ed3ea")], "clock": ["shield", Color("e0a05a")], "slide": ["seal", Color("6fc3ff")],
 	"peak_houses": ["six", Color("9fc96b")], "peak_stars": ["shield", Color("7d8fe8")], "skills": ["square", Color("f0c04a")],
+	"nosy": ["square", Color("8f7fd8")], "secrets": ["shield", Color("3a2466")],
 	"gary": ["shield", Color("e58ad0")], "naughty": ["seal", Color("8fd06a")], "dares": ["six", Color("ff9a5c")],
 	"excuse": ["square", Color("f08a7a")], "catch": ["seal", Color("5fc0b5")], "weave": ["six", Color("e8c05a")], "beaned": ["shield", Color("b58be8")], "jailbreak": ["square", Color("7fb2f0")], "fetch": ["seal", Color("f2a65e")], "prank": ["six", Color("7fd0c4")],
 }
@@ -298,6 +299,18 @@ func _picture() -> void:
 			_shape([6, -10, 13.5, 1.4, 9, 0, 6, 4, 2, 0, -1.4, 0.2], WHITE, 1.5)
 			StarRow.star(self, Vector2(-8, -14), 10.5, INK)
 			StarRow.star(self, Vector2(-8, -14), 8.0, GOLD)
+		"nosy": # a magnifying glass over a keyhole
+			_line([8, 8, 19, 19], INK, 9.0)
+			_line([9, 9, 18, 18], Color("a8683a"), 5.0)
+			_ball(-3, -4, 14.5, GOLD)
+			_ball(-3, -4, 11.0, Color("d8ecff"), 1.6)
+			_ball(-3, -7, 3.6, INK, 0.0)
+			_shape([-4.6, -6, -1.4, -6, 0.6, 3, -6.6, 3], INK, 0.0)
+			_line([-10, -8, -7, -11.6], WHITE, 2.2)
+		"secrets": # a purple flame that never goes out
+			_shape([0, -23, 6, -13, 9, -17, 14, -4, 15, 6, 10, 15, 0, 19, -10, 15, -15, 6, -13, -4, -8, -10, -5, -7], Color("7a3df0"))
+			_shape([1, -8, 6, 0, 8, 8, 4, 14, -3, 14.4, -8, 9, -7, 2, -3, 4], Color("b48bff"), 0.0)
+			_shape([0, 3, 4, 9, 1, 14, -3, 13, -3.6, 8], WHITE, 0.0)
 		"skills": # a black belt
 			_shape([-5, 3, 2, 3, -5, 22, -13, 20], Color("2b2b3d"))
 			_shape([-2, 3, 5, 3, 14, 19, 6, 22], Color("2b2b3d"))
