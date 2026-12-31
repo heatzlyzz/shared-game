@@ -58,6 +58,11 @@ func _ready() -> void:
 	add_child(bar)
 
 
+## Facing the window at the end.
+func end_turn() -> float:
+	return _end_turn
+
+
 ## Called by the player in every physics step.
 func step(delta: float) -> void:
 	_time += delta

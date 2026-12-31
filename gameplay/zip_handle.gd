@@ -70,6 +70,12 @@ func let_go() -> void:
 		_place(side, _rest(side), Basis.IDENTITY)
 
 
+## By one hand they dangle more upright again, and to and fro.
+func _lean(tilt: float) -> float:
+	var over := clampf((absf(tilt) - 1.0) * 2.5, 0.0, 1.0)
+	return signf(tilt) * minf(1.0, absf(tilt)) * (LEAN * lerpf(1.0, 0.6, over) + 0.12 * over * sin(Time.get_ticks_msec() * 0.007))
+
+
 static func _way(side: String) -> float:
 	return 1.0 if side == "L" else -1.0
 
@@ -86,7 +92,7 @@ func hang(avatar: Avatar, stand: Transform3D, wheel: Vector3, tilt: float, is_ri
 		_measure(avatar)
 	avatar.emotes.tilt = tilt
 	avatar.emotes.swing = _pitch
-	var turned := stand.basis * Basis(Vector3.BACK, -tilt * LEAN) * Basis(Vector3.RIGHT, _pitch)
+	var turned := stand.basis * Basis(Vector3.BACK, -_lean(tilt)) * Basis(Vector3.RIGHT, _pitch)
 	var held := Transform3D(turned, wheel - turned.y * _long)
 	var part := smoothstep(0.0, 1.0, hold)
 	var now := Transform3D(stand.basis.slerp(turned, part), stand.origin.lerp(held.origin, part))

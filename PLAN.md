@@ -45,6 +45,8 @@ Every night starts with a cardboard model of the house on the desk (`main/night_
 - Rushing on the stairs can go wrong, up or down: a tumble, a lot of noise, and whatever you carry flies out of your hands. Sneaking never slips (`Player.tumble`).
 - Some houses lock the front door (`"door": "locked"` in `shared/houses.gd`): climb in through a window, then turn the key from the inside (`gameplay/front_door.gd`). Gary has a key.
 - At the townhouse the downstairs windows are painted shut as well. Climb the tree house and ride the zipline into the sewing room (`gameplay/tree_house.gd`).
+- The ride takes about 5 seconds and tips to one side: hold A or D against it. All the way over means one hand, and three quick presses to get the other one back. In the green all the way is a perfect ride, which nobody hears (`gameplay/zip_ride.gd`, `zip_balance.gd`).
+- Falling hurts from 1.6 m: a sore foot. From 2.8 m head over heels, noise, and a doctor's bill off tonight's pay: $5 to $40, never more than the pay, and none in the nights with shared books. HEAT_CAUTION lands like a hero for free. One can fall off the zipline and jump out of an open window upstairs (`Player.landed`, `gameplay/falls.gd`).
 
 ## Streaming
 - `stream/stream_chat.gd` reads a public Twitch chat. No account, no password, and nothing is connected until somebody types a channel under Settings, Streaming.

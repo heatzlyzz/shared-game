@@ -14,6 +14,10 @@ const TIP := 0.16
 const RIDE_DISTANCE := 3.0
 ## Parts of the cable: where the camera may leave the head, and where the whole distance is out of the leaves.
 const LEAVES := Vector2(0.08, 0.4)
+## And the part that goes along under the roof: how far the camera goes around, and down.
+const EAVES := Vector2(0.38, 0.8)
+const ROUND := 0.5
+const DUCK := 0.4
 
 var player: Player
 var wheel := EmoteWheel.new()
@@ -31,6 +35,8 @@ var _last := "dance"
 var _zip: ZipHandle
 var _tip := 0.0
 var _far := DISTANCE
+## How far the ride has moved the camera away from _turn and _height.
+var _led := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -74,9 +80,11 @@ func fall(id: String) -> void:
 	if id == "zip":
 		_turn = player.ride.tree.turn + PI + BESIDE
 		_height = 0.42
+		_led = Vector2.ZERO
 	elif _out == 0.0:
 		_turn = _best_side()
 		_height = 0.5
+		_led = Vector2.ZERO
 	player.emote = id
 	if not player.third_person and _avatar == null:
 		_avatar = Avatar.new()
@@ -134,7 +142,10 @@ func _process(delta: float) -> void:
 	var feet := player.seen_position()
 	var is_riding := player.emote == "zip" and player.ride != null
 	var middle := feet + LOOK_AT * (0.55 if player.emote == "dead" else 1.0)
-	var way := Vector3(sin(_turn), _height, cos(_turn)).normalized()
+	if is_riding: # around to the garden side and down, or the gutter would be in the picture
+		var near := smoothstep(EAVES.x, EAVES.y, player.ride.part)
+		_led = Vector2(angle_difference(player.ride.tree.turn + PI, player.ride.end_turn()) * ROUND, -DUCK) * near
+	var way := Vector3(sin(_turn + _led.x), _height + _led.y, cos(_turn + _led.x)).normalized()
 	if is_riding: # not back into the leaves
 		_far = clampf((player.ride.part - LEAVES.x) / (LEAVES.y - LEAVES.x), 0.0, 1.0) * RIDE_DISTANCE
 	else:
