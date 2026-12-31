@@ -381,7 +381,7 @@ func _add_porch() -> void:
 	var kind: String = look.get("door", "porch")
 	var gold := Color("e0aa3c")
 	for side: float in [-1.0, 1.0]:
-		kit.box("paint", Vector3(0.16, 2.2, 0.12), Vector3(x + side * 0.6, 1.1, z + 0.05), trim, 0.025)
+		kit.box("paint", Vector3(0.16, 2.2, 0.12), Vector3(x + side * 0.594, 1.1, z + 0.05), trim, 0.025)
 		kit.box("metal", Vector3(0.09, 0.09, 0.2), Vector3(x + side * 0.84, 1.84, z + 0.08), Color("3a3540"), 0.015)
 		kit.box("glow", Vector3(0.13, 0.2, 0.13), Vector3(x + side * 0.84, 1.7, z + 0.2), Color(1, 0.8, 0.5), 0.03)
 		for y: float in [1.58, 1.82]:
