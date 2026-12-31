@@ -25,6 +25,8 @@ var pictures: Array[TextureRect] = []
 var sounds := SoundBox.new()
 ## What tonight's dare paid. It is part of the pay.
 var dare := 0
+## What the doctor took for falling down. It is already off the pay.
+var doctor := 0
 
 var _stage := Control.new()
 var _front := Control.new()
@@ -158,8 +160,13 @@ func _add_list(results: Array, pay: int, lost: String, any_wrong: bool, is_insur
 	_total.text = "You earned $0"
 	lines.add_child(_total)
 	create_tween().tween_method(func(sum: float): _total.text = "You earned $%d" % roundi(sum), 0.0, float(pay), maxf(0.3, end - FIRST_STAMP)).set_delay(FIRST_STAMP)
-	if dare > 0:
-		var bold := UiLook.ink_label("With $%d for the dare!" % dare, 15, UiLook.PLUM)
+	if dare > 0 or doctor > 0:
+		var extra := []
+		if dare > 0:
+			extra.append("With $%d for the dare!" % dare)
+		if doctor > 0:
+			extra.append("Minus $%d for the doctor" % doctor)
+		var bold := UiLook.ink_label("  ".join(extra), 15 if extra.size() == 1 else 13, UiLook.PLUM if dare > 0 else UiLook.BLOOD)
 		bold.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lines.add_child(bold)
 		_appear(bold, end)

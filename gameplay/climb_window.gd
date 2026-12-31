@@ -9,6 +9,10 @@ const LADDER_SECONDS := 1.1
 const CLIMB_SECONDS := 0.95
 const HIGH_CLIMB_SECONDS := 2.6
 const SILL := 1.0
+## Out of a window upstairs without a ladder: holding E this long, and then a push away from the wall.
+const JUMP_SECONDS := 0.6
+const JUMP_CLIMB := 0.7
+const JUMP := 1.7
 ## Parts of the state.
 const OPEN := 1
 const LADDER := 2
@@ -88,7 +92,9 @@ func prompt(player: Player) -> String:
 	if _is_inside(player):
 		if not is_open():
 			return "[E] hold to slide it up quietly" if player.is_sneaking else "[E] hold to shove it open (loud!)"
-		return "[E] climb down the ladder" if has_ladder() else "Too high to jump. It takes a ladder outside."
+		if has_ladder():
+			return "[E] climb down the ladder"
+		return "[E] hold to jump out. You do not mind" if Burglars.mine() == "heat" else "[E] hold to jump out. This WILL hurt"
 	if not has_ladder():
 		return "[E] hold to put your ladder here" if Gear.has("ladder") else "That window is upstairs. The burglar shop sells ladders."
 	if is_open():
@@ -101,14 +107,14 @@ func can_use(player: Player) -> bool:
 		return false
 	if not is_upstairs() or has_ladder():
 		return true
-	return not is_open() if _is_inside(player) else Gear.has("ladder")
+	return _is_inside(player) or Gear.has("ladder")
 
 
 func hold_seconds(player: Player) -> float:
 	if is_upstairs() and not has_ladder() and not _is_inside(player):
 		return LADDER_SECONDS
 	if is_open():
-		return 0.0
+		return JUMP_SECONDS if is_upstairs() and not has_ladder() else 0.0
 	return (QUIET_SECONDS if player.is_sneaking else FAST_SECONDS) * (0.5 if Skills.has("windows") else 1.0)
 
 
@@ -135,6 +141,8 @@ func used_by(player: Player) -> void:
 	if is_upstairs():
 		if has_ladder() and (is_open() or not is_leaving):
 			_climb_ladder(player, is_leaving)
+		elif is_open() and is_leaving:
+			_jump_out(player)
 		return
 	if not is_open():
 		return
@@ -158,6 +166,12 @@ func _climb_ladder(player: Player, is_leaving: bool) -> void:
 		points.reverse()
 	points[0] = player.global_position
 	player.climb(points, HIGH_CLIMB_SECONDS * _haste())
+
+
+## Over the sill, and down into the garden. See Player.landed.
+func _jump_out(player: Player) -> void:
+	var sill := Vector3(global_position.x, floor_y + SILL - 0.08, global_position.z)
+	player.climb(PackedVector3Array([player.global_position, sill + inward * 0.35, sill, sill - inward * 0.6]), JUMP_CLIMB * _haste(), -inward * JUMP)
 
 
 func set_state(value: int) -> void:

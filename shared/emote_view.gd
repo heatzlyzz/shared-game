@@ -8,6 +8,12 @@ const DISTANCE := 2.7
 const LOOK_AT := Vector3(0, 1.08, 0)
 ## Closer than this to the eyes, the camera would be inside the head.
 const HEAD_ROOM := 0.75
+## On the zipline: a little to the side of straight behind, and how much the picture tips along.
+const BESIDE := 0.42
+const TIP := 0.16
+const RIDE_DISTANCE := 3.0
+## Parts of the cable: where the camera may leave the head, and where the whole distance is out of the leaves.
+const LEAVES := Vector2(0.08, 0.4)
 
 var player: Player
 var wheel := EmoteWheel.new()
@@ -22,6 +28,9 @@ var _turn := 0.0
 var _height := 0.35
 var _left := 0.0
 var _last := "dance"
+var _zip: ZipHandle
+var _tip := 0.0
+var _far := DISTANCE
 
 
 func _ready() -> void:
@@ -61,9 +70,13 @@ func start(id: String) -> void:
 
 ## Shows a fall, whatever the player wants.
 func fall(id: String) -> void:
-	# On the zipline from behind, or the house would get in between.
-	_turn = player.global_rotation.y + 0.35 if id == "zip" else _best_side()
-	_height = 0.5
+	# On the zipline from behind, or the house would get in between. What happens after it is seen from the same side.
+	if id == "zip":
+		_turn = player.ride.tree.turn + PI + BESIDE
+		_height = 0.42
+	elif _out == 0.0:
+		_turn = _best_side()
+		_height = 0.5
 	player.emote = id
 	if not player.third_person and _avatar == null:
 		_avatar = Avatar.new()
@@ -72,7 +85,7 @@ func fall(id: String) -> void:
 	if _avatar:
 		_avatar.set_look(Career.look)
 	# The first bit of the ride is seen through the own eyes, or the camera would be in the tree.
-	_wait = 0.75 if id == "zip" else 0.0
+	_wait = 0.55 if id == "zip" else 0.0
 
 
 func stop() -> void:
@@ -114,21 +127,45 @@ func _process(delta: float) -> void:
 				player.hands.show()
 			if _avatar:
 				_avatar.hide()
+			if _zip:
+				_zip.queue_free()
+				_zip = null
 		return
-	var feet := player.global_position
+	var feet := player.seen_position()
+	var is_riding := player.emote == "zip" and player.ride != null
 	var middle := feet + LOOK_AT * (0.55 if player.emote == "dead" else 1.0)
 	var way := Vector3(sin(_turn), _height, cos(_turn)).normalized()
-	var goal := Transform3D(Basis.IDENTITY, middle + way * maxf(0.5, player.free_part(middle, way * DISTANCE) * DISTANCE)).looking_at(middle)
+	if is_riding: # not back into the leaves
+		_far = clampf((player.ride.part - LEAVES.x) / (LEAVES.y - LEAVES.x), 0.0, 1.0) * RIDE_DISTANCE
+	else:
+		_far = lerpf(_far, DISTANCE, 1.0 - exp(-5.0 * delta)) if was_out > 0.0 else DISTANCE
+	var goal := Transform3D(Basis.IDENTITY, middle + way * maxf(0.5, player.free_part(middle, way * _far) * _far)).looking_at(middle)
+	_tip = lerpf(_tip, -clampf(player.tilt, -1.2, 1.2) * TIP if is_riding else 0.0, 1.0 - exp(-8.0 * delta))
+	goal.basis = goal.basis * Basis(Vector3.BACK, _tip)
 	_camera.global_transform = player.camera.global_transform.interpolate_with(goal, smoothstep(0.0, 1.0, _out))
 	if player.hands:
 		player.hands.hide()
 	_light.visible = not player.third_person
 	if _avatar:
-		_avatar.global_position = feet
-		_avatar.global_rotation = Vector3(0, player.global_rotation.y + PI, 0)
+		var stand := Transform3D(Basis(Vector3.UP, player.global_rotation.y + PI), feet)
+		_avatar.global_transform = stand.scaled_local(_avatar.build)
+		if is_riding or _zip:
+			_hang(stand, delta)
 		_avatar.emotes.goal = player.emote
 		_avatar.animate(delta, 0.0)
+		if _zip:
+			_zip.grip(_avatar)
 		_avatar.visible = _camera.global_position.distance_to(player.camera.global_position) > HEAD_ROOM
+
+
+func _hang(stand: Transform3D, delta: float) -> void:
+	if _zip == null:
+		_zip = ZipHandle.new()
+		add_child(_zip)
+	_zip.hang(_avatar, stand, TreeHouse.wheel_at(player.seen_position()), player.tilt, player.emote == "zip", delta)
+	if player.emote != "zip" and _zip.hold <= 0.0:
+		_zip.queue_free()
+		_zip = null
 
 
 ## In front of the burglar when there is room, or else as close to it as possible.
