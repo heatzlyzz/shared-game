@@ -2,10 +2,21 @@ class_name InkStamp
 extends Control
 ## A word in a frame, stamped on paper. Call slam() to see it come down.
 
+const GRADES := {"PERFECT": UiLook.LEAF, "CLOSE": Color("c8641a"), "WRONG": UiLook.BLOOD}
+
 var words := ""
 var color := UiLook.BLOOD
 var font_size := 20
 var turn := -0.14
+
+
+## What a thing on the list gets. When it is a little off, the stamp says how much.
+static func grade(result: Dictionary, line: int) -> InkStamp:
+	var what: String = result["grade"]
+	if what == "CLOSE":
+		var off: float = result["off"]
+		what = "%d CM OFF" % roundi(off * 100.0) if off < 0.995 else "%.1f M OFF" % off
+	return InkStamp.new(what, GRADES[result["grade"]], 14, 0.05 * sin(line * 2.3 + 0.8))
 
 
 func _init(what: String, ink := UiLook.BLOOD, how_large := 20, crooked := -0.14) -> void:

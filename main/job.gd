@@ -10,11 +10,17 @@ enum Phase { PHOTO, WORK, RESULTS }
 
 const PERFECT_DISTANCE := 0.25
 const STEADY_DISTANCE := 0.35
-const CLOSE_DISTANCE := 0.6
+## This close, a thing is as good as home.
+const HOME_DISTANCE := 0.6
+## A little off only costs money: up to here, on the same floor. Anything further away is in the wrong place.
+const CLOSE_DISTANCE := 1.5
+## How far off something counts that is in the garden, the truck or on another floor.
+const LOST := 99.0
 ## From this close, the skill "magnet" does the rest.
-const MAGNET_DISTANCE := 0.45
+const MAGNET_DISTANCE := 0.6
 const PERFECT_PAY := 20
-const CLOSE_PAY := 10
+## What is left of it at CLOSE_DISTANCE. In between, every centimeter costs a little.
+const LEAST_PAY := 4
 const EXIT_DISTANCE := 1.7
 const COMPUTER_DISTANCE := 1.1
 ## With friends, everybody gets at least this long to study each photo.
@@ -273,7 +279,7 @@ func finish(caught := false) -> void:
 	rival.let_go()
 	extras.dog.drop()
 	for item in items:
-		distances.append(off_by(item))
+		distances.append(counted_off(item))
 	if Net.is_online:
 		_send_items()
 	story.publish()
@@ -292,6 +298,18 @@ func off_by(item: Grabbable) -> float:
 	if absf(way.y) < 0.4: # still in the hands
 		way.y = 0.0
 	return way.length() * BIG_SLACK
+
+
+## The same, for the pay: whatever never came back to its floor of the house is lost, however close it lies.
+func counted_off(item: Grabbable) -> float:
+	var off := off_by(item)
+	var is_astray := HousePlan.story_at(item.global_position.y) != HousePlan.story_at(item.home.y) or not HousePlan.is_indoors(house_id, item.global_position)
+	return LOST if off > HOME_DISTANCE and is_astray else off
+
+
+## Close enough to be paid for. Nobody takes that away again.
+func is_back(item: Grabbable) -> bool:
+	return counted_off(item) <= CLOSE_DISTANCE
 
 
 ## In Eyewitness only one of the crew sees the photos.
@@ -491,20 +509,12 @@ func _end(distances: PackedFloat32Array, caught: bool, was_quiet: bool) -> void:
 	var shown_room := 0
 	var factor: float = shift.pay_factor() if shift else Houses.ALL[house_id]["pay"] * night.pay() * Modes.pay()
 	for i in items.size():
-		var grade := "WRONG"
-		var item_pay := 0
-		if distances[i] <= perfect_distance():
-			grade = "PERFECT"
-			item_pay = PERFECT_PAY
-		elif distances[i] <= CLOSE_DISTANCE:
-			grade = "CLOSE"
-			item_pay = CLOSE_PAY
-		elif not any_wrong:
+		var result := _judge(items[i], distances[i], factor)
+		if result["grade"] == "WRONG" and not any_wrong:
 			any_wrong = true
 			shown_room = i % rooms.size()
-		item_pay = roundi(item_pay * factor * (BIG_PAY if items[i].is_big else 1))
-		pay += item_pay
-		results.append({"name": items[i].item_name, "grade": grade, "pay": item_pay})
+		pay += result["pay"]
+		results.append(result)
 	var stars: Array[bool] = [not any_wrong, results.all(func(result): return result["grade"] == "PERFECT"), was_quiet and not caught and Modes.now() != "relaxed"]
 	var xp := Skills.earned(results, stars, Houses.ALL[house_id]["pay"])
 	if Burglars.mine() == Burglars.ROOKIE:
@@ -557,6 +567,18 @@ func _end(distances: PackedFloat32Array, caught: bool, was_quiet: bool) -> void:
 		shift.show_page(results, photos[shown_room], after)
 		return
 	hud.show_results(results, pay, lost, caught, stars, photos[shown_room], after, xp, is_insured, story.complaints(results), 0 if caught else dares.pay())
+
+
+## What one thing earned, for the results. "share" is how much of the full pay is left, "off" how many meters it was off.
+func _judge(item: Grabbable, distance: float, factor: float) -> Dictionary:
+	var full := roundi(PERFECT_PAY * factor * (BIG_PAY if item.is_big else 1))
+	var result := {"name": item.item_name, "grade": "WRONG", "pay": 0, "full": full, "share": 0.0, "off": distance / (BIG_SLACK if item.is_big else 1.0)}
+	if distance <= perfect_distance():
+		result.merge({"grade": "PERFECT", "pay": full, "share": 1.0}, true)
+	elif distance <= CLOSE_DISTANCE:
+		var share := remap(distance, perfect_distance(), CLOSE_DISTANCE, 1.0, float(LEAST_PAY) / PERFECT_PAY)
+		result.merge({"grade": "CLOSE", "pay": clampi(roundi(full * share), mini(1, full), maxi(1, full - 1)), "share": share}, true)
+	return result
 
 
 @rpc("any_peer", "call_local", "reliable")
@@ -705,7 +727,7 @@ func _give_time(delta: float) -> void:
 		return
 	_rush_timer = 0.25
 	for i in items.size():
-		if not _paid_time.has(i) and not _holders.has(i) and not heavy.is_carried(items[i]) and off_by(items[i]) <= CLOSE_DISTANCE:
+		if not _paid_time.has(i) and not _holders.has(i) and not heavy.is_carried(items[i]) and counted_off(items[i]) <= HOME_DISTANCE:
 			_paid_time[i] = true
 			_more_time.rpc(Modes.RUSH_BONUS)
 

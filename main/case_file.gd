@@ -11,7 +11,6 @@ signal leveled
 
 const STAGE := Vector2(1152, 648)
 const PHOTO := Vector2(322, 181)
-const STAMPS := {"PERFECT": UiLook.LEAF, "CLOSE": Color("c8641a"), "WRONG": UiLook.BLOOD}
 const FIRST_STAMP := 0.7
 const STAMP_SECONDS := 0.3
 const FOLDER := Color("dcb273")
@@ -116,7 +115,8 @@ func _add_list(results: Array, pay: int, lost: String, any_wrong: bool, is_insur
 	var sheet := PanelContainer.new()
 	var paper := UiLook.paper("note")
 	paper.tape = ["top"]
-	paper.lines = 27.0
+	var high := 27.0 if results.size() < 8 else 24.0
+	paper.lines = high
 	paper.lines_from = 40.0
 	paper.behind = [Color("efe0c0")]
 	paper.shadow = 8.0
@@ -134,21 +134,18 @@ func _add_list(results: Array, pay: int, lost: String, any_wrong: bool, is_insur
 	lines.add_child(gap)
 	for i in results.size():
 		var line := Control.new()
-		line.custom_minimum_size = Vector2(350, 27)
+		line.custom_minimum_size = Vector2(350, high)
 		lines.add_child(line)
 		var thing := UiLook.ink_label(str(results[i]["name"]).capitalize(), 16, UiLook.INK, false)
 		thing.add_theme_font_override("font", UiLook.handwriting())
 		thing.clip_text = true
 		thing.position = Vector2(4, 0)
-		thing.size = Vector2(226, 27)
+		thing.size = Vector2(150, high)
 		line.add_child(thing)
-		var stamp := InkStamp.new(results[i]["grade"], STAMPS[results[i]["grade"]], 14, 0.05 * sin(i * 2.3 + 0.8))
-		stamp.position = Vector2(256 + 5.0 * sin(i * 1.7), 13.5) - stamp.size / 2.0
+		var stamp := InkStamp.grade(results[i], i)
+		stamp.position = Vector2(203 + 4.0 * sin(i * 1.7), high / 2.0) - stamp.size / 2.0
 		line.add_child(stamp)
-		var earned := UiLook.ink_label("$%d" % results[i]["pay"], 17, UiLook.LEAF if results[i]["pay"] > 0 else UiLook.FADED)
-		earned.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		earned.position = Vector2(290, 0)
-		earned.size = Vector2(56, 27)
+		var earned := _money_line(results[i], high)
 		line.add_child(earned)
 		_slam(stamp, FIRST_STAMP + i * STAMP_SECONDS, -7.0)
 		_appear(earned, FIRST_STAMP + i * STAMP_SECONDS + 0.15)
@@ -169,6 +166,20 @@ func _add_list(results: Array, pay: int, lost: String, any_wrong: bool, is_insur
 		lines.add_child(bad)
 		_appear(bad, end)
 	return end
+
+
+## "$14 of $20", or only "$20" when nothing was taken off.
+func _money_line(result: Dictionary, high: float) -> Control:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_END
+	row.add_theme_constant_override("separation", 4)
+	row.position = Vector2(250, 0)
+	row.size = Vector2(97, high)
+	row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	row.add_child(UiLook.ink_label("$%d" % result["pay"], 17, UiLook.LEAF if result["pay"] > 0 else UiLook.FADED))
+	if result["pay"] < result["full"]:
+		row.add_child(UiLook.ink_label("of $%d" % result["full"], 15, UiLook.RUST, false))
+	return row
 
 
 func _add_xp(xp: int) -> void:

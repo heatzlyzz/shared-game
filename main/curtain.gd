@@ -15,7 +15,7 @@ const TIPS: Array[String] = [
 	"Thunder covers any noise. Wait for the flash.",
 	"Loose floorboards only creak when you walk over them.",
 	"Somewhere in the house sits a golden goose. She likes to be petted.",
-	"Almost right pays half. Exactly right pays all.",
+	"A little off costs a little money. Exactly right pays all.",
 	"Every job teaches you something. Spend the points in the skill tree.",
 	"Four stars, and the box truck dares to drive up Mitten Peak.",
 	"When the cuckoo clock strikes, nobody hears a thing for five seconds.",

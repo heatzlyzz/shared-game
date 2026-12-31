@@ -36,7 +36,7 @@ static func collect(job: Job, caught: bool) -> Array:
 	var is_perfect := true
 	for i in job.items.size():
 		var item := job.items[i]
-		var away := item.global_position.distance_to(item.home)
+		var away := job.counted_off(item)
 		is_perfect = is_perfect and away <= job.perfect_distance()
 		var place := job.story.place_of(i)
 		if away <= Job.CLOSE_DISTANCE or place == HousePlan.room_at(job.house_id, item.home) or place == "hands":

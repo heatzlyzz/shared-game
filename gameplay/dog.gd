@@ -83,7 +83,7 @@ func _find_loot() -> int:
 			continue
 		if item.global_position.y - _on_floor(item.global_position).y > HIGHEST or item.linear_velocity.length() > 0.5:
 			continue
-		(tidy if job.off_by(item) < Job.CLOSE_DISTANCE else astray).append(i)
+		(tidy if job.is_back(item) else astray).append(i)
 	return astray.pick_random() if not astray.is_empty() else (tidy.pick_random() if not tidy.is_empty() else -1)
 
 

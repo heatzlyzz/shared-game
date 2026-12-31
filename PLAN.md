@@ -9,7 +9,7 @@ For one player, or up to four on the same Wi-Fi. Godot 4.8 standard, not .NET (b
 3. The stolen items wait on the shelves in the box truck outside. Carry each one in through the front door or a window and put it back where the photo showed it.
 4. The computer in the truck shows live cameras in every room, and sells another look at the photos ($15, then $10 more each time).
 5. Press E beside the driver's door to leave, or get cut off at sunrise.
-6. Perfect spot (within 0.25 m): $20. Close (within 0.6 m): $10. Wrong: $0, and the round costs you one upgrade level. The house multiplies the pay.
+6. Perfect spot (within 0.25 m): $20. A little off only costs money: the pay goes down smoothly to $4 at 1.5 m, on the same floor. Further away, in the garden or never brought back is wrong: $0, and the round costs you one upgrade level. The house multiplies the pay. In code: `job.is_back(item)` is the 1.5 m, `Job.HOME_DISTANCE` (0.6 m) is "right on its spot".
 7. Spend money on upgrades, clothes and houses. Everything is saved on your computer. Each job adds one more item, up to 8.
 
 ## Sneaking
