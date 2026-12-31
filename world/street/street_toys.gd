@@ -34,6 +34,8 @@ const HINTS := {
 	"car": ["Sleeping car", "Parked at nine, in bed by ten past.", "[E] honk its nose"],
 	"captain": ["Captain Gorm Soggy", "Founder. Went down with the ship, came up for lunch.", "[E] salute"],
 	"bench": ["A bench", "Room for two, and a cat.", "[E] sit down"],
+	"heat": ["A warning sign", "The coldest thing in town, by the feel of it.", "[E] touch it"],
+	"crate": ["A crate from Afterblitz", "Something hums inside. Something else hums along.", "[E] knock on the lid"],
 	"sitting": ["Taking a break", "The houses will not run away.", "[WASD] get up"],
 }
 
@@ -42,6 +44,7 @@ var player: Player
 var sounds: SoundBox
 var street: StreetSet
 var score := 0
+var secrets := StreetSecrets.new()
 var hoop_at: Vector3 = PLACES[0]
 var ball_at: Vector3 = PLACES[2]
 var bell_at: Vector3 = PLACES[3]
@@ -95,6 +98,8 @@ func _ready() -> void:
 	for bench: Transform3D in street.benches:
 		for side: float in [-1.0, 1.0]:
 			_places.append(bench.translated_local(ON_BENCH * Vector3(side, 1, 1)))
+	secrets.toys = self
+	add_child(secrets)
 	_add_ball()
 	_show_score()
 
@@ -110,6 +115,8 @@ func near() -> String:
 		return "bell"
 	if _free_seat(at) >= 0:
 		return "bench"
+	if secrets.near(at) != "":
+		return secrets.near(at)
 	if street.is_harbor():
 		return "captain" if _flat(at, CAPTAIN) < 2.1 else ""
 	if _flat(at, StreetSet.Corner.KIOSK) < 3.2:
@@ -148,11 +155,15 @@ func _ask(toy: String) -> void:
 			if seat >= 0 and not _seats.values().has(id):
 				_seats[seat] = id
 				_tell_state()
-		"bell", "coin", "ice", "kiosk", "cart", "car", "captain":
-			_tell(toy, randi() % 1000, id)
+		"bell", "coin", "ice", "kiosk", "cart", "car", "captain", "crate":
+			tell(toy, randi() % 1000, id)
+			if toy == "bell" and secrets.count_ring():
+				tell("cake", randi() % 1000, id)
+		"heat":
+			secrets.hit_sign(id)
 
 
-func _tell(what: String, number: int, id: int) -> void:
+func tell(what: String, number: int, id: int) -> void:
 	if Net.is_everyone_ready():
 		_happen.rpc(what, number, id)
 	else:
@@ -229,6 +240,8 @@ func _happen(what: String, number: int, id: int) -> void:
 			tween.tween_property(_board, "scale", Vector3.ONE, 0.3).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 		"burp":
 			sounds.play_at("pop", _hoop * Vector3(0, 0.9, 0.55), 0.0)
+		_:
+			secrets.happen(what, number)
 
 
 func _process(delta: float) -> void:
@@ -276,15 +289,17 @@ func _run_ball(delta: float) -> void:
 			_spit()
 	else:
 		_kick(delta)
+		if secrets.is_sign_hit(_ball.global_position - _ball.linear_velocity * delta, _ball.global_position):
+			secrets.hit_sign(_thrower)
 		var at := _hoop.affine_inverse() * _ball.global_position - RING
 		if _ball.linear_velocity.y < 0.0 and at.y < 0.05 and at.y > -0.25 and Vector2(at.x, at.z).length() < RING_SIZE:
 			_in_bin = 1.5
 			_ball.freeze = true
 			score += 1
-			_tell("score", score, _thrower)
+			tell("score", score, _thrower)
 		_lonely = _lonely + delta if _ball.global_position.y > 0.5 and _ball.linear_velocity.length() < 0.2 else 0.0
 		if _ball.global_position.y < -1.0:
-			_tell("splash", roundi(_ball.global_position.x) + 50 + (roundi(_ball.global_position.z) + 50) * 100, _thrower)
+			tell("splash", roundi(_ball.global_position.x) + 50 + (roundi(_ball.global_position.z) + 50) * 100, _thrower)
 		if Vector2(_ball.global_position.x, _ball.global_position.z).length() > TOO_FAR or _ball.global_position.y < -1.0 or _lonely > 4.0:
 			_put_back()
 	_send_timer -= delta
@@ -348,7 +363,7 @@ func _throw(who: Node3D, id: int) -> void:
 	_ball.angular_velocity = -Vector3.UP.cross(ahead) * 6.0
 	_no_kick = 0.6
 	_thrower = id
-	_tell("throw", 0, id)
+	tell("throw", 0, id)
 
 
 ## The bin gives the ball back to whoever threw it.
@@ -360,7 +375,7 @@ func _spit() -> void:
 	way.y = 0.0
 	_ball.linear_velocity = way.limit_length(5.0) * 0.75 + Vector3.UP * 4.2
 	_no_kick = 0.3
-	_tell("burp", 0, _thrower)
+	tell("burp", 0, _thrower)
 
 
 func _put_back() -> void:
@@ -421,8 +436,8 @@ func _flip_coin(id: int, fortune: String) -> void:
 
 
 ## Words that jump up, hang there for a moment and go.
-func pop(text: String, at: Vector3, seconds := 3.0) -> void:
-	var label := _words(text, at, 0.0052)
+func pop(text: String, at: Vector3, seconds := 3.0, size := 0.0052) -> void:
+	var label := _words(text, at, size)
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.outline_size = 16
 	label.shaded = false

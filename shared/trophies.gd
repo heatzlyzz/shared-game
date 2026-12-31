@@ -31,6 +31,8 @@ const ALL := {
 	"peak_houses": {"name": "Mountain goat", "info": "Unlock every house on Mitten Peak.", "pay": 400},
 	"peak_stars": {"name": "Northern star", "info": "Earn all 12 stars on Mitten Peak.", "pay": 500},
 	"skills": {"name": "Black belt burglar", "info": "Fill a whole branch of the skill tree.", "pay": 150},
+	"nosy": {"name": "Nosy parker", "info": "Find three secrets. Knock on things. Look up. Look behind.", "pay": 60},
+	"secrets": {"name": "Too hot to handle", "info": "Find every secret. Our lips are sealed.", "pay": 200},
 }
 
 

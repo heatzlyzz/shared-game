@@ -3,6 +3,9 @@ render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabl
 #include "common.gdshaderinc"
 // Stylised fire: scrolling noise cut into tongues, hot in the middle.
 
+// 1 burns purple, see gameplay/purple_fire.gd
+instance uniform float violet : hint_range(0.0, 1.0) = 0.0;
+
 void fragment() {
 	vec2 uv = vec2(UV.x, 1.0 - UV.y);
 	float seed = COLOR.r * 7.0;
@@ -17,8 +20,8 @@ void fragment() {
 	float outer = smoothstep(0.06, 0.2, f);
 	float middle = smoothstep(0.25, 0.42, f);
 	float core = smoothstep(0.5, 0.75, f);
-	vec3 col = vec3(1.0, 0.16, 0.02) * outer * 0.9;
-	col += vec3(1.1, 0.45, 0.06) * middle;
-	col += vec3(0.9, 0.75, 0.35) * core;
+	vec3 col = mix(vec3(1.0, 0.16, 0.02), vec3(0.17, 0.01, 0.8), violet) * outer * 0.9;
+	col += mix(vec3(1.1, 0.45, 0.06), vec3(0.27, 0.05, 0.75), violet) * middle;
+	col += mix(vec3(0.9, 0.75, 0.35), vec3(0.4, 0.3, 0.45), violet) * core;
 	ALBEDO = col * 1.1;
 }

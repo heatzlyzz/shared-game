@@ -35,6 +35,9 @@ func _ready() -> void:
 	knocks.job = job
 	knocks.tools = self
 	add_child(knocks)
+	var purple := PurpleFire.new()
+	purple.job = job
+	add_child(purple)
 	# Furniture can only be felt out once the physics engine knows about it.
 	for i in 2:
 		await get_tree().physics_frame

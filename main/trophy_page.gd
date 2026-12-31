@@ -4,8 +4,8 @@ extends VBoxContainer
 
 signal collected
 
-const COLUMNS := 7
-const CELL := Vector2(83, 104)
+const COLUMNS := 8
+const CELL := Vector2(73, 112)
 
 var _title := UiLook.ink_label("", 23, UiLook.INK)
 var _state := UiLook.ink_label("", 17, UiLook.RUST)
@@ -79,7 +79,7 @@ func _make_button(id: String) -> Button:
 	money.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	money.visible = is_fresh
 	button.add_child(money)
-	money.position = Vector2(48, 0)
+	money.position = Vector2(40, 0)
 	button.mouse_entered.connect(_describe.bind(id))
 	button.mouse_exited.connect(_show_count)
 	button.pressed.connect(func():

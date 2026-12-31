@@ -25,6 +25,10 @@ func _add_green() -> void:
 	_set.piece("cocoa_stand", stand, 0.0, 1.25)
 	_set.wall_box(stand + Vector3.UP, Vector3(2.9, 2.4, 1.6), 0.0)
 	_lamp(stand + Vector3(0, 2.3, 1.0), 2.4, 6.0)
+	# made room for the Christmas tree, and turned its back on nobody
+	var goose := Vector3(-6.3, 0, -15.4)
+	_set.piece("ice_goose", goose, 0.35)
+	_set.wall_cylinder(goose, 0.8, 1.6)
 	_text_on("HOT COCOA", stand + Vector3(0, 0.98, 0.76), 0.0, 0.0042, Color(1.0, 0.95, 0.8))
 	_text_on("(grandma's recipe)", stand + Vector3(0, 0.66, 0.76), 0.0, 0.0021, Color(1.0, 0.95, 0.85))
 	for thing: Array in [["snowman", Vector3(-3.0, 0, -14.6), 0.5, 1.0], ["snowman_spy", Vector3(3.4, 0, -15.0), -0.6, 1.0], ["sled", Vector3(5.2, 0, -16.6), 0.9, 1.0], ["snow_heap", Vector3(-4.6, 0, -17.0), 0.3, 1.3]]:

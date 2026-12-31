@@ -4,7 +4,7 @@ extends "res://world/street/street_life.gd"
 const Mountain := preload("res://world/street/mountain_decor.gd")
 const CARS := 6
 const CAR_SPEED := 2.6
-const SKATERS := [[2.75, 0.85, 0.0, "goose_awake"], [2.05, -1.05, 2.0, "goose_awake"], [3.05, 0.6, 3.4, "goose_awake"]]
+const SKATERS := [[2.85, 0.8, 0.0, "goose_awake"], [2.3, -0.95, 2.0, "goose_awake"], [3.1, 0.6, 3.4, "goose_awake"]]
 ## Chimneys: house, right of the door, height, in front of the house's middle.
 const CHIMNEYS := [["chalet", 2.3, 6.9, -0.8], ["toyworks", -2.9, 8.2, -0.8], ["igloo", 1.4, 5.0, 0.2]]
 
