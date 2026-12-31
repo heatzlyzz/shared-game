@@ -12,6 +12,10 @@ signal dropped(item: Grabbable)
 signal stepped(sneaking: bool)
 ## Fell on the stairs (true), and every bump after that (false).
 signal tumbled(is_first: bool)
+## Came down after falling this many meters. "is_tough" is somebody who does not mind.
+signal landed(drop: float, is_tough: bool)
+## In through the window on the zipline. Perfect is without ever leaning too far.
+signal rode_in(is_perfect: bool)
 ## Something too big for one pair of hands. HeavyLifting answers by setting "hauling".
 signal wants_to_haul(item: Grabbable)
 signal wants_to_let_go
@@ -74,6 +78,15 @@ const BUMP_SECONDS := 0.36
 ## A quick step aside, with the head down.
 const WEAVE_SECONDS := 0.3
 const WEAVE_REST := 0.75
+## Falling: up to here nothing happens, up to there it hurts a little, and further down it is head over heels.
+const SAFE_DROP := 1.6
+const BIG_DROP := 2.8
+## After a knock with the bat only a real fall hurts on top of it.
+const KNOCKED_DROP := 2.2
+## Limping: how fast, and for how long after a small and a big fall.
+const LIMP_PACE := 0.55
+const LIMP_SECONDS := Vector2(4.0, 8.0)
+const LIMP_DIP := 0.05
 const FLY_SPEED := 6.0
 const FLY_FAST := 16.0
 const FLY_HIGHEST := 40.0
@@ -115,6 +128,16 @@ var _hidden_yaw := 0.0
 var slip := 1.0
 ## Seconds of trying to walk without getting anywhere.
 var _going_nowhere := 0.0
+## The highest the feet have been since they last stood on something. A fall that is_safe does not count.
+var _highest := 0.0
+var _is_safe := true
+## Seconds left of walking with a sore foot.
+var limp := 0.0
+## Seconds left of a hero's landing. Nobody walks meanwhile.
+var _posing := 0.0
+## While riding the zipline, and how far they tip over: 1 is all the way to the right, more is by one hand.
+var ride: ZipRide
+var tilt := 0.0
 ## Out of a hiding place, the body has to arrive first. Solid at once, it would sweep things off the desk on its way.
 var _steps_to_solid := 0
 var _slip_from := Transform3D.IDENTITY
@@ -275,15 +298,76 @@ func _glide() -> Vector3:
 	return _step_from.lerp(_step_to, Engine.get_physics_interpolation_fraction()) - _step_to
 
 
+## Where the feet are in the picture that is being drawn.
+func seen_position() -> Vector3:
+	return global_position + _glide()
+
+
 func _physics_process(delta: float) -> void:
+	if not is_climbing and global_position.distance_to(_step_to) > 0.3:
+		_is_safe = true # put here by the game
 	_step_from = global_position
 	_move(delta)
+	_watch_fall()
 	_step_to = global_position
+
+
+## Remembers how high they were, and notices when the floor arrives.
+func _watch_fall() -> void:
+	if third_person or is_flying or is_hidden or _steps_to_solid > 0:
+		_is_safe = true
+	elif is_on_floor() and (not is_climbing or is_tumbling()):
+		var drop := _highest - global_position.y
+		var was_safe := _is_safe
+		_highest = global_position.y
+		_is_safe = false
+		if not was_safe and drop > (KNOCKED_DROP if is_tumbling() else SAFE_DROP):
+			_land(drop)
+		elif emote == "drop":
+			emotes.stop()
+	elif is_climbing and not is_tumbling():
+		_highest = global_position.y
+		_is_safe = false
+	else:
+		_highest = maxf(_highest, global_position.y)
+
+
+## A small fall leaves a sore foot, a big one goes on head over heels.
+func _land(drop: float) -> void:
+	var is_tough := Burglars.mine() == "heat"
+	var way := velocity * Vector3(1, 0, 1)
+	if is_tough:
+		emotes.stop()
+		if drop > BIG_DROP and not is_tumbling():
+			_posing = Emotes.FALLS["hero"]["seconds"]
+			velocity = Vector3.ZERO
+			emotes.fall("hero")
+	else:
+		limp = LIMP_SECONDS.y if drop > BIG_DROP else maxf(limp, LIMP_SECONDS.x)
+		if is_tumbling():
+			pass
+		elif drop > BIG_DROP:
+			_start_fall(way.normalized() if way.length() > 0.2 else -global_basis.z, true)
+		else:
+			emotes.stop()
+	landed.emit(drop, is_tough)
+
+
+## Lets go of something high up. Gravity does the rest.
+func drop(push: Vector3) -> void:
+	is_climbing = false
+	velocity = push
+	_highest = global_position.y
+	_is_safe = false
+	emotes.fall("drop")
 
 
 func _move(delta: float) -> void:
 	_sure_feet -= delta
 	_weaving += delta
+	limp = maxf(0.0, limp - delta)
+	if ride:
+		ride.step(delta)
 	if not third_person:
 		camera.rotation.z = -_weave_side * WEAVE_TILT * sin(PI * clampf(_weaving / (WEAVE_SECONDS * 1.6), 0.0, 1.0))
 	if is_tumbling():
@@ -307,7 +391,11 @@ func _move(delta: float) -> void:
 	var input := Vector2.ZERO
 	if can_act:
 		input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	if work != "":
+	if _posing > 0.0:
+		_posing -= delta
+		if _posing <= 0.0:
+			emotes.stop()
+	if work != "" or _posing > 0.0 or emote == "drop":
 		input = Vector2.ZERO
 	var direction := global_basis * Vector3(input.x, 0.0, input.y)
 	is_sneaking = can_act and work == "" and Input.is_action_pressed("sneak")
@@ -316,13 +404,14 @@ func _move(delta: float) -> void:
 		speed = SNEAK_SPEED * (TIPTOE if Skills.has("tiptoe") else 1.0) * {"cat": Burglars.SNEAK, "baker": Burglars.ROUND_TIPTOE}.get(Burglars.mine(), 1.0)
 	elif not third_person:
 		speed = WALK_SPEED * (QUICK if Skills.has("quick") else 1.0) * Burglars.WALK.get(Burglars.mine(), 1.0)
-	speed *= pace * _haul_pace()
+	speed *= pace * _haul_pace() * (LIMP_PACE if limp > 0.0 and not is_sneaking else 1.0)
 	var flat := Vector2(velocity.x, velocity.z)
 	# On ice it is easy to get going, and hard to stop or turn.
 	var hold := maxf(grip, 0.35) if input != Vector2.ZERO and flat.length() < 1.8 else grip
 	flat = flat.move_toward(Vector2(direction.x, direction.z) * speed, SPEED_UP * hold * delta)
-	velocity.x = flat.x
-	velocity.z = flat.y
+	if emote != "drop":
+		velocity.x = flat.x
+		velocity.z = flat.y
 	if _weaving < WEAVE_SECONDS:
 		is_sneaking = true
 		var fast := _weave_way * WEAVE_SPEED * (1.0 - 0.6 * _weaving / WEAVE_SECONDS)
@@ -400,6 +489,8 @@ func weave() -> void:
 	if is_flying or third_person or _weaving < WEAVE_REST or is_hidden or is_tumbling() or slip < 1.0:
 		return
 	if can_weave.is_valid() and not can_weave.call():
+		return
+	if ride or _posing > 0.0 or emote == "drop":
 		return
 	if hauling:
 		wants_to_let_go.emit()
@@ -523,8 +614,8 @@ func _wriggle_free() -> void:
 				return
 
 
-## Moves along the points, over whatever is in the way.
-func climb(points: PackedVector3Array, seconds: float) -> void:
+## Moves along the points, over whatever is in the way. With a push at the end they jump off there.
+func climb(points: PackedVector3Array, seconds: float, push := Vector3.ZERO) -> void:
 	is_climbing = true
 	var curve := Curve3D.new()
 	for i in points.size():
@@ -534,19 +625,29 @@ func climb(points: PackedVector3Array, seconds: float) -> void:
 		curve.add_point(points[i], -along, along)
 	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	tween.tween_method(func(part: float): global_position = curve.sample_baked(part * curve.get_baked_length(), true), 0.0, 1.0, seconds).set_trans(Tween.TRANS_SINE)
-	tween.tween_callback(func(): is_climbing = false)
+	tween.tween_callback(func():
+		is_climbing = false
+		velocity = push)
 
 
-## Hangs from a cable along these points, and lets go at the end.
-func zip(points: PackedVector3Array, seconds: float) -> void:
-	climb(points, seconds)
-	var way := points[points.size() - 4] - points[1]
-	rotation.y = atan2(-way.x, -way.z)
+## Hangs from the zipline from now on. The ride decides where they are, until end_ride().
+func begin_ride(what: ZipRide) -> void:
+	ride = what
+	tilt = 0.0
+	is_climbing = true
 	camera.rotation.x = 0.0
 	emotes.fall("zip")
-	create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).tween_callback(func():
-		if emote == "zip":
-			emotes.stop()).set_delay(seconds * 0.76)
+
+
+func end_ride() -> void:
+	ride = null
+	tilt = 0.0
+	emotes.stop()
+
+
+## With both hands up, whatever they carry is clamped between the knees.
+static func between_knees(who: Node3D) -> Vector3:
+	return who.global_position + who.global_basis * Vector3(0.28 * who.tilt, 0.34, -0.2)
 
 
 ## On a bench, facing its +Z. Only in the street.
@@ -725,7 +826,7 @@ func _carry_held_item() -> void:
 	var offset := hold_position() - held_item.global_position
 	if is_climbing and not held_item.freeze:
 		# Tucked under an arm: it does not get stuck behind the window sill.
-		held_item.global_position = hold_point.global_position
+		held_item.global_position = hold_position() if ride else hold_point.global_position
 		held_item.linear_velocity = Vector3.ZERO
 		return
 	_lagging = _lagging + get_physics_process_delta_time() if offset.length() > MAX_HOLD_DISTANCE else 0.0
@@ -827,6 +928,8 @@ func is_light_on() -> bool:
 
 
 func hold_position() -> Vector3:
+	if ride:
+		return between_knees(self)
 	var at := hold_point.global_position
 	# Looking down while sneaking must not press it into the floor, that is loud.
 	return Vector3(at.x, maxf(at.y, global_position.y + LOWEST_HOLD), at.z)

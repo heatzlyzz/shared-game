@@ -17,8 +17,10 @@ const ALL := {
 ## Nobody chooses these: head over heels down the stairs, forwards or backwards.
 const FALLS := {
 	"tumble": {"seconds": 2.75, "sound": "whoosh", "every": 0.36, "tap": "bonk"},
-	"zip": {"seconds": 9.0, "sound": "whoosh", "every": 0.42, "tap": "squeak"},
+	"zip": {"seconds": 12.0, "sound": "whoosh", "every": 0.62, "tap": "squeak"},
 	"tumble_back": {"seconds": 2.75, "sound": "whoosh", "every": 0.36, "tap": "bonk"},
+	"drop": {"seconds": 9.0, "sound": "slide"},
+	"hero": {"seconds": 1.35, "sound": ""},
 }
 ## Work for both hands. Not a funny move: the camera stays where it is.
 const WORK := {"snow": {"seconds": 1.75}}
@@ -34,6 +36,8 @@ const DANCE_NOISE := 3.2
 const DEAD_DOUBT := 0.45
 const RUG_LINES := ["Is that... a rug?", "Did I always have that carpet?", "Barbara? Is this yours?"]
 const BLEND_SECONDS := 0.3
+## Both arms up beside the head, as far as this body can.
+const HANG := Vector4(-0.3, 3.0, -0.2, 0.12)
 const FALL_SECONDS := 0.55
 
 ## What to show, or "" for nothing.
@@ -51,6 +55,9 @@ var feet := [Vector3.ZERO, Vector3.ZERO]
 ## 0 is standing, 1 is flat on the back.
 var lying := 0.0
 var mood := ""
+## On the zipline: how far they tip over to the right (more than 1 is by one hand), and how far the feet swing back.
+var tilt := 0.0
+var swing := 0.0
 
 var _time := 0.0
 var _arms := {"L": Vector4.ZERO, "R": Vector4.ZERO}
@@ -96,6 +103,11 @@ func update(delta: float) -> void:
 ## Where an arm goes: forward, out, elbow forward, elbow in. "usual" is what it would do otherwise.
 func arm(side: String, usual: Vector4) -> Vector4:
 	return usual.lerp(_arms[side], smoothstep(0.0, 1.0, mix)) if id != "" else usual
+
+
+## 1 when this hand has slipped off the zipline: the one on the low side.
+func free_hand(side: String) -> float:
+	return smoothstep(1.05, 1.3, tilt if side == "L" else -tilt)
 
 
 ## Falls over backwards, everything at once, around the heels.
@@ -144,14 +156,42 @@ func _pose(t: float) -> void:
 			head = Vector3(0.2 * ball, 0.0, 0.3 * sin(t * 8.0) * dazed)
 			mood = "scared" if t < ROLL_SECONDS else "sleepy"
 		"zip":
-			# Hangs from the wheel by both hands, and kicks.
+			# Hangs from the grips. The legs trail behind, and kick the more they tip over.
+			var fear := clampf(absf(tilt) * 1.3 - 0.3, 0.0, 1.0)
+			var tuck := clampf(-swing * 1.6, 0.0, 1.0)
+			var kick := sin(t * lerpf(4.0, 12.0, fear)) * lerpf(0.03, 0.12, fear)
+			var i := 0
 			for side in ["L", "R"]:
-				_arms[side] = Vector4(-2.75, 0.12, -0.25, 0.1)
-			var kick := sin(t * 11.0)
-			lean = Vector3(-0.16 + 0.05 * sin(t * 5.0), 0, 0.09 * sin(t * 3.7))
-			feet = [Vector3(0, 0.16 + 0.1 * kick, 0.2 + 0.12 * kick), Vector3(0, 0.16 - 0.1 * kick, 0.2 - 0.12 * kick)]
-			head = Vector3(-0.1, 0.1 * sin(t * 3.0), 0)
+				var free := free_hand(side)
+				var way := 1.0 if side == "L" else -1.0
+				_arms[side] = HANG.lerp(Vector4(-0.8 + 0.5 * sin(t * 13.0), 1.5 + 0.5 * cos(t * 11.0), -0.7, 0.1), free)
+				var trail := Vector3(0.05 * way * fear - tilt * 0.05, 0.05 + kick * way, -0.2 - 0.05 * way - kick * way)
+				feet[i] = trail.lerp(Vector3(0, 0.2, 0.3), tuck)
+				i += 1
+			lean = Vector3(0.05, 0, 0.12 * tilt)
+			head = Vector3(-0.12 - 0.2 * tuck, 0.12 * sin(t * 1.7) * (1.0 - fear), 0.18 * tilt)
+			mood = "scared" if fear > 0.3 else "happy"
+		"drop":
+			# Swims in the air.
+			for side in ["L", "R"]:
+				var turn := t * 15.0 + (0.0 if side == "L" else 2.4)
+				_arms[side] = Vector4(-0.9 + 0.8 * sin(turn), 1.7 + 0.6 * cos(turn), -0.4, 0.1)
+			var run := sin(t * 15.0)
+			lean = Vector3(0.3, 0, 0.1 * sin(t * 9.0))
+			feet = [Vector3(0.04, 0.12 + 0.1 * run, 0.16 * run), Vector3(-0.04, 0.12 - 0.1 * run, -0.16 * run)]
+			head = Vector3(-0.3, 0, 0)
 			mood = "scared"
+		"hero":
+			# One knee and one fist on the ground, one arm out behind. Then the head comes up, slowly.
+			var up := smoothstep(0.95, 1.3, t)
+			var look := smoothstep(0.35, 0.6, t)
+			hips = Vector3(0, -0.23, -0.06) * (1.0 - up)
+			lean = Vector3(0.85, 0.25, 0.0) * (1.0 - up)
+			feet = [Vector3(0.05, 0, 0.17) * (1.0 - up), Vector3(-0.05, 0.03, -0.2) * (1.0 - up)]
+			head = Vector3(lerpf(0.35, -0.55, look), -0.2, 0) * (1.0 - up)
+			_arms["R"] = Vector4(-0.95, 0.1, -0.1, 0.0).lerp(rest, up)
+			_arms["L"] = Vector4(0.7, 1.25, -0.1, 0.0).lerp(rest, up)
+			mood = "sly"
 		"snow":
 			# Down on bent knees, both hands around a ball that grows on the ground.
 			var turn := t * 9.0

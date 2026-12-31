@@ -6,7 +6,7 @@ signal roster_changed
 signal joined
 signal failed(reason: String)
 
-const VERSION := 17
+const VERSION := 18
 const PORT := 24565
 const MAX_PLAYERS := 4
 const JOIN_SECONDS := 8.0
@@ -16,7 +16,7 @@ const MENU := "res://main/main.tscn"
 
 ## Peer id -> {"name", "look", "skills", "gear"}. The host is always id 1.
 var players := {}
-## Peer id -> [position, yaw, pitch, sneaking, light on, holding, hidden, funny move].
+## Peer id -> [position, yaw, pitch (or how far they tip over on the zipline), sneaking, light on, holding, hidden, funny move].
 var moves := {}
 var is_online := false
 var job_args := {}

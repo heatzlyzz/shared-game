@@ -16,6 +16,8 @@ var pitch := 0.0
 var emote := ""
 ## Something both hands are busy with, one of Emotes.WORK.
 var work := ""
+## How far they tip over on the zipline. See Player.tilt.
+var tilt := 0.0
 var sounds: SoundBox
 
 var _avatar := Avatar.new()
@@ -23,6 +25,7 @@ var _name := Label3D.new()
 var _light := SpotLight3D.new()
 var _seen := false
 var _walked := 0.0
+var _zip: ZipHandle
 
 
 func _ready() -> void:
@@ -62,11 +65,12 @@ func _physics_process(delta: float) -> void:
 	var jumped := not _seen or global_position.distance_to(move[0]) > 4.0
 	global_position = move[0] if jumped else global_position.lerp(move[0], weight)
 	rotation.y = move[1] if jumped else lerp_angle(rotation.y, move[1], weight)
-	pitch = move[2]
+	emote = Emotes.clean(move[7])
+	tilt = lerpf(tilt, move[2], weight) if emote == "zip" else 0.0
+	pitch = 0.0 if emote == "zip" else float(move[2])
 	is_sneaking = bool(move[3])
 	is_hidden = move.size() > 6 and bool(move[6])
 	_avatar.visible = not is_hidden and not _is_in_the_way()
-	emote = Emotes.clean(move[7])
 	_avatar.emotes.goal = emote if emote != "" else work
 	_seen = true
 	show()
@@ -76,11 +80,28 @@ func _physics_process(delta: float) -> void:
 	_light.position = Vector3(0.2, _eyes() - 0.15, -0.25)
 	_light.rotation.x = pitch
 	var speed := 0.0 if jumped else Vector2(global_position.x - before.x, global_position.z - before.z).length() / delta
-	_avatar.animate(delta, speed, is_sneaking, bool(move[5]))
+	if emote == "zip" or _zip:
+		speed = 0.0
+		_hang(delta)
+	_avatar.animate(delta, speed, is_sneaking and _zip == null, bool(move[5]))
+	if _zip:
+		_zip.grip(_avatar)
 	_walked += speed * delta
 	if _walked > Player.STEP_LENGTH and sounds:
 		_walked = 0.0
 		sounds.play_at("footstep_%d" % randi_range(1, 4), global_position, -14.0 if is_sneaking else -4.0, 0.08)
+
+
+## On the zipline the grips hold them, and a moment longer until they stand again.
+func _hang(delta: float) -> void:
+	if _zip == null:
+		_zip = ZipHandle.new()
+		add_child(_zip)
+	var stand := Transform3D(global_basis * Basis(Vector3.UP, PI), global_position)
+	_zip.hang(_avatar, stand, TreeHouse.wheel_at(global_position), tilt, emote == "zip", delta)
+	if emote != "zip" and _zip.hold <= 0.0:
+		_zip.queue_free()
+		_zip = null
 
 
 ## Somebody looks out of a wardrobe, right into the inside of this head.
@@ -128,6 +149,8 @@ func is_light_on() -> bool:
 
 
 func hold_position() -> Vector3:
+	if emote == "zip":
+		return Player.between_knees(self)
 	var at: Vector3 = eye_position() + Basis.from_euler(Vector3(pitch, rotation.y, 0.0)) * HOLD_OFFSET
 	return Vector3(at.x, maxf(at.y, global_position.y + Player.LOWEST_HOLD), at.z)
 

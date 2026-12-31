@@ -10,13 +10,23 @@ const CABLE_START := 7.05
 const CABLE_END := 5.95
 ## From the hands on the wheel down to the feet.
 const HANG := 1.95
+## Where the owl sleeps, as a part of the cable, and how close a rider may come before it wakes up.
+const OWL_AT := 0.56
+const OWL_WAKES := 0.14
+const BACK_SECONDS := 2.6
 
 ## Faces the window: +Z is where the zipline goes.
 var turn := 0.0
 var window_at := Vector3.ZERO
 var crew: Crew
+## The one in this garden, or null.
+static var here: TreeHouse
+var owl := LineOwl.new()
 
-var _handles := {}
+## Waits at the tree, and rolls back there after a ride.
+var _handle := ZipHandle.new()
+var _handle_at := 0.0
+var _long := 1.0
 
 
 ## The window it leads to is the one upstairs on the left, closest to the front.
@@ -26,6 +36,28 @@ func aim(at: Vector3) -> void:
 	var way := line_end() - AT
 	turn = atan2(way.x, way.z)
 	rotation.y = turn
+	here = self
+	_long = line_start().distance_to(line_end())
+
+
+
+func _exit_tree() -> void:
+	if here == self:
+		here = null
+
+
+func length() -> float:
+	return _long
+
+
+## The place on the cable right above somebody.
+static func wheel_at(feet: Vector3) -> Vector3:
+	return here.cable(here.part_at(feet)) if here else feet + Vector3.UP * HANG
+
+
+func part_at(at: Vector3) -> float:
+	var way := (line_end() - line_start()) * Vector3(1, 0, 1)
+	return clampf((at - line_start()).dot(way) / way.length_squared(), 0.0, 1.0)
 
 
 func line_start() -> Vector3:
@@ -59,6 +91,9 @@ func build(yard: Yard) -> void:
 		solid.call(Vector3(side * (HALF.x + 0.05), FLOOR + 1.2, 0), Vector3(0.1, 2.4, HALF.y * 2.0))
 		solid.call(Vector3(0, FLOOR + 1.2, side * (HALF.y + 0.05)), Vector3(HALF.x * 2.0, 2.4, 0.1))
 	_add_cable()
+	add_child(_handle)
+	add_child(owl)
+	owl.hide()
 	yard.lamp(deck(0.75, -0.75) + Vector3.UP * 1.75, Color(1.0, 0.76, 0.42), 1.8, 6.0)
 
 
@@ -91,36 +126,24 @@ func _add_cable() -> void:
 		flag.global_rotation = Vector3(PI, turn + PI / 2.0, 0)
 
 
-## Whoever rides hangs from a wheel with two straps.
-func _process(_delta: float) -> void:
+## The handle belongs to whoever rides (see ZipHandle), and comes back when they are gone.
+func _process(delta: float) -> void:
 	if crew == null:
 		return
+	if not owl.visible:
+		owl.settle(cable(OWL_AT), turn, 1.0 if hash([crew.get_parent().night_seed(), "owl"]) % 2 == 0 else -1.0)
+	var is_taken := false
+	owl.is_bothered = false
 	for rider in crew.everyone():
-		var is_riding: bool = rider.emote == "zip"
-		if is_riding and not _handles.has(rider):
-			_handles[rider] = _make_handle()
-			rider.tree_exiting.connect(_drop_handle.bind(rider))
-		if _handles.has(rider):
-			_handles[rider].visible = is_riding
-			_handles[rider].global_transform = Transform3D(Basis(Vector3.UP, turn), rider.global_position)
-
-
-func _drop_handle(rider: Node3D) -> void:
-	if _handles.has(rider):
-		_handles[rider].queue_free()
-		_handles.erase(rider)
-
-
-func _make_handle() -> Node3D:
-	var handle := Node3D.new()
-	add_child(handle)
-	var kit := preload("res://world/lib/mesh_kit.gd").new(2)
-	kit.cylinder("metal", 0.075, 0.075, 0.05, Vector3(0, HANG + 0.02, 0), Color("e0b04a"))
-	for side: float in [-1.0, 1.0]:
-		kit.rod("fabric", Vector3(side * 0.03, HANG, 0), Vector3(side * 0.4, 1.28, 0.14), 0.017, Color("d8453e"))
-		kit.rod("wood", Vector3(side * 0.33, 1.27, 0.14), Vector3(side * 0.47, 1.27, 0.14), 0.026, Color("e3c28a"))
-	kit.commit(handle)
-	return handle
+		if rider.emote != "zip":
+			continue
+		_handle_at = part_at(rider.global_position)
+		owl.is_bothered = owl.is_bothered or _handle_at > OWL_AT - OWL_WAKES
+		is_taken = is_taken or not rider is Player or rider.emotes.is_showing()
+	if not is_taken:
+		_handle_at = move_toward(_handle_at, 0.0, delta / BACK_SECONDS)
+	_handle.visible = not is_taken
+	_handle.global_transform = Transform3D(Basis(Vector3.UP, turn), cable(_handle_at))
 
 
 ## A point on the cable, which hangs through a little.
@@ -161,9 +184,8 @@ class Ladder extends Usable:
 		player.climb(points, SECONDS)
 
 
-## The zipline. Whoever arrives takes the window with them, so it stays open.
+## The zipline. Pushing off already opens the window at the other end, and it stays open. See ZipRide.
 class Line extends Usable:
-	const SPEED := 4.6
 	var tree: TreeHouse
 	var window: ClimbWindow
 
@@ -192,11 +214,4 @@ class Line extends Usable:
 			window.set_state(window.state | ClimbWindow.OPEN)
 
 	func used_by(player: Player) -> void:
-		Settings.win_trophy("window")
-		var points := PackedVector3Array([player.global_position])
-		for i in 9:
-			points.append(tree.cable(i / 8.0) + Vector3.DOWN * HANG)
-		var sill := Vector3(window.global_position.x, window.floor_y + ClimbWindow.SILL - 0.06, window.global_position.z)
-		points[points.size() - 1] = sill - window.inward * 0.75 + Vector3.UP * 0.04
-		points.append_array([sill, sill + (window.inside - sill).slide(Vector3.UP).limit_length(0.45), window.inside])
-		player.zip(points, tree.line_start().distance_to(tree.line_end()) / SPEED + 0.7)
+		ZipRide.start(self, player)

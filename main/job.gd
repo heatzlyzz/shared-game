@@ -82,6 +82,8 @@ var excuse := Excuse.new()
 var catches := Catches.new()
 ## Grandpa and his baseball bat.
 var fight := BatFight.new()
+## Sore feet, and what the doctor takes for them.
+var falls := Falls.new()
 ## Seconds from the start of the work until sunrise.
 var night_length := 1.0
 ## Added to how far off still counts as perfect.
@@ -454,7 +456,7 @@ func _start_work() -> void:
 	heavy.name = "Heavy"
 	heavy.job = self
 	add_child(heavy)
-	for part: Node in [mischief, rival, dares, excuse, catches, fight, prank]:
+	for part: Node in [mischief, rival, dares, excuse, catches, fight, prank, falls]:
 		part.job = self
 	mischief.name = "Mischief"
 	rival.name = "Rival"
@@ -463,6 +465,7 @@ func _start_work() -> void:
 	catches.name = "Catches"
 	fight.name = "Fight"
 	prank.name = "Prank"
+	falls.name = "Falls"
 	add_child(mischief)
 	add_child(rival)
 	add_child(dares)
@@ -470,6 +473,7 @@ func _start_work() -> void:
 	add_child(catches)
 	add_child(fight)
 	add_child(prank)
+	add_child(falls)
 	var saver := ShadowSaver.new()
 	saver.job = self
 	add_child(saver)
@@ -532,6 +536,8 @@ func _end(distances: PackedFloat32Array, caught: bool, was_quiet: bool) -> void:
 			pay = roundi(pay * 1.2)
 		if Burglars.crew_has("baker"):
 			pay = roundi(pay * Burglars.CAKE)
+		falls.bill = mini(falls.bill, pay)
+		pay -= falls.bill
 		Career.money += pay
 		Modes.book(pay)
 		Career.stars[house_id] = maxi(Career.stars.get(house_id, 0), stars.count(true))
@@ -566,7 +572,7 @@ func _end(distances: PackedFloat32Array, caught: bool, was_quiet: bool) -> void:
 	if shift:
 		shift.show_page(results, photos[shown_room], after)
 		return
-	hud.show_results(results, pay, lost, caught, stars, photos[shown_room], after, xp, is_insured, story.complaints(results), 0 if caught else dares.pay())
+	hud.show_results(results, pay, lost, caught, stars, photos[shown_room], after, xp, is_insured, story.complaints(results), 0 if caught else dares.pay(), falls.bill)
 
 
 ## What one thing earned, for the results. "share" is how much of the full pay is left, "off" how many meters it was off.

@@ -166,7 +166,7 @@ func _next_step(inside: int) -> String:
 		if not HousePlan.is_indoors(job.house_id, job.player.global_position):
 			var door := job.tools.door
 			if door and door.is_locked():
-				return "Locked! Climb the tree and ride the zipline in" if door.has_tree_house else "Locked! Climb in through a window, then unlock the door"
+				return "Locked! Climb the tree and ride the zipline in. Lean with A and D" if door.has_tree_house else "Locked! Climb in through a window, then unlock the door"
 			return "Carry it into the house. Hold [Shift] to tiptoe"
 		return "Where was it in the photo? [Click] puts it down [Tab] shows the photo"
 	if inside == _rows.size():

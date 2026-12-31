@@ -7,6 +7,8 @@ const BOB_SIDE := 0.007
 const RUN_FOV := 4.0
 const SNEAK_FOV := -2.0
 const MAX_DIP := 0.06
+## Coming down hard after a fall goes deeper.
+const THUD := 0.4
 
 var player: Player
 
@@ -16,10 +18,14 @@ var _dip := 0.0
 var _dip_speed := 0.0
 var _air_time := 0.0
 var _fall_speed := 0.0
+var _deepest := MAX_DIP
 
 
 func _ready() -> void:
 	_fov = player.camera.fov
+	player.landed.connect(func(drop: float, is_tough: bool):
+		_deepest = MAX_DIP * 1.6 if is_tough else THUD
+		_dip_speed += 1.5 if is_tough else minf(4.0 + drop, 8.0))
 
 
 func _process(delta: float) -> void:
@@ -36,8 +42,13 @@ func _process(delta: float) -> void:
 	_land(delta)
 	# Lowest when a foot comes down, highest halfway through the step.
 	var step := player.stride * PI
-	player.camera.v_offset = (pow(sin(step), 2.0) - 0.5) * BOB_UP * _amount - _dip
+	player.camera.v_offset = (pow(sin(step), 2.0) - 0.5) * BOB_UP * _amount - _dip - _limp(step)
 	player.camera.h_offset = sin(step) * BOB_SIDE * _amount
+
+
+## With a sore foot every other step sinks away.
+func _limp(step: float) -> float:
+	return Player.LIMP_DIP * minf(1.0, player.limp) * maxf(0.0, sin(step)) * _amount
 
 
 func _land(delta: float) -> void:
@@ -51,4 +62,5 @@ func _land(delta: float) -> void:
 		_fall_speed = -player.velocity.y
 	# A soft spring back to normal.
 	_dip_speed += (-_dip * 160.0 - _dip_speed * 20.0) * delta
-	_dip = clampf(_dip + _dip_speed * delta, -0.01, MAX_DIP)
+	_deepest = move_toward(_deepest, MAX_DIP, delta * 0.5)
+	_dip = clampf(_dip + _dip_speed * delta, -0.01, _deepest)
