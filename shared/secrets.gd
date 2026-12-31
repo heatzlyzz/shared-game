@@ -3,8 +3,8 @@ extends RefCounted
 ## The little secrets of the game. Nobody needs them, and nothing says where they are.
 ## Which ones you have found is kept in Career.records["secrets"].
 
-## All of them. What each one does: street_secrets.gd (the first five), gameplay/purple_fire.gd, main/menu_words.gd.
-const ALL: Array[String] = ["sign", "tag", "crate", "cake", "flight", "fire", "word"]
+## All of them. What each one does: street_secrets.gd (the first four), gameplay/purple_fire.gd, main/menu_words.gd.
+const ALL: Array[String] = ["sign", "crate", "cake", "flight", "fire", "word"]
 ## So many are enough for the first trophy.
 const SOME := 3
 

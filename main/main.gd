@@ -258,11 +258,9 @@ func _add_burglar() -> void:
 	_stage.scale = Vector3.ONE * TALL / Mugshot.measure()["all"].end.y
 	_avatar.set_look(Career.look)
 	_key_light = _add_light(Vector3(-1.5, 2.4, 2.4), Color(1, 0.88, 0.72), LIGHT)
-	var rim := _add_light(Vector3(1.6, 2.2, -1.6), Color(0.55, 0.65, 1), 9.0)
+	_add_light(Vector3(1.6, 2.2, -1.6), Color(0.55, 0.65, 1), 9.0)
 	var words := MenuWords.new()
-	words.stage = _stage
 	words.sounds = _sounds
-	words.lamps = [_key_light, rim]
 	words.hopped.connect(_hop.bind(1.15))
 	add_child(words)
 

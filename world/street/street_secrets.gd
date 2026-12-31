@@ -10,9 +10,6 @@ const SIGN_MIDDLE := Vector3(0, 2.0, 0)
 ## In the snow behind the kiosk, where nobody looks.
 const CRATE := Vector3(-8.0, 0, 12.5)
 const CRATE_TURN := 1.85
-## On the back of the notice board: where, and its turn.
-const TAG := Vector3(-5.3, 0, 13.3)
-const TAG_TURN := 2.13 + PI
 const REACH := 1.55
 ## Three rings of the bell in this many seconds.
 const RINGS := 3
@@ -55,7 +52,6 @@ func _ready() -> void:
 		return
 	_add_sign()
 	_add_crate()
-	_add_tag()
 
 
 ## Which of them can be used from here, or "".
@@ -114,8 +110,6 @@ func _process(delta: float) -> void:
 		toys.tell("flight", randi() % 1000, 1)
 	if _flight:
 		_fly(delta)
-	if _sign and not Secrets.has("tag"):
-		_read_tag()
 
 
 ## A plain road sign, until something hits it.
@@ -170,28 +164,6 @@ func _knock(number: int) -> void:
 	tween.tween_property(_lid, "rotation:x", 0.0, 0.22).set_ease(Tween.EASE_IN)
 	tween.tween_callback(func(): toys.sounds.play_at("thud", CRATE + Vector3.UP, -14.0))
 	_find("crate", CRATE)
-
-
-## Somebody has been here before.
-func _add_tag() -> void:
-	var wall := Node3D.new()
-	wall.position = TAG
-	wall.rotation.y = TAG_TURN
-	add_child(wall)
-	var violet := Color(0.6, 0.32, 1.0)
-	for line: Array in [["HEAT", Vector3(0.05, 1.5, 0.075), 0.0042, 5.0], ["was here", Vector3(0.12, 1.24, 0.075), 0.002, 3.0], ["(and tidied up)", Vector3(0.1, 1.08, 0.075), 0.0011, -2.0]]:
-		var words := _write(wall, line[0], line[1], line[2], violet)
-		words.rotation.z = deg_to_rad(line[3])
-
-
-func _read_tag() -> void:
-	var camera := toys.player.camera
-	var there := TAG + Vector3.UP * 1.35
-	var way := there - camera.global_position
-	if toys.player.global_position.distance_to(TAG) < 2.4 and way.dot(Vector3(sin(TAG_TURN), 0, cos(TAG_TURN))) < 0.0 and way.normalized().dot(-camera.global_basis.z) > 0.8:
-		toys.sounds.play_at("whoosh", there, -18.0)
-		HeatFlames.rise(self, there + Vector3(sin(TAG_TURN), 0, cos(TAG_TURN)) * 0.35 + Vector3.UP * 0.4, 0.16)
-		_find("tag", TAG)
 
 
 ## Comes down on a napkin beside the bell.
