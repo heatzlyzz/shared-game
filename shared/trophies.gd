@@ -17,6 +17,7 @@ const ALL := {
 	"beaned": {"name": "Right on the noggin", "info": "Hit an angry owner with something you throw.", "pay": 30},
 	"jailbreak": {"name": "Jailbreak", "info": "Pick the lock when a friend is locked up.", "pay": 40},
 	"catch": {"name": "Safe hands", "info": "Catch something a friend throws to you.", "pay": 30},
+	"prank": {"name": "Wrong number", "info": "Make an owner answer a prank call from the truck.", "pay": 30},
 	"fetch": {"name": "Drop it!", "info": "Pull something out of the dog's mouth.", "pay": 30},
 	"storm": {"name": "Rolling thunder", "info": "Finish a stormy night without waking anybody.", "pay": 30},
 	"dark": {"name": "Night vision", "info": "Get everything back during a power cut.", "pay": 30},

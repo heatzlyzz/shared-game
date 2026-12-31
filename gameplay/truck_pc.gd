@@ -1,6 +1,6 @@
 class_name TruckPc
 extends CanvasLayer
-## The computer in the truck: live cameras in every room, and another look at the photo for money.
+## The computer in the truck: live cameras in every room, prank calls, and another look at the photo for money.
 
 const FEED_SIZE := Vector2i(960, 540)
 const FIRST_LOOK_COST := 15
@@ -35,6 +35,7 @@ var _clock := UiLook.ink_label("", 22)
 var _money := MoneyTag.new(150.0)
 var _tabs: Array[Button] = []
 var _buy: Button
+var _call: Button
 var _map := HouseMap.new()
 ## One for each floor.
 var _map_tabs: Array[Button] = []
@@ -214,9 +215,18 @@ func _update_text() -> void:
 	var missing := look_cost() - Career.money
 	_buy.text = "See the photos\nagain  $%d" % look_cost() if missing <= 0 or looking else "Photos: $%d\nYou need $%d more" % [look_cost(), missing]
 	_buy.disabled = looking or missing > 0
+	var trouble := _job.prank.trouble()
+	_call.text = trouble if trouble != "" else ("Pick a camera to call" if looking or _map.visible else "Prank call this room (%d)" % _job.prank.left)
+	_call.disabled = trouble != "" or looking or _map.visible
 	if _job.is_blind():
 		_buy.text = "The eyewitness\nhas the photos"
 		_buy.disabled = true
+
+
+## Rings the phone in the room on the screen.
+func call_room() -> void:
+	if not _call.disabled:
+		_job.prank.dial(_index)
 
 
 func _map_name(story: int) -> String:
@@ -252,6 +262,8 @@ func _build() -> void:
 	keys.on_paper = true
 	keys.text = "[A][D] next camera [E] close"
 	_on_note(line, keys)
+	_call = _button("", "Gold", Rect2(330, 566, 262, 50), call_room)
+	_call.add_theme_font_size_override("font_size", 16)
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE

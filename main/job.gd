@@ -68,6 +68,7 @@ var heavy := HeavyLifting.new()
 ## Things that misbehave, the thief who comes back, and tonight's dare.
 var mischief := Mischief.new()
 var rival := Rival.new()
+var prank := PrankCall.new()
 var dares := Dares.new()
 ## The question that gets a burglar out of trouble.
 var excuse := Excuse.new()
@@ -192,7 +193,8 @@ func _process(delta: float) -> void:
 	if phase == Phase.PHOTO:
 		_photo_phase(delta)
 		return
-	time_left -= delta
+	if not (DevMode.is_clock_stopped and Net.is_host()):
+		time_left -= delta
 	_tick_last_seconds()
 	if _peek:
 		_run_peek(delta)
@@ -434,7 +436,7 @@ func _start_work() -> void:
 	heavy.name = "Heavy"
 	heavy.job = self
 	add_child(heavy)
-	for part: Node in [mischief, rival, dares, excuse, catches, fight]:
+	for part: Node in [mischief, rival, dares, excuse, catches, fight, prank]:
 		part.job = self
 	mischief.name = "Mischief"
 	rival.name = "Rival"
@@ -442,12 +444,14 @@ func _start_work() -> void:
 	excuse.name = "Excuse"
 	catches.name = "Catches"
 	fight.name = "Fight"
+	prank.name = "Prank"
 	add_child(mischief)
 	add_child(rival)
 	add_child(dares)
 	add_child(excuse)
 	add_child(catches)
 	add_child(fight)
+	add_child(prank)
 	var saver := ShadowSaver.new()
 	saver.job = self
 	add_child(saver)

@@ -36,6 +36,8 @@ func _ready() -> void:
 	add_child(_sounds)
 	add_child(curtain)
 	add_child(_toasts)
+	if DevMode.is_allowed():
+		add_child(DevMode.new())
 
 
 func _process(delta: float) -> void:

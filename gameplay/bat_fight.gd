@@ -196,7 +196,7 @@ func weapon() -> Dictionary:
 ## Something flies through the house. True if he stops it, one way or the other.
 func is_stopped(index: int, by: int) -> bool:
 	var owner_ := job.extras.homeowner
-	if by == BATTER or not owner_.visible or not owner_.state in [Homeowner.State.SEARCHING, Homeowner.State.LEAVING, Homeowner.State.CHASING]:
+	if by == BATTER or not owner_.visible or not owner_.state in [Homeowner.State.SEARCHING, Homeowner.State.LEAVING, Homeowner.State.CHASING, Homeowner.State.ANSWERING, Homeowner.State.ON_PHONE]:
 		return false
 	var item := job.items[index]
 	var way := item.global_position - owner_.global_position
@@ -318,13 +318,13 @@ func _target() -> Node3D:
 
 func _sees(somebody: Node3D) -> bool:
 	var owner_ := job.extras.homeowner
-	if somebody.is_hidden or not somebody.visible or somebody.global_position.distance_to(owner_.global_position) > SEES:
+	if DevMode.is_unseen or somebody.is_hidden or not somebody.visible or somebody.global_position.distance_to(owner_.global_position) > SEES:
 		return false
 	return HousePlan.is_indoors(job.house_id, somebody.global_position) and _is_clear(somebody)
 
 
 func _can_hear(somebody: Node3D) -> bool:
-	return is_instance_valid(somebody) and not somebody.is_hidden and HousePlan.is_indoors(job.house_id, somebody.global_position)
+	return is_instance_valid(somebody) and not DevMode.is_unseen and not somebody.is_hidden and HousePlan.is_indoors(job.house_id, somebody.global_position)
 
 
 func _is_clear(somebody: Node3D) -> bool:

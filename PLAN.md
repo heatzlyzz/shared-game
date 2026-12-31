@@ -159,6 +159,7 @@ Models: our own Blender scripts are in `art/blender/`, and each one rebuilds its
 - Throwing at the owner: `BatFight.is_stopped()` decides. He sees stars, or while he swings he hits it back to the thrower, who can catch it.
 - Second bonk with friends: locked up in a wardrobe (`HidingSpot.is_locked`), a friend holds E to pick the lock, and after `LOCK_HOLDS` seconds it breaks. Caught only when nobody is left to help. Alone, you pick the lock from the inside (`rattle()`, three times in the green), once a night.
 - The dog steals (`gameplay/dog.gd`, states FETCHING and PLAYING, holder `Dog.ID`): on some nights, once, something small and low. `lose()` when a burglar pulls it out (`player.snatch` makes that easier), a biscuit or `drop()` lets go, a whistle brings it.
+- Prank calls (`gameplay/prank_call.gd`): the computer in the truck rings the phone in the room on the screen, twice a night. The owner goes there (ANSWERING, sees burglars), then talks (ON_PHONE, sees nobody). A noise of `LOUD` or bumping into him ends it. New talks: `TALKS`.
 - `gameplay/catches.gd`: a thrown thing is caught by a friend who faces it with empty hands. Throwing while looking at a friend aims by itself (`player.pass_to`). `job.hand_over(index, id)` puts a thing into somebody's hands (host only).
 - Both players need the same version: `Net.VERSION` is 14, and older games cannot join. Raise it when a message between players changes.
 Write new signals, functions or scenes the other person needs here.

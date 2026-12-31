@@ -40,7 +40,7 @@ static func find(tape: NightTape, moment: Dictionary) -> Dictionary:
 	var skip := _people(job)
 	var thing: Vector3 = moment["place"] if moment["item"] >= 0 else Vector3.INF
 	var owner_: Dictionary = tape.read(moment["at"])["owner"]
-	var is_up: bool = owner_["state"] in [Homeowner.State.SEARCHING, Homeowner.State.LEAVING, Homeowner.State.SLEEPWALKING, Homeowner.State.CHASING]
+	var is_up: bool = owner_["state"] in [Homeowner.State.SEARCHING, Homeowner.State.LEAVING, Homeowner.State.SLEEPWALKING, Homeowner.State.CHASING, Homeowner.State.ANSWERING, Homeowner.State.ON_PHONE]
 	var clutter := _clutter(job, middle)
 	var best := {}
 	var most := -INF

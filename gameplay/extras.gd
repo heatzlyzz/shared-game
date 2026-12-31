@@ -79,7 +79,7 @@ func _on_voice(amount: float, at: Vector3) -> void:
 
 ## Nobody hears what happens out in the yard, except for what is done to the house itself.
 func add_noise(amount: float, at: Vector3, is_house := false) -> void:
-	if Modes.now() == "relaxed":
+	if Modes.now() == "relaxed" or DevMode.is_unseen:
 		return
 	if not is_active or not Net.is_host() or not (is_house or HousePlan.is_indoors(job.house_id, at)):
 		return
@@ -93,6 +93,8 @@ func add_noise(amount: float, at: Vector3, is_house := false) -> void:
 	_last_noise_at = at
 	if homeowner.state == Homeowner.State.SEARCHING and amount >= INVESTIGATE_NOISE:
 		homeowner.investigate(at)
+	elif homeowner.state == Homeowner.State.ON_PHONE and amount >= PrankCall.LOUD:
+		homeowner.hang_up(at)
 	noise = minf(MAX_NOISE, noise + amount)
 	if noise >= MAX_NOISE and homeowner.state == Homeowner.State.ASLEEP and not _played_lullaby and Gear.crew_knows("music_box"):
 		_played_lullaby = true

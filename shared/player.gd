@@ -74,6 +74,9 @@ const BUMP_SECONDS := 0.36
 ## A quick step aside, with the head down.
 const WEAVE_SECONDS := 0.3
 const WEAVE_REST := 0.75
+const FLY_SPEED := 6.0
+const FLY_FAST := 16.0
+const FLY_HIGHEST := 40.0
 const WEAVE_SPEED := 6.2
 const WEAVE_TILT := 0.2
 
@@ -103,6 +106,8 @@ var pace := 1.0
 var _held_for := 0.0
 ## In a wardrobe, or under a bed.
 var is_hidden := false
+## Through walls and all. Only dev mode does this.
+var is_flying := false
 ## Something close that a click takes without looking right at it. Returns a Grabbable or null.
 var snatch: Callable
 var _hidden_yaw := 0.0
@@ -284,6 +289,9 @@ func _move(delta: float) -> void:
 	if is_tumbling():
 		_tumble(delta)
 		return
+	if is_flying:
+		_fly(delta)
+		return
 	if is_climbing or is_hidden:
 		velocity = Vector3.ZERO
 		is_sneaking = true
@@ -336,6 +344,47 @@ func _move(delta: float) -> void:
 	_update_hint(delta)
 
 
+func start_flying() -> void:
+	if is_climbing or is_hidden or is_tumbling() or hauling or work != "" or slip < 1.0:
+		return
+	emotes.stop()
+	is_flying = true
+	_shape.disabled = true
+
+
+## Only where there is room to stand and a floor below. False when there is not.
+func stop_flying() -> bool:
+	var space := get_world_3d().direct_space_state
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = _shape.shape
+	query.collision_mask = collision_mask
+	query.exclude = [get_rid()]
+	query.transform = Transform3D(Basis.IDENTITY, global_position + _shape.position + Vector3.UP * 0.05)
+	var down := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.5, global_position + Vector3.DOWN * 80.0, collision_mask, [get_rid()])
+	if not space.intersect_shape(query, 1).is_empty() or space.intersect_ray(down).is_empty():
+		return false
+	is_flying = false
+	_shape.disabled = false
+	velocity = Vector3.ZERO
+	return true
+
+
+## Where the camera looks, with Space and Ctrl for up and down. Makes no sound.
+func _fly(delta: float) -> void:
+	is_sneaking = true
+	var way := Vector3.ZERO
+	if can_act:
+		var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+		way = camera.global_basis * Vector3(input.x, 0.0, input.y)
+		way.y += float(Input.is_physical_key_pressed(KEY_SPACE)) - float(Input.is_physical_key_pressed(KEY_CTRL))
+	velocity = velocity.move_toward(way.limit_length() * (FLY_FAST if Input.is_action_pressed("sneak") else FLY_SPEED), 60.0 * delta)
+	global_position += velocity * delta
+	global_position.y = clampf(global_position.y, 0.02, FLY_HIGHEST)
+	_update_height(delta)
+	_carry_held_item()
+	_update_hint(delta)
+
+
 ## Rushing on the stairs can go wrong, on the way down more than on the way up. Sneaking is always safe.
 func _maybe_slip() -> void:
 	var slope := get_floor_normal()
@@ -348,7 +397,7 @@ func _maybe_slip() -> void:
 
 ## Ducks and jumps to the side, or wherever they were walking.
 func weave() -> void:
-	if third_person or _weaving < WEAVE_REST or is_hidden or is_tumbling() or slip < 1.0:
+	if is_flying or third_person or _weaving < WEAVE_REST or is_hidden or is_tumbling() or slip < 1.0:
 		return
 	if can_weave.is_valid() and not can_weave.call():
 		return

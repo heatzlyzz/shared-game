@@ -13,8 +13,8 @@ const AFTER := 1.2
 const ASIDE := 1.7
 const WIDEST := 66.0
 const CLOSEST := 34.0
-const SOUNDS := {"bonk": "bonk", "fall": "bump_hard", "wake": "alert", "sleepwalker": "alert", "seen": "alert", "caught": "alert", "hit": "bonk", "throw": "bump_hard", "drop": "bump_hard", "bark": "dog_bark", "steal": "dog_happy", "close": "slipper_step"}
-const SHOUTS := {"bonk": "BONK!", "fall": "CRASH!", "hit": "OOF!", "bark": "WOOF!", "steal": "MINE!", "wake": "HUH?", "sleepwalker": "HUH?!", "caught": "GOTCHA!", "throw": "WHEEE!", "seen": "!!", "drop": "OOPS!", "close": "shhh"}
+const SOUNDS := {"bonk": "bonk", "fall": "bump_hard", "wake": "alert", "sleepwalker": "alert", "seen": "alert", "caught": "alert", "hit": "bonk", "throw": "bump_hard", "drop": "bump_hard", "bark": "dog_bark", "steal": "dog_happy", "call": "phone", "close": "slipper_step"}
+const SHOUTS := {"bonk": "BONK!", "fall": "CRASH!", "hit": "OOF!", "bark": "WOOF!", "steal": "MINE!", "call": "RIIING!", "wake": "HUH?", "sleepwalker": "HUH?!", "caught": "GOTCHA!", "throw": "WHEEE!", "seen": "!!", "drop": "OOPS!", "close": "shhh"}
 ## How far a head turns, and the height of a head from the floor.
 const NECK := 1.2
 const HEAD := 1.24
@@ -203,7 +203,7 @@ func _reel(at: float) -> float:
 
 func _show_owner(info: Dictionary, at: float, passed: float) -> void:
 	var state: int = info["state"]
-	_owner.visible = state in [Homeowner.State.SEARCHING, Homeowner.State.LEAVING, Homeowner.State.SLEEPWALKING, Homeowner.State.CHASING]
+	_owner.visible = state in [Homeowner.State.SEARCHING, Homeowner.State.LEAVING, Homeowner.State.SLEEPWALKING, Homeowner.State.CHASING, Homeowner.State.ANSWERING, Homeowner.State.ON_PHONE]
 	job.extras._sleeper.follow(state, 0.0, passed)
 	if not _owner.visible:
 		return
@@ -211,7 +211,7 @@ func _show_owner(info: Dictionary, at: float, passed: float) -> void:
 	_owner.global_position = info["place"]
 	_owner.rotation.y = info["turn"]
 	var is_cross: bool = info["sure"] > 0.0 or state == Homeowner.State.CHASING
-	_owner.bat.visible = state != Homeowner.State.SLEEPWALKING
+	_owner.bat.visible = state not in [Homeowner.State.SLEEPWALKING, Homeowner.State.ON_PHONE]
 	_owner.fury = 1.0 if state == Homeowner.State.CHASING else 0.0
 	_owner.face.mood = "angry" if is_cross else ("sleepy" if state == Homeowner.State.LEAVING else "calm")
 	_owner.face.target = _crew[_pick["who"]].global_position + Vector3.UP * 1.3 if is_cross and _crew.has(_pick["who"]) else Vector3.INF
@@ -219,6 +219,7 @@ func _show_owner(info: Dictionary, at: float, passed: float) -> void:
 	if passed > 0.0:
 		_owner.animate(passed, _walked.x, true)
 		_owner.dream(state == Homeowner.State.SLEEPWALKING, passed)
+		_owner.phone(state == Homeowner.State.ON_PHONE, passed)
 
 
 func _show_dog(info: Dictionary, passed: float) -> void:
@@ -360,7 +361,7 @@ func _target() -> Vector3:
 		return _pick["place"] + Vector3.UP * 0.6
 	if kind in ["bark", "steal"]:
 		return _dog.global_position + Vector3.UP * 0.35
-	if kind == "sleepwalker":
+	if kind in ["sleepwalker", "call"]:
 		return _owner.global_position + Vector3.UP * 1.4
 	var burglar: Avatar = _crew.get(_pick["who"])
 	if burglar == null:

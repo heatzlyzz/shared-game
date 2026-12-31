@@ -15,6 +15,10 @@ const FIST := Vector3(0.01, -0.258, 0.05)
 const HIT_SECONDS := 0.2
 const AFTER_SECONDS := 0.55
 const SPIN_SECONDS := 1.7
+const UPPER_ARM := Vector3(0.09, -0.19, 0.005)
+## Where the fist holds the phone, from the neck, and which way the elbow points.
+const AT_EAR := Vector3(0.375, 0.17, 0.09)
+const ELBOW_OUT := Vector3(0.75, -0.5, 0.45)
 
 var face: Face
 ## 1 leans in and shakes the free fist.
@@ -41,6 +45,8 @@ var _swing := -1.0
 var _wind := 0.7
 ## 1 to 0 while the swing carries him all the way around.
 var _spin := 0.0
+var _handset: Node3D
+var _calling := 0.0
 
 
 func _init(pajamas := Color(0.42, 0.6, 0.9), view_angle := 32.0, who := "grandpa") -> void:
@@ -219,6 +225,45 @@ func dream(is_dreaming: bool, delta: float) -> void:
 	face.mood = "snore" if sin(_time * 1.75) > 0.25 else "asleep"
 	face.target = Vector3.INF
 	face.head.rotation.x += (0.16 + 0.06 * sin(_time * 1.75)) * _dreaming
+
+
+## Call after dream(). One hand holds the phone to his ear, the other one lets the flashlight hang.
+func phone(is_calling: bool, delta: float) -> void:
+	_calling = move_toward(_calling, 1.0 if is_calling else 0.0, delta * 3.5)
+	if _handset:
+		_handset.visible = is_calling and _calling > 0.5
+	if _calling <= 0.0:
+		return
+	if _handset == null:
+		var source := PrankCall.MODEL.instantiate()
+		_handset = source.get_node("Handset")
+		_handset.owner = null
+		source.remove_child(_handset)
+		source.free()
+		_parts["ForeL"].add_child(_handset)
+	var arm: Node3D = _parts["ArmL"]
+	var fore: Node3D = _parts["ForeL"]
+	var soft := smoothstep(0.0, 1.0, _calling)
+	var neck := face.head.position
+	var turn := Basis.from_euler(face.head.rotation)
+	var fist := neck + turn * AT_EAR
+	# Two bones to one point, with the elbow out.
+	var way := fist - arm.position
+	var upper := UPPER_ARM.length()
+	var lower := FIST.length()
+	var far := clampf(way.length(), 0.08, upper + lower - 0.005)
+	var along := (upper * upper - lower * lower + far * far) / (2.0 * far)
+	var aside := (ELBOW_OUT - way.normalized() * ELBOW_OUT.dot(way.normalized())).normalized()
+	var elbow := way.normalized() * along + aside * sqrt(maxf(0.0, upper * upper - along * along))
+	var arm_to := Basis(Quaternion(UPPER_ARM.normalized(), elbow.normalized()))
+	var fore_to := Basis(Quaternion(FIST.normalized(), (arm_to.inverse() * (way - elbow)).normalized()))
+	arm.basis = Basis(arm.basis.get_rotation_quaternion().slerp(arm_to.get_rotation_quaternion(), soft))
+	fore.basis = Basis(fore.basis.get_rotation_quaternion().slerp(fore_to.get_rotation_quaternion(), soft))
+	_parts["ArmR"].rotation.x += (0.75 + 0.1 * sin(_time * 1.3)) * soft
+	# The keys face his cheek, and it leans toward his mouth.
+	_handset.transform = Transform3D((arm.basis * fore.basis).inverse() * turn * Basis.from_euler(Vector3(0.3, -PI / 2.0, 0.0), EULER_ORDER_XYZ), FIST)
+	face.head.rotation.z -= 0.08 * soft
+	face.mood = ["searching", "angry", "scared", "sleepy"][int(_time / 1.6) % 4]
 
 
 ## For lying in bed, on the back. Sleeper turns the whole model.

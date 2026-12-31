@@ -144,6 +144,18 @@ func update(noise: float, warning_level: float, homeowner: Homeowner, dog: Dog, 
 		_grandpa.amount = -1.0
 		face = "awake"
 		color = DANGER
+	elif homeowner.state == Homeowner.State.ANSWERING:
+		_grandpa.mood = "Phone!"
+		_grandpa.words = "Out of the way!"
+		_grandpa.amount = -1.0
+		face = "awake"
+		color = WORRIED
+	elif homeowner.state == Homeowner.State.ON_PHONE:
+		_grandpa.mood = "On the phone"
+		_grandpa.words = "Sees nobody. Go!"
+		_grandpa.amount = -1.0
+		face = "awake"
+		color = CALM
 	elif homeowner.state == Homeowner.State.SLEEPWALKING:
 		_grandpa.mood = "Sleepwalking!"
 	elif homeowner.state == Homeowner.State.LEAVING:

@@ -6,7 +6,7 @@ signal spoke(line: String)
 signal caught_somebody
 signal went_to_bed
 
-enum State { ASLEEP, WAKING, SEARCHING, LEAVING, SLEEPWALKING, CHASING }
+enum State { ASLEEP, WAKING, SEARCHING, LEAVING, SLEEPWALKING, CHASING, ANSWERING, ON_PHONE }
 
 const WAKE_SECONDS := 3.0
 const SEARCH_STOPS := 4
@@ -48,6 +48,8 @@ var _excused := 0.0
 var _scolds_at := Vector3.INF
 ## Peer ids of who has used up their excuse tonight.
 var _talked := {}
+## What he says on the phone, one line after the other.
+var _talk := []
 
 
 ## Burglar -> where they were, and for how long they have not moved.
@@ -84,7 +86,72 @@ func voice(mood: String) -> String:
 
 ## Really up, and not just walking in a dream?
 func is_awake() -> bool:
-	return state in [State.WAKING, State.SEARCHING, State.LEAVING, State.CHASING]
+	return state in [State.WAKING, State.SEARCHING, State.LEAVING, State.CHASING, State.ANSWERING, State.ON_PHONE]
+
+
+## The phone rings, see PrankCall. That is nobody's fault, so the star for not waking him stays.
+func answer() -> void:
+	if state == State.ASLEEP:
+		state = State.WAKING
+		_timer = WAKE_SECONDS
+		spoke.emit("%s: Who calls at this hour?!   HIDE!" % info["grandpa"])
+		job.play_for_all(voice("surprised"), bedroom, 1.0)
+	elif state in [State.SEARCHING, State.LEAVING]:
+		_go_answer()
+
+
+func _go_answer() -> void:
+	state = State.ANSWERING
+	_speech.text = ["Coming, coming!", "Who calls at this hour?!", "Hold your horses!"].pick_random()
+	walk_to(job.prank.stand)
+
+
+func _answer(delta: float) -> void:
+	if suspicion > 0.0 and is_instance_valid(watched):
+		turn_toward(watched.global_position, delta, 2.0)
+		return
+	if is_moving:
+		_follow_path(delta)
+		return
+	state = State.ON_PHONE
+	suspicion = 0.0
+	_talk = PrankCall.TALKS.pick_random().duplicate()
+	_timer = 0.0
+
+
+## Sees nobody. Turns around slowly, like everybody on the phone.
+func _chat(delta: float) -> void:
+	suspicion = 0.0
+	for somebody: Node3D in job.crew.everyone():
+		var way := somebody.global_position - global_position
+		if not DevMode.is_unseen and not somebody.is_hidden and absf(way.y) < OTHER_FLOOR and Vector2(way.x, way.z).length() < PrankCall.BUMP:
+			hang_up(somebody.global_position, "I will call you back!")
+			return
+	_timer -= delta
+	rotation.y += 0.35 * sin(_timer * 1.1) * delta
+	if _timer > 0.0:
+		return
+	if _talk.is_empty():
+		_speech.text = "Hmph. Back to bed."
+		state = State.LEAVING
+		walk_to(bedroom)
+		return
+	_timer = PrankCall.TALK_LINE
+	_speech.text = _talk.pop_front()
+	job.play_for_all(voice(["huh", "surprised", "sleepy", "angry"].pick_random()), global_position + Vector3.UP * 1.4, -4.0)
+
+
+## Something in the house is more important than the phone.
+func hang_up(noise_at: Vector3, line := "Hold on. What was that?!") -> void:
+	if state != State.ON_PHONE:
+		return
+	state = State.SEARCHING
+	_stops_left = 2
+	_timer = LOOK_SECONDS
+	_excused = 0.8
+	job.play_for_all(voice("huh"), global_position, 0.0)
+	walk_to(noise_at)
+	_speech.text = line
 
 
 ## Gets out of bed without waking up. He sees nothing, but do not bump into him.
@@ -104,7 +171,7 @@ func sleepwalk() -> void:
 func _dream_on(delta: float) -> void:
 	for somebody: Node3D in job.crew.everyone():
 		var way := somebody.global_position - global_position
-		if not somebody.is_hidden and absf(way.y) < OTHER_FLOOR and Vector2(way.x, way.z).length() < BUMP_DISTANCE:
+		if not DevMode.is_unseen and not somebody.is_hidden and absf(way.y) < OTHER_FLOOR and Vector2(way.x, way.z).length() < BUMP_DISTANCE:
 			_wake_on_his_feet()
 			return
 	if is_moving:
@@ -195,6 +262,12 @@ func _physics_process(delta: float) -> void:
 			_look_for_player(delta)
 		State.CHASING:
 			job.fight.chase(delta)
+		State.ANSWERING:
+			_answer(delta)
+			if state == State.ANSWERING:
+				_look_for_player(delta)
+		State.ON_PHONE:
+			_chat(delta)
 		State.LEAVING:
 			_follow_path(delta)
 			_look_for_player(delta)
@@ -217,7 +290,10 @@ func _enter_room() -> void:
 	_timer = LOOK_SECONDS
 	show()
 	job.play_for_all("door", global_position)
-	walk_to(_noise_at)
+	if job.prank.is_ringing:
+		_go_answer()
+	else:
+		walk_to(_noise_at)
 
 
 ## The floor moved. For a moment there is only the wall to hold on to.
@@ -339,7 +415,7 @@ func believe(line: String) -> void:
 
 
 func can_see(somebody: Node3D) -> bool:
-	if somebody.is_hidden or absf(somebody.global_position.y - global_position.y) > OTHER_FLOOR:
+	if DevMode.is_unseen or somebody.is_hidden or absf(somebody.global_position.y - global_position.y) > OTHER_FLOOR:
 		return false
 	var eyes := global_position + Vector3.UP * 1.5
 	var target: Vector3 = somebody.eye_position()
@@ -373,10 +449,11 @@ func _animate(delta: float) -> void:
 			face.mood = "sleepy" if state == State.LEAVING else "searching"
 	model.anger = move_toward(model.anger, 1.0 if suspicion > 0.35 else 0.0, delta * 4.0)
 	model.fury = move_toward(model.fury, 1.0 if state == State.CHASING else 0.0, delta * 4.0)
-	model.bat.visible = state != State.SLEEPWALKING
+	model.bat.visible = state not in [State.SLEEPWALKING, State.ON_PHONE]
 	# He stands still to stare, also halfway through a walk.
-	model.animate(delta, walked, is_moving and not (state == State.SEARCHING and suspicion > 0.0))
+	model.animate(delta, walked, is_moving and not (state in [State.SEARCHING, State.ANSWERING] and suspicion > 0.0))
 	model.dream(state == State.SLEEPWALKING, delta)
+	model.phone(state == State.ON_PHONE, delta)
 	if walked - _last_step > 0.45:
 		_last_step = walked
 		job.sounds.play_at("slipper_step", global_position, -4.0)
@@ -401,7 +478,7 @@ func apply_sync(data: Array) -> void:
 	suspicion = data[3]
 	is_moving = data[4]
 	_speech.text = data[5]
-	var is_up := state in [State.SEARCHING, State.LEAVING, State.SLEEPWALKING, State.CHASING]
+	var is_up := state in [State.SEARCHING, State.LEAVING, State.SLEEPWALKING, State.CHASING, State.ANSWERING, State.ON_PHONE]
 	if is_up and not visible:
 		global_position = _target_position
 		reset_physics_interpolation()

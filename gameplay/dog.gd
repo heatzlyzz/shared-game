@@ -321,7 +321,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _is_bothered() -> bool:
-	if _rest > 0.0:
+	if _rest > 0.0 or DevMode.is_unseen:
 		return false
 	for somebody in job.crew.everyone():
 		if somebody.is_hidden:
