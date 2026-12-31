@@ -29,6 +29,9 @@ const ALL := {
 	"dot": {"name": "Dot Quietly", "job": "Librarian", "cost": 550, "good": "Shhh! Everybody's footsteps are 20% quieter.", "bad": "Very short: climbs through windows half as fast.",
 		"look": {"hat": "none", "face": "jars", "outfit": "dot", "back": "books"},
 		"colors": {"Skin": Color("c98d63"), "Fold": Color("99603f"), "Hair": Color("8c8794"), "HairLight": Color("b9b3c0"), "Iris": Color("7a5a2a")}},
+	"heat": {"name": "HEAT_CAUTION", "job": "Too hot to handle", "cost": 0, "good": "Falls from any height without a scratch.", "bad": "Heavy bones: walks 15% slower.",
+		"look": {"hat": "heat", "face": "none", "outfit": "heat", "back": "bones"},
+		"colors": {"Skin": Color("e2ab86"), "Fold": Color("b97558"), "Hair": Color("17151d"), "HairLight": Color("7a35ff"), "Red": Color("7a35d8"), "Iris": Color("8f5cff")}},
 }
 const SNEAK := 1.25
 const DOG := 1.45
@@ -39,7 +42,7 @@ const CLIMB := 0.5
 const SHOW_OFF := 1.15
 const FAMILIAR := 0.55
 const LEARNER := 1.1
-const WALK := {"professor": 0.9, "granny": 0.85}
+const WALK := {"professor": 0.9, "granny": 0.85, "heat": 0.85}
 const NANA_TREATS := 2
 const CAKE := 1.15
 const ROUND_TIPTOE := 0.85

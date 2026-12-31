@@ -22,6 +22,7 @@ const ITEMS := {
 		"plume": {"name": "Circus plume", "cost": 0, "from": "acrobat"},
 		"curlers": {"name": "Hair curlers", "cost": 0, "from": "granny"},
 		"chef": {"name": "Risen dough hat", "cost": 0, "from": "baker"},
+		"heat": {"name": "Ski mask and headset", "cost": 0, "from": "heat"},
 	},
 	"face": {
 		"none": {"name": "Just a face", "cost": 0},
@@ -32,6 +33,7 @@ const ITEMS := {
 		"beard": {"name": "Mighty beard", "cost": 0, "from": "muscle"},
 		"specs": {"name": "Reading glasses", "cost": 0, "from": "professor"},
 		"jars": {"name": "Jam jar glasses", "cost": 0, "from": "dot"},
+		"skull": {"name": "Half a skull", "cost": 0, "from": "heat"},
 	},
 	"outfit": {
 		"classic": {"name": "Classic stripes", "cost": 0, "Shirt": Color("21212b"), "Stripe": Color("f0ede6"), "Pants": Color("292e45"), "Glove": Color("f2ac1e"), "Shoe": Color("d1332a")},
@@ -47,6 +49,7 @@ const ITEMS := {
 		"granny": {"name": "Sunday knit", "cost": 0, "from": "granny", "Denim": Color("e58aa6"), "Shirt": Color("a884c4"), "Stripe": Color("f3dcea"), "Pants": Color("6a5a7e"), "Glove": Color("e58aa6"), "Shoe": Color("7fb6d8")},
 		"baker": {"name": "Flour power", "cost": 0, "from": "baker", "pattern": "checks", "Denim": Color("d1453b"), "Shirt": Color("f3e9da"), "Stripe": Color("8fc3d6"), "Pants": Color("3f5a78"), "Glove": Color("f1a6b4"), "Shoe": Color("8a5a34")},
 		"dot": {"name": "Reading room", "cost": 0, "from": "dot", "pattern": "dots", "Denim": Color("b0503c"), "Shirt": Color("2f6e5c"), "Stripe": Color("f2dca0"), "Pants": Color("7a3b4c"), "Glove": Color("e8b04a"), "Shoe": Color("5a3140")},
+		"heat": {"name": "Night ops", "vest": true, "cost": 0, "from": "heat", "thick": 0.034, "Denim": Color("6a35e0"), "Shirt": Color("4f1da8"), "Stripe": Color("8a3df0"), "Pants": Color("2c1748"), "Glove": Color("8a3df0"), "Shoe": Color("5a2bd0")},
 		"hoodie": {"name": "Lazy hoodie", "cost": 90, "pattern": "plain", "thick": 0.012, "Shirt": Color("d8692f"), "Stripe": Color("f6e3c4"), "Pants": Color("4a5568"), "Glove": Color("4a5568"), "Shoe": Color("f2ead8")},
 		"overalls": {"name": "Handy overalls", "cost": 120, "thick": 0.014, "Shirt": Color("c23b33"), "Stripe": Color("f5e6cf"), "Pants": Color("3d62a0"), "Glove": Color("e0b25a"), "Shoe": Color("7a4a2a")},
 		"pajamas": {"name": "Borrowed pajamas", "cost": 140, "pattern": "stars", "thick": 0.01, "Shirt": Color("4a63ad"), "Stripe": Color("fbe9a9"), "Pants": Color("4a63ad"), "Glove": Color("f3efe6"), "Shoe": Color("ee8fa8")},
@@ -64,6 +67,7 @@ const ITEMS := {
 		"handbag": {"name": "Heavy handbag", "cost": 0, "from": "granny"},
 		"pin": {"name": "Rolling pin", "cost": 0, "from": "baker"},
 		"books": {"name": "Overdue books", "cost": 0, "from": "dot"},
+		"bones": {"name": "Crossed bones", "cost": 0, "from": "heat"},
 	},
 }
 

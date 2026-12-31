@@ -31,6 +31,7 @@ FACES = {
     "granny": {"jaw": 1.1, "low": 0.0, "cheeks": 1.4, "ears": 0.95, "chin": (0.026, 0.045, -0.006), "old": 1.0, "nose": [((0, -0.216, -0.05), 0.024), ((0, -0.25, -0.082), 0.038)], "flat": (1.15, 1.0, 0.9)},
     "baker": {"jaw": 1.2, "low": 0.014, "cheeks": 1.6, "ears": 0.75, "chin": (0.03, 0.055, -0.024), "double": 1.0, "nose": [((0, -0.24, -0.068), 0.036)], "flat": (1.15, 0.95, 0.9)},
     "dot": {"jaw": 0.86, "low": 0.0, "cheeks": 1.0, "ears": 1.05, "chin": (0.018, 0.035, 0.0), "old": 0.8, "nose": [((0, -0.212, -0.045), 0.016), ((0, -0.24, -0.074), 0.028)], "flat": (1.15, 0.95, 0.85)},
+    "heat": {"jaw": 0.9, "low": 0.024, "square": 0.7, "cheeks": 0.15, "ears": 0.9, "chin": (0.026, 0.06, 0.002), "bones": 1.0, "nose": [((0, -0.214, -0.034), 0.02), ((0, -0.244, -0.072), 0.031)], "flat": (1.15, 0.9, 0.82)},
 }
 # Noses, brows and hair anybody can choose, by their names in shared/looks.gd.
 NOSES = {
@@ -43,9 +44,9 @@ NOSES = {
 HAIRS = ("messy", "curly", "bun", "pony", "bob", "mohawk", "braids", "afro")
 # How thick, how arched, how many loose hairs, and how much higher the inner and the outer end are.
 # How far the upper lids hang open (nearer to 0 is sleepier), and how they slant.
-LIDS = {"rookie": (-0.74, -0.03), "cat": (-0.5, 0.16), "muscle": (-0.4, 0.05), "professor": (-0.98, -0.08), "acrobat": (-0.56, 0.12), "granny": (-0.62, -0.18), "baker": (-0.84, -0.08), "dot": (-0.66, -0.1)}
+LIDS = {"rookie": (-0.74, -0.03), "cat": (-0.5, 0.16), "muscle": (-0.4, 0.05), "professor": (-0.98, -0.08), "acrobat": (-0.56, 0.12), "granny": (-0.62, -0.18), "baker": (-0.84, -0.08), "dot": (-0.66, -0.1), "heat": (-0.5, 0.1)}
 BROWS = {"rookie": (1.25, 0.016, 0, 0, 0), "cat": (0.7, 0.0, 0, -0.022, -0.006), "muscle": (1.75, 0.0, 0, -0.008, 0), "professor": (1.35, 0.022, 0, 0, 0), "acrobat": (0.7, 0.03, 0, 0, 0), "granny": (0.7, 0.02, 0, 0, 0),
-         "baker": (0.95, 0.026, 0, 0, 0), "dot": (0.8, 0.014, 0, 0.006, 0),
+         "baker": (0.95, 0.026, 0, 0, 0), "dot": (0.8, 0.014, 0, 0.006, 0), "heat": (1.3, 0.006, 0, -0.016, 0.012),
          "thin": (0.5, 0.036, 0, 0.018, 0.012), "thick": (2.0, 0.012, 0, 0, 0), "angry": (1.35, 0.0, 0, -0.026, 0.026), "one": (1.35, 0.004, 0, -0.004, 0)}
 
 
@@ -222,7 +223,7 @@ def hair_of(kind, bald, hair, light):
             front = max(0.0, 1 - min(a - 62, 298 - a) / 32)
             low.append(lock([(a, 27, 0.006), (a, 6, 0.014), (a - 2 * w * front, -16, 0.017), (a - 9 * w * front, -31 - 4 * front, 0.012), (a - (6 + 17 * front) * w, -38 - 8 * front, 0.002 + 0.004 * front)], [0.02, 0.031, 0.034, 0.028, 0.004], light if i in (3, 9, 12) else hair, 0.5))
         for i in range(8):  # fringe swept to one side, only a little of it below a hat
-            high.append(lock([(30 - 6 * i, 62, 0.01), (22 - 9 * i, 42, 0.022), (8 - 11 * i, 26, 0.018), (-6 - 11 * i, 17 - (i % 2) * 2, 0.012)], [0.022, 0.034, 0.028, 0.004], light if i in (2, 6) else hair, 0.5))
+            high.append(lock([(30 - 6 * i, 62, 0.01), (22 - 9 * i, 42, 0.022), (8 - 11 * i, 26, 0.018), (-6 - 11 * i, 17 - (i % 2) * 2, 0.012)], [0.022, 0.034, 0.028, 0.004], light if i in (1, 4, 7) else hair, 0.5))
         for i in range(14):
             a = 45 + 270 * i / 13
             high.append(lock([(a * 0.6 + 72, 80, 0.006), (a, 58, 0.02), (a, 32, 0.022), (a, 12, 0.02)], [0.02, 0.036, 0.038, 0.012], light if i in (4, 9) else hair, 0.5))
@@ -241,6 +242,30 @@ def hair_of(kind, bald, hair, light):
             c = lambda q, r: bun + Vector((math.sin(q) * r, math.cos(q) * r * 0.75, math.cos(q) * r * 0.65))
             high.append(strand([c(t, 0.02) + Vector((0, 0.03, 0.036)), c(t + 0.7, 0.045) + Vector((0, 0.018, 0.02)), c(t + 1.3, 0.052) - Vector((0, 0.008, 0.012))], [0.01, 0.02, 0.006], light if i % 3 == 0 else hair, 7, 3))
         high.append(ring(spot(180, 68, 0.028), 0.034, 0.0095, material("BandanaRed", (0.78, 0.1, 0.1), 0.9), (-24, 0, 0)))
+    elif kind == "heat":  # long black spikes in every direction, some of them purple
+        for i in range(11):  # long ones down the neck, ends flicking out
+            a = 92 + 176 * i / 10
+            way = 1 if a < 180 else -1
+            low.append(lock([(a, 38, 0.0), (a, 14, 0.022), (a + 3 * way, -14, 0.03), (a + 6 * way, -36 - 8 * (i % 2), 0.075 + 0.02 * (i % 2))], [0.032, 0.054, 0.044, 0.002], light if i in (3, 8) else hair, 0.55, 10, 5))
+        for w in (1, -1):
+            low.append(lock([(w * 80, 26, 0.002), (w * 76, 8, 0.012), (w * 70, -8, 0.011), (w * 62, -21, 0.008)], [0.024, 0.034, 0.025, 0.003], hair, 0.5, 9, 5))
+        high.append(ball(CROWN + Vector((0, 0.028, 0.045)), (0.219, 0.202, 0.19), hair, detail=28))
+        # the fringe: thick at the root, over the hairline from temple to temple, all blown to one side
+        for i, (a, tip) in enumerate(((66, 8), (52, 17), (39, 12), (26, 20), (13, 11), (0, 18), (-13, 9), (-27, 17), (-41, 12), (-55, 19), (-68, 7))):
+            high.append(lock([(a + 13, 62, 0.02), (a + 9, 48, 0.066), (a + 3, 33, 0.066), (a - 5, tip + 6, 0.05), (a - 11, tip, 0.042)], [0.032, 0.056, 0.05, 0.026, 0.002], light if i in (3, 7) else hair, 0.5, 12, 5))
+        # first the big ones that make the shape, blown back and a little to one side: from, to, how long
+        big = ((12, 56, 26, 80, 0.29, 0), (-24, 54, -34, 74, 0.26, 1), (50, 50, 66, 63, 0.26, 1), (-60, 48, -82, 60, 0.25, 0), (92, 47, 112, 50, 0.25, 0),
+               (-98, 46, -120, 47, 0.24, 0), (140, 46, 150, 42, 0.27, 1), (-140, 46, -146, 40, 0.26, 0), (180, 50, 180, 44, 0.3, 0), (80, 74, 120, 78, 0.31, 0),
+               (-90, 76, -150, 76, 0.29, 1), (170, 74, 176, 64, 0.33, 0))
+        for a, e, a2, e2, long_, bright in big:
+            high.append(lock([(a, e, 0.0), (a + (a2 - a) * 0.25, e + (e2 - e) * 0.2, long_ * 0.36), (a + (a2 - a) * 0.6, e + (e2 - e) * 0.55, long_ * 0.74), (a2, e2, long_)], [0.066, 0.078, 0.044, 0.002], light if bright else hair, 0.72, 12, 7))
+        for i in range(8):  # then those in between
+            a = 92 + 176 * i / 7
+            back_ = math.cos(math.radians(a)) * -1.4 * (1 if a < 180 else -1) + (0.6 if a < 180 else -0.6)
+            k = 0.115 + 0.025 * (i % 3) if 0 < i < 7 else 0.085
+            high.append(lock([(a, 34, 0.005), (a + 4 * back_, 24, k * 0.45), (a + 10 * back_, 11, k * 0.75), (a + 16 * back_, 0 - 5 * (i % 2), k)], [0.045, 0.058, 0.036, 0.002], light if i in (2, 5) else hair, 0.62, 10, 6))
+        for a, e, k in ((30, 66, 0.15), (-5, 68, 0.17), (72, 60, 0.15), (-45, 64, 0.14), (118, 60, 0.16), (-118, 62, 0.15), (160, 60, 0.17), (-160, 58, 0.16)):  # and a few small ones
+            high.append(lock([(a, e, 0.01), (a + 3, e + 5, k * 0.6), (a + 8, e + 12, k)], [0.034, 0.034, 0.002], hair, 0.7, 9, 5))
     elif kind == "professor":
         for i in range(26):  # bald on top, a storm at the sides
             a = 74 + 212 * i / 25
@@ -422,8 +447,8 @@ def make_head(who, body=None):
     """Builds the parts of one head around material names the game recolors. Returns the Head part."""
     skin, fold = material("Skin", (0.95, 0.72, 0.57), 0.5), material("Fold", (0.8, 0.5, 0.4), 0.6)
     hair, light = material("Hair", (0.55, 0.27, 0.12), 0.75), material("HairLight", (0.72, 0.38, 0.17), 0.7)
-    white, inside = material("White", (0.96, 0.95, 0.92), 0.35), material("Mouth", (0.3, 0.06, 0.07), 0.5)
-    red, gold = material("Tongue", (0.86, 0.3, 0.32), 0.45), material("Gold", (1.0, 0.74, 0.22), 0.28, 0.75)
+    white, inside = material("White", (0.96, 0.95, 0.92), 0.35), material("MouthDark", (0.07, 0.02, 0.12), 0.5) if who == "heat" else material("Mouth", (0.3, 0.06, 0.07), 0.5)
+    red, gold = material("TongueViolet", (0.42, 0.16, 0.8), 0.45) if who == "heat" else material("Tongue", (0.86, 0.3, 0.32), 0.45), material("Gold", (1.0, 0.74, 0.22), 0.28, 0.75)
     eyes, iris = material("EyeWhite", (0.97, 0.95, 0.9), 0.55), material("Iris", (0.24, 0.5, 0.42), 0.5)
     ink, shine = material("Ink", (0.05, 0.04, 0.05), 0.4), material("Shine", (1, 1, 1), 0.4, emission=0.5)
     pearl = material("Pearl", (0.97, 0.95, 0.9), 0.15)
@@ -482,7 +507,7 @@ def make_head(who, body=None):
     line_ = material("LidLine", (0.2, 0.1, 0.08), 0.6)
     # height, middle, width, how far open, how far the corners go up, and how much one corner goes up more
     smile = {"rookie": (1.292, 0.012, 0.092, 0.062, 0.022, 0.01), "cat": (1.272, 0.008, 0.056, 0.0, 0.02, 0.008), "muscle": (1.272, 0.0, 0.082, 0.034, 0.008, 0.0), "professor": (1.272, 0.0, 0.052, 0.032, 0.012, -0.004),
-             "acrobat": (1.275, 0.0, 0.088, 0.062, 0.022, 0.0), "granny": (1.268, 0.0, 0.06, 0.0, 0.022, 0.0), "baker": (1.288, 0.0, 0.074, 0.046, 0.022, 0.0), "dot": (1.276, 0.006, 0.036, 0.0, 0.012, 0.006)}[who]
+             "acrobat": (1.275, 0.0, 0.088, 0.062, 0.022, 0.0), "granny": (1.268, 0.0, 0.06, 0.0, 0.022, 0.0), "baker": (1.288, 0.0, 0.074, 0.046, 0.022, 0.0), "dot": (1.276, 0.006, 0.036, 0.0, 0.012, 0.006), "heat": (1.27, 0.014, 0.074, 0.03, 0.014, 0.016)}[who]
     at = (0.0, -0.2, 1.262)
     part(name("MouthSmile"), toy_smile(on, *smile, inside, white, red, gold if who == "muscle" else None, lipstick), at, head)
     part(name("MouthOh"), toy_oh(on, inside, red, lipstick), at, head)

@@ -57,7 +57,7 @@ static func dress(parts: Dictionary, look: Dictionary) -> void:
 			if is_print:
 				key = ("sleeve" if part_name.begins_with("Arm") else "cuff") if is_sleeve else "body"
 			if not painted.has(key):
-				painted[key] = _print(material, colors, pattern, key) if is_print else _paint(material, colors)
+				painted[key] = _print(material, colors, "plain" if key == "body" and Wardrobe.ITEMS["outfit"][look["outfit"]].get("vest", false) else pattern, key) if is_print else _paint(material, colors)
 			part.set_surface_override_material(i, painted[key])
 
 

@@ -17,9 +17,9 @@ const FOV := 33.0
 ## through the counter, the walls, the floor or the burglars. Behind the counter he stands on a box to reach over it.
 const KEEPER_SPOTS := {"gear": [Vector3(-2.77, 0.34, 0.19), 1.02, -1.75, 0.1], "burglars": [ASIDE + Vector3(-2.1, 0.012, 1.5), 1.0, 1.7, 0.2]}
 const SLIDE_SECONDS := 0.55
-const STANCES := {"rookie": "", "cat": "tiptoe", "muscle": "hero", "professor": "think", "acrobat": "cheer", "granny": "wave", "baker": "cheer", "dot": "think"}
+const STANCES := {"rookie": "", "cat": "tiptoe", "muscle": "hero", "professor": "think", "acrobat": "cheer", "granny": "wave", "baker": "cheer", "dot": "think", "heat": "hero"}
 ## The short ones stand in front, between the tall ones on the step.
-const LINE_UP := ["rookie", "cat", "granny", "muscle", "baker", "acrobat", "dot", "professor"]
+const LINE_UP := ["rookie", "cat", "granny", "muscle", "baker", "acrobat", "dot", "professor", "heat"]
 
 var camera := Camera3D.new()
 ## "gear/ladder" -> what stands there.
@@ -80,7 +80,7 @@ func _init() -> void:
 	for i in LINE_UP.size():
 		var burglar := model_of("burglars", LINE_UP[i])
 		var is_in_front := i % 2 == 0
-		burglar.position = ASIDE + Vector3(-1.22 + i * 0.48, 0.012 if is_in_front else 0.225, 1.3 if is_in_front else 0.4)
+		burglar.position = ASIDE + Vector3(-1.32 + i * 0.44, 0.012 if is_in_front else 0.225, 1.3 if is_in_front else 0.4)
 		add_child(burglar)
 		_remember("burglars/" + LINE_UP[i], burglar)
 

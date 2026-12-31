@@ -35,6 +35,7 @@ const TALK := {
 	"granny": "Sweet old lady. Count your spoons afterwards.",
 	"baker": "He pays rent in buns. I have not seen my feet since May.",
 	"dot": "Shh. She fined me four dollars for breathing.",
+	"heat": "Jumped off my roof to say hello. Landed smiling.",
 	"bought": ["Sold! No refunds, I do not know you.", "A fine choice! Now I can buy a door.", "Pleasure doing business. Which business? Exactly."],
 	"hired": ["Off you go! Bring back nothing!", "Great pick. The others are only a little hurt."],
 	"poor": ["Come back when your pockets jingle.", "I take money. That there is a button."],

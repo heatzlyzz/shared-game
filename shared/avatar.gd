@@ -13,7 +13,8 @@ const STYLES := preload("res://shared/models/burglar_styles.glb")
 ## Which head part is chosen by which slot of the look.
 const STYLED := {"Hair": "hair", "Hat_none": "hair", "Nose": "nose", "BrowL": "brows", "BrowR": "brows"}
 ## Hats that are hair themselves, and the only hair that fits under them.
-const HAIR_HATS := {"wild": "professor", "curlers": "granny"}
+const HAIR_HATS := {"heat": "bald", "wild": "professor", "curlers": "granny"}
+const KIT := "Kit_"
 const HEAD_PARTS := ["Head", "BrowL", "BrowR", "LidL", "LidR", "UnderL", "UnderR", "MouthSmile", "MouthOh", "MouthWorry", "Hat_none", "Face_mask", "Nose", "Hair"]
 ## Where an ankle is on the plain body.
 const ANKLE := Vector3(0.115, 0.1, -0.004)
@@ -30,6 +31,7 @@ const WALKS := {
 	"granny": {"step": 0.62, "lift": 0.04, "bob": 0.014, "sway": 0.038, "lean": 0.14, "arms": 0.45, "wide": 1.2, "stomp": 0.0, "toes": 0.0},
 	"baker": {"step": 0.8, "lift": 0.07, "bob": 0.034, "sway": 0.06, "lean": -0.06, "arms": 0.8, "wide": 1.15, "stomp": 0.02, "toes": 0.0},
 	"dot": {"step": 0.85, "lift": 0.12, "bob": 0.04, "sway": 0.012, "lean": 0.1, "arms": 0.35, "wide": 0.8, "stomp": 0.0, "toes": 0.1},
+	"heat": {"step": 1.12, "lift": 0.11, "bob": 0.038, "sway": 0.036, "lean": 0.0, "arms": 1.15, "wide": 1.05, "stomp": 0.0, "toes": 0.05},
 }
 ## What the left arm does out of boredom, and how much the head tips. Like GESTURES.
 const FIDGETS := {
@@ -41,6 +43,7 @@ const FIDGETS := {
 	"granny": [-0.55, 0.5, -1.9, 0.3, 0.08],
 	"baker": [-0.7, 0.25, -1.1, -0.9, -0.08],
 	"dot": [-1.0, 0.1, -2.05, -0.5, 0.05],
+	"heat": [-0.4, 0.9, -2.2, 0.4, -0.1],
 }
 ## How far the hips go down to sneak, for plain legs.
 const DUCK := 0.15
@@ -145,6 +148,13 @@ func _init() -> void:
 		Face.hang(_parts["Foot" + side], _parts["Shin" + side])
 		Face.hang(_parts["Shin" + side], _parts["Leg" + side])
 		Face.hang(_parts["Fore" + side], _parts["Arm" + side])
+	# Kit_heat_ShinL is something for the left shin that comes with that outfit.
+	for part_name: String in _parts:
+		if part_name.begins_with(KIT):
+			if part_name.contains("_Foot"):
+				_parts[part_name].hide()
+			Face.hang(_parts[part_name], _parts[part_name.get_slice("_", 2)])
+			_parts[part_name].position = Vector3.ZERO
 	set_look(Wardrobe.DEFAULT_LOOK)
 
 
@@ -153,12 +163,22 @@ func set_look(look: Dictionary) -> void:
 		var split := part_name.split("_")
 		if split.size() == 2:
 			_parts[part_name].visible = look.get(split[0].to_lower(), "") == split[1]
+	if look["hat"] == "heat":  # a ski mask covers the whole face
+		for part_name: String in _parts:
+			if part_name.begins_with("Face_"):
+				_parts[part_name].hide()
 	# A beard and a cape cover what somebody wears round the neck.
 	for part_name: String in _parts:
 		if part_name.begins_with("Front_"):
 			_parts[part_name].visible = part_name.ends_with("_" + look["outfit"]) and look["face"] != "beard"
 		elif part_name.begins_with("Rear_"):
 			_parts[part_name].visible = part_name.ends_with("_" + look["outfit"]) and look["back"] != "cape"
+		elif part_name.begins_with(KIT) and not part_name.contains("_Foot"):
+			_parts[part_name].visible = part_name.get_slice("_", 1) == look["outfit"]
+	for foot: String in ["FootL", "FootR"]:
+		if not _plain.has("Own" + foot):
+			_plain["Own" + foot] = _plain[foot]
+		_plain[foot] = _plain.get("%s%s_%s" % [KIT, look["outfit"], foot], _plain["Own" + foot])
 	# Any hat squashes the hair.
 	_parts["Hat_none"].visible = look["hat"] == "none"
 	_who = look.get("who", Burglars.ROOKIE)
@@ -190,6 +210,15 @@ func _put_on_shape() -> void:
 
 func _bend(part: MeshInstance3D, part_name: String, holder: String) -> void:
 	var plain: Mesh = _plain[part_name]
+	if part_name.begins_with(KIT):
+		var limb := part_name.get_slice("_", 2)
+		if limb.begins_with("Arm"):
+			part.mesh = shape.bend_arm(plain, false, 1.0 if limb.ends_with("L") else -1.0)
+		elif limb.begins_with("Fore"):
+			part.mesh = shape.bend_arm(plain, true, 1.0 if limb.ends_with("L") else -1.0)
+		else:
+			part.mesh = shape.bend_leg(plain, limb.begins_with("Shin"))
+		return
 	var way := 1.0 if part_name.ends_with("L") else -1.0
 	var mirrored := Vector3(way, 1, 1)
 	match part_name.trim_suffix("L").trim_suffix("R"):

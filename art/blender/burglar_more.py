@@ -10,8 +10,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from clay import *
 from people import *
 from burglar_body import *
-from burglar_faces import skull
+from burglar_faces import skull, EYE, EYE_AT
 from mathutils import Matrix, Vector
+import numpy as np
 
 OUT, PICTURE = sys.argv[sys.argv.index("--") + 1:][:2]
 reset()
@@ -395,6 +396,223 @@ robe += [strand([knot_, knot_ + Vector((w * 0.05, -0.02, -0.06)), knot_ + Vector
 wear("Outfit_bathrobe", robe, BODY)
 for half, start, end in HALVES:
     wear(half + "bathrobe", [collar_roll(start, end, 0.19, 0.895, 0.05, stripe_)], BODY)
+# --- HEAT_CAUTION: a beanie with a little skull, half a skull for a mask, crossed bones and a vest full of pockets ---
+bone = material("Bone", (0.93, 0.89, 0.97), 0.55)
+violet, deep_violet = material("HeatViolet", (0.36, 0.13, 0.82), 0.7), material("HeatDark", (0.075, 0.045, 0.15), 0.8)
+glow = material("HeatGlow", (0.62, 0.42, 1.0), 0.5, emission=0.35)
+
+
+def a_bone(start, end, thick):
+    start, end = Vector(start), Vector(end)
+    way = (end - start).normalized()
+    wide = way.cross(Vector((0, 1, 0))).normalized()
+    pieces = [ball(at + wide * s * thick * 0.95 + side * thick * 0.35, thick * 1.12) for at, side in ((start, -way), (end, way)) for s in (-1, 1)]
+    return fuse(pieces + [strand([start, start.lerp(end, 0.5), end], [thick * 0.95, thick * 0.66, thick * 0.95], bone, 14, 4)], bone, thick * 0.14, 5, 1500)
+
+
+def small_skull(at, size, out):
+    """Our own: a round head, two holes and three teeth, on two little bones."""
+    turn = Vector(out).to_track_quat("-Y", "Z").to_matrix().to_4x4()
+    q = lambda x, y, z: (x * size, y * size, z * size)
+    s = Sculpt((-1.2 * size, -0.7 * size, -1.2 * size), (1.2 * size, 0.7 * size, 1.1 * size), size * 0.045)
+    s.add(s.ellipse(q(0, 0, 0.16), q(0.72, 0.42, 0.62)))
+    s.add(s.block(q(0, -0.02, -0.5), q(0.4, 0.3, 0.26), 0.1 * size), 0.16 * size)
+    s.cut(s.ellipse(q(0.29, -0.42, 0.08), q(0.2, 0.3, 0.23), True, (0, -14, 0)), 0.03 * size)
+    s.cut(s.ellipse(q(0, -0.42, -0.24), q(0.08, 0.2, 0.11)), 0.03 * size)
+    for x in (-0.2, 0.0, 0.2):
+        s.cut(s.line([q(x - 0.0, -0.34, -0.52), q(x, -0.34, -0.9)], [0.032 * size] * 2), 0.02 * size)
+    head_ = s.mesh(bone, 1300)
+    pieces = [head_, ball(q(0, -0.02, 0.05), q(0.6, 0.27, 0.45), deep_violet, detail=16)] + [a_bone(q(-w * 1.05, 0.1, -0.62), q(w * 1.05, 0.1, 0.72), 0.13 * size) for w in (1, -1)]
+    for piece in pieces:
+        piece.data.transform(Matrix.Translation(at) @ turn @ piece.matrix_world)
+        piece.matrix_world = Matrix()
+    return pieces
+
+
+# a knitted ski mask over the whole head, with a jaw printed on it, and a headset on top
+wool, wool_violet = cloth(material("SkiBlack", (0.028, 0.02, 0.05), 0.95), "knit", 0.8), cloth(material("SkiViolet", (0.34, 0.09, 0.78), 0.9), "knit", 0.7)
+rubber, print_ = material("BootRubber", (0.055, 0.05, 0.07), 0.6), material("SkiPrint", (0.93, 0.89, 0.97), 0.8)
+under = skull("heat", None, 5200, True, False)
+hole = lambda dx, dz, rx, rz: (math.hypot(dx / rx, dz / rz) - 1) * min(rx, rz)
+sees = lambda x, z: min(hole(abs(x) - EYE_AT[1].x, z - 1.405, 0.104, 0.099), max(abs(z - 1.425) - 0.05, abs(x) - 0.05))
+talks = lambda x, z: hole(x - 0.006, z - 1.259, 0.092, 0.053)
+front_ = lambda y, d: d if y < 0.03 else 1.0
+knitted_ = patch(under, wool, lambda x, y, z: front_(y, min(sees(x, z), talks(x, z))), 0.003, 0.01, 1)
+slim(knitted_, 9000)
+hot = [boxwrap(knitted_)]
+rim = lambda d, at, wide: min(d - at, at + wide - d)
+hot += [patch(under, wool_violet, lambda x, y, z: front_(y, 1) * 0 + (rim(sees(x, z), -0.004, 0.02) if y < 0.03 and talks(x, z) > 0.004 else -1), 0.009, 0.009, 3),
+        patch(under, wool_violet, lambda x, y, z: rim(talks(x, z), -0.004, 0.017) if y < 0.03 and sees(x, z) > 0.006 else -1, 0.009, 0.009, 3)]
+hot += [patch(under, print_, lambda x, y, z: min(rim(talks(x, z), 0.021, 0.028), 0.0098 - abs((x + 0.006) % 0.026 - 0.013), 0.095 - abs(x), 1.245 - z) if y < 0.0 else -1, 0.0125, 0.003, 4)]
+hot += [patch(under, wool_violet, lambda x, y, z: min(z - 1.532, 1.556 - z), 0.0115, 0.004, 3), patch(under, wool_violet, lambda x, y, z: min(z - 1.568, 1.578 - z), 0.0115, 0.004, 3)]
+hot += small_skull(tuple(Surface(under).front(0, 1.538, 0.034)), 0.045, (0, -1, 0.55))
+for w in (1, -1):
+    cup = Vector((w * 0.258, 0.014, 1.378))
+    hot += [ball(cup, (0.03, 0.06, 0.068), rubber, detail=24), ball(cup + Vector((w * 0.02, 0, 0)), (0.022, 0.05, 0.057), violet, detail=24), ball(cup + Vector((w * 0.036, 0, 0)), (0.012, 0.028, 0.032), rubber, detail=18)]
+    hot += [strand([cup + Vector((w * 0.014, 0, 0.04)), cup + Vector((w * 0.018, 0, 0.1)), cup + Vector((w * 0.008, 0, 0.14))], [0.0125, 0.0125, 0.0125], rubber, 10, 4)]
+bow_ = [Vector((math.cos(a) * 0.266, 0.014, 1.46 + math.sin(a) * 0.17)) for a in arc(0, math.pi, 24)]
+hot += [strand(bow_, [0.017, 0.021, 0.021, 0.017], rubber, 14, 1, 1.0), strand([p + (p - Vector((0, 0.014, 1.46))).normalized() * 0.009 for p in bow_[4:-4]], [0.0135] * 2, violet, 12, 1)]
+cup = Vector((-0.258, 0.014, 1.378))
+hot += [strand([cup + Vector((-0.024, -0.03, -0.04)), Vector((-0.275, -0.12, 1.275)), Vector((-0.2, -0.235, 1.216)), Vector((-0.128, -0.282, 1.208))], [0.008, 0.007, 0.007, 0.007], rubber, 8, 6), ball((-0.122, -0.284, 1.208), (0.025, 0.018, 0.018), rubber, detail=14), ball((-0.142, -0.276, 1.208), (0.009, 0.0195, 0.0195), violet, detail=14)]
+bpy.data.objects.remove(under)
+wear("Hat_heat", hot)
+
+faced = skull("heat", None, 5200, True, False)
+round_hole = lambda x, y, z, r: min(math.hypot(x - s * EYE_AT[1].x, z - EYE_AT[1].z) for s in (-1, 1)) - EYE * r
+# cheekbones, with a row of broken teeth below them, and a crack over one eye
+edge = lambda x: 1.31 + 0.045 * math.exp(-(x / 0.045) ** 2) + 0.075 * max(0.0, abs(x) - 0.15) + 0.011 * (1 if abs(x) * 38 % 1.0 < 0.2 and abs(x) > 0.1 else 0)
+socket = lambda x, z: math.hypot((abs(x) - EYE_AT[1].x - 0.002) / 1.1, (z - EYE_AT[1].z + 0.004) - 0.22 * (abs(x) - EYE_AT[1].x)) - EYE * 1.27  # slanted: it looks cross
+zig = lambda z: 0.012 * abs((z * 34) % 2.0 - 1.0)
+crack = lambda x, z: max(abs(x + 0.118 - zig(z) - 0.3 * (z - 1.5)) - 0.0045 * min(1.0, max(-0.5, (z - 1.455) / 0.03)), 1.474 - z if x < -0.4 else -1)
+inside = lambda x, y, z, grow: min(1.507 + grow - z, z - edge(x) + grow, -0.075 + grow - y)
+half = [patch(faced, deep_violet, lambda x, y, z: min(inside(x, y, z, 0.006), round_hole(x, y, z, 0.88) if y < 0 else 1), 0.002, 0.009, 2),
+        patch(faced, bone, lambda x, y, z: min(inside(x, y, z, 0.0), socket(x, z) if y < 0 else 1, crack(x, z)), 0.009, 0.008, 3),
+        patch(faced, deep_violet, lambda x, y, z: min(1.43 - z, z - 1.392, y + 0.08), 0.001, 0.005, 1)]
+wear("Face_skull", half)
+bpy.data.objects.remove(faced)
+
+crossed = [a_bone((w * 0.26, 0.29 + 0.03 * w, 0.5), (-w * 0.3, 0.25 + 0.03 * w, 1.13), 0.043) for w in (1, -1)]
+crossed += [strand([(-0.06, 0.25, 0.75), (0.0, 0.33, 0.84), (0.06, 0.25, 0.9)], [0.02] * 3, violet, 10, 4, 0.6), strand([(0.06, 0.25, 0.75), (0.0, 0.345, 0.82), (-0.06, 0.25, 0.9)], [0.02] * 3, violet, 10, 4, 0.6)]
+for piece in crossed:
+    piece.location += BACK
+wear("Back_bones", crossed, BODY)
+
+# --- his night gear: a vest full of pockets, and Kit_ parts that sit on the arms and legs (shared/avatar.gd) ---
+armor, web = cloth(material("VestCloth", (0.1, 0.02, 0.25), 0.85), "weave", 0.6), material("VestWeb", (0.42, 0.13, 0.86), 0.7)
+boot_ = material("BootPurple", (0.06, 0.014, 0.15), 0.5)
+rubber_, plate = material("BootRubber", (0.055, 0.05, 0.07), 0.6), material("PadShell", (0.33, 0.08, 0.72), 0.38)
+
+
+def slab(at, half, edge_, mat, turn=0.0, triangles=420):
+    """A soft box, turned around the up axis so that it lies against the body."""
+    s = Sculpt(tuple(-h - 0.012 for h in half), tuple(h + 0.012 for h in half), min(half) * 0.28 + 0.0012)
+    s.add(s.block((0, 0, 0), half, min(edge_, min(half) * 0.95)))
+    made_ = s.mesh(mat, triangles)
+    made_.data.transform(Matrix.Translation(at) @ Matrix.Rotation(turn, 4, "Z"))
+    return made_
+
+
+def lettering(text, at, size, mat, turn=0.0):
+    data = bpy.data.curves.new(text, "FONT")
+    data.body, data.size, data.extrude, data.align_x, data.align_y = text, size, 0.0022, "CENTER", "CENTER"
+    data.resolution_u = 2
+    word = bpy.data.objects.new(text, data)
+    bpy.context.collection.objects.link(word)
+    select(word)
+    bpy.ops.object.convert(target="MESH")
+    word = bpy.context.object
+    word.data.materials.clear()
+    word.data.materials.append(mat)
+    word.data.transform(Matrix.Translation(at) @ Matrix.Rotation(turn, 4, "Z") @ Matrix.Rotation(math.pi / 2, 4, "X"))
+    word.data.uv_layers.new(name="UVMap") if not word.data.uv_layers else None
+    return word
+
+
+arms_out = lambda x, y, z: 0.142 - abs(x) + max(0.0, 0.76 - z) * 2.2
+vest = lambda x, y, z: min(z - 0.572, 0.857 - z + 0.4 * max(0.0, abs(x) - 0.06), arms_out(x, y, z), max(abs(x) - 0.045, 0.835 - z))
+kit = [boxwrap(patch(base, armor, vest, 0.006, 0.02, 2))]
+over = Surface(kit[0])
+for z in (0.6, 0.66, 0.775):  # rows of webbing to hang things on
+    kit.append(patch(base, web, lambda x, y, z_, h=z: min(0.0085 - abs(z_ - h), vest(x, y, z_) - 0.006), 0.026, 0.004, 2))
+for x, wide in ((-0.105, 0.033), (-0.022, 0.033), (0.061, 0.033)):  # pouches with flaps and snaps
+    at = over.front(x, 0.632)
+    lean_ = x * 3.6
+    out_ = Vector((math.sin(lean_), -math.cos(lean_), 0))
+    kit += [slab(at + out_ * 0.014, (wide, 0.022, 0.047), 0.012, armor, lean_), slab(at + out_ * 0.02 + Vector((0, 0, 0.032)), (wide + 0.003, 0.0215, 0.018), 0.008, web, lean_),
+            ball(at + out_ * 0.043 + Vector((0, 0, 0.024)), 0.0075, violet, detail=10)]
+at = over.front(-0.062, 0.735)
+kit += [slab(at + Vector((-0.004, -0.004, 0)), (0.058, 0.007, 0.0205), 0.005, rubber_, -0.2), lettering("HEAT", at + Vector((-0.006, -0.0125, 0)), 0.04, glow, -0.2)]
+at = over.front(0.075, 0.742)
+kit += small_skull(tuple(at + Vector((0, -0.008, -0.004))), 0.033, (0.22, -1, 0.05))
+kit += [ball(at + Vector((0.004 + s * 0.015, -0.016, 0.03)), (0.021, 0.019, 0.017), violet, detail=14) for s in (-1, 1)]  # with a bandana
+# a radio on the shoulder strap, with an aerial that is always in the way
+at = over.front(0.098, 0.832)
+kit += [slab(at + Vector((0.004, -0.012, 0.0)), (0.02, 0.014, 0.034), 0.006, rubber_, 0.35), strand([at + Vector((0.016, -0.01, 0.03)), at + Vector((0.02, -0.008, 0.085)), at + Vector((0.026, -0.002, 0.13))], [0.006, 0.0045, 0.004], rubber_, 8, 3), ball(at + Vector((0.026, -0.002, 0.13)), 0.0075, violet, detail=10)]
+kit += [box(at + Vector((0.002, -0.0265, 0.006 - 0.009 * i)), (0.02, 0.003, 0.004), web, (0, 0, 20)) for i in range(3)]
+for s in (-1, 1):  # side buckles
+    at = over.out((0, 0, 0.655), (s, -0.25, 0))
+    kit += [slab(at + Vector((s * 0.004, 0, 0)), (0.007, 0.024, 0.017), 0.005, violet, s * 0.2, 200)]
+kit.append(strand([over.out((0, 0, 0.575), (math.sin(a), -math.cos(a), 0), 0.004) for a in arc(0, math.tau, 40)], [0.0085] * 2, web, 8, 1))
+back_ = over.front(0, 0.755, 0.0, -1)
+kit += [slab(back_ + Vector((0, 0.003, 0)), (0.105, 0.007, 0.024), 0.005, rubber_), lettering("CAUTION", back_ + Vector((0, 0.0115, 0)), 0.041, glow, math.pi)]
+wear("Outfit_heat", kit, BODY)
+KIT = []
+
+
+def gear(name, pieces, at):
+    KIT.append(part("Kit_heat_" + name, pieces, at))
+
+
+for s, side in ((1, "L"), (-1, "R")):
+    x = s * FOOT
+    knee, ankle = (x, -0.004, KNEE), (x, 0.004, ANKLE)
+    # knee pads
+    c = Sculpt((x - 0.12, -0.2, 0.17), (x + 0.12, -0.02, 0.38), 0.0058)
+    c.add(c.ellipse((x, -0.078, 0.28), (0.072, 0.036, 0.066)))
+    c.add(c.block((x, -0.105, 0.286), (0.058, 0.026, 0.052), 0.02), 0.01)
+    c.fold([(x - 0.045, -0.131, 0.268), (x, -0.133, 0.262), (x + 0.045, -0.131, 0.268)], -0.006, 0.0055)
+    c.fold([(x - 0.045, -0.131, 0.306), (x, -0.133, 0.311), (x + 0.045, -0.131, 0.306)], -0.006, 0.0055)
+    cushion = Sculpt((x - 0.12, -0.2, 0.17), (x + 0.12, -0.02, 0.38), 0.0058)
+    cushion.add(cushion.block((x, -0.082, 0.283), (0.076, 0.026, 0.07), 0.024))
+    pads = [c.mesh(plate, 700), cushion.mesh(rubber_, 500)] + [lathe(band(0.103, z - 0.009, z + 0.009, 0.085), web, 32, (x, 0, 0)) for z in (0.254,)]
+    # the boot's shaft goes over the trousers, laced up in violet
+    shaft = lathe([(0.1, 0.085), (0.112, 0.092), (0.119, 0.12), (0.121, 0.165), (0.124, 0.19), (0.12, 0.2), (0.108, 0.2), (0.1, 0.18)], boot_, 40, (x, 0.004, 0))
+    pads += [shaft, lathe(band(0.127, 0.184, 0.2, 0.1), web, 40, (x, 0.004, 0))]
+    for z in (0.108, 0.13, 0.152, 0.174):
+        pads.append(strand([(x - 0.032, -0.111, z - 0.007), (x, -0.124, z), (x + 0.032, -0.111, z + 0.007)], [0.0058] * 2, violet, 7, 3))
+    gear("Shin" + side, pads, knee)
+    # chunky boots
+    tip = x + s * 0.012
+    c = Sculpt((x - 0.17, -0.33, -0.01), (x + 0.17, 0.18, 0.2), 0.006)
+    c.add(c.ellipse((tip, -0.165, 0.062), (0.1, 0.105, 0.062)))
+    c.add(c.line([(tip, -0.12, 0.068), (x, -0.045, 0.092), (x, 0.022, 0.1)], [0.076, 0.08, 0.086]), 0.05)
+    c.add(c.line([(x, 0.03, 0.06), (x, 0.022, 0.115)], [0.09, 0.084]), 0.03)
+    c.keep(lambda px, py, pz: pz - 0.03)
+    boot = c.mesh(boot_, 1300)
+    on_boot = Surface(boot)
+    c = Sculpt((x - 0.18, -0.34, -0.012), (x + 0.18, 0.19, 0.07), 0.0058)
+    c.add(c.line([(tip, -0.172, 0.03), (x + s * 0.004, -0.07, 0.03), (x, 0.03, 0.03)], [0.11, 0.096, 0.1]), 0.001)
+    c.cut(np.minimum(c.at[2] - 0.0, 0.046 - c.at[2]), 0.008)
+    for i in range(9):  # lugs
+        for w in (-1, 1):
+            c.cut(c.block((x + w * 0.105, -0.25 + i * 0.043, 0.0), (0.028, 0.008, 0.016), 0.003), 0.004)
+    boots = [boot, c.mesh(rubber_, 1500), patch(boot, plate, lambda px, py, pz: min(-0.2 - 0.8 * (px - tip) ** 2 / 0.09 - py, pz - 0.04), 0.001, 0.008, 2)]
+    for i, y in enumerate((-0.165, -0.138)):
+        r = 0.032
+        top_of = lambda px, py, lift: on_boot.out((x, py + 0.02, 0.06), (px - x, -0.02, 0.09), lift)
+        boots.append(strand([top_of(x - r, y, 0.005), top_of(x, y - 0.006, 0.009), top_of(x + r, y + 0.006, 0.005)], [0.006] * 2, violet, 7, 4))
+    boots.append(box((x, 0.118, 0.1), (0.028, 0.014, 0.05), violet))
+    gear("Foot" + side, boots, ankle)
+    # gloves with hard knuckles, a strap at the wrist and a pad on the elbow
+    elbow, wrist, palm = Vector((s * 0.235, 0.004, 0.735)), Vector((s * 0.272, -0.035, 0.6)), Vector((s * 0.285, -0.058, 0.492))
+    p = lambda a, b, d: Vector((palm.x + s * a, palm.y + b, palm.z + d))
+    hand = [slab(p(0.036, 0.0, 0.008), (0.009, 0.044, 0.024), 0.008, rubber_, 0, 260)]
+    hand += [ball(p(0.034, y, -0.032), (0.0145, 0.0165, 0.0155), rubber_, detail=12) for y in (-0.045, 0.0, 0.044)]
+    hand += [lathe(band(0.0625, -0.034, -0.012, 0.045), web, 32, wrist, turn=(-14, s * -14, 0)), slab(wrist + Vector((s * 0.066, -0.006, -0.026)), (0.006, 0.014, 0.012), 0.004, violet, 0, 160)]
+    c = Sculpt((elbow.x - 0.12, elbow.y - 0.02, elbow.z - 0.11), (elbow.x + 0.12, elbow.y + 0.13, elbow.z + 0.1), 0.0055)
+    c.add(c.ellipse((elbow.x + s * 0.018, elbow.y + 0.05, elbow.z - 0.018), (0.052, 0.03, 0.055)))
+    hand += [c.mesh(plate, 420)]
+    gear("Fore" + side, hand, elbow)
+for s, side in ((1, "L"), (-1, "R")):  # hard shoulders: they make him wide
+    at = Vector((s * 0.15, 0.004, 0.875))
+    c = Sculpt((at.x - 0.15, -0.14, 0.74), (at.x + 0.15, 0.15, 1.0), 0.0062)
+    c.add(c.ellipse((at.x + s * 0.03, 0.004, 0.868), (0.088, 0.094, 0.078), False, (0, s * 28, 0)))
+    c.cut(c.ellipse((at.x + s * 0.0, 0.004, 0.835), (0.082, 0.086, 0.074), False, (0, s * 28, 0)), 0.006)
+    c.keep(lambda px, py, pz: pz - 0.81 + 0.2 * (py - 0.004) ** 2 / 0.01 * 0.1)
+    c.keep(lambda px, py, pz: s * px - 0.105)
+    pad_ = c.mesh(plate, 900)
+    c = Sculpt((at.x - 0.15, -0.16, 0.7), (at.x + 0.16, 0.17, 0.95), 0.0062)
+    c.add(c.ellipse((at.x + s * 0.052, 0.004, 0.815), (0.074, 0.087, 0.078), False, (0, s * 32, 0)))
+    c.keep(lambda px, py, pz: pz - 0.772)
+    c.keep(lambda px, py, pz: s * px - 0.125)
+    gear("Arm" + side, [pad_, c.mesh(rubber_, 700)], (s * 0.14, 0, 0.88))
+# a torch in a holster on one leg, a big pocket on the other
+x = -FOOT
+hold = [lathe(band(0.1125, z - 0.008, z + 0.008, 0.09), web, 32, (x, 0, 0)) for z in (0.385,)]
+hold += [slab((x - 0.112, 0.0, 0.37), (0.02, 0.036, 0.05), 0.012, rubber_), strand([(x - 0.118, 0.0, 0.36), (x - 0.118, 0.0, 0.43)], [0.021] * 2, plate, 14, 1), strand([(x - 0.118, 0.0, 0.43), (x - 0.118, 0.0, 0.452)], [0.028] * 2, violet, 14, 1)]
+gear("LegR", hold, (x, 0, HIP))
+x = FOOT
+gear("LegL", [slab((x + 0.106, 0.002, 0.365), (0.018, 0.05, 0.052), 0.012, armor), slab((x + 0.112, 0.002, 0.4), (0.018, 0.053, 0.019), 0.008, web), ball((x + 0.131, 0.002, 0.391), 0.0075, violet, detail=10)], (x, 0, HIP))
 bpy.data.objects.remove(base)
 
 bpy.context.view_layer.update()
@@ -403,8 +621,11 @@ for obj in HEAD + BODY:
     obj.data.transform((smaller if obj in HEAD else Matrix()) @ obj.matrix_world)
     obj.matrix_world = Matrix()
     most = 7000 if obj in HEAD or obj.name.startswith("Back_") else 3600
+    most = 26000 if obj.name == "Hat_heat" else 9500 if obj.name in ("Face_skull", "Outfit_heat") else most
     if len(obj.data.polygons) > most * 0.8:
         slim(obj, most)
+for obj in KIT:
+    slim(obj, 4200)
 shade_corners()
 count()
 save(OUT)

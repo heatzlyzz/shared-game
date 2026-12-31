@@ -40,6 +40,8 @@ const PEOPLE := {
 		"neck": -0.05, "head": 0.8, "tall_head": 0.92, "skull": [1.06, 1.06, 1, 0.95, 0.93], "eyes": [0.88, 0.88]},
 	"dot": {"size": 0.7, "legs": 0.7, "leg": 0.78, "apart": 0.8, "feet": 1.25, "torso": 0.78, "wide": [0.95, 0.88, 0.76, 0.7, 0.74], "deep": [0.95, 0.88, 0.78, 0.74, 0.78], "arms": 0.82, "arm": 0.8, "hands": 1.0,
 		"head": 1.24, "tall_head": 0.94, "skull": [0.94, 1.02, 1.03, 1.02, 1.01], "eyes": [1.14, 1.14]},
+	"heat": {"size": 1.02, "legs": 1.3, "leg": 0.8, "apart": 0.96, "feet": 1.16, "torso": 1.04, "wide": [0.84, 0.8, 0.92, 1.14, 0.98], "deep": [0.84, 0.8, 0.86, 0.96, 0.92], "arms": 1.2, "arm": 0.96, "hands": 1.16,
+		"neck": 0.02, "head": 0.98, "tall_head": 1.02, "skull": [0.95, 0.98, 1, 1, 1], "eyes": [0.98, 0.98]},
 }
 ## The bodies anybody can choose, over their own.
 const BUILDS := {
